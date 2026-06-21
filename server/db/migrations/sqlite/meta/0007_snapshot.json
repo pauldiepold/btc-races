@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0c8ec027-dbbc-4022-b31a-6bbda35c25c6",
-  "prevId": "a65c07d7-3aa1-4953-894e-98d5ce178084",
+  "id": "480f5f16-9675-4b73-9634-ab403b75638b",
+  "prevId": "bc438890-92de-4b93-b90d-014af746e35b",
   "tables": {
     "auth_tokens": {
       "name": "auth_tokens",
@@ -78,6 +78,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "edited_at": {
+          "name": "edited_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "pinned_at": {
@@ -785,6 +792,88 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "thread_overrides": {
+      "name": "thread_overrides",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        }
+      },
+      "indexes": {
+        "thread_overrides_userId_threadId_unique": {
+          "name": "thread_overrides_userId_threadId_unique",
+          "columns": [
+            "user_id",
+            "thread_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "thread_overrides_user_id_users_id_fk": {
+          "name": "thread_overrides_user_id_users_id_fk",
+          "tableFrom": "thread_overrides",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "thread_overrides_thread_id_threads_id_fk": {
+          "name": "thread_overrides_thread_id_threads_id_fk",
+          "tableFrom": "thread_overrides",
+          "tableTo": "threads",
+          "columnsFrom": [
+            "thread_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "threads": {
       "name": "threads",
       "columns": {
@@ -1051,6 +1140,13 @@
         },
         "birthday": {
           "name": "birthday",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_login_at": {
+          "name": "last_login_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

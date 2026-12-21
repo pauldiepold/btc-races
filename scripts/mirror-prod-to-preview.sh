@@ -33,6 +33,9 @@ TABLE_ORDER=(
   notification_deliveries
   notification_preferences
   push_subscriptions
+  threads
+  comments
+  thread_overrides
 )
 
 mkdir -p tmp
@@ -50,6 +53,9 @@ echo "==> 2/5 Alle Tabellen in $TARGET_DB droppen (in FK-Reihenfolge)"
 # Wenn das Schema um Tabellen erweitert wird, hier ergänzen — der Check unten
 # fängt vergessene Tabellen ab.
 DROP_TABLES=(
+  comments
+  thread_overrides
+  threads
   push_subscriptions
   notification_deliveries
   notification_preferences

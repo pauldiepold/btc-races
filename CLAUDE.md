@@ -60,6 +60,16 @@ Typen für client/server-sharing in `shared/types/` ablegen (auto-importiert):
 export type User = typeof schema.users.$inferSelect
 ```
 
+## Remote-Datenbanken & Produktion — nur der User
+
+**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:prod`, `wrangler d1 migrations apply|execute|import` mit `--remote` sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+
+Die `db:remote:migrate:*`- und `db:mirror:preview`-Scripts verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+
+**Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Am 2026-12-21 hat genau das versehentlich `pnpm db:remote:migrate:prod` ausgeführt. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
+
+Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), `main` → Produktion. D1-Migrationen laufen beim Deploy **nicht** automatisch.
+
 ## Testing
 
 Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`.

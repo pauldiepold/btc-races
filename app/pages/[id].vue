@@ -9,6 +9,7 @@ const route = useRoute()
 const toast = useToast()
 const config = useRuntimeConfig()
 const id = route.params.id as string
+const back = useBackLink({ to: '/', label: 'Alle Events' })
 
 const { data: event, status, refresh } = await useFetch<EventResponse>(`/api/events/${id}`, {
   key: `event-${id}`,
@@ -177,12 +178,13 @@ async function syncLadv() {
   <UContainer class="py-10 lg:py-14">
     <div class="flex items-center justify-between gap-2 mb-6">
       <UButton
-        to="/"
+        :to="back.to.value"
         icon="i-ph-arrow-left"
-        label="Alle Events"
+        :label="back.label.value"
         color="neutral"
         variant="ghost"
         size="sm"
+        @click="back.goBack"
       />
       <UButton
         v-if="event"

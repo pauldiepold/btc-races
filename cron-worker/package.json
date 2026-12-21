@@ -13,8 +13,8 @@
     "secret:set:preview": "wrangler secret put CRON_TOKEN --config ./wrangler.toml --env preview"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260422.1",
-    "typescript": "^5.9.3",
-    "wrangler": "^4.84.1"
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.176.0"
   }
 }

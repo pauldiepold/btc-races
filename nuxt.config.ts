@@ -7,7 +7,6 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxthub/core',
     'nuxt-auth-utils',
-    '@pinia/nuxt',
     'nuxt-email-renderer',
     '@nuxt/fonts',
     'nuxt-og-image',
@@ -58,8 +57,8 @@ export default defineNuxtConfig({
     turnstile: {
       secretKey: '', // override: NUXT_TURNSTILE_SECRET_KEY
     },
+    // Session wird mit einem aus NUXT_APP_SECRET abgeleiteten Key versiegelt (nuxt-auth-utils >= 0.6)
     session: {
-      password: '',
       maxAge: 2678400,
     },
     public: {
@@ -106,10 +105,7 @@ export default defineNuxtConfig({
         '@vue/devtools-core',
         '@vue/devtools-kit',
         'zod',
-        'workbox-precaching',
-        'workbox-routing',
         '@internationalized/date',
-        'workbox-window',
       ],
     },
   },
@@ -147,11 +143,11 @@ export default defineNuxtConfig({
   },
 
   pwa: {
-    strategies: 'injectManifest',
-    srcDir: 'service-worker',
-    filename: 'sw.ts',
+    // TS-Service-Worker wird seit @vite-pwa/nuxt v2 per `buildSW` gebaut (Output: sw.js)
+    strategies: 'buildSW',
     registerType: 'autoUpdate',
-    injectManifest: {
+    buildSW: {
+      swSrc: 'app/service-worker/sw.ts',
       globPatterns: [],
     },
     manifest: {

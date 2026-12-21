@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-import { precacheAndRoute } from 'workbox-precaching'
-import { setCatchHandler } from 'workbox-routing'
+import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
+import { setCatchHandler } from '@vite-pwa/workbox-swkit/routing'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -32,7 +32,7 @@ interface PushPayload {
 }
 
 self.addEventListener('push', (event) => {
-  let data: PushPayload = {}
+  let data: PushPayload
   try {
     data = event.data?.json() ?? {}
   }

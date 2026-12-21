@@ -2,7 +2,7 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { ROOM_SLUGS, type RoomSlug, type ThreadListItem } from '~~/shared/types/threads'
-import { ROOMS, roomTitle } from '~~/shared/utils/rooms'
+import { ROOMS } from '~~/shared/utils/rooms'
 
 definePageMeta({ title: 'Beiträge' })
 
@@ -41,12 +41,6 @@ const { data: threads, status, error: listError, refresh } = await useFetch<Thre
     room: activeRoom.value === 'all' ? undefined : activeRoom.value,
   })),
 })
-
-function excerpt(body: string | null): string {
-  if (!body) return ''
-  const text = body.trim()
-  return text.length > 160 ? `${text.slice(0, 160)}…` : text
-}
 
 // ─── Anlage ─────────────────────────────────────────────────────────────────
 const createOpen = ref(false)
@@ -162,71 +156,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         v-for="thread in threads"
         :key="thread.id"
       >
-        <NuxtLink
-          :to="thread.event ? `/${thread.event.id}` : `/beitraege/${thread.id}`"
-          class="block rounded-[--ui-radius] border border-default bg-elevated/40 p-4 transition hover:bg-elevated/70"
-        >
-          <div class="flex items-center gap-2 mb-1">
-            <UBadge
-              :label="roomTitle(thread.roomSlug)"
-              color="neutral"
-              variant="subtle"
-              size="sm"
-            />
-            <UBadge
-              v-if="thread.event"
-              label="Event"
-              color="primary"
-              variant="subtle"
-              size="sm"
-              icon="i-ph-calendar-blank"
-            />
-            <span class="text-xs text-muted">
-              {{ relativeTime(thread.lastActivityAt) }}
-            </span>
-            <span class="text-xs text-muted inline-flex items-center gap-1 ml-auto">
-              <UIcon
-                name="i-ph-chat-circle"
-                class="size-3.5"
-              />
-              {{ thread.commentCount }}
-            </span>
-          </div>
-          <p class="font-semibold text-highlighted">
-            {{ thread.event ? thread.event.name : thread.title }}
-          </p>
-          <p
-            v-if="thread.event"
-            class="text-sm text-muted mt-1 inline-flex items-center gap-3 flex-wrap"
-          >
-            <span
-              v-if="thread.event.date"
-              class="inline-flex items-center gap-1"
-            >
-              <UIcon
-                name="i-ph-calendar-blank"
-                class="size-3.5"
-              />
-              {{ formatDate(thread.event.date) }}
-            </span>
-            <span
-              v-if="thread.event.location"
-              class="inline-flex items-center gap-1"
-            >
-              <UIcon
-                name="i-ph-map-pin"
-                class="size-3.5"
-              />
-              {{ thread.event.location }}
-            </span>
-          </p>
-          <p
-            v-else-if="excerpt(thread.body)"
-            class="text-sm text-muted mt-1 line-clamp-2"
-          >
-            {{ excerpt(thread.body) }}
-          </p>
-        </NuxtLink>
+        <ThreadsThreadListEntry :thread="thread" />
       </li>
     </ul>
 

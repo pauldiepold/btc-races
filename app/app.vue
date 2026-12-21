@@ -95,15 +95,6 @@ useHead({
       <template #left>
         <div class="flex items-center gap-2">
           <UButton
-            v-if="user?.role === 'admin'"
-            to="/admin"
-            icon="i-ph-shield-check-bold"
-            label="Admin"
-            color="primary"
-            variant="soft"
-            size="sm"
-          />
-          <UButton
             v-if="!isInstalledPwa"
             to="/installieren"
             icon="i-ph-device-mobile-bold"

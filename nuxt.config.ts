@@ -70,8 +70,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/profil': { redirect: '/profil/meine-anmeldungen' },
-    '/meine-anmeldungen': { redirect: '/profil/meine-anmeldungen' },
+    '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
+    '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
   },
 
@@ -186,7 +186,7 @@ export default defineNuxtConfig({
         },
         {
           name: 'Meine Anmeldungen',
-          url: '/profil/meine-anmeldungen',
+          url: '/anmeldungen',
           description: 'Eigene Anmeldungen einsehen',
           icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
         },

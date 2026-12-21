@@ -47,20 +47,25 @@ function onOpen(id: number, bubble: HTMLElement) {
   openId.value = id
 }
 
-function onSelect(kind: CommentSelectKind) {
-  const c = openComment.value
-  if (!c) return
+// Die Aktionen melden die Kommentar-Id selbst mit: Sheet/Menü können vor der
+// Auswahl bereits `close` gemeldet haben (openId ist dann schon null).
+function findOpenable(id: number) {
+  return props.comments.find(c => c.id === id && !c.deletedAt) ?? null
+}
+
+function onSelect(kind: CommentSelectKind, id: number) {
+  const c = findOpenable(id)
   openId.value = null
+  if (!c) return
   if (kind === 'pin' || kind === 'unpin') props.controller.togglePin(c)
   else if (kind === 'edit') props.controller.startEditComment(c)
   else props.controller.copyComment(c)
 }
 
-function onDelete() {
-  const c = openComment.value
-  if (!c) return
+function onDelete(id: number) {
   openId.value = null
-  props.controller.deleteComment(c.id)
+  if (!findOpenable(id)) return
+  props.controller.deleteComment(id)
 }
 </script>
 

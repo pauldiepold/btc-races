@@ -19,8 +19,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  select: [kind: CommentSelectKind]
-  delete: []
+  select: [kind: CommentSelectKind, commentId: number]
+  delete: [commentId: number]
 }>()
 
 // Der Kommentar wird beim Öffnen eingefroren: Polling/Refresh darf Kopfzeile
@@ -67,13 +67,17 @@ function pick(kind: CommentActionKind) {
     confirming.value = true
     return
   }
+  const c = shown.value
+  if (!c) return
   if (kind === 'edit') skipNextFocusReturn()
-  emit('select', kind)
+  emit('select', kind, c.id)
 }
 
 function confirmDelete() {
+  const c = shown.value
+  if (!c) return
   skipNextFocusReturn()
-  emit('delete')
+  emit('delete', c.id)
 }
 
 // ─── Blase nicht verdecken ────────────────────────────────────────────────────

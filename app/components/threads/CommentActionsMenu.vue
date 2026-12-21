@@ -16,20 +16,24 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  select: [kind: CommentSelectKind]
-  delete: []
+  select: [kind: CommentSelectKind, commentId: number]
+  delete: [commentId: number]
 }>()
 
 const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
 
+// Id beim Öffnen einfrieren: Das Menü meldet `close`, bevor die Lösch-Bestätigung
+// aufgeht — Auswahl und Bestätigung dürfen danach nicht mehr an `commentId` hängen.
+const shownId = ref<number | null>(null)
+
 const menuOpen = computed({
   get: () => props.commentId !== null && !confirming.value,
   set: (v) => {
-    if (!v && !confirming.value) emit('close')
+    if (!v) emit('close')
   },
 })
 const modalOpen = computed({
-  get: () => confirming.value && props.commentId !== null,
+  get: () => confirming.value && shownId.value !== null,
   set: (v) => {
     if (!v) closeConfirm()
   },
@@ -47,6 +51,7 @@ function measure() {
 }
 watch(() => [props.commentId, props.anchor] as const, ([id, el]) => {
   if (id === null || !el) return
+  shownId.value = id
   measure()
   reset()
   wantsDelete = false
@@ -77,8 +82,9 @@ const items = computed<DropdownMenuItem[]>(() =>
         wantsDelete = true
         return
       }
+      if (shownId.value === null) return
       if (i.kind === 'edit') skipNextFocusReturn()
-      emit('select', i.kind)
+      emit('select', i.kind, shownId.value)
     },
   })),
 )
@@ -94,8 +100,10 @@ function onMenuCloseAutoFocus(e: Event) {
 }
 
 function confirmDelete() {
+  if (shownId.value === null) return
   skipNextFocusReturn()
-  emit('delete')
+  emit('delete', shownId.value)
+  confirming.value = false
 }
 
 function closeConfirm() {

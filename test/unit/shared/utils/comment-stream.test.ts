@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildCommentStream,
+  olderCommentsLabel,
   sheetTimeLabel,
   type StreamComment,
   type StreamItem,
@@ -265,5 +266,58 @@ describe('sheetTimeLabel', () => {
 
   it('nimmt bei anderem Jahr das Jahr mit', () => {
     expect(sheetTimeLabel(new Date('2024-12-16T17:05:00Z'), NOW)).toBe('Mo, 16. Dez 2024 · 18:05')
+  })
+})
+
+describe('Fenster (windowSize)', () => {
+  const day = (d: number, h: number) => `2025-12-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00Z`
+
+  it('ohne Fenster: alles sichtbar, hiddenCount 0', () => {
+    const r = buildCommentStream([c(2, day(14, 9)), c(3, day(14, 10)), c(2, day(15, 9))], 1, NOW)
+    expect(r.hiddenCount).toBe(0)
+    expect(entries(r.items)).toHaveLength(3)
+  })
+
+  it('Fenster größer als Liste: hiddenCount 0', () => {
+    const r = buildCommentStream([c(2, day(15, 9))], 1, NOW, 6)
+    expect(r.hiddenCount).toBe(0)
+    expect(entries(r.items)).toHaveLength(1)
+  })
+
+  it('zeigt nur die letzten N und meldet hiddenCount', () => {
+    const list = [c(2, day(15, 1)), c(3, day(15, 2)), c(2, day(15, 3)), c(3, day(15, 4))]
+    const r = buildCommentStream(list, 1, NOW, 2)
+    expect(r.hiddenCount).toBe(2)
+    expect(entries(r.items).map(e => e.comment.id)).toEqual([list[2]!.id, list[3]!.id])
+  })
+
+  it('abgeschnittene Folge: erster sichtbarer Kommentar zeigt den Namen', () => {
+    const list = [c(2, '2025-12-15T10:00:00Z'), c(2, '2025-12-15T10:01:00Z'), c(2, '2025-12-15T10:02:00Z')]
+    const e = entries(buildCommentStream(list, 1, NOW, 2).items)
+    expect(e[0]!.showName).toBe(true)
+    expect(e[0]!.startsGroup).toBe(true)
+    expect(e[1]!.showName).toBe(false)
+  })
+
+  it('Tages-Trenner steht vor dem ersten sichtbaren Kommentar', () => {
+    const list = [c(2, day(14, 9)), c(2, day(15, 9)), c(2, day(15, 10))]
+    const items = buildCommentStream(list, 1, NOW, 2).items
+    expect(items[0]).toMatchObject({ type: 'day', label: 'Heute' })
+  })
+
+  it('gelöschte Kommentare zählen zum Fenster', () => {
+    const list = [c(2, day(15, 1)), c(2, day(15, 2), { deletedAt: new Date(day(15, 3)) }), c(2, day(15, 4))]
+    const r = buildCommentStream(list, 1, NOW, 2)
+    expect(r.hiddenCount).toBe(1)
+    expect(entries(r.items)).toHaveLength(2)
+  })
+})
+
+describe('olderCommentsLabel', () => {
+  it('Singular', () => {
+    expect(olderCommentsLabel(1)).toBe('1 älteren Kommentar anzeigen')
+  })
+  it('Plural', () => {
+    expect(olderCommentsLabel(7)).toBe('7 ältere Kommentare anzeigen')
   })
 })

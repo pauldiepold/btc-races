@@ -56,7 +56,9 @@ Bestehende Substanz:
 
 ## Phase B — Event-Kommentare / Stream-Verhalten (abgeschlossen)
 
-### B1 — Reihenfolge & Eingabe
+### B1 — Reihenfolge & Eingabe *(überholt durch ADR 0007)*
+
+> Für die Event-Seite überholt durch [ADR 0007](../docs/adr/0007-event-kommentare-aufsteigend.md): aufsteigend, Fenster von 6, Eingabe unter dem Strom.
 - **Event-Detail-Seite**: Stream **absteigend** (neueste oben), Eingabe **oben**. Kein Auto-Scroll — verhindert endloses Scrollen über LADV-Daten/Anmeldungen.
 - **Thread-Detail-Seite**: Stream **aufsteigend** (älteste oben, neueste unten), Eingabe **sticky am unteren Rand**, Auto-Scroll an das Ende beim Öffnen. Klassischer Chat-Look.
 

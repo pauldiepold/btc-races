@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NotificationType } from '~~/shared/types/notifications'
+import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
 
 definePageMeta({ title: 'Superuser — Notifications' })
 
@@ -14,7 +14,7 @@ interface Delivery {
   channel: 'email' | 'push'
   recipientId: number
   recipientName: string
-  status: 'sent' | 'failed'
+  status: NotificationDeliveryStatus
   error: string | null
   sentAt: string | null
 }
@@ -39,10 +39,11 @@ interface NotificationsResponse {
 }
 
 interface ProcessQueueResponse {
-  processed: number
-  succeeded: number
+  prepared: number
+  sent: number
   failed: number
-  resetOrphans: number
+  skipped: number
+  completed: number
 }
 
 const statusOptions = [
@@ -110,7 +111,12 @@ function statusColor(status: JobStatus) {
 }
 
 function deliveryColor(status: Delivery['status']) {
-  return status === 'sent' ? 'success' : 'error'
+  return ({
+    pending: 'warning',
+    sent: 'success',
+    failed: 'error',
+    skipped: 'neutral',
+  } as const)[status]
 }
 
 function formatDateTime(iso: string | null): string {
@@ -132,7 +138,7 @@ async function retry(jobId: number) {
   retryLoading.value = jobId
   try {
     await $fetch(`/api/admin/notifications/${jobId}/retry`, { method: 'POST' })
-    toast.add({ title: 'Job zurückgesetzt', description: `Job #${jobId} wird beim nächsten Queue-Lauf erneut verarbeitet.`, color: 'success' })
+    toast.add({ title: 'Job zurückgesetzt', description: `Fehlgeschlagene Zustellungen von Job #${jobId} gehen beim nächsten Queue-Lauf erneut raus.`, color: 'success' })
     await refresh()
   }
   catch (err: unknown) {
@@ -155,7 +161,7 @@ async function runQueue() {
     })
     toast.add({
       title: 'Queue verarbeitet',
-      description: `Verarbeitet: ${result.processed} · Erfolgreich: ${result.succeeded} · Fehlgeschlagen: ${result.failed} · Zurückgesetzt: ${result.resetOrphans}`,
+      description: `Jobs vorbereitet: ${result.prepared} · Gesendet: ${result.sent} · Fehlgeschlagen: ${result.failed} · Übersprungen: ${result.skipped} · Jobs abgeschlossen: ${result.completed}`,
       color: 'success',
     })
     await refresh()
@@ -384,7 +390,7 @@ function toggleExpand(id: number) {
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <UButton
-                  v-if="job.status === 'failed'"
+                  v-if="job.status === 'failed' || (job.status === 'done' && job.deliveries.some(d => d.status === 'failed'))"
                   label="Retry"
                   icon="i-ph-arrow-counter-clockwise"
                   color="neutral"

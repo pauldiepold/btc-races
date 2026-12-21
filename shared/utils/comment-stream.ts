@@ -79,13 +79,10 @@ function formatTime(d: Date): string {
   return timeFormat.format(d)
 }
 
-/** „Heute" / „Gestern" / „Mo, 15. Dez" (bei anderem Jahr mit Jahr). */
-function dayLabel(d: Date, now: Date): string {
+/** „Mo, 15. Dez" (bei anderem Jahr mit Jahr). */
+function weekdayDateLabel(d: Date, now: Date): string {
   const key = dayKey(d)
   const nowKey = dayKey(now)
-  if (key === nowKey) return 'Heute'
-  if (key === previousDayKey(nowKey)) return 'Gestern'
-
   const parts = Object.fromEntries(
     dateParts.formatToParts(d).map(p => [p.type, p.value.replace(/\.$/, '')]),
   ) as Record<string, string>
@@ -93,11 +90,20 @@ function dayLabel(d: Date, now: Date): string {
   return key.slice(0, 4) === nowKey.slice(0, 4) ? base : `${base} ${parts.year}`
 }
 
-/** Kopfzeile des Aktions-Sheets: Uhrzeit, bei nicht heute mit Tag davor. */
+/** „Heute" / „Gestern" / „Mo, 15. Dez" (bei anderem Jahr mit Jahr). */
+function dayLabel(d: Date, now: Date): string {
+  const key = dayKey(d)
+  const nowKey = dayKey(now)
+  if (key === nowKey) return 'Heute'
+  if (key === previousDayKey(nowKey)) return 'Gestern'
+  return weekdayDateLabel(d, now)
+}
+
+/** Kopfzeile des Aktions-Sheets: Uhrzeit, bei nicht heute mit Wochentag-Datum davor (auch gestern). */
 export function sheetTimeLabel(createdAt: Date | string, now: Date): string {
   const d = toDate(createdAt)
   const time = formatTime(d)
-  return dayKey(d) === dayKey(now) ? time : `${dayLabel(d, now)} · ${time}`
+  return dayKey(d) === dayKey(now) ? time : `${weekdayDateLabel(d, now)} · ${time}`
 }
 
 function sameGroup(prev: StreamComment, cur: StreamComment): boolean {

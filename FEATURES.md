@@ -26,6 +26,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - „Neue Beiträge“ auf der Startseite (eingeloggt): die 3 Threads mit jüngster Aktivität als kompakte Liste über den Events, „Alle →“ zur Beitrags-Liste; Event-Threads nur mit Kommentaren, Block entfällt bei leerer Liste. `GET /api/threads` nimmt dafür optional `limit` und `excludeEmptyEventThreads` (Zod, ungültig → 400) — #298
 - Kommentare zeigen Autor-Avatare (28 px, Initialen-Fallback); Admins/Superuser mit Primary-Ring und „Admin“-Label, „Wichtig“-Block im kompakten Layout. Autor-Anreicherung in `listCommentsWithAuthors` (`server/threads`) — #302
 - Kommentare als Chat-Strom: Folgen (gleiche Person, ≤ 5 Min, gleicher Tag), Tages-Trenner (Heute/Gestern/Datum), Zeitzeile unter Folgenende bzw. angehefteten/bearbeiteten Kommentaren; alle Zeiten in Europe/Berlin. Reine Funktion `buildCommentStream` in `shared/utils/comment-stream.ts` — #304
+- Kommentar-Aktionen per Tipp auf die Sprechblase: Bottom-Sheet (`UDrawer`) mit Anheften/Lösen, Bearbeiten, Text kopieren, Löschen (nur erlaubte Aktionen, Pin-Limit als deaktivierter Eintrag mit Hinweis), Lösch-Bestätigung im Sheet statt `confirm()`, Toasts, Blase bleibt über dem Sheet sichtbar, Tastatur-Bedienung samt Fokus-Rückgabe. Hover-Toolbar entfällt. Reine Funktion `buildCommentActions` in `shared/utils/comment-actions.ts` (Mirror zu `server/threads/rules.ts`), Komponente `ThreadsCommentActions` — #305
 
 ---
 

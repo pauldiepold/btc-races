@@ -4,21 +4,36 @@ import type { StreamEntry } from '~~/shared/utils/comment-stream'
 
 const props = defineProps<{
   entry: StreamEntry<CommentWithAuthor>
-  canEdit: boolean
-  canDelete: boolean
-  canPin: boolean
   editing: boolean
-  pinning: boolean
   saving: boolean
+  /** Die Aktionen dieses Kommentars sind gerade geöffnet (Rahmen in Primary). */
+  open: boolean
 }>()
 
 const emit = defineEmits<{
-  'edit': []
+  'open': [bubble: HTMLElement]
   'cancel-edit': []
   'save': [body: string]
-  'delete': []
-  'toggle-pin': []
 }>()
+
+const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
+
+function inLink(e: Event): boolean {
+  return e.target instanceof Element && e.target.closest('a') !== null
+}
+
+function onBubbleClick(e: MouseEvent) {
+  if (inLink(e) || !bubbleEl.value) return
+  emit('open', bubbleEl.value)
+}
+
+function onBubbleKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  // Nur, wenn die Blase selbst fokussiert ist (nicht ein Link darin).
+  if (e.target !== e.currentTarget || !bubbleEl.value) return
+  e.preventDefault()
+  emit('open', bubbleEl.value)
+}
 
 // Lokaler Entwurf: wird beim Wechsel in den Edit-Modus mit dem Body befüllt.
 const editDraft = ref('')
@@ -32,7 +47,7 @@ const own = computed(() => props.entry.own)
 
 <template>
   <li
-    class="group flex flex-col"
+    class="flex flex-col"
     :class="[own ? 'items-end' : 'items-start', entry.startsGroup ? 'mt-3.5 first:mt-0' : 'mt-0.5']"
   >
     <div
@@ -108,49 +123,23 @@ const own = computed(() => props.entry.own)
         </div>
       </div>
 
-      <!-- Normaler Kommentar mit Aktionen (Hover-Toolbar entfällt mit #305) -->
+      <!-- Normaler Kommentar: Tipp öffnet die Aktionen -->
       <div
         v-else
-        class="relative max-w-[78%]"
+        ref="bubbleEl"
+        role="button"
+        tabindex="0"
+        aria-haspopup="dialog"
+        :aria-expanded="open"
+        class="max-w-[78%] cursor-pointer rounded-[--ui-radius] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        @click="onBubbleClick"
+        @keydown="onBubbleKeydown"
       >
         <ThreadsMarkdownBody
           :source="comment.body"
-          class="text-sm rounded-[--ui-radius] px-3.5 py-2.5 border text-default"
-          :class="own ? 'bg-primary/15 border-primary/25' : 'bg-elevated border-default'"
+          class="text-sm rounded-[--ui-radius] px-3.5 py-2.5 border text-default transition-colors"
+          :class="[own ? 'bg-primary/15' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
         />
-        <div
-          v-if="canEdit || canDelete || canPin"
-          class="absolute -top-3 right-2 hidden gap-0.5 rounded-[--ui-radius] border border-default bg-elevated shadow-sm group-hover:flex"
-        >
-          <UButton
-            v-if="canPin"
-            :icon="comment.pinnedAt ? 'i-ph-push-pin-slash' : 'i-ph-push-pin'"
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            :loading="pinning"
-            :aria-label="comment.pinnedAt ? 'Kommentar abheften' : 'Kommentar anheften'"
-            @click="emit('toggle-pin')"
-          />
-          <UButton
-            v-if="canEdit"
-            icon="i-ph-pencil-simple"
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            aria-label="Kommentar editieren"
-            @click="emit('edit')"
-          />
-          <UButton
-            v-if="canDelete"
-            icon="i-ph-trash"
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            aria-label="Kommentar löschen"
-            @click="emit('delete')"
-          />
-        </div>
       </div>
     </div>
 

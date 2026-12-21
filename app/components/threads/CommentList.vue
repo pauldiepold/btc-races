@@ -15,6 +15,40 @@ const props = defineProps<{
 const stream = computed(() =>
   buildCommentStream(props.comments, props.controller.user.value?.id ?? null, new Date()).items,
 )
+
+// Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
+const openId = ref<number | null>(null)
+const anchor = shallowRef<HTMLElement | null>(null)
+
+const openEntry = computed(() =>
+  props.comments.find(c => c.id === openId.value && !c.deletedAt) ?? null,
+)
+
+// Wird der offene Kommentar per Polling gelöscht, schließt das Sheet.
+watch(openEntry, (c) => {
+  if (!c) openId.value = null
+})
+
+function onOpen(id: number, bubble: HTMLElement) {
+  anchor.value = bubble
+  openId.value = id
+}
+
+function onSelect(kind: 'pin' | 'unpin' | 'edit' | 'copy') {
+  const c = openEntry.value
+  if (!c) return
+  openId.value = null
+  if (kind === 'pin' || kind === 'unpin') props.controller.togglePin(c)
+  else if (kind === 'edit') props.controller.startEditComment(c)
+  else props.controller.copyComment(c)
+}
+
+function onDelete() {
+  const c = openEntry.value
+  if (!c) return
+  openId.value = null
+  props.controller.deleteComment(c.id)
+}
 </script>
 
 <template>
@@ -49,18 +83,24 @@ const stream = computed(() =>
       <ThreadsCommentItem
         v-else
         :entry="item"
-        :can-edit="controller.canEditComment(item.comment)"
-        :can-delete="controller.canDeleteComment(item.comment)"
-        :can-pin="controller.canPinComment(item.comment)"
         :editing="controller.editingCommentId.value === item.comment.id"
-        :pinning="controller.pinningCommentId.value === item.comment.id"
         :saving="controller.savingComment.value"
-        @edit="controller.startEditComment(item.comment)"
+        :open="openId === item.comment.id"
+        @open="onOpen(item.comment.id, $event)"
         @cancel-edit="controller.cancelEditComment()"
         @save="controller.saveCommentEdit(item.comment.id, $event)"
-        @delete="controller.deleteComment(item.comment.id)"
-        @toggle-pin="controller.togglePin(item.comment)"
       />
     </template>
   </ul>
+
+  <!-- Ein Aktions-Sheet pro Liste (höchstens ein Kommentar offen) -->
+  <ThreadsCommentActions
+    :comment="openEntry"
+    :own="openEntry ? controller.isOwn(openEntry) : false"
+    :actions="openEntry ? controller.actionsFor(openEntry) : []"
+    :anchor="anchor"
+    @close="openId = null"
+    @select="onSelect"
+    @delete="onDelete"
+  />
 </template>

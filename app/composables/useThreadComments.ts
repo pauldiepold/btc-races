@@ -1,7 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-
-const MAX_PINNED = 3
+import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
 
 /**
  * Gemeinsame Kommentar-Logik für Event-Thread und Beitrag-Detailseite:
@@ -28,38 +27,32 @@ export function useThreadComments(options: {
   }
 
   // ─── Rechte ─────────────────────────────────────────────────────────────────
+  // Die Regeln stecken in `buildCommentActions` (shared, Client-Mirror zu
+  // server/threads/rules.ts — der Server bleibt die Autorität).
   function isOwn(c: CommentWithAuthor): boolean {
     return c.userId === user.value?.id
   }
 
-  function canEditComment(c: CommentWithAuthor): boolean {
-    if (c.deletedAt) return false
-    return isOwn(c)
-  }
-
-  function canDeleteComment(c: CommentWithAuthor): boolean {
-    if (c.deletedAt) return false
-    return isOwn(c) || isAdmin.value
-  }
-
-  // Pinnen: Admin oder Thread-Autor (bei Event-Threads der Event-Autor), nicht
-  // bei gelöschtem Kommentar, max. 3 angeheftet (Server bleibt SSOT — der
-  // Client blendet den Button nur aus, um unnötige 422 zu vermeiden).
   const pinnedComments = computed(() =>
     (comments.value ?? []).filter(c => c.pinnedAt && !c.deletedAt),
   )
 
-  function canPinForThread(): boolean {
+  /** Geordnete Aktionsliste für den Kommentar (leer bei gelöschten). */
+  function actionsFor(c: CommentWithAuthor): CommentAction[] {
     const t = thread.value
-    if (!t || t.deletedAt) return false
-    return isAdmin.value || t.createdBy === user.value?.id
+    return buildCommentActions({
+      comment: c,
+      isOwn: isOwn(c),
+      isAdmin: isAdmin.value,
+      isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
+      threadDeleted: !t || t.deletedAt !== null,
+      pinnedCount: pinnedComments.value.length,
+    })
   }
 
-  function canPinComment(c: CommentWithAuthor): boolean {
-    if (c.deletedAt) return false
-    if (!canPinForThread()) return false
-    if (c.pinnedAt) return true // unpin immer erlaubt für berechtigte Aktoren
-    return pinnedComments.value.length < MAX_PINNED
+  function canDo(c: CommentWithAuthor, kind: CommentAction['kind']): boolean {
+    const action = actionsFor(c).find(a => a.kind === kind)
+    return !!action && !action.disabledHint
   }
 
   // ─── Aktionen ───────────────────────────────────────────────────────────────
@@ -69,13 +62,15 @@ export function useThreadComments(options: {
 
   async function togglePin(c: CommentWithAuthor) {
     const id = toValue(options.threadId)
-    if (!canPinComment(c) || id === null) return
+    if (!canDo(c, c.pinnedAt ? 'unpin' : 'pin') || id === null) return
     pinningCommentId.value = c.id
+    const wasPinned = !!c.pinnedAt
     try {
       await $fetch(`/api/threads/${id}/comments/${c.id}/pin`, {
-        method: c.pinnedAt ? 'DELETE' : 'POST',
+        method: wasPinned ? 'DELETE' : 'POST',
       })
       await refresh()
+      toast.add({ title: wasPinned ? 'Gelöst' : 'Angeheftet', color: 'success' })
     }
     catch (e: unknown) {
       errorToast(e)
@@ -134,27 +129,37 @@ export function useThreadComments(options: {
   async function deleteComment(commentId: number) {
     const id = toValue(options.threadId)
     if (id === null) return
-    if (!confirm('Diesen Kommentar wirklich löschen?')) return
     try {
       await $fetch(`/api/threads/${id}/comments/${commentId}`, { method: 'DELETE' })
       await refresh()
+      toast.add({ title: 'Kommentar gelöscht', color: 'success' })
     }
     catch (e: unknown) {
       errorToast(e)
     }
   }
 
+  /** Rohtext (Markdown) in die Zwischenablage. */
+  async function copyComment(c: CommentWithAuthor) {
+    try {
+      await navigator.clipboard.writeText(c.body)
+      toast.add({ title: 'Text kopiert', color: 'success' })
+    }
+    catch {
+      toast.add({ title: 'Fehler', description: 'Text konnte nicht kopiert werden.', color: 'error' })
+    }
+  }
+
   return {
     user,
     isOwn,
-    canEditComment,
-    canDeleteComment,
-    canPinComment,
+    actionsFor,
     pinnedComments,
     pinningCommentId,
     editingCommentId,
     savingComment,
     togglePin,
+    copyComment,
     sendComment,
     startEditComment,
     cancelEditComment,

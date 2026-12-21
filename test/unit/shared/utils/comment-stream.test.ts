@@ -259,8 +259,8 @@ describe('sheetTimeLabel', () => {
     expect(sheetTimeLabel(new Date('2025-12-08T17:05:00Z'), NOW)).toBe('Mo, 8. Dez · 18:05')
   })
 
-  it('verwendet „Gestern“ für den Vortag', () => {
-    expect(sheetTimeLabel(new Date('2025-12-14T17:05:00Z'), NOW)).toBe('Gestern · 18:05')
+  it('zeigt für den Vortag das Wochentag-Datum', () => {
+    expect(sheetTimeLabel(new Date('2025-12-14T17:05:00Z'), NOW)).toBe('So, 14. Dez · 18:05')
   })
 
   it('nimmt bei anderem Jahr das Jahr mit', () => {

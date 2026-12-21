@@ -3,8 +3,10 @@ import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 
 const props = defineProps<{ eventId: string }>()
 
-// Eingabe oben (Seitenreihenfolge ändert sich in #307), Strom aufsteigend. Kein Auto-Scroll —
-// die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
+// Strom aufsteigend (ADR 0007), nur die letzten 6 sichtbar, Eingabe unter dem Strom (nicht sticky).
+// Kein Auto-Scroll — die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
+const WINDOW_SIZE = 6
+const commentCount = computed(() => (commentsAsc.value ?? []).filter(c => c.deletedAt === null).length)
 
 // useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter —
 // sonst 401 im Server-Render und leere Daten bis zum ersten Client-Refresh.
@@ -60,17 +62,16 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
     <div class="flex items-center justify-between mb-4">
       <h2 class="font-display font-semibold text-highlighted text-lg">
         Kommentare
+        <span
+          v-if="commentCount > 0"
+          class="text-muted font-normal"
+        >({{ commentCount }})</span>
       </h2>
       <ThreadsThreadOverrideMenu
         v-if="tc.user.value"
         :thread-id="threadId"
       />
     </div>
-
-    <ThreadsCommentComposer
-      :submit="tc.sendComment"
-      :disabled="threadId === null"
-    />
 
     <!-- Wichtig-Block: angeheftete Kommentare zusätzlich oberhalb des Streams -->
     <ThreadsPinnedComments
@@ -81,7 +82,14 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
     <ThreadsCommentList
       :comments="commentsAsc ?? []"
       :controller="tc"
+      :window-size="WINDOW_SIZE"
       list-class="mt-6"
+    />
+
+    <ThreadsCommentComposer
+      :submit="tc.sendComment"
+      :disabled="threadId === null"
+      class="mt-6"
     />
   </section>
 </template>

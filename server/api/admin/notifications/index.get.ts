@@ -69,7 +69,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const items = jobs.map((job) => {
-    let parsedPayload: Record<string, unknown> = {}
+    let parsedPayload: Record<string, unknown>
     try {
       const raw = JSON.parse(job.payload) as Record<string, unknown>
       // _recipients enthält potenziell viele User-Objekte — für die Liste nicht nötig

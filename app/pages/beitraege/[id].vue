@@ -280,8 +280,8 @@ async function deleteCommentAction(commentId: number) {
 </script>
 
 <template>
-  <!-- eslint-disable vue/no-v-html -- jedes v-html unten ist sanitisierter renderMarkdown-Output -->
   <UContainer class="max-w-3xl py-8 lg:py-10">
+    <!-- eslint-disable vue/no-v-html -- jedes v-html unten ist sanitisierter renderMarkdown-Output -->
     <ULink
       to="/beitraege"
       class="inline-flex items-center gap-1 text-sm text-muted hover:text-default mb-6"

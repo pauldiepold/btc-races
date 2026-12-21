@@ -70,7 +70,13 @@ Was getestet wird, was nicht, und alle Konventionen: **`docs/agents/testing.md`*
 
 ## Commit & GitHub
 
-Am Ende jeder Session `/commit` aufrufen — der Skill übernimmt Issue-Anlage, FEATURES.md-Update und Commit.
+Committen nur auf Anweisung.
+
+- Commits nur auf `develop` oder Feature-Branches, nie auf `main`.
+- Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
+- Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
+- Kein `Co-Authored-By`.
+- Neue Features in [`FEATURES.md`](./FEATURES.md) nachtragen.
 
 
 ## Neue E-Mail Templates

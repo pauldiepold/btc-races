@@ -9,11 +9,15 @@ const props = defineProps<{
 
 const toast = useToast()
 
+// useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter —
+// sonst 401 im Server-Render und leere Daten bis zum ersten Client-Refresh.
+const requestFetch = useRequestFetch()
+
 const { data, refresh } = await useAsyncData<ThreadOverrideResponse | null>(
   () => `thread-override-${props.threadId ?? 'none'}`,
   async () => {
     if (props.threadId == null) return null
-    return await $fetch<ThreadOverrideResponse>(`/api/threads/${props.threadId}/overrides`)
+    return await requestFetch<ThreadOverrideResponse>(`/api/threads/${props.threadId}/overrides`)
   },
   { default: () => null, watch: [() => props.threadId] },
 )

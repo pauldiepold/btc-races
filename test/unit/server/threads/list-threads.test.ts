@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { listThreads, type AppDb } from '~~/server/threads'
 import type { RoomSlug } from '~~/shared/types/threads'
+import { encodeEventId } from '~~/server/utils/sqids'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
@@ -128,8 +129,9 @@ describe('listThreads', () => {
     const threads = await listThreads({}, { db })
 
     expect(threads).toHaveLength(1)
+    // Event-Links laufen über die Sqid (`/:sqid`), nicht über die numerische ID.
     expect(threads[0]!.event).toEqual({
-      id: eventId,
+      id: encodeEventId(eventId),
       name: 'BBM 5000m',
       date: '2026-06-15',
       location: 'Mommsenstadion',

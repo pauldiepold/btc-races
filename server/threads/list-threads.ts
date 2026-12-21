@@ -1,4 +1,5 @@
 import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
+import { encodeEventId } from '~~/server/utils/sqids'
 import { countCommentsByThread, listThreadRows, type AppDb } from './persistence'
 
 export type ListThreadsFilter = {
@@ -21,7 +22,8 @@ export async function listThreads(
   const counts = await countCommentsByThread(deps.db, rows.map(row => row.id))
   return rows.map(({ event, ...thread }) => ({
     ...thread,
-    event,
+    // Nach außen nur die Sqid — Event-URLs sind `/:sqid`.
+    event: event ? { ...event, id: encodeEventId(event.id) } : null,
     commentCount: counts.get(thread.id) ?? 0,
   }))
 }

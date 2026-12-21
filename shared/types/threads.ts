@@ -23,7 +23,8 @@ export type CommentWithAuthor = Comment & { authorName: string | null }
  * Titel/Datum/Ort stammen direkt aus dem Event (Single Source of Truth).
  */
 export type ThreadListEvent = {
-  id: number
+  /** Sqid des Events (wie in `/api/events`), direkt als Route `/:id` nutzbar. */
+  id: string
   name: string
   date: string | null
   location: string | null

@@ -6,6 +6,10 @@ const props = defineProps<{ eventId: string }>()
 // Forum-Style: Eingabe oben, Kommentare neueste zuerst. Kein Auto-Scroll —
 // die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
 
+// useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter —
+// sonst 401 im Server-Render und leere Daten bis zum ersten Client-Refresh.
+const requestFetch = useRequestFetch()
+
 const { data: thread, error: threadError } = await useFetch<Thread>(
   () => `/api/events/${props.eventId}/thread`,
 )
@@ -16,7 +20,7 @@ const { data: commentsAsc, refresh: refreshComments } = await useAsyncData<Comme
   () => `event-thread-comments-${threadId.value ?? 'none'}`,
   async () => {
     if (!threadId.value) return []
-    return await $fetch<CommentWithAuthor[]>(`/api/threads/${threadId.value}/comments`)
+    return await requestFetch<CommentWithAuthor[]>(`/api/threads/${threadId.value}/comments`)
   },
   { default: () => [], watch: [threadId] },
 )

@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import { ROOMS } from './rooms'
+import { roomTitle } from './rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
 
@@ -41,7 +41,7 @@ export async function dispatchNewCommentNotification(
     if (recipients.length === 0) return
 
     const threadTitle = await deriveThreadTitle(db, thread)
-    const roomLabel = ROOMS.find(r => r.slug === thread.roomSlug)?.title ?? thread.roomSlug
+    const roomLabel = roomTitle(thread.roomSlug)
     const threadLink = await buildThreadLink(thread)
 
     const { renderMarkdown } = await import('~~/shared/utils/markdown')

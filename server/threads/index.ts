@@ -16,7 +16,7 @@ export type { ActorKind, ThreadActor } from './actor'
 export { actorFromSession } from './actor'
 
 export type { Room } from './rooms'
-export { ROOMS, getRoom } from './rooms'
+export { ROOMS, getRoom, roomTitle } from './rooms'
 
 export { eventTypeToRoom } from './event-mapping'
 

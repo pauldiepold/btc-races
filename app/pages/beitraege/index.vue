@@ -2,6 +2,7 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
+import { ROOMS, roomTitle } from '~~/shared/utils/rooms'
 
 definePageMeta({ title: 'Beiträge' })
 
@@ -15,23 +16,18 @@ const isAdmin = computed(() => {
 })
 
 // ─── Räume ──────────────────────────────────────────────────────────────────
-// Autorität für Anlage-Rechte ist server/threads/rooms.ts; diese Liste ist nur
-// UI (Tab-Beschriftung, Vorauswahl). Der Server lehnt unerlaubte Räume ab.
-const ROOMS = [
-  { value: 'announcements', label: 'Ankündigungen', adminOnly: true },
-  { value: 'training', label: 'Training', adminOnly: false },
-  { value: 'team', label: 'Team', adminOnly: false },
-  { value: 'races', label: 'Races', adminOnly: false },
-  { value: 'social', label: 'Social', adminOnly: false },
-] as const
+// Gemeinsame Raum-Konfiguration aus shared/utils/rooms.ts. Der Server prüft die
+// Anlage-Rechte erneut; die Filterung hier steuert nur Auswahl und Vorauswahl.
 
 const tabs = [
   { value: 'all', label: 'Alle' },
-  ...ROOMS.map(r => ({ value: r.value, label: r.label })),
+  ...ROOMS.map(r => ({ value: r.slug, label: r.title })),
 ]
 
 const creatableRooms = computed(() =>
-  ROOMS.filter(r => !r.adminOnly || isAdmin.value),
+  ROOMS
+    .filter(r => r.allowedCreatorRoles.includes(isAdmin.value ? 'admin' : 'self'))
+    .map(r => ({ value: r.slug, label: r.title })),
 )
 
 // Jedes Mitglied darf in mindestens einem Raum anlegen → Button immer sichtbar.
@@ -46,28 +42,10 @@ const { data: threads, status, refresh } = await useFetch<ThreadListItem[]>('/ap
   })),
 })
 
-const rtf = new Intl.RelativeTimeFormat('de', { numeric: 'auto' })
-
-function relativeTime(value: Date | string): string {
-  const ms = new Date(value).getTime() - Date.now()
-  const sec = Math.round(ms / 1000)
-  const abs = Math.abs(sec)
-  if (abs < 60) return rtf.format(sec, 'second')
-  if (abs < 3600) return rtf.format(Math.round(sec / 60), 'minute')
-  if (abs < 86400) return rtf.format(Math.round(sec / 3600), 'hour')
-  if (abs < 2592000) return rtf.format(Math.round(sec / 86400), 'day')
-  if (abs < 31536000) return rtf.format(Math.round(sec / 2592000), 'month')
-  return rtf.format(Math.round(sec / 31536000), 'year')
-}
-
 function excerpt(body: string | null): string {
   if (!body) return ''
   const text = body.trim()
   return text.length > 160 ? `${text.slice(0, 160)}…` : text
-}
-
-function roomLabel(slug: string): string {
-  return ROOMS.find(r => r.value === slug)?.label ?? slug
 }
 
 // ─── Anlage ─────────────────────────────────────────────────────────────────
@@ -180,7 +158,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         >
           <div class="flex items-center gap-2 mb-1">
             <UBadge
-              :label="roomLabel(thread.roomSlug)"
+              :label="roomTitle(thread.roomSlug)"
               color="neutral"
               variant="subtle"
               size="sm"

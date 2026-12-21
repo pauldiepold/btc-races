@@ -1,13 +1,13 @@
 packages:
   - '.'
 
-onlyBuiltDependencies:
-  - sharp
+shamefullyHoist: true
 
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - '@tailwindcss/oxide'
-  - esbuild
-  - unrs-resolver
-  - vue-demi
-  - workerd
+allowBuilds:
+  sharp: true
+  '@parcel/watcher': false
+  '@tailwindcss/oxide': false
+  esbuild: false
+  unrs-resolver: false
+  vue-demi: false
+  workerd: false

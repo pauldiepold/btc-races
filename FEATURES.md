@@ -16,6 +16,14 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ---
 
+## Hauptnavigation
+
+- Mobil (eingeloggt): schwebende Leiste Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (ab 10 px) und bei fokussiertem Eingabefeld aus, beim Hochscrollen/Seitenanfang/Routenwechsel ein — #296
+- Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
+- Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
+
+---
+
 ## Events
 
 - Event-Liste (`GET /api/events`) mit Filterung nach Typ (`ladv`, `competition`, `training`, `social`) und Status; im Filter werden `ladv` und `competition` als "Wettkampf" zusammengefasst — #126

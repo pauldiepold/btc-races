@@ -54,6 +54,7 @@ import { db, schema } from 'hub:db'
 2. `pnpm db:generate` — Migration automatisch generieren lassen
 3. `pnpm db:migrate` — lokal anwenden (oder einfach `pnpm dev`)
 4. **Niemals** manuell SQL-Migrationsdateien in `server/db/migrations/` erstellen
+5. Migrationen innerhalb eines Releases **nur additiv** (expand/contract): kein `DROP TABLE`/`DROP COLUMN`/`RENAME`, kein Drizzle-Tabellen-Rebuild (`__new_`, entsteht z. B. bei NOT NULL/FK-Änderungen). Destruktives erst im Folge-Release, PR mit Label `destructive-migration`. Der CI-Workflow `migration-guard.yml` prüft das. Siehe [ADR-0006](docs/adr/0006-migrationen-nur-additiv.md).
 
 Typen für client/server-sharing in `shared/types/` ablegen (auto-importiert):
 ```ts

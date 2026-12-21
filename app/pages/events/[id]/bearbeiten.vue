@@ -12,6 +12,7 @@ definePageMeta({ title: 'Event bearbeiten' })
 const route = useRoute()
 const toast = useToast()
 const id = route.params.id as string
+const back = useBackLink({ to: `/${id}`, label: 'Zurück zum Event' })
 
 const { data: event, status } = await useFetch<EventDetail>(`/api/events/${id}`, {
   onResponseError({ response }) {
@@ -220,13 +221,14 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
   <UContainer class="py-10 max-w-xl">
     <div class="mb-8">
       <UButton
-        :to="`/${id}`"
+        :to="back.to.value"
         icon="i-ph-arrow-left"
-        label="Zurück zum Event"
+        :label="back.label.value"
         color="neutral"
         variant="ghost"
         size="sm"
         class="mb-4"
+        @click="back.goBack"
       />
       <h1 class="text-2xl font-bold tracking-tight text-highlighted">
         Event bearbeiten

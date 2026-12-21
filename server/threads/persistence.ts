@@ -18,6 +18,23 @@ export async function insertThread(db: AppDb, values: ThreadInsert): Promise<Thr
   return row!
 }
 
+/**
+ * Legt einen Event-Thread an, sofern das Event noch keinen hat. Bei Konflikt auf
+ * dem UNIQUE `eventId` (paralleler Erst-Aufruf) wird nichts eingefügt und
+ * `undefined` geliefert; der Aufrufer liest dann den bestehenden Thread.
+ */
+export async function insertEventThreadIfAbsent(
+  db: AppDb,
+  values: ThreadInsert,
+): Promise<ThreadRow | undefined> {
+  const [row] = await db
+    .insert(schema.threads)
+    .values(values)
+    .onConflictDoNothing({ target: schema.threads.eventId })
+    .returning()
+  return row
+}
+
 /** Eine einzelne Thread-Row per ID, oder `undefined`. */
 export function findThreadById(db: AppDb, id: number): Promise<ThreadRow | undefined> {
   return db.query.threads.findFirst({ where: eq(schema.threads.id, id) })
@@ -65,7 +82,10 @@ export function listCommentRows(db: AppDb, threadId: number, since?: Date): Prom
   })
 }
 
-/** Kommentaranzahl je Thread für die gegebenen IDs (Threads ohne Kommentare fehlen in der Map). */
+/**
+ * Kommentaranzahl je Thread für die gegebenen IDs, ohne gelöschte Kommentare
+ * (Threads ohne Kommentare fehlen in der Map).
+ */
 export async function countCommentsByThread(
   db: AppDb,
   threadIds: number[],
@@ -77,7 +97,7 @@ export async function countCommentsByThread(
       count: sql<number>`cast(count(*) as int)`,
     })
     .from(schema.comments)
-    .where(inArray(schema.comments.threadId, threadIds))
+    .where(and(inArray(schema.comments.threadId, threadIds), isNull(schema.comments.deletedAt)))
     .groupBy(schema.comments.threadId)
   return new Map(rows.map(r => [r.threadId, r.count]))
 }

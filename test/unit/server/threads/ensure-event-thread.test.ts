@@ -107,4 +107,16 @@ describe('ensureEventThread', () => {
       ensureEventThread({ eventId: 9999 }, { db }),
     ).rejects.toMatchObject({ code: 'event_not_found' })
   })
+
+  it('survives concurrent first calls for the same event — one thread, same id for both', async () => {
+    const event = await seedEvent()
+
+    const [a, b] = await Promise.all([
+      ensureEventThread({ eventId: event.id }, { db }),
+      ensureEventThread({ eventId: event.id }, { db }),
+    ])
+
+    expect(a.id).toBe(b.id)
+    expect(await countEventThreads(event.id)).toBe(1)
+  })
 })

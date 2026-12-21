@@ -18,7 +18,8 @@ export type PinCommentDeps = {
 }
 
 /**
- * Heftet einen Kommentar an. Bei bereits angeheftetem Kommentar idempotent
+ * Heftet einen Kommentar an. In einem gelöschten Beitrag ist der Pin-Stand
+ * eingefroren (`thread_deleted`). Bei bereits angeheftetem Kommentar idempotent
  * (kein Re-Pin, `pinnedAt` bleibt). Limit von 3 angehefteten Kommentaren pro
  * Thread; darüber hinaus wirft `pin_limit_reached` (Predicate liefert false,
  * Operation übersetzt das in den spezifischen Code, damit das UI die Ursache
@@ -34,6 +35,7 @@ export async function pinComment(
 
   const thread = await findThreadById(deps.db, comment.threadId)
   if (!thread) throw new ThreadError('thread_not_found')
+  if (thread.deletedAt !== null) throw new ThreadError('thread_deleted')
 
   if (comment.pinnedAt !== null) return // schon angeheftet
 
@@ -68,6 +70,7 @@ export async function unpinComment(
 
   const thread = await findThreadById(deps.db, comment.threadId)
   if (!thread) throw new ThreadError('thread_not_found')
+  if (thread.deletedAt !== null) throw new ThreadError('thread_deleted')
 
   if (comment.pinnedAt === null) return // nichts zu tun
 

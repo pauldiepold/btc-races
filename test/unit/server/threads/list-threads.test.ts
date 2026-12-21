@@ -106,6 +106,16 @@ describe('listThreads', () => {
     expect(counts).toEqual({ rege: 2, still: 0 })
   })
 
+  it('does not count soft-deleted comments', async () => {
+    const threadId = await seedThread({ title: 'mit Tombstone', lastActivityAt: new Date('2026-02-01') })
+    await seedComment(threadId)
+    await testDb.db.insert(testDb.schema.comments).values({ threadId, body: 'weg', deletedAt: new Date() })
+
+    const [thread] = await listThreads({}, { db })
+
+    expect(thread?.commentCount).toBe(1)
+  })
+
   it('includes event threads with their event data joined', async () => {
     const eventId = await seedEvent({
       name: 'BBM 5000m',

@@ -343,3 +343,35 @@ describe('unpinComment', () => {
     ).rejects.toMatchObject({ code: 'comment_not_found' })
   })
 })
+
+describe('pinning in a soft-deleted thread', () => {
+  async function softDeleteThread(threadId: number) {
+    await testDb.db.update(testDb.schema.threads)
+      .set({ deletedAt: new Date() })
+      .where(eq(testDb.schema.threads.id, threadId))
+  }
+
+  it('refuses to pin a comment once its thread is deleted', async () => {
+    const admin = await seedUser('admin')
+    const threadId = await seedThread()
+    const commentId = await seedComment({ threadId, userId: admin })
+    await softDeleteThread(threadId)
+
+    await expect(
+      pinComment({ commentId }, adminActor(admin), { db }),
+    ).rejects.toMatchObject({ code: 'thread_deleted' })
+    expect((await loadComment(commentId))?.pinnedAt).toBeNull()
+  })
+
+  it('refuses to unpin a comment once its thread is deleted', async () => {
+    const admin = await seedUser('admin')
+    const threadId = await seedThread()
+    const commentId = await seedComment({ threadId, userId: admin, pinnedAt: new Date(), pinnedBy: admin })
+    await softDeleteThread(threadId)
+
+    await expect(
+      unpinComment({ commentId }, adminActor(admin), { db }),
+    ).rejects.toMatchObject({ code: 'thread_deleted' })
+    expect((await loadComment(commentId))?.pinnedAt).not.toBeNull()
+  })
+})

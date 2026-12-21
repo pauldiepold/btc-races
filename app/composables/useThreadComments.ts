@@ -23,7 +23,7 @@ export function useThreadComments(options: {
   const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
 
   function errorToast(e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Ein Fehler ist aufgetreten.'
+    const msg = fetchErrorMessage(e)
     toast.add({ title: 'Fehler', description: msg, color: 'error' })
   }
 

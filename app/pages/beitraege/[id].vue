@@ -102,7 +102,7 @@ async function saveThreadEdit() {
     editingThread.value = false
   }
   catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Ein Fehler ist aufgetreten.'
+    const msg = fetchErrorMessage(e)
     toast.add({ title: 'Fehler', description: msg, color: 'error' })
   }
   finally {
@@ -118,7 +118,7 @@ async function deleteThreadAction() {
     await navigateTo('/beitraege')
   }
   catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Ein Fehler ist aufgetreten.'
+    const msg = fetchErrorMessage(e)
     toast.add({ title: 'Fehler', description: msg, color: 'error' })
   }
 }

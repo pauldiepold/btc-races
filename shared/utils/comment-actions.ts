@@ -45,3 +45,37 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
 
   return actions
 }
+
+export const COMMENT_ACTION_ENTRIES: Record<CommentActionKind, { label: string, icon: string }> = {
+  pin: { label: 'Anheften', icon: 'i-ph-push-pin' },
+  unpin: { label: 'Lösen', icon: 'i-ph-push-pin-slash' },
+  edit: { label: 'Bearbeiten', icon: 'i-ph-pencil-simple' },
+  copy: { label: 'Text kopieren', icon: 'i-ph-copy' },
+  delete: { label: 'Löschen', icon: 'i-ph-trash' },
+}
+
+export type CommentActionMenuItem = {
+  kind: CommentActionKind
+  label: string
+  icon: string
+  /** Klasse fürs Icon (Anheften/Lösen in Primary). */
+  iconClass?: string
+  color?: 'error'
+  disabled: boolean
+  hint?: string
+}
+
+/** Darstellungsdaten der Aktionsliste, geteilt von Sheet und Dropdown. */
+export function commentActionMenuItems(actions: CommentAction[]): CommentActionMenuItem[] {
+  return actions.map((a) => {
+    const entry = COMMENT_ACTION_ENTRIES[a.kind]
+    return {
+      kind: a.kind,
+      ...entry,
+      iconClass: a.kind === 'pin' || a.kind === 'unpin' ? 'text-primary' : undefined,
+      color: a.kind === 'delete' ? 'error' : undefined,
+      disabled: !!a.disabledHint,
+      hint: a.disabledHint,
+    }
+  })
+}

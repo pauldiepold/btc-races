@@ -27,6 +27,7 @@ const built = computed(() =>
 
 // Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
 const openId = ref<number | null>(null)
+const finePointer = useFinePointer()
 const anchor = shallowRef<HTMLElement | null>(null)
 
 const openEntry = computed(() =>
@@ -114,8 +115,18 @@ const stream = computed(() => built.value.items)
     </template>
   </ul>
 
-  <!-- Ein Aktions-Sheet pro Liste (höchstens ein Kommentar offen) -->
+  <!-- Ein Aktionsmenü pro Liste (höchstens ein Kommentar offen): Dropdown mit Maus, sonst Sheet -->
+  <ThreadsCommentActionsMenu
+    v-if="finePointer"
+    :comment-id="openEntry?.id ?? null"
+    :actions="openEntry ? controller.actionsFor(openEntry) : []"
+    :anchor="anchor"
+    @close="openId = null"
+    @select="onSelect"
+    @delete="onDelete"
+  />
   <ThreadsCommentActions
+    v-else
     :comment="openEntry"
     :own="openEntry ? controller.isOwn(openEntry) : false"
     :actions="openEntry ? controller.actionsFor(openEntry) : []"

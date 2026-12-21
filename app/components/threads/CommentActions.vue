@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
+import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
 import type { CommentAction, CommentActionKind } from '~~/shared/utils/comment-actions'
 import { sheetTimeLabel } from '~~/shared/utils/comment-stream'
 
@@ -21,14 +22,6 @@ const emit = defineEmits<{
   select: [kind: Exclude<CommentActionKind, 'delete'>]
   delete: []
 }>()
-
-const ENTRIES: Record<CommentActionKind, { label: string, icon: string }> = {
-  pin: { label: 'Anheften', icon: 'i-ph-push-pin' },
-  unpin: { label: 'Lösen', icon: 'i-ph-push-pin-slash' },
-  edit: { label: 'Bearbeiten', icon: 'i-ph-pencil-simple' },
-  copy: { label: 'Text kopieren', icon: 'i-ph-copy' },
-  delete: { label: 'Löschen', icon: 'i-ph-trash' },
-}
 
 // Der Kommentar wird beim Öffnen eingefroren: Polling/Refresh darf Kopfzeile
 // und Aktionen während des Schließens nicht flackern lassen.
@@ -56,6 +49,8 @@ watch([() => props.comment, () => props.actions], ([c, a]) => {
     shownActions.value = a
   }
 }, { immediate: true })
+
+const items = computed(() => commentActionMenuItems(shownActions.value))
 
 const header = computed(() => {
   const c = shown.value
@@ -149,64 +144,38 @@ onBeforeUnmount(removeSpacer)
   >
     <template #body>
       <div ref="content">
-        <div
+        <ThreadsCommentDeleteConfirm
           v-if="confirming"
-          class="space-y-4 pb-2"
-        >
-          <div class="space-y-1">
-            <p class="font-semibold text-highlighted">
-              Kommentar löschen?
-            </p>
-            <p class="text-sm text-muted">
-              Im Verlauf steht danach „Kommentar gelöscht“.
-            </p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <UButton
-              label="Abbrechen"
-              color="neutral"
-              variant="outline"
-              size="lg"
-              block
-              @click="confirming = false"
-            />
-            <UButton
-              label="Löschen"
-              color="error"
-              variant="solid"
-              size="lg"
-              block
-              @click="emit('delete')"
-            />
-          </div>
-        </div>
+          @cancel="confirming = false"
+          @confirm="emit('delete')"
+        />
 
         <ul
           v-else
           class="flex flex-col pb-2"
         >
           <li
-            v-for="action in shownActions"
-            :key="action.kind"
+            v-for="item in items"
+            :key="item.kind"
           >
             <UButton
-              :icon="ENTRIES[action.kind].icon"
+              :icon="item.icon"
               color="neutral"
               variant="ghost"
               size="lg"
               block
               class="justify-start"
-              :class="action.kind === 'delete' ? 'text-error' : ''"
-              :ui="{ leadingIcon: action.kind === 'pin' || action.kind === 'unpin' ? 'text-primary' : action.kind === 'delete' ? 'text-error' : '' }"
-              :disabled="!!action.disabledHint"
-              @click="pick(action.kind)"
+              :class="item.color === 'error' ? 'text-error' : ''"
+              :ui="{ leadingIcon: item.color === 'error' ? 'text-error' : (item.iconClass ?? '') }"
+              :disabled="item.disabled"
+              @click="pick(item.kind)"
             >
-              <span class="flex-1 text-left">{{ ENTRIES[action.kind].label }}</span>
+              <span class="flex-1 text-left">{{ item.label }}</span>
               <span
-                v-if="action.disabledHint"
+                v-if="item.hint"
                 class="text-xs text-muted"
               >
-                {{ action.disabledHint }}
+                {{ item.hint }}
               </span>
             </UButton>
           </li>

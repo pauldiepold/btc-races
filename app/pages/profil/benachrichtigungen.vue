@@ -6,7 +6,7 @@ import type {
 } from '~~/server/notifications/preferences'
 import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
 
-definePageMeta({ layout: 'profil', title: 'Benachrichtigungen' })
+definePageMeta({ title: 'Benachrichtigungen' })
 
 const toast = useToast()
 const push = usePushNotifications()
@@ -211,7 +211,16 @@ async function toggle(entry: DisplayEntry, channel: NotificationChannel, next: b
 </script>
 
 <template>
-  <div>
+  <UContainer class="py-10 lg:py-14 max-w-3xl">
+    <UButton
+      to="/profil"
+      icon="i-ph-arrow-left-bold"
+      label="Profil"
+      color="neutral"
+      variant="link"
+      class="mb-4 -ml-2.5"
+    />
+
     <div class="mb-6">
       <h2 class="font-display font-semibold text-highlighted text-lg">
         Benachrichtigungen
@@ -456,5 +465,5 @@ async function toggle(entry: DisplayEntry, channel: NotificationChannel, next: b
     </div>
 
     <PushModal v-model:open="modalOpen" />
-  </div>
+  </UContainer>
 </template>

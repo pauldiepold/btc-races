@@ -126,3 +126,9 @@ h1, h2, h3, h4, .font-display {
     @apply disabled:cursor-not-allowed;
   }
 }
+
+/* Mobile Hauptnavigation: Höhe der Leiste + Abstand zum Rand (Leiste in MobileNavBar.vue, Platzhalter in app.vue) */
+:root {
+  --mobile-nav-height: 4.5rem;
+  --mobile-nav-gap: 1rem;
+}

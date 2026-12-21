@@ -123,19 +123,21 @@ async function onSubmit(_event: FormSubmitEvent<Schema>) {
     loading.value = false
   }
 }
+const back = useBackLink({ to: '/', label: 'Alle Events' })
 </script>
 
 <template>
   <UContainer class="py-10 max-w-xl">
     <div class="mb-8">
       <UButton
-        to="/"
+        :to="back.to.value"
         icon="i-ph-arrow-left"
-        label="Zurück"
+        :label="back.label.value"
         color="neutral"
         variant="ghost"
         size="sm"
         class="mb-4"
+        @click="back.goBack"
       />
       <h1 class="text-2xl font-bold tracking-tight text-highlighted">
         Event erstellen

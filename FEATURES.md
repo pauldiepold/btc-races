@@ -16,6 +16,17 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ---
 
+## Hauptnavigation
+
+- Mobil (eingeloggt): schwebende Leiste Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (ab 10 px) und bei fokussiertem Eingabefeld aus, beim Hochscrollen/Seitenanfang/Routenwechsel ein — #296
+- Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
+- Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
+- Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295
+- Event-Threads erscheinen in der Beitrags-Liste als Event-Verweis (Kalender-Icon, Datum, „Kommentare zum Event“), Link auf `#kommentare` der Event-Seite (`ThreadListEntry`, `shared/utils/thread-reference.ts`) — #297
+- „Neue Beiträge“ auf der Startseite (eingeloggt): die 3 Threads mit jüngster Aktivität als kompakte Liste über den Events, „Alle →“ zur Beitrags-Liste; Event-Threads nur mit Kommentaren, Block entfällt bei leerer Liste. `GET /api/threads` nimmt dafür optional `limit` und `excludeEmptyEventThreads` (Zod, ungültig → 400) — #298
+
+---
+
 ## Events
 
 - Event-Liste (`GET /api/events`) mit Filterung nach Typ (`ladv`, `competition`, `training`, `social`) und Status; im Filter werden `ladv` und `competition` als "Wettkampf" zusammengefasst — #126
@@ -44,7 +55,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Disziplinen zu einer Anmeldung hinzufügen und entfernen
 - Anmeldung bearbeiten (Startnummer, Notiz, Altersklasse)
 - LADV-Anmeldung und -Abmeldung über interne Proxy-Endpunkte
-- Eigene Anmeldungen unter `/meine-anmeldungen` einsehen
+- Eigene Anmeldungen unter `/anmeldungen` einsehen
 - Admin-Proxy-Anmeldung: Admins können auf jeder Event-Detailseite Mitglieder direkt anmelden — User-Search + typ-spezifisches Formular, reaktiviert stornierte Anmeldungen, bei LADV optional sofortiger LADV-Stand — #118
 
 ---

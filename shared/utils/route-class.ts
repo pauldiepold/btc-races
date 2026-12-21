@@ -1,0 +1,33 @@
+/** Erste Pfad-Segmente mit eigener Seite — alles andere auf oberster Ebene ist eine Event-Detailseite (`/:id`). */
+export const RESERVED_SEGMENTS = [
+  'anmeldungen',
+  'anmeldung-bestaetigt',
+  'admin',
+  'beitraege',
+  'events',
+  'installieren',
+  'link-gesendet',
+  'login',
+  'profil',
+  'superuser',
+] as const
+
+export type ReservedSegment = (typeof RESERVED_SEGMENTS)[number]
+
+export type RouteClass
+  = | { kind: 'home' }
+    | { kind: 'event-detail' }
+    | { kind: 'reserved', segment: ReservedSegment, depth: number }
+    | { kind: 'unknown' }
+
+const RESERVED = new Set<string>(RESERVED_SEGMENTS)
+
+/** Einzige Quelle für die Pfad-Klassifikation (Query, Hash und Trailing Slash werden ignoriert). */
+export function classifyPath(path: string): RouteClass {
+  const clean = path.split(/[?#]/)[0] ?? ''
+  const segments = clean.split('/').filter(Boolean)
+  const first = segments[0]
+  if (!first) return { kind: 'home' }
+  if (RESERVED.has(first)) return { kind: 'reserved', segment: first as ReservedSegment, depth: segments.length }
+  return segments.length === 1 ? { kind: 'event-detail' } : { kind: 'unknown' }
+}

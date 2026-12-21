@@ -5,6 +5,7 @@ import { roomTitle } from '~~/shared/utils/rooms'
 definePageMeta({ title: 'Beitrag' })
 
 const route = useRoute()
+const back = useBackLink({ to: '/beitraege', label: 'Beiträge' })
 const toast = useToast()
 const { user } = useUserSession()
 const threadId = computed(() => route.params.id as string)
@@ -128,14 +129,16 @@ async function deleteThreadAction() {
 <template>
   <UContainer class="max-w-3xl py-8 lg:py-10">
     <ULink
-      to="/beitraege"
+      :to="back.to.value"
+      as="button"
       class="inline-flex items-center gap-1 text-sm text-muted hover:text-default mb-6"
+      @click="back.goBack"
     >
       <UIcon
         name="i-ph-arrow-left"
         class="size-4"
       />
-      Beiträge
+      {{ back.label.value }}
     </ULink>
 
     <div

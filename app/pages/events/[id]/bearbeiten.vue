@@ -5,13 +5,16 @@ import type { EventDetail } from '~~/shared/types/events'
 import { detectLadvDiff, type LadvDiff } from '~~/shared/utils/ladv'
 import { diffEventCoreFields, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { isSamePath } from '~~/shared/utils/back-link'
 import { Time } from '@internationalized/date'
 
 definePageMeta({ title: 'Event bearbeiten' })
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const id = route.params.id as string
+const back = useBackLink({ to: `/${id}`, label: 'Zurück zum Event' })
 
 const { data: event, status } = await useFetch<EventDetail>(`/api/events/${id}`, {
   onResponseError({ response }) {
@@ -184,6 +187,19 @@ const showCoreFieldsChangedHint = computed(() => {
 
 const CORE_FIELDS_CHANGED_HINT = 'Datum, Uhrzeit oder Ort wurde geändert. Beim Speichern werden alle Angemeldeten (zugesagt + vielleicht) per E-Mail und Push benachrichtigt.'
 
+/**
+ * Verlässt die Bearbeiten-Seite, ohne sie im History-Stack zu lassen: kam man vom Event,
+ * einen Schritt zurück (Event-Daten vorher invalidieren), sonst den Eintrag ersetzen.
+ */
+async function leaveEdit() {
+  if (isSamePath(window.history.state?.back, `/${id}`)) {
+    await refreshNuxtData(`event-${id}`)
+    router.back()
+    return
+  }
+  await navigateTo(`/${id}`, { replace: true })
+}
+
 async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
   loading.value = true
   try {
@@ -205,7 +221,7 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
       },
     })
     toast.add({ title: 'Event gespeichert', color: 'success' })
-    await navigateTo(`/${id}`)
+    await leaveEdit()
   }
   catch {
     toast.add({ title: 'Fehler beim Speichern', color: 'error' })
@@ -220,13 +236,14 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
   <UContainer class="py-10 max-w-xl">
     <div class="mb-8">
       <UButton
-        :to="`/${id}`"
+        :to="back.to.value"
         icon="i-ph-arrow-left"
-        label="Zurück zum Event"
+        :label="back.label.value"
         color="neutral"
         variant="ghost"
         size="sm"
         class="mb-4"
+        @click="back.goBack"
       />
       <h1 class="text-2xl font-bold tracking-tight text-highlighted">
         Event bearbeiten
@@ -466,10 +483,10 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
 
       <div class="flex justify-end gap-3 pt-2">
         <UButton
-          :to="`/${id}`"
           color="neutral"
           variant="ghost"
           label="Abbrechen"
+          @click="leaveEdit"
         />
         <UButton
           type="submit"

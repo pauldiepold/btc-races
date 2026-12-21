@@ -22,7 +22,8 @@ const { data: comments, refresh: refreshComments } = await useFetch<CommentWithA
 
 // Live-Aktualisierung per Polling — mergt neue Kommentare ein, ohne ans Ende zu
 // scrollen (Auto-Scroll bleibt Mount und eigenem Senden vorbehalten).
-usePolledComments(threadId, comments)
+// Gelöschter Beitrag zeigt nur den Tombstone → kein Polling.
+usePolledComments(() => (thread.value?.deletedAt ? null : threadId.value), comments)
 
 useHead({ title: () => `${thread.value?.title ?? 'Beitrag'} | Berlin Track Club` })
 

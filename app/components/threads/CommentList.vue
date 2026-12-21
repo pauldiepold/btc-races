@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { buildCommentStream } from '~~/shared/utils/comment-stream'
+import { buildCommentStream, olderCommentsLabel } from '~~/shared/utils/comment-stream'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
 
@@ -10,11 +10,21 @@ const props = defineProps<{
   comments: CommentWithAuthor[]
   controller: ThreadCommentsController
   listClass?: string
+  /** Nur die letzten N Kommentare zeigen; Einblenden ist clientseitig und bleibt bestehen. */
+  windowSize?: number
 }>()
 
-const stream = computed(() =>
-  buildCommentStream(props.comments, props.controller.user.value?.id ?? null, new Date()).items,
+const expanded = ref(false)
+
+const built = computed(() =>
+  buildCommentStream(
+    props.comments,
+    props.controller.user.value?.id ?? null,
+    new Date(),
+    expanded.value ? undefined : props.windowSize,
+  ),
 )
+const stream = computed(() => built.value.items)
 </script>
 
 <template>
@@ -31,6 +41,17 @@ const stream = computed(() =>
     v-else
     :class="listClass"
   >
+    <li v-if="built.hiddenCount > 0">
+      <UButton
+        color="neutral"
+        variant="soft"
+        size="sm"
+        block
+        class="mb-4"
+        :label="olderCommentsLabel(built.hiddenCount)"
+        @click="expanded = true"
+      />
+    </li>
     <template
       v-for="item in stream"
       :key="item.type === 'day' ? `day-${item.key}` : item.comment.id"

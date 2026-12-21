@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { de } from '@nuxt/ui/locale'
 
-const { user } = useUserSession()
-const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
-const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
+const route = useRoute()
+const currentTab = computed(() => activeNavTab(route.path))
+const desktopNavItems = computed(() =>
+  NAV_ITEMS.filter(i => i.tab !== 'profil').map(i => ({
+    label: i.label,
+    to: i.to,
+    icon: i.icon,
+    active: currentTab.value === i.tab,
+  })),
+)
 
 // Footer-Link „App installieren" entfällt, wenn die App bereits installiert ist.
 const { isInstalledPwa, init: initPush } = usePushNotifications()
@@ -43,6 +50,7 @@ useHead({
   >
     <UHeader
       title="Berlin Track Club"
+      :toggle="false"
     >
       <template #title>
         <div class="group flex items-center gap-6">
@@ -55,26 +63,21 @@ useHead({
         </div>
       </template>
 
-      <template #right>
-        <!-- Mobile: Avatar wenn eingeloggt -->
-        <AuthState v-slot="{ loggedIn }">
-          <UAvatar
-            v-if="loggedIn"
-            :src="avatarUrlSmall"
-            :alt="avatarAlt"
-            size="sm"
-            class="lg:hidden mr-2"
-            :ui="{ root: 'ring ring-primary' }"
-          />
-        </AuthState>
-        <!-- Desktop: vollständiges UserMenu -->
-        <div class="hidden lg:flex items-center">
-          <UserMenu />
-        </div>
-      </template>
+      <AuthState v-slot="{ loggedIn }">
+        <UNavigationMenu
+          v-if="loggedIn"
+          :items="desktopNavItems"
+          variant="link"
+        />
+      </AuthState>
 
-      <template #body>
-        <UserMenu :expanded="true" />
+      <template #right>
+        <AuthState v-slot="{ loggedIn }">
+          <!-- Mobil eingeloggt: kein Avatar/Burger, Navigation über die schwebende Leiste -->
+          <div :class="loggedIn ? 'hidden lg:flex items-center' : 'flex items-center'">
+            <UserMenu />
+          </div>
+        </AuthState>
       </template>
     </UHeader>
 
@@ -147,5 +150,17 @@ useHead({
         </div>
       </template>
     </UFooter>
+
+    <AuthState v-slot="{ loggedIn }">
+      <template v-if="loggedIn">
+        <!-- Platz für die schwebende Leiste (Höhe + Abstand + Safe-Area), nur mobil -->
+        <div
+          class="lg:hidden"
+          aria-hidden="true"
+          style="height: calc(4.5rem + 1rem + env(safe-area-inset-bottom))"
+        />
+        <MobileNavBar />
+      </template>
+    </AuthState>
   </UApp>
 </template>

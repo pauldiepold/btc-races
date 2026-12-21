@@ -5,7 +5,15 @@ import { setCatchHandler } from '@vite-pwa/workbox-swkit/routing'
 
 declare const self: ServiceWorkerGlobalScope
 
-precacheAndRoute(self.__WB_MANIFEST)
+// Der Dev-SW von vite-pwa injiziert `index.html` als Precache-Eintrag. In der
+// SSR-App gibt es die nicht: `/index.html` rendert die Event-Route `/[id]`
+// („Event nicht gefunden“), und per `directoryIndex` würde Workbox damit jede
+// Navigation auf `/` beantworten — z. B. den Redirect nach dem Magic-Link-Login.
+const precacheEntries = self.__WB_MANIFEST.filter(
+  entry => (typeof entry === 'string' ? entry : entry.url) !== 'index.html',
+)
+
+precacheAndRoute(precacheEntries)
 
 self.addEventListener('install', () => {
   self.skipWaiting()

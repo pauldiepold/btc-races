@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
+import { ROOM_SLUGS, type RoomSlug, type ThreadListItem } from '~~/shared/types/threads'
 import { ROOMS, roomTitle } from '~~/shared/utils/rooms'
 
 definePageMeta({ title: 'Beiträge' })
@@ -36,7 +36,7 @@ const canCreate = computed(() => creatableRooms.value.length > 0)
 // ─── Liste ──────────────────────────────────────────────────────────────────
 const activeRoom = ref<string>('all')
 
-const { data: threads, status, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
+const { data: threads, status, error: listError, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
   query: computed(() => ({
     room: activeRoom.value === 'all' ? undefined : activeRoom.value,
   })),
@@ -53,7 +53,7 @@ const createOpen = ref(false)
 const submitting = ref(false)
 
 const schema = z.object({
-  roomSlug: z.enum(['announcements', 'training', 'team', 'races', 'social']),
+  roomSlug: z.enum(ROOM_SLUGS),
   title: z.string().trim().min(1, 'Titel ist erforderlich').max(200, 'Titel ist zu lang'),
   body: z.string().trim().min(1, 'Text ist erforderlich').max(5000, 'Text ist zu lang'),
 })
@@ -130,6 +130,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         class="h-20 w-full"
       />
     </div>
+
+    <UAlert
+      v-else-if="listError"
+      color="error"
+      variant="subtle"
+      icon="i-ph-warning-circle"
+      title="Beiträge konnten nicht geladen werden."
+      :description="fetchErrorMessage(listError)"
+      :actions="[{ label: 'Erneut versuchen', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
+    />
 
     <div
       v-else-if="!threads || threads.length === 0"

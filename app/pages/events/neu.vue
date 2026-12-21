@@ -117,8 +117,7 @@ async function onSubmit(_event: FormSubmitEvent<Schema>) {
     await navigateTo(`/${id}`)
   }
   catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Ein Fehler ist aufgetreten.'
-    toast.add({ title: 'Fehler', description: msg, color: 'error' })
+    toast.add({ title: 'Fehler', description: fetchErrorMessage(e), color: 'error' })
   }
   finally {
     loading.value = false

@@ -37,12 +37,27 @@ const tc = useThreadComments({
   comments: commentsAsc,
   refresh: refreshComments,
 })
+
+// Anker-Scroll (#kommentare): bewusst eigener Watcher statt Nuxt-scrollBehavior.
+// Der Router scrollt, sobald die Seite finalisiert ist — dann ist der async
+// nachladende Kommentarbereich evtl. noch nicht im DOM (v. a. beim Kaltstart
+// der PWA über einen Push). Diese Komponente mountet erst nach den awaits,
+// das Element existiert also garantiert; zusätzlich reagieren wir auf
+// Hash-Wechsel auf derselben Seite.
+const route = useRoute()
+function scrollToAnchor() {
+  if (route.hash !== `#${EVENT_COMMENTS_ANCHOR_ID}`) return
+  document.getElementById(EVENT_COMMENTS_ANCHOR_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+onMounted(() => nextTick(scrollToAnchor))
+watch(() => route.hash, () => nextTick(scrollToAnchor))
 </script>
 
 <template>
   <section
     v-if="!threadError"
-    class="mt-12"
+    :id="EVENT_COMMENTS_ANCHOR_ID"
+    class="mt-12 scroll-mt-20"
   >
     <div class="flex items-center justify-between mb-4">
       <h2 class="font-display font-semibold text-highlighted text-lg">

@@ -42,8 +42,8 @@ watch(() => route.path, () => dispatch({ type: 'route-change' }))
   <nav
     aria-label="Hauptnavigation"
     class="lg:hidden fixed inset-x-0 z-40 flex justify-center px-4 pointer-events-none transition-transform duration-300 ease-out"
-    :class="state.visible ? 'translate-y-0' : 'translate-y-[calc(100%+2rem)]'"
-    :style="{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }"
+    :class="state.visible ? 'translate-y-0' : 'translate-y-[calc(100%+2*var(--mobile-nav-gap))]'"
+    :style="{ bottom: 'calc(env(safe-area-inset-bottom) + var(--mobile-nav-gap))' }"
   >
     <ul class="pointer-events-auto flex items-center gap-1 rounded-full border border-default bg-default/90 backdrop-blur p-1.5 shadow-lg">
       <li

@@ -55,7 +55,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Disziplinen zu einer Anmeldung hinzufügen und entfernen
 - Anmeldung bearbeiten (Startnummer, Notiz, Altersklasse)
 - LADV-Anmeldung und -Abmeldung über interne Proxy-Endpunkte
-- Eigene Anmeldungen unter `/meine-anmeldungen` einsehen
+- Eigene Anmeldungen unter `/anmeldungen` einsehen
 - Admin-Proxy-Anmeldung: Admins können auf jeder Event-Detailseite Mitglieder direkt anmelden — User-Search + typ-spezifisches Formular, reaktiviert stornierte Anmeldungen, bei LADV optional sofortiger LADV-Stand — #118
 
 ---

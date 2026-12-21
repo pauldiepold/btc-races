@@ -157,7 +157,7 @@ useHead({
         <div
           class="lg:hidden"
           aria-hidden="true"
-          style="height: calc(4.5rem + 1rem + env(safe-area-inset-bottom))"
+          style="height: calc(var(--mobile-nav-height) + var(--mobile-nav-gap) + env(safe-area-inset-bottom))"
         />
         <MobileNavBar />
       </template>

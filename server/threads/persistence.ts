@@ -194,11 +194,6 @@ export type ThreadListRow = ThreadRow & {
   event: { id: number, name: string, date: string | null, location: string | null } | null
 }
 
-/**
- * Nicht gelöschte Threads, neueste Aktivität zuerst. Optional auf einen Raum
- * gefiltert. Liefert sowohl Beiträge als auch Event-Threads — bei Event-Threads
- * werden Name/Datum/Ort des Events mit zurückgegeben.
- */
 export type ListThreadRowsOptions = {
   roomSlug?: RoomSlug
   limit?: number
@@ -206,6 +201,11 @@ export type ListThreadRowsOptions = {
   excludeEmptyEventThreads?: boolean
 }
 
+/**
+ * Nicht gelöschte Threads, neueste Aktivität zuerst. Optional auf einen Raum
+ * gefiltert. Liefert sowohl Beiträge als auch Event-Threads — bei Event-Threads
+ * werden Name/Datum/Ort des Events mit zurückgegeben.
+ */
 export async function listThreadRows(db: AppDb, options: ListThreadRowsOptions = {}): Promise<ThreadListRow[]> {
   const { roomSlug, limit, excludeEmptyEventThreads } = options
   const conditions = [isNull(schema.threads.deletedAt)]

@@ -1,3 +1,5 @@
+import { classifyPath } from './route-class'
+
 export interface BackLinkTarget {
   to: string
   label: string
@@ -7,33 +9,26 @@ export type BackLink
   = | { kind: 'history', label: string }
     | { kind: 'fallback', to: string, label: string }
 
-/** Erste Pfad-Segmente, die keine Event-Detailseite sind. */
-const RESERVED_SEGMENTS = new Set([
-  'anmeldungen',
-  'anmeldung-bestaetigt',
-  'admin',
-  'beitraege',
-  'events',
-  'installieren',
-  'link-gesendet',
-  'login',
-  'profil',
-  'superuser',
-])
-
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0] || '/'
 }
 
+/** Vergleicht zwei Pfade ohne Query/Hash; `false`, wenn `url` fehlt. */
+export function isSamePath(url: string | null | undefined, path: string): boolean {
+  return !!url && pathOf(url) === pathOf(path)
+}
+
 function labelForPrevious(previous: string): string | null {
-  const path = pathOf(previous)
-  if (path === '/') return 'Alle Events'
-  if (path === '/beitraege') return 'Beiträge'
-  if (/^\/beitraege\/[^/]+$/.test(path)) return 'Zurück zum Beitrag'
-  if (path === '/anmeldungen') return 'Meine Anmeldungen'
-  if (path === '/profil') return 'Profil'
-  const eventMatch = /^\/([^/]+)$/.exec(path)
-  if (eventMatch && !RESERVED_SEGMENTS.has(eventMatch[1]!)) return 'Zurück zum Event'
+  const route = classifyPath(previous)
+  if (route.kind === 'home') return 'Alle Events'
+  if (route.kind === 'event-detail') return 'Zurück zum Event'
+  if (route.kind !== 'reserved') return null
+  if (route.segment === 'beitraege') {
+    if (route.depth === 1) return 'Beiträge'
+    if (route.depth === 2) return 'Zurück zum Beitrag'
+  }
+  if (route.depth === 1 && route.segment === 'anmeldungen') return 'Meine Anmeldungen'
+  if (route.depth === 1 && route.segment === 'profil') return 'Profil'
   return null
 }
 

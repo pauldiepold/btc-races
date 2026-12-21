@@ -1,143 +1,154 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
+import type { StreamEntry } from '~~/shared/utils/comment-stream'
 
 const props = defineProps<{
-  comment: CommentWithAuthor
-  own: boolean
-  canEdit: boolean
-  canDelete: boolean
-  canPin: boolean
+  entry: StreamEntry<CommentWithAuthor>
   editing: boolean
-  pinning: boolean
   saving: boolean
+  /** Die Aktionen dieses Kommentars sind gerade geöffnet (Rahmen in Primary). */
+  open: boolean
 }>()
 
 const emit = defineEmits<{
-  'edit': []
+  'open': [bubble: HTMLElement]
   'cancel-edit': []
   'save': [body: string]
-  'delete': []
-  'toggle-pin': []
 }>()
+
+const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
+
+function inLink(e: Event): boolean {
+  return e.target instanceof Element && e.target.closest('a') !== null
+}
+
+function onBubbleClick(e: MouseEvent) {
+  if (inLink(e) || !bubbleEl.value) return
+  emit('open', bubbleEl.value)
+}
+
+function onBubbleKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  // Nur, wenn die Blase selbst fokussiert ist (nicht ein Link darin).
+  if (e.target !== e.currentTarget || !bubbleEl.value) return
+  e.preventDefault()
+  emit('open', bubbleEl.value)
+}
 
 // Lokaler Entwurf: wird beim Wechsel in den Edit-Modus mit dem Body befüllt.
 const editDraft = ref('')
 watch(() => props.editing, (editing) => {
-  if (editing) editDraft.value = props.comment.body
+  if (editing) editDraft.value = comment.value.body
 }, { immediate: true })
 
-/** „(bearbeitet)"-Label: Body-Edit (`editedAt`) und nicht gelöscht. */
-const isEdited = computed(() => !props.comment.deletedAt && props.comment.editedAt !== null)
+const comment = computed(() => props.entry.comment)
+const own = computed(() => props.entry.own)
 </script>
 
 <template>
   <li
-    class="group flex flex-col"
-    :class="own ? 'items-end' : 'items-start'"
+    class="flex flex-col"
+    :class="[own ? 'items-end' : 'items-start', entry.startsGroup ? 'mt-3.5 first:mt-0' : 'mt-0.5']"
   >
-    <div class="flex items-baseline gap-2 mb-1 px-1">
+    <div
+      v-if="entry.showName"
+      class="flex items-center gap-1.5 mb-1 pl-9"
+    >
       <span class="text-xs font-medium text-default">
         {{ comment.authorName ?? 'Unbekannt' }}
       </span>
-      <span class="text-xs text-muted">
-        {{ relativeTime(comment.createdAt) }}
-      </span>
       <span
-        v-if="isEdited"
-        class="text-xs text-dimmed italic"
+        v-if="comment.authorIsAdmin"
+        class="text-xs font-semibold text-primary"
       >
-        (bearbeitet)
+        Admin
       </span>
     </div>
 
-    <!-- Tombstone: gelöschter Kommentar -->
     <div
-      v-if="comment.deletedAt"
-      class="text-xs italic text-dimmed rounded-[--ui-radius] px-3.5 py-2.5 bg-elevated/50 border border-dashed border-default max-w-[85%]"
+      class="flex items-end gap-2 w-full"
+      :class="own ? 'justify-end' : 'justify-start'"
     >
-      Kommentar gelöscht
-    </div>
-
-    <!-- Inline-Edit -->
-    <div
-      v-else-if="editing"
-      class="w-full max-w-[85%] space-y-2"
-    >
-      <UTextarea
-        v-model="editDraft"
-        :rows="3"
-        autoresize
-        :maxrows="10"
-        class="w-full"
-      />
-      <div class="flex justify-end gap-2">
-        <UButton
-          label="Abbrechen"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="saving"
-          @click="emit('cancel-edit')"
+      <template v-if="!own">
+        <UAvatar
+          v-if="entry.showAvatar"
+          :src="comment.authorAvatarUrl ?? undefined"
+          :alt="comment.authorName ?? 'Unbekannt'"
+          class="size-7 shrink-0"
+          :class="comment.authorIsAdmin ? 'ring-2 ring-primary' : ''"
         />
-        <UButton
-          label="Speichern"
-          size="xs"
-          color="primary"
-          :loading="saving"
-          @click="emit('save', editDraft)"
+        <span
+          v-else
+          class="size-7 shrink-0"
+          aria-hidden="true"
         />
-      </div>
-    </div>
+      </template>
 
-    <!-- Normaler Kommentar mit Aktionen -->
-    <div
-      v-else
-      class="relative max-w-[85%]"
-    >
-      <ThreadsMarkdownBody
-        :source="comment.body"
-        class="text-sm rounded-[--ui-radius] px-3.5 py-2.5"
-        :class="own ? 'bg-primary/15 text-default' : 'bg-elevated text-default'"
-      />
+      <!-- Tombstone: gelöschter Kommentar -->
       <div
-        v-if="canEdit || canDelete || canPin"
-        class="absolute -top-3 right-2 hidden gap-0.5 rounded-[--ui-radius] border border-default bg-elevated shadow-sm group-hover:flex"
+        v-if="comment.deletedAt"
+        class="text-xs italic text-dimmed rounded-[--ui-radius] px-3.5 py-2.5 bg-elevated/50 border border-dashed border-default max-w-[78%]"
       >
-        <UButton
-          v-if="canPin"
-          :icon="comment.pinnedAt ? 'i-ph-push-pin-slash' : 'i-ph-push-pin'"
-          size="xs"
-          variant="ghost"
-          color="neutral"
-          :loading="pinning"
-          :aria-label="comment.pinnedAt ? 'Kommentar abheften' : 'Kommentar anheften'"
-          @click="emit('toggle-pin')"
+        Kommentar gelöscht
+      </div>
+
+      <!-- Inline-Edit -->
+      <div
+        v-else-if="editing"
+        class="w-full max-w-[78%] space-y-2"
+      >
+        <UTextarea
+          v-model="editDraft"
+          :rows="3"
+          autoresize
+          :maxrows="10"
+          class="w-full"
         />
-        <UButton
-          v-if="canEdit"
-          icon="i-ph-pencil-simple"
-          size="xs"
-          variant="ghost"
-          color="neutral"
-          aria-label="Kommentar editieren"
-          @click="emit('edit')"
-        />
-        <UButton
-          v-if="canDelete"
-          icon="i-ph-trash"
-          size="xs"
-          variant="ghost"
-          color="neutral"
-          aria-label="Kommentar löschen"
-          @click="emit('delete')"
+        <div class="flex justify-end gap-2">
+          <UButton
+            label="Abbrechen"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :disabled="saving"
+            @click="emit('cancel-edit')"
+          />
+          <UButton
+            label="Speichern"
+            size="xs"
+            color="primary"
+            :loading="saving"
+            @click="emit('save', editDraft)"
+          />
+        </div>
+      </div>
+
+      <!-- Normaler Kommentar: Tipp öffnet die Aktionen -->
+      <div
+        v-else
+        ref="bubbleEl"
+        role="button"
+        tabindex="0"
+        aria-haspopup="dialog"
+        :aria-expanded="open"
+        class="max-w-[78%] cursor-pointer rounded-[--ui-radius] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        @click="onBubbleClick"
+        @keydown="onBubbleKeydown"
+      >
+        <ThreadsMarkdownBody
+          :source="comment.body"
+          class="text-sm rounded-[--ui-radius] px-3.5 py-2.5 border text-default transition-colors"
+          :class="[own ? 'bg-primary/15' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
         />
       </div>
-      <UIcon
-        v-if="comment.pinnedAt"
-        name="i-ph-push-pin-fill"
-        class="absolute -top-1.5 -left-1.5 size-3.5 text-primary"
-        aria-label="Angeheftet"
-      />
     </div>
+
+    <span
+      v-if="entry.metaLabel"
+      class="text-xs text-muted mt-1"
+      :class="own ? 'pr-1' : 'pl-9'"
+    >
+      {{ entry.metaLabel }}
+    </span>
   </li>
 </template>

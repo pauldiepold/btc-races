@@ -15,8 +15,13 @@ export type Thread = typeof schema.threads.$inferSelect
 /** Eine Kommentar-Row aus der DB. */
 export type Comment = typeof schema.comments.$inferSelect
 
-/** Kommentar mit aufgelöstem Autor-Anzeigenamen — für die Chat-Darstellung. */
-export type CommentWithAuthor = Comment & { authorName: string | null }
+/** Kommentar mit aufgelösten Autor-Daten — für die Chat-Darstellung. */
+export type CommentWithAuthor = Comment & {
+  authorName: string | null
+  authorAvatarUrl: string | null
+  /** Rolle `admin` oder `superuser`. */
+  authorIsAdmin: boolean
+}
 
 /**
  * In der Liste gezeigte Event-Daten eines Event-Threads. `null` bei Beiträgen.

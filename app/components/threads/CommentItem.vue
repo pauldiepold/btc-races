@@ -16,6 +16,10 @@ const emit = defineEmits<{
   'save': [body: string]
 }>()
 
+const comment = computed(() => props.entry.comment)
+const own = computed(() => props.entry.own)
+
+const finePointer = useFinePointer()
 const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
 
 function inLink(e: Event): boolean {
@@ -40,9 +44,6 @@ const editDraft = ref('')
 watch(() => props.editing, (editing) => {
   if (editing) editDraft.value = comment.value.body
 }, { immediate: true })
-
-const comment = computed(() => props.entry.comment)
-const own = computed(() => props.entry.own)
 </script>
 
 <template>
@@ -129,7 +130,7 @@ const own = computed(() => props.entry.own)
         ref="bubbleEl"
         role="button"
         tabindex="0"
-        aria-haspopup="dialog"
+        :aria-haspopup="finePointer ? 'menu' : 'dialog'"
         :aria-expanded="open"
         class="max-w-[78%] cursor-pointer rounded-[--ui-radius] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         @click="onBubbleClick"

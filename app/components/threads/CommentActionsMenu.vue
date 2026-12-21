@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { CommentAction, CommentActionKind } from '~~/shared/utils/comment-actions'
+import type { CommentAction, CommentSelectKind } from '~~/shared/utils/comment-actions'
 import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
 
 // Desktop-Variante der Kommentar-Aktionen (Maus): Dropdown an der Blase statt
@@ -16,9 +16,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  select: [kind: Exclude<CommentActionKind, 'delete'>]
+  select: [kind: CommentSelectKind]
   delete: []
 }>()
+
+const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
 
 const menuOpen = computed({
   get: () => props.commentId !== null && !confirming.value,
@@ -26,7 +28,6 @@ const menuOpen = computed({
     if (!v && !confirming.value) emit('close')
   },
 })
-const confirming = ref(false)
 const modalOpen = computed({
   get: () => confirming.value && props.commentId !== null,
   set: (v) => {
@@ -34,19 +35,35 @@ const modalOpen = computed({
   },
 })
 
-let skipFocusReturn = false
 let wantsDelete = false
 
 // Unsichtbarer Trigger deckt die Blase ab (Dokument-Koordinaten, scrollt mit).
 const box = ref({ top: 0, left: 0, width: 0, height: 0 })
-watch(() => [props.commentId, props.anchor] as const, ([id, el]) => {
-  if (id === null || !el) return
+function measure() {
+  const el = props.anchor
+  if (props.commentId === null || !el?.isConnected) return
   const r = el.getBoundingClientRect()
   box.value = { top: r.top + window.scrollY, left: r.left + window.scrollX, width: r.width, height: r.height }
-  confirming.value = false
+}
+watch(() => [props.commentId, props.anchor] as const, ([id, el]) => {
+  if (id === null || !el) return
+  measure()
+  reset()
   wantsDelete = false
-  skipFocusReturn = false
 }, { flush: 'sync' })
+
+// Layout kann sich bei offenem Menü verschieben (Resize, Polling-Updates).
+watch(() => props.actions, () => nextTick(measure))
+onMounted(() => {
+  window.addEventListener('resize', measure)
+  // Die Liste kann sich ohne Prop-Änderung verschieben: Body-Größe beobachten.
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+  ro?.observe(document.body)
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', measure)
+    ro?.disconnect()
+  })
+})
 
 const items = computed<DropdownMenuItem[]>(() =>
   commentActionMenuItems(props.actions).map(i => ({
@@ -60,15 +77,11 @@ const items = computed<DropdownMenuItem[]>(() =>
         wantsDelete = true
         return
       }
-      if (i.kind === 'edit') skipFocusReturn = true
+      if (i.kind === 'edit') skipNextFocusReturn()
       emit('select', i.kind)
     },
   })),
 )
-
-function focusAnchor() {
-  props.anchor?.focus({ preventScroll: true })
-}
 
 function onMenuCloseAutoFocus(e: Event) {
   e.preventDefault()
@@ -77,11 +90,12 @@ function onMenuCloseAutoFocus(e: Event) {
     confirming.value = true
     return
   }
-  if (skipFocusReturn) {
-    skipFocusReturn = false
-    return
-  }
-  focusAnchor()
+  returnFocus()
+}
+
+function confirmDelete() {
+  skipNextFocusReturn()
+  emit('delete')
 }
 
 function closeConfirm() {
@@ -110,12 +124,12 @@ function closeConfirm() {
     title="Kommentar löschen?"
     :close="false"
     :ui="{ content: 'max-w-sm', header: 'sr-only' }"
-    @after:leave="focusAnchor"
+    @after:leave="returnFocus"
   >
     <template #body>
       <ThreadsCommentDeleteConfirm
         @cancel="closeConfirm"
-        @confirm="emit('delete')"
+        @confirm="confirmDelete"
       />
     </template>
   </UModal>

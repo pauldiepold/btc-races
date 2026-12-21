@@ -9,10 +9,13 @@ export function useBackLink(fallback: MaybeRefOrGetter<BackLinkTarget>) {
   const route = useRoute()
   const router = useRouter()
 
-  // Erst nach dem Mount gesetzt: SSR kennt keinen Vorgänger, so bleibt die Hydration konsistent.
-  const previous = ref<string | null>(null)
+  const readPrevious = () => (window.history.state?.back as string | null | undefined) ?? null
+
+  // Bei Hydration erst nach dem Mount lesen (SSR kennt keinen Vorgänger, sonst Mismatch).
+  // Bei Client-Navigation gibt es keine Hydration: synchron im setup lesen, kein Label-Flackern.
+  const previous = ref<string | null>(import.meta.client && !useNuxtApp().isHydrating ? readPrevious() : null)
   onMounted(() => {
-    previous.value = (window.history.state?.back as string | null | undefined) ?? null
+    previous.value = readPrevious()
   })
 
   const link = computed(() => resolveBackLink({

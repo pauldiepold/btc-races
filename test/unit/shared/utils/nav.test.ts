@@ -4,12 +4,13 @@ import { activeNavTab } from '~~/shared/utils/nav'
 describe('activeNavTab', () => {
   it.each([
     ['/', 'events'],
-    ['/42', 'events'],
+    ['/wrnk', 'events'],
     ['/events/neu', 'events'],
     ['/events/ladv-importieren', 'events'],
-    ['/events/42/bearbeiten', 'events'],
+    ['/events/wrnk/bearbeiten', 'events'],
     ['/beitraege', 'beitraege'],
     ['/beitraege/7', 'beitraege'],
+    ['/wrnk/', 'events'],
     ['/anmeldungen', 'anmeldungen'],
     ['/profil', 'profil'],
     ['/profil/benachrichtigungen', 'profil'],
@@ -22,7 +23,7 @@ describe('activeNavTab', () => {
     expect(activeNavTab(path)).toBe(tab)
   })
 
-  it.each(['/login', '/link-gesendet', '/anmeldung-bestaetigt', '/unbekannt'])('%s → kein Tab', (path) => {
+  it.each(['/login', '/link-gesendet', '/anmeldung-bestaetigt', '/a/b/c'])('%s → kein Tab', (path) => {
     expect(activeNavTab(path)).toBeNull()
   })
 
@@ -32,7 +33,8 @@ describe('activeNavTab', () => {
   })
 
   it('verwechselt Präfixe nicht', () => {
-    expect(activeNavTab('/beitraegefoo')).toBeNull()
-    expect(activeNavTab('/anmeldungen-bestaetigt')).toBeNull()
+    // kein reserviertes Segment → wie jedes einzelne Segment: Event-Detail
+    expect(activeNavTab('/beitraegefoo')).toBe('events')
+    expect(activeNavTab('/beitraege-foo/x')).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveBackLink } from '../../../../shared/utils/back-link'
+import { isSamePath, resolveBackLink } from '../../../../shared/utils/back-link'
 
 const eventFallback = { to: '/', label: 'Alle Events' }
 const postFallback = { to: '/beitraege', label: 'Beiträge' }
@@ -51,5 +51,19 @@ describe('resolveBackLink – Fallback', () => {
     for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
+  })
+})
+
+describe('isSamePath', () => {
+  it('vergleicht nur den Pfad (ohne Query/Hash)', () => {
+    expect(isSamePath('/wrnk?a=1#kommentare', '/wrnk')).toBe(true)
+    expect(isSamePath('/wrnk', '/wrnk')).toBe(true)
+  })
+
+  it('false bei anderem Pfad oder fehlendem Wert', () => {
+    expect(isSamePath('/', '/wrnk')).toBe(false)
+    expect(isSamePath('/events/wrnk/bearbeiten', '/wrnk')).toBe(false)
+    expect(isSamePath(null, '/wrnk')).toBe(false)
+    expect(isSamePath(undefined, '/wrnk')).toBe(false)
   })
 })

@@ -1,13 +1,10 @@
-import { and, eq, inArray } from 'drizzle-orm'
 import type { z } from 'zod'
 import * as schema from '~~/server/db/schema'
 import { emailService } from '~~/server/email/service'
-import { formatActorName } from '~~/shared/utils/format-actor-name'
-import type { NotificationType } from '~~/shared/types/notifications'
+import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
 import { getNotificationDefinition } from './registry'
 import type { AnyNotificationDefinition, NotificationActor, notificationRegistry } from './registry'
 import { pushService } from './push'
-import { buildDeliveryTasks } from './delivery-builder'
 import type { NotificationRecipient } from './recipients'
 
 export type { NotificationRecipient } from './recipients'
@@ -47,7 +44,7 @@ interface NotifyResult {
 /**
  * Resolved Actor mit Name + Originalfeldern (für Template-Props memberFirstName/Last).
  */
-interface ResolvedActor extends NotificationActor {
+export interface ResolvedActor extends NotificationActor {
   firstName: string
   lastName: string
 }
@@ -91,43 +88,19 @@ export async function notify<T extends NotificationType>(
 }
 
 // ---------------------------------------------------------------------------
-// Delivery-Loop — wird ausschließlich aus processQueue() aufgerufen
+// Transport einer einzelnen Zustellung — wird ausschließlich aus processQueue()
+// aufgerufen. Wirft bei Fehlschlag.
 // ---------------------------------------------------------------------------
 
-const SEND_TIMEOUT_MS = 15_000
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`timeout: ${label} > ${ms}ms`)), ms)
-    promise.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (error) => {
-        clearTimeout(timer)
-        reject(error)
-      },
-    )
-  })
-}
-
-async function resolveActor(actorUserId: number | null): Promise<ResolvedActor | undefined> {
-  if (actorUserId == null) return undefined
-  const { db, schema } = await import('hub:db')
-  const row = await db.query.users.findFirst({
-    where: eq(schema.users.id, actorUserId),
-    columns: { id: true, firstName: true, lastName: true },
-  })
-  if (!row) return undefined
-  const firstName = row.firstName ?? ''
-  const lastName = row.lastName ?? ''
-  return {
-    userId: row.id,
-    firstName,
-    lastName,
-    name: formatActorName(firstName, lastName),
-  }
+/**
+ * Eine zum Versand anstehende Zustellung: ein Empfänger, ein Kanal.
+ */
+export interface OutgoingDelivery {
+  type: NotificationType
+  channel: NotificationChannel
+  recipient: NotificationRecipient
+  payload: Record<string, unknown>
+  actor: ResolvedActor | undefined
 }
 
 function buildEmailTemplateProps(
@@ -150,18 +123,11 @@ function buildEmailTemplateProps(
   }
 }
 
-async function sendEmailDelivery(
-  type: NotificationType,
-  recipient: NotificationRecipient,
-  payload: Record<string, unknown>,
-  actor: ResolvedActor | undefined,
-): Promise<string | null> {
-  if (!recipient.email) return 'No email address'
+async function sendEmailDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
+  if (!recipient.email) throw new Error('No email address')
 
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  const ctx = { actor }
-  const subject = definition.email.subject(payload, ctx)
-
+  const subject = definition.email.subject(payload, { actor })
   const templateProps = buildEmailTemplateProps(payload, recipient, actor)
 
   const { html } = await renderEmailComponent(definition.email.component, templateProps, { pretty: true })
@@ -173,110 +139,18 @@ async function sendEmailDelivery(
     html,
     text,
   })
-
-  return null
 }
 
-async function sendPushDelivery(
-  type: NotificationType,
-  recipient: NotificationRecipient,
-  payload: Record<string, unknown>,
-  actor: ResolvedActor | undefined,
-): Promise<string | null> {
+async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  const ctx = { actor }
-  const pushPayload = definition.push(payload, ctx)
-  await pushService.sendPushToUser(recipient.userId, pushPayload)
-  return null
+  await pushService.sendPushToUser(recipient.userId, definition.push(payload, { actor }))
 }
 
-export async function executeDeliveries(
-  jobId: number,
-  type: NotificationType,
-  recipients: NotificationRecipient[],
-  payload: Record<string, unknown>,
-  actorUserId: number | null,
-): Promise<boolean> {
-  const { db, schema } = await import('hub:db')
-
-  const userIds = recipients.map(r => r.userId)
-
-  const [preferences, subscriptionRows, activeUserRows, actor] = await Promise.all([
-    userIds.length > 0
-      ? db.select()
-          .from(schema.notificationPreferences)
-          .where(
-            and(
-              inArray(schema.notificationPreferences.userId, userIds),
-              eq(schema.notificationPreferences.notificationType, type),
-            ),
-          )
-      : Promise.resolve([] as Array<typeof schema.notificationPreferences.$inferSelect>),
-    userIds.length > 0
-      ? db.select({ userId: schema.pushSubscriptions.userId })
-          .from(schema.pushSubscriptions)
-          .where(inArray(schema.pushSubscriptions.userId, userIds))
-      : Promise.resolve([] as Array<{ userId: number }>),
-    // Inaktive Mitglieder erhalten keinerlei Notifications — zentrale
-    // Durchsetzung zum Versandzeitpunkt mit frischem membershipStatus (ADR-0003).
-    userIds.length > 0
-      ? db.select({ userId: schema.users.id })
-          .from(schema.users)
-          .where(
-            and(
-              inArray(schema.users.id, userIds),
-              eq(schema.users.membershipStatus, 'active'),
-            ),
-          )
-      : Promise.resolve([] as Array<{ userId: number }>),
-    resolveActor(actorUserId),
-  ])
-
-  const prefsByUser = new Map<number, typeof preferences>()
-  for (const pref of preferences) {
-    const existing = prefsByUser.get(pref.userId) ?? []
-    existing.push(pref)
-    prefsByUser.set(pref.userId, existing)
-  }
-
-  const subscribedUserIds = new Set(subscriptionRows.map(r => r.userId))
-  const activeUserIds = new Set(activeUserRows.map(r => r.userId))
-
-  const tasks = buildDeliveryTasks(type, recipients, prefsByUser, subscribedUserIds, activeUserIds)
-  if (tasks.length === 0) return true
-
-  const results = await Promise.allSettled(tasks.map(async (task) => {
-    let error: string | null
-    try {
-      const sendPromise = task.channel === 'email'
-        ? sendEmailDelivery(type, task.recipient, payload, actor)
-        : sendPushDelivery(type, task.recipient, payload, actor)
-      error = await withTimeout(sendPromise, SEND_TIMEOUT_MS, `${task.channel} send`)
-    }
-    catch (e) {
-      error = e instanceof Error ? e.message : String(e)
-    }
-    return { task, error }
-  }))
-
-  let anySuccess = false
-  for (const r of results) {
-    if (r.status !== 'fulfilled') continue
-    const { task, error } = r.value
-    const success = error === null
-    if (success) anySuccess = true
-
-    await db.insert(schema.notificationDeliveries).values({
-      jobId,
-      channel: task.channel,
-      recipientId: task.recipient.userId,
-      status: success ? 'sent' : 'failed',
-      error,
-      sentAt: success ? new Date() : null,
-    })
-  }
-
-  return anySuccess
+/**
+ * Produktiver Transport: E-Mail über den Email-Service, Push an alle Geräte des Empfängers.
+ */
+export function sendDelivery(delivery: OutgoingDelivery): Promise<void> {
+  return delivery.channel === 'email' ? sendEmailDelivery(delivery) : sendPushDelivery(delivery)
 }
 
 export const notificationService = {

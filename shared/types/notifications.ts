@@ -19,6 +19,9 @@ export type NotificationType
 
 export type NotificationChannel = 'email' | 'push'
 
+/** Fortschritt einer Zustellung (ein Empfänger, ein Kanal) eines Notification-Jobs. */
+export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped'
+
 export interface NotificationChannelDefaults {
   default: boolean
   mandatory: boolean

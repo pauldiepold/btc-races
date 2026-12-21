@@ -98,7 +98,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
   - Admin ändert Anmeldung eines Mitglieds (`admin_changed_member_registration`) → Mitglied; inkl. Admin-Name in E-Mail — #119, #129
   - `silent`-Flag in `PATCH /api/registrations/[id]`: unterdrückt die generische `admin_changed_member_registration`-Notification wenn der Aufrufer bereits eine spezifischere Notification verschickt hat — #140
   - Admin-E-Mails (`athlete_canceled_after_ladv`, `athlete_changed_after_ladv`, `reminder_deadline_admin`) verwenden "Liebe Coaches" als Anrede — #140
-- Queue-Worker `processQueue()` verarbeitet `pending | failed` Jobs parallel per `Promise.allSettled` (Recipients × Channels), mit Exponential-Backoff (max. 3 Versuche), 15 s Per-Send-Timeout pro Email/Push und Timeout-Reset für >5 min hängende `processing`-Jobs — #133
+- Queue-Worker `processQueue()` versendet in Chunks: Beim ersten Lauf werden pro Job die Zustellungen (Empfänger × Kanal) als `pending` angelegt, jeder Lauf verschickt dann höchstens 50 davon mit max. 5 gleichzeitig (neueste Jobs zuerst). Fortschritt pro Zustellung (`pending → sent | failed | skipped`), Retry nur für fehlgeschlagene Zustellungen mit Exponential-Backoff (max. 3 Versuche), gesendete nie doppelt; 15 s Per-Send-Timeout, hängengebliebene Zustellungen (>5 min) gehen in den Retry. Admin-Retry setzt nur fehlgeschlagene Zustellungen zurück — #133, #281
 - Cron-Endpoints (Bearer-Auth via `NUXT_CRON_TOKEN`): — #65
   - `POST /api/cron/process-notifications` — Queue abarbeiten (jede Minute)
   - `POST /api/cron/send-reminders` — N-06 (Meldefrist Athlet, 5 Tage, inkl. Wunsch-Disziplinen in der E-Mail), N-07 (Meldefrist Admin, 3 Tage), N-08 (Event in 2 Tagen) inkl. Deduplizierung über `notification_jobs` — #140

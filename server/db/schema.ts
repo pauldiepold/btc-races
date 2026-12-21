@@ -162,18 +162,26 @@ export const notificationJobs = sqliteTable('notification_jobs', {
     .notNull()
     .default(sql`(unixepoch())`),
   processedAt: integer({ mode: 'timestamp' }),
-})
+}, t => [
+  index('notification_jobs_status_idx').on(t.status),
+])
 
-// Notification-Zustellungen (pro Empfänger + Kanal)
+// Notification-Zustellungen (pro Empfänger + Kanal). Fortschritt eines Jobs wird
+// hier pro Zeile gehalten: `pending` → `sent` | `failed` | `skipped` (siehe process.ts).
 export const notificationDeliveries = sqliteTable('notification_deliveries', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
   jobId: integer({ mode: 'number' }).notNull().references(() => notificationJobs.id, { onDelete: 'cascade' }),
   channel: text().notNull().$type<import('~~/shared/types/notifications').NotificationChannel>(),
   recipientId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
-  status: text().notNull().$type<'sent' | 'failed'>(),
+  status: text().notNull().$type<import('~~/shared/types/notifications').NotificationDeliveryStatus>(),
   error: text(),
+  attempts: integer().notNull().default(0),
+  lastAttemptAt: integer({ mode: 'timestamp' }),
   sentAt: integer({ mode: 'timestamp' }),
-})
+}, t => [
+  index('notification_deliveries_status_idx').on(t.status),
+  index('notification_deliveries_job_id_idx').on(t.jobId),
+])
 
 // Notification-Preferences (User-Overrides, Defaults im Code)
 export const notificationPreferences = sqliteTable('notification_preferences', {

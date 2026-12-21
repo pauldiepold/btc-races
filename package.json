@@ -28,28 +28,28 @@
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^1.0.2",
-    "@libsql/client": "^0.17.3",
+    "@libsql/client": "^0.17.4",
     "@nuxt/fonts": "0.14.0",
-    "@nuxt/scripts": "^1.0.5",
-    "@nuxt/ui": "^4.7.1",
+    "@nuxt/scripts": "^1.2.1",
+    "@nuxt/ui": "^4.9.0",
     "@nuxthub/core": "^0.10.7",
     "@nuxtjs/turnstile": "1.1.2",
     "@pinia/nuxt": "^0.11.3",
-    "@takumi-rs/core": "^1.1.2",
-    "@takumi-rs/wasm": "^1.1.2",
+    "@takumi-rs/core": "^1.8.7",
+    "@takumi-rs/wasm": "^1.8.7",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
     "markdown-it": "^14.1.1",
-    "nuxt": "^4.4.4",
+    "nuxt": "^4.4.8",
     "nuxt-auth-utils": "^0.5.29",
     "nuxt-email-renderer": "2.6.0",
-    "nuxt-og-image": "^6.4.10",
+    "nuxt-og-image": "^6.6.0",
     "pinia": "^3.0.4",
     "sqids": "^0.3.0",
-    "vue": "^3.5.33",
-    "vue-router": "^5.0.6",
-    "wrangler": "^4.87.0",
-    "zod": "^4.4.2"
+    "vue": "^3.5.38",
+    "vue-router": "^5.1.0",
+    "wrangler": "^4.103.0",
+    "zod": "^4.4.3"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -57,15 +57,15 @@
     ]
   },
   "devDependencies": {
-    "@faker-js/faker": "^10.4.0",
-    "@iconify-json/lucide": "^1.2.105",
+    "@faker-js/faker": "^10.5.0",
+    "@iconify-json/lucide": "^1.2.114",
     "@iconify-json/ph": "^1.2.2",
-    "@nuxt/eslint": "^1.15.2",
+    "@nuxt/eslint": "^1.16.0",
     "@types/markdown-it": "^14.1.2",
     "@vite-pwa/nuxt": "^1.1.1",
-    "eslint": "^10.3.0",
+    "eslint": "^10.5.0",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.5",
-    "vue-tsc": "^3.2.7"
+    "vitest": "^4.1.9",
+    "vue-tsc": "^3.3.5"
   }
 }

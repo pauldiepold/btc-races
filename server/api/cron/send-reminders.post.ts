@@ -53,12 +53,14 @@ async function getAdminParticipantList(eventId: number): Promise<Array<{ name: s
       ),
     )
 
-  return rows.map((row) => {
-    const name = `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim()
-    const wish = (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
-    const labels = formatDisciplineLabels(wish)
-    return { name, disciplines: labels.length > 0 ? labels : undefined }
-  })
+  return rows
+    .sort((a, b) => (a.firstName ?? '').localeCompare(b.firstName ?? '', 'de'))
+    .map((row) => {
+      const name = `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim()
+      const wish = (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
+      const labels = formatDisciplineLabels(wish)
+      return { name, disciplines: labels.length > 0 ? labels : undefined }
+    })
 }
 
 export default defineEventHandler(async (event) => {

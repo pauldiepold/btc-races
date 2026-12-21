@@ -1,6 +1,6 @@
 # Kommentar-Sync-Cursor auf `updatedAt`; `editedAt` fürs „bearbeitet"-Label
 
-Für das Live-Propagieren von Edits, Soft-Deletes und (Un-)Pins in andere offene Tabs (siehe `CONTEXT.md`, „Beiträge & Kommentare") trägt `updatedAt` genau eine Bedeutung: „Row zuletzt berührt". Jede Mutation an einem Kommentar — Insert, Body-Edit, Soft-Delete, Pin, Unpin — hebt `updatedAt`. Das Polling holt Kommentare per **einem** Delta `updatedAt >= since` (Cursor = `max(updatedAt)` der gehaltenen Liste) und merged sie clientseitig **per `id` ersetzend**. Das „(bearbeitet)"-Label liest ein separates `editedAt`, das ausschließlich der Body-Edit setzt.
+Für das Live-Propagieren von Edits, Soft-Deletes und (Un-)Pins in andere offene Tabs (siehe `GLOSSARY.md`, „Beiträge & Kommentare") trägt `updatedAt` genau eine Bedeutung: „Row zuletzt berührt". Jede Mutation an einem Kommentar — Insert, Body-Edit, Soft-Delete, Pin, Unpin — hebt `updatedAt`. Das Polling holt Kommentare per **einem** Delta `updatedAt >= since` (Cursor = `max(updatedAt)` der gehaltenen Liste) und merged sie clientseitig **per `id` ersetzend**. Das „(bearbeitet)"-Label liest ein separates `editedAt`, das ausschließlich der Body-Edit setzt.
 
 ## Considered Options
 

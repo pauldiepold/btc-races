@@ -1,6 +1,6 @@
 # Vereinheitlichtes Thread-Aggregat; berechnete Kommentar-Empfänger
 
-Der Kommentar-Bereich (Beiträge & Kommentare, siehe `CONTEXT.md`) hat genau ein Aggregat: `threads`. Ein Thread mit gesetztem `eventId` ist der Kommentar-Stream eines Events, ein Thread ohne `eventId` ist ein eigenständiger **Beitrag**. Kommentare hängen immer an einem Thread — es gibt keine separaten `event_comments`. Die Empfänger einer Kommentar-Notification werden zum Sendezeitpunkt aus dem aktuellen Zustand berechnet (Thread-Autor, bisherige Kommentatoren, Event-Teilnehmer); es gibt **keine** materialisierte Subscription-Tabelle, nur eine schlanke Override-Tabelle für explizites Stummschalten/Folgen.
+Der Kommentar-Bereich (Beiträge & Kommentare, siehe `GLOSSARY.md`) hat genau ein Aggregat: `threads`. Ein Thread mit gesetztem `eventId` ist der Kommentar-Stream eines Events, ein Thread ohne `eventId` ist ein eigenständiger **Beitrag**. Kommentare hängen immer an einem Thread — es gibt keine separaten `event_comments`. Die Empfänger einer Kommentar-Notification werden zum Sendezeitpunkt aus dem aktuellen Zustand berechnet (Thread-Autor, bisherige Kommentatoren, Event-Teilnehmer); es gibt **keine** materialisierte Subscription-Tabelle, nur eine schlanke Override-Tabelle für explizites Stummschalten/Folgen.
 
 ## Considered Options
 

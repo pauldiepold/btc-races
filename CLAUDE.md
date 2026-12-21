@@ -64,7 +64,7 @@ export type User = typeof schema.users.$inferSelect
 
 Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`.
 
-**TDD ist der Standard.** Für neue Features und Bugfixes `/tdd` nutzen — test-first, red-green-refactor. `/test` zieht nach der Umsetzung fehlende Tests nach (Backfill).
+**TDD ist der Standard.** Für neue Features und Bugfixes `/mattpocock-skills:tdd` nutzen — test-first, red-green-refactor. `/test` zieht nach der Umsetzung fehlende Tests nach (Backfill).
 
 Was getestet wird, was nicht, und alle Konventionen: **`docs/agents/testing.md`** — verbindlich für beide Skills und für Ad-hoc-Arbeit.
 
@@ -89,4 +89,4 @@ Kanonische Default-Namen: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.

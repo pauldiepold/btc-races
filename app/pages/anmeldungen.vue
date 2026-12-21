@@ -6,13 +6,13 @@ import {
 } from '~~/shared/utils/registration-ui'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
-definePageMeta({ layout: 'profil', title: 'Meine Anmeldungen' })
+definePageMeta({ title: 'Meine Anmeldungen' })
 
 const { data: registrations, status } = await useFetch<MyRegistration[]>('/api/me/registrations')
 </script>
 
 <template>
-  <div>
+  <UContainer class="py-10 lg:py-14 max-w-3xl">
     <h2 class="font-display font-semibold text-highlighted text-lg mb-6">
       Meine Anmeldungen
     </h2>
@@ -127,5 +127,5 @@ const { data: registrations, status } = await useFetch<MyRegistration[]>('/api/m
         />
       </NuxtLink>
     </div>
-  </div>
+  </UContainer>
 </template>

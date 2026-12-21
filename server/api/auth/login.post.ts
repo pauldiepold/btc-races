@@ -86,20 +86,9 @@ export default defineEventHandler(async (event) => {
     ? `${magicLinkBase}?${params.toString()}`
     : magicLinkBase
 
-  const htmlResult = await renderEmailComponent(
-    'LoginEmail',
-    { firstName: user.firstName, magicLink, expiryMinutes: 15 },
-    { pretty: true },
-  )
-
-  const textResult = await renderEmailComponent(
-    'LoginEmail',
-    { firstName: user.firstName, magicLink, expiryMinutes: 15 },
-    { plainText: true },
-  )
-
-  const html = typeof htmlResult === 'string' ? htmlResult : htmlResult.html
-  const text = typeof textResult === 'string' ? textResult : textResult.html
+  const emailProps = { firstName: user.firstName, magicLink, expiryMinutes: 15 }
+  const { html } = await renderEmailComponent('LoginEmail', emailProps, { pretty: true })
+  const { text = '' } = await renderEmailComponent('LoginEmail', emailProps, { plainText: true })
 
   const emailMessage: EmailMessage = {
     to: [{ address: user.email, displayName: `${user.firstName} ${user.lastName}` }],

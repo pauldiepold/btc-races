@@ -177,7 +177,7 @@ export async function runSeed(): Promise<{ result: string }> {
   let firstLadvEventId: number | null = null
 
   for (const { id, label } of LADV_IDS) {
-    let normalized = null
+    let normalized: NormalizedLadvData
 
     // Fixture als Primary — API als Fallback
     const fixture = loadFixture(id)

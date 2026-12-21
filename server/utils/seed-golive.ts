@@ -107,7 +107,7 @@ export async function runGolive(): Promise<{ result: string }> {
 
   let importedCount = 0
   for (const { id, label } of GOLIVE_LADV_IDS) {
-    let normalized = null
+    let normalized: NormalizedLadvData
 
     const fixture = loadFixture(id)
     if (fixture) {

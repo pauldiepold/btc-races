@@ -164,11 +164,8 @@ async function sendEmailDelivery(
 
   const templateProps = buildEmailTemplateProps(payload, recipient, actor)
 
-  const htmlResult = await renderEmailComponent(definition.email.component, templateProps, { pretty: true })
-  const textResult = await renderEmailComponent(definition.email.component, templateProps, { plainText: true })
-
-  const html = typeof htmlResult === 'string' ? htmlResult : htmlResult.html
-  const text = typeof textResult === 'string' ? textResult : textResult.html
+  const { html } = await renderEmailComponent(definition.email.component, templateProps, { pretty: true })
+  const { text = '' } = await renderEmailComponent(definition.email.component, templateProps, { plainText: true })
 
   await emailService.sendEmail({
     to: [{ address: recipient.email, displayName: recipient.firstName }],
@@ -249,7 +246,7 @@ export async function executeDeliveries(
   if (tasks.length === 0) return true
 
   const results = await Promise.allSettled(tasks.map(async (task) => {
-    let error: string | null = null
+    let error: string | null
     try {
       const sendPromise = task.channel === 'email'
         ? sendEmailDelivery(type, task.recipient, payload, actor)

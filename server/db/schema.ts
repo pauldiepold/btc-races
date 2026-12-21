@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, unique } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, unique, index } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
 import type { EventType } from '~~/shared/utils/registration'
 
@@ -111,7 +111,11 @@ export const threads = sqliteTable('threads', {
   deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete (nur Beiträge)
   createdBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   ...timestamps(),
-})
+}, t => [
+  // Raum-Liste und „Alle"-Liste: Filter auf Raum, Sortierung nach letzter Aktivität
+  index('threads_room_slug_last_activity_at_idx').on(t.roomSlug, t.lastActivityAt),
+  index('threads_last_activity_at_idx').on(t.lastActivityAt),
+])
 
 // Explizite Empfänger-Overrides je (User, Thread) — schlanke Override-Tabelle.
 // Keine Row = automatisches Verhalten (resolveRecipients in server/threads/recipients.ts).
@@ -125,6 +129,8 @@ export const threadOverrides = sqliteTable('thread_overrides', {
     .default(sql`(unixepoch())`),
 }, t => [
   unique().on(t.userId, t.threadId),
+  // Empfänger-Auflösung liest alle Overrides eines Threads
+  index('thread_overrides_thread_id_idx').on(t.threadId),
 ])
 
 // Kommentare unter einem Thread (chronologisch, Chat-Style)
@@ -138,7 +144,10 @@ export const comments = sqliteTable('comments', {
   pinnedBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete / Tombstone (Folge-Slice)
   ...timestamps(), // updatedAt = „Row zuletzt berührt" (Sync-Cursor), jede Mutation hebt es
-})
+}, t => [
+  // Kommentare eines Threads (Liste, Polling-Delta, Zählung, Empfänger) — SQLite indiziert FKs nicht automatisch
+  index('comments_thread_id_created_at_idx').on(t.threadId, t.createdAt),
+])
 
 // Notification-Jobs (Queue + Log)
 export const notificationJobs = sqliteTable('notification_jobs', {

@@ -57,6 +57,13 @@
       "when": 1782020934562,
       "tag": "0007_milky_polaris",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797851983883,
+      "tag": "0008_glamorous_sebastian_shaw",
+      "breakpoints": true
     }
   ]
 }

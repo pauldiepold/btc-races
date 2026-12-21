@@ -1,19 +1,70 @@
 <script setup lang="ts">
-defineProps<{ eventId: string }>()
+import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
+
+const props = defineProps<{ eventId: string }>()
+
+// Forum-Style: Eingabe oben, Kommentare neueste zuerst. Kein Auto-Scroll —
+// die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
+
+const { data: thread, error: threadError } = await useFetch<Thread>(
+  () => `/api/events/${props.eventId}/thread`,
+)
+
+const threadId = computed(() => thread.value?.id ?? null)
+
+const { data: commentsAsc, refresh: refreshComments } = await useAsyncData<CommentWithAuthor[]>(
+  () => `event-thread-comments-${threadId.value ?? 'none'}`,
+  async () => {
+    if (!threadId.value) return []
+    return await $fetch<CommentWithAuthor[]>(`/api/threads/${threadId.value}/comments`)
+  },
+  { default: () => [], watch: [threadId] },
+)
+
+// Live-Aktualisierung per Polling — mergt neue Kommentare in den aufsteigenden
+// Stand; das reverse-Computed unten zeigt sie oben. Kein Auto-Scroll.
+usePolledComments(threadId, commentsAsc)
+
+const comments = computed(() => [...(commentsAsc.value ?? [])].reverse())
+
+const tc = useThreadComments({
+  threadId,
+  thread,
+  comments: commentsAsc,
+  refresh: refreshComments,
+})
 </script>
 
 <template>
-  <!-- TODO 9.10: Kommentare -->
-  <div>
-    <h2 class="font-semibold text-highlighted mb-4">
-      Kommentare
-    </h2>
-    <div class="py-8 text-center text-sm text-muted">
-      <UIcon
-        name="i-ph-chat-circle"
-        class="size-8 mx-auto mb-2 opacity-40"
+  <section
+    v-if="!threadError"
+    class="mt-12"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-display font-semibold text-highlighted text-lg">
+        Kommentare
+      </h2>
+      <ThreadsThreadOverrideMenu
+        v-if="tc.user.value"
+        :thread-id="threadId"
       />
-      <p>Kommentare folgen in Kürze.</p>
     </div>
-  </div>
+
+    <ThreadsCommentComposer
+      :submit="tc.sendComment"
+      :disabled="threadId === null"
+    />
+
+    <!-- Wichtig-Block: angeheftete Kommentare zusätzlich oberhalb des Streams -->
+    <ThreadsPinnedComments
+      :comments="tc.pinnedComments.value"
+      class="mt-6"
+    />
+
+    <ThreadsCommentList
+      :comments="comments"
+      :controller="tc"
+      list-class="mt-6"
+    />
+  </section>
 </template>

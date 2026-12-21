@@ -28,7 +28,7 @@ pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 ## Architecture
 
 ### Stack
-- **Frontend**: Nuxt 4, Vue 3, @nuxt/ui (Tailwind-basiert), Pinia + @pinia/colada
+- **Frontend**: Nuxt 4, Vue 3, @nuxt/ui (Tailwind-basiert)
 - **Backend**: Nitro (Nuxt Server Engine) mit API-Routes und Tasks
 - **Datenbank**: Cloudflare D1 (SQLite) via NuxtHub, ORM: Drizzle
 - **Auth**: Passwordless Magic-Link via `nuxt-auth-utils` (Cookie-Session)

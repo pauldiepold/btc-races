@@ -179,7 +179,7 @@ export const defineAdminHandler = <T extends EventHandlerRequest, D>(
 ## 4. Wichtige Hinweise für die Umsetzung
 
 1. **Date Handling:** Achte darauf, dass alle Datumsangaben in der Datenbank als UTC-Timestamp (Integer) landen. Nutze im Frontend `Intl.DateTimeFormat` oder `dayjs` zur Anzeige.
-2. **Secrets:** Hinterlege `NUXT_SESSION_PASSWORD` (min. 32 Zeichen) und `AZURE_CONNECTION_STRING` direkt im Cloudflare Pages Dashboard unter *Settings -> Variables*.
+2. **Secrets:** Hinterlege `NUXT_APP_SECRET` (min. 32 Zeichen, versiegelt Sessions und signiert OG-Images) und `AZURE_CONNECTION_STRING` direkt im Cloudflare Pages Dashboard unter *Settings -> Variables*.
 3. **LADV Sync:** Da Cloudflare Workers ein Ausführungslimit haben, sollte ein großer Import von Wettkämpfen eventuell in Batches aufgeteilt werden.
 4. **Security:** Da wir kein RLS mehr nutzen, muss jeder Endpunkt unter `/api/my/...` explizit mit `where(eq(table.userId, session.user.id))` filtern.
 

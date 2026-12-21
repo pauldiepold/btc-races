@@ -6,6 +6,8 @@ import { listThreads } from '~~/server/threads'
 
 const querySchema = z.object({
   room: z.enum(ROOM_SLUGS).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  excludeEmptyEventThreads: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
 })
 
 export default defineEventHandler(async (event): Promise<ThreadListItem[]> => {
@@ -16,5 +18,9 @@ export default defineEventHandler(async (event): Promise<ThreadListItem[]> => {
     throw createError({ statusCode: 400, statusMessage: 'Ungültige Query-Parameter' })
   }
 
-  return listThreads({ roomSlug: params.data.room }, { db })
+  return listThreads({
+    roomSlug: params.data.room,
+    limit: params.data.limit,
+    excludeEmptyEventThreads: params.data.excludeEmptyEventThreads,
+  }, { db })
 })

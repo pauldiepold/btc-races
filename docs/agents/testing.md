@@ -1,7 +1,7 @@
 # Testing
 
 What to test and how — binding for any test work in this repo, whether test-first
-(`/tdd`) or backfilling missing coverage (`/test`).
+(`/mattpocock-skills:tdd`) or backfilling missing coverage (`/test`).
 
 Setup: `vitest`. Run `pnpm test` (once) or `pnpm test:watch`. Tests live in
 `test/unit/`.

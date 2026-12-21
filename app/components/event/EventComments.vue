@@ -3,7 +3,7 @@ import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 
 const props = defineProps<{ eventId: string }>()
 
-// Forum-Style: Eingabe oben, Kommentare neueste zuerst. Kein Auto-Scroll —
+// Eingabe oben (Seitenreihenfolge ändert sich in #307), Strom aufsteigend. Kein Auto-Scroll —
 // die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
 
 // useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter —
@@ -26,10 +26,8 @@ const { data: commentsAsc, refresh: refreshComments } = await useAsyncData<Comme
 )
 
 // Live-Aktualisierung per Polling — mergt neue Kommentare in den aufsteigenden
-// Stand; das reverse-Computed unten zeigt sie oben. Kein Auto-Scroll.
+// Stand. Kein Auto-Scroll.
 usePolledComments(threadId, commentsAsc)
-
-const comments = computed(() => [...(commentsAsc.value ?? [])].reverse())
 
 const tc = useThreadComments({
   threadId,
@@ -81,7 +79,7 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
     />
 
     <ThreadsCommentList
-      :comments="comments"
+      :comments="commentsAsc ?? []"
       :controller="tc"
       list-class="mt-6"
     />

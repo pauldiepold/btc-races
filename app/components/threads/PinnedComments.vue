@@ -9,28 +9,23 @@ defineProps<{ comments: CommentWithAuthor[] }>()
 <template>
   <section
     v-if="comments.length > 0"
-    class="rounded-[--ui-radius] border border-primary/30 bg-primary/5 p-3"
+    class="rounded-[--ui-radius] border border-primary/30 bg-primary/5 p-3 flex gap-2.5"
   >
-    <div class="flex items-center gap-1.5 mb-2 text-xs font-medium text-primary">
-      <UIcon
-        name="i-ph-push-pin-fill"
-        class="size-3.5"
-      />
-      Wichtig
-    </div>
-    <ul class="space-y-3">
+    <UIcon
+      name="i-ph-push-pin-fill"
+      class="size-4 mt-0.5 shrink-0 text-primary"
+      aria-label="Wichtig"
+    />
+    <ul class="min-w-0 flex-1 divide-y divide-primary/20">
       <li
         v-for="pinned in comments"
         :key="`pinned-${pinned.id}`"
-        class="text-sm"
+        class="text-sm py-2 first:pt-0 last:pb-0"
       >
-        <div class="flex items-baseline gap-2 mb-1">
-          <span class="text-xs font-medium text-default">
-            {{ pinned.authorName ?? 'Unbekannt' }}
-          </span>
-          <span class="text-xs text-muted">
-            {{ relativeTime(pinned.createdAt) }}
-          </span>
+        <div class="mb-1 text-xs font-semibold text-primary">
+          {{ pinned.authorName ?? 'Unbekannt' }}<template v-if="pinned.authorIsAdmin">
+            · Admin
+          </template>
         </div>
         <ThreadsMarkdownBody :source="pinned.body" />
       </li>

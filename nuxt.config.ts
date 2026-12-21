@@ -110,6 +110,17 @@ export default defineNuxtConfig({
     },
   },
 
+  typescript: {
+    // Nicht auflösbare Komponenten im Template als Typfehler melden. Ohne diese
+    // Option rendert Vue einen unbekannten Tag stillschweigend als Custom Element
+    // (so fehlte z.B. das Folgen/Stummschalten-Menü, siehe #279).
+    appTsConfig: {
+      vueCompilerOptions: {
+        checkUnknownComponents: true,
+      },
+    },
+  },
+
   eslint: {
     config: {
       stylistic: true,

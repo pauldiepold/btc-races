@@ -4,6 +4,10 @@ import { countCommentsByThread, listThreadRows, type AppDb } from './persistence
 
 export type ListThreadsFilter = {
   roomSlug?: RoomSlug
+  /** Maximale Anzahl (nach Sortierung und Filterung). */
+  limit?: number
+  /** Event-Threads ohne Kommentare ausschließen (Beiträge ohne Kommentare bleiben). */
+  excludeEmptyEventThreads?: boolean
 }
 
 export type ListThreadsDeps = {
@@ -18,7 +22,7 @@ export async function listThreads(
   filter: ListThreadsFilter,
   deps: ListThreadsDeps,
 ): Promise<ThreadListItem[]> {
-  const rows = await listThreadRows(deps.db, filter.roomSlug)
+  const rows = await listThreadRows(deps.db, filter)
   const counts = await countCommentsByThread(deps.db, rows.map(row => row.id))
   return rows.map(({ event, ...thread }) => ({
     ...thread,

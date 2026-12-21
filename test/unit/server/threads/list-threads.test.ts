@@ -176,4 +176,88 @@ describe('listThreads', () => {
 
     expect(threads.map(t => t.title)).toEqual(['sichtbar'])
   })
+
+  describe('limit', () => {
+    it('returns only the most recently active threads up to the limit', async () => {
+      await seedThread({ title: 'a', lastActivityAt: new Date('2026-01-01') })
+      await seedThread({ title: 'b', lastActivityAt: new Date('2026-04-01') })
+      await seedThread({ title: 'c', lastActivityAt: new Date('2026-03-01') })
+      await seedThread({ title: 'd', lastActivityAt: new Date('2026-02-01') })
+
+      const threads = await listThreads({ limit: 2 }, { db })
+
+      expect(threads.map(t => t.title)).toEqual(['b', 'c'])
+    })
+
+    it('returns everything when the limit exceeds the thread count', async () => {
+      await seedThread({ title: 'a', lastActivityAt: new Date('2026-01-01') })
+
+      const threads = await listThreads({ limit: 5 }, { db })
+
+      expect(threads).toHaveLength(1)
+    })
+  })
+
+  describe('excludeEmptyEventThreads', () => {
+    it('drops event threads without comments', async () => {
+      const eventId = await seedEvent({ name: 'Leeres Event' })
+      await seedEventThread({ eventId, lastActivityAt: new Date('2026-04-01') })
+
+      const threads = await listThreads({ excludeEmptyEventThreads: true }, { db })
+
+      expect(threads).toEqual([])
+    })
+
+    it('keeps event threads that have comments', async () => {
+      const eventId = await seedEvent({ name: 'Rege' })
+      const threadId = await seedEventThread({ eventId, lastActivityAt: new Date('2026-04-01') })
+      await seedComment(threadId)
+
+      const threads = await listThreads({ excludeEmptyEventThreads: true }, { db })
+
+      expect(threads.map(t => t.event?.name)).toEqual(['Rege'])
+    })
+
+    it('treats an event thread with only soft-deleted comments as empty', async () => {
+      const eventId = await seedEvent({ name: 'Nur Tombstone' })
+      const threadId = await seedEventThread({ eventId, lastActivityAt: new Date('2026-04-01') })
+      await testDb.db.insert(testDb.schema.comments).values({ threadId, body: 'weg', deletedAt: new Date() })
+
+      const threads = await listThreads({ excludeEmptyEventThreads: true }, { db })
+
+      expect(threads).toEqual([])
+    })
+
+    it('keeps posts without comments', async () => {
+      await seedThread({ title: 'Ohne Kommentar', lastActivityAt: new Date('2026-01-01') })
+
+      const threads = await listThreads({ excludeEmptyEventThreads: true }, { db })
+
+      expect(threads.map(t => t.title)).toEqual(['Ohne Kommentar'])
+    })
+
+    it('applies the limit after excluding empty event threads and keeps the activity order', async () => {
+      const emptyEvent = await seedEvent({ name: 'Leer' })
+      await seedEventThread({ eventId: emptyEvent, lastActivityAt: new Date('2026-05-01') })
+      const activeEvent = await seedEvent({ name: 'Aktiv' })
+      const activeThread = await seedEventThread({ eventId: activeEvent, lastActivityAt: new Date('2026-04-01') })
+      await seedComment(activeThread)
+      await seedThread({ title: 'Beitrag', lastActivityAt: new Date('2026-03-01') })
+      await seedThread({ title: 'Alt', lastActivityAt: new Date('2026-01-01') })
+
+      const threads = await listThreads({ excludeEmptyEventThreads: true, limit: 2 }, { db })
+
+      expect(threads.map(t => t.event?.name ?? t.title)).toEqual(['Aktiv', 'Beitrag'])
+    })
+  })
+
+  it('leaves the result unchanged without options', async () => {
+    const eventId = await seedEvent({ name: 'Leeres Event' })
+    await seedEventThread({ eventId, lastActivityAt: new Date('2026-04-01') })
+    await seedThread({ title: 'Beitrag', lastActivityAt: new Date('2026-03-01') })
+
+    const threads = await listThreads({}, { db })
+
+    expect(threads.map(t => t.event?.name ?? t.title)).toEqual(['Leeres Event', 'Beitrag'])
+  })
 })

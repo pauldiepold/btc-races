@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
+import type { ThreadListItem } from '~~/shared/types/threads'
 
 const { loggedIn } = useUserSession()
 
@@ -28,6 +29,14 @@ const { data: events, status } = await useFetch<EventListItem[] | EventListPubli
     timeRange: timeRange.value,
   })),
 })
+
+// „Neue Beiträge“: nur eingeloggt laden; Event-Threads nur mit Kommentaren.
+const { data: recentThreads } = await useFetch<ThreadListItem[]>('/api/threads', {
+  query: { limit: 3, excludeEmptyEventThreads: true },
+  immediate: loggedIn.value,
+  watch: false,
+})
+const showRecentThreads = computed(() => loggedIn.value && (recentThreads.value?.length ?? 0) > 0)
 
 const hasRaceTypeEvents = computed(() => (events.value ?? []).some(e => e.raceType))
 const hasChampionshipEvents = computed(() => (events.value ?? []).some(e => e.championshipType && e.championshipType !== 'none'))
@@ -100,6 +109,32 @@ const steps = [
     <div class="flex flex-col gap-14 lg:flex-row lg:gap-16 lg:items-start">
       <!-- ── Events (Hauptinhalt) ──────────────────────────────────── -->
       <div class="flex-1 min-w-0">
+        <!-- Neue Beiträge (nur eingeloggt, entfällt bei leerer Liste) -->
+        <section
+          v-if="showRecentThreads"
+          class="mb-8"
+        >
+          <div class="flex items-baseline justify-between mb-2">
+            <h2 class="text-xs font-medium text-muted uppercase tracking-widest">
+              Neue Beiträge
+            </h2>
+            <NuxtLink
+              to="/beitraege"
+              class="text-sm text-primary hover:underline"
+            >
+              Alle →
+            </NuxtLink>
+          </div>
+          <div class="border-y border-default py-1">
+            <ThreadsThreadListEntry
+              v-for="thread in recentThreads"
+              :key="thread.id"
+              :thread
+              compact
+            />
+          </div>
+        </section>
+
         <!-- Abschnittsheader -->
         <div class="mb-6">
           <p class="text-xs font-medium text-muted uppercase tracking-widest mb-2">

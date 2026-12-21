@@ -1,5 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { withEventCommentsAnchor } from '~~/shared/utils/thread-anchors'
 import { roomTitle } from './rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
@@ -80,7 +81,7 @@ async function buildThreadLink(thread: ThreadRow): Promise<string> {
   const siteUrl = useRuntimeConfig().public.siteUrl
   if (thread.eventId != null) {
     const { encodeEventId } = await import('~~/server/utils/sqids')
-    return `${siteUrl}/${encodeEventId(thread.eventId)}`
+    return withEventCommentsAnchor(`${siteUrl}/${encodeEventId(thread.eventId)}`)
   }
   return `${siteUrl}/beitraege/${thread.id}`
 }

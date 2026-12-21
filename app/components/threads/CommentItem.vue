@@ -35,9 +35,22 @@ const isEdited = computed(() => !props.comment.deletedAt && props.comment.edited
     class="group flex flex-col"
     :class="own ? 'items-end' : 'items-start'"
   >
-    <div class="flex items-baseline gap-2 mb-1 px-1">
+    <div class="flex items-center gap-2 mb-1 px-1">
+      <UAvatar
+        v-if="!own"
+        :src="comment.authorAvatarUrl ?? undefined"
+        :alt="comment.authorName ?? 'Unbekannt'"
+        class="size-7"
+        :class="comment.authorIsAdmin ? 'ring-2 ring-primary' : ''"
+      />
       <span class="text-xs font-medium text-default">
         {{ comment.authorName ?? 'Unbekannt' }}
+      </span>
+      <span
+        v-if="comment.authorIsAdmin"
+        class="text-xs font-semibold text-primary"
+      >
+        Admin
       </span>
       <span class="text-xs text-muted">
         {{ relativeTime(comment.createdAt) }}

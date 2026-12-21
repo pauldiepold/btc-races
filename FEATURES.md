@@ -24,6 +24,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295
 - Event-Threads erscheinen in der Beitrags-Liste als Event-Verweis (Kalender-Icon, Datum, „Kommentare zum Event“), Link auf `#kommentare` der Event-Seite (`ThreadListEntry`, `shared/utils/thread-reference.ts`) — #297
 - „Neue Beiträge“ auf der Startseite (eingeloggt): die 3 Threads mit jüngster Aktivität als kompakte Liste über den Events, „Alle →“ zur Beitrags-Liste; Event-Threads nur mit Kommentaren, Block entfällt bei leerer Liste. `GET /api/threads` nimmt dafür optional `limit` und `excludeEmptyEventThreads` (Zod, ungültig → 400) — #298
+- Kommentare zeigen Autor-Avatare (28 px, Initialen-Fallback); Admins/Superuser mit Primary-Ring und „Admin“-Label, „Wichtig“-Block im kompakten Layout. Autor-Anreicherung in `listCommentsWithAuthors` (`server/threads`) — #302
 
 ---
 

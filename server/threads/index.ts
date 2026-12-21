@@ -68,6 +68,8 @@ export type {
 export { listComments } from './list-comments'
 export type { ListCommentsInput, ListCommentsDeps } from './list-comments'
 
+export { listCommentsWithAuthors } from './list-comments-with-authors'
+
 export { editThread } from './edit-thread'
 export type { EditThreadInput, EditThreadDeps } from './edit-thread'
 

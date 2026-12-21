@@ -79,3 +79,6 @@ export function commentActionMenuItems(actions: CommentAction[]): CommentActionM
     }
   })
 }
+
+/** Aktionen, die der Elternteil direkt ausführt (Löschen läuft über `delete`). */
+export type CommentSelectKind = Exclude<CommentActionKind, 'delete'>

@@ -60,7 +60,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
     class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none lg:static lg:h-auto lg:border-0 lg:pt-14 lg:pb-6"
     :class="titleVisible ? 'border-default' : 'border-transparent'"
   >
-    <div class="mx-auto flex h-full w-full max-w-(--ui-container) items-center gap-1 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-8">
+    <div class="mx-auto flex h-full w-full items-center gap-1 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(0.25rem,env(safe-area-inset-left))] lg:max-w-(--app-column-width) lg:px-1.5">
       <AppTopBarButton
         :to="backTo"
         icon="i-ph-arrow-left"

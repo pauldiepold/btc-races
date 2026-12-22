@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { NuxtLink } from '#components'
+
+/**
+ * Zeile einer Liste, meist antippbar: mit `to` ein Link, mit `@click` ein Button,
+ * sonst reine Anzeige ohne Pfeil. Trennlinien setzt die Umgebung (`divide-y`).
+ */
+defineProps<{
+  title: string
+  /** Kleine Zeile über dem Titel. */
+  label?: string
+  /** Kleine Zeile unter dem Titel. */
+  description?: string
+  icon?: string
+  to?: string
+  /** Öffnet `to` in einem neuen Tab. */
+  external?: boolean
+  onClick?: (event: MouseEvent) => void
+}>()
+</script>
+
+<template>
+  <component
+    :is="to ? NuxtLink : onClick ? 'button' : 'div'"
+    :to="to"
+    :target="to && external ? '_blank' : undefined"
+    :rel="to && external ? 'noopener noreferrer' : undefined"
+    :type="!to && onClick ? 'button' : undefined"
+    class="flex min-h-13 w-full items-center gap-3 px-4 text-left text-default"
+    :class="[
+      label || description ? 'py-3' : 'py-2',
+      to || onClick ? 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented' : '',
+    ]"
+    @click="onClick?.($event)"
+  >
+    <UIcon
+      v-if="icon"
+      :name="icon"
+      class="size-[22px] shrink-0 text-muted"
+    />
+    <span class="min-w-0 flex-1 wrap-anywhere">
+      <span
+        v-if="label"
+        class="block text-sm text-muted"
+      >{{ label }}</span>
+      <span class="block font-semibold">{{ title }}</span>
+      <span
+        v-if="description"
+        class="block text-sm text-muted"
+      >{{ description }}</span>
+    </span>
+    <UIcon
+      v-if="to || onClick"
+      name="i-ph-caret-right"
+      class="size-[18px] shrink-0 text-muted"
+    />
+  </component>
+</template>

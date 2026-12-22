@@ -1,9 +1,10 @@
 <!--
   „Unterseite“: mobil ohne Logo-Header, Push-Banner und Footer, am Desktop wie „Standard“.
   Die Seite bringt ihre Kopfleiste (`AppTopBar`) selbst mit, weil Titel und Aktionen ihr gehören.
+  `lining-nums`: Raleway setzt sonst Ziffern mit Unterlängen.
 -->
 <template>
-  <div>
+  <div class="lining-nums">
     <SiteHeader class="max-lg:hidden" />
     <div class="max-lg:hidden">
       <PushBanner />

@@ -10,6 +10,42 @@ export function formatEventDate(isoDate: string | null | undefined): string | nu
   return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+/** „Sa, 16. Mai 2026“ für ein Kalenderdatum (YYYY-MM-DD) oder einen Zeitpunkt, in Berliner Zeit. */
+export function formatEventDay(value: Date | string | null | undefined): string | null {
+  if (!value) return null
+  const isCalendarDate = typeof value === 'string' && value.length === 10
+  const d = new Date(isCalendarDate ? `${value}T12:00:00Z` : value)
+  if (Number.isNaN(d.getTime())) return null
+  return d
+    .toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Berlin' })
+    .replace('.,', ',')
+}
+
+function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const min = minutes % 60
+  return [h && `${h} Std.`, min && `${min} Min.`].filter(Boolean).join(' ')
+}
+
+function endTime(startTime: string, duration: number): string {
+  const [h, m] = startTime.split(':').map(Number)
+  const total = h! * 60 + m! + duration
+  return [Math.floor(total / 60) % 24, total % 60].map(n => String(n).padStart(2, '0')).join(':')
+}
+
+/** Tag mit Start- und Endzeit; ohne Startzeit steht dort die Dauer, falls bekannt. */
+export function formatEventSchedule(event: {
+  date: string | null
+  startTime: string | null
+  duration: number | null
+}): string | null {
+  const day = formatEventDay(event.date)
+  if (!day) return null
+  const { startTime, duration } = event
+  if (startTime) return `${day}, ${startTime}${duration ? `–${endTime(startTime, duration)}` : ''} Uhr`
+  return duration ? `${day}, Dauer ${formatDuration(duration)}` : day
+}
+
 function excerptForOg(description: string | null | undefined): string | null {
   if (!description) return null
   const oneLine = description.replace(/\s+/g, ' ').trim()

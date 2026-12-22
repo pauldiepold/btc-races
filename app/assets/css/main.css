@@ -141,6 +141,9 @@ h1, h2, h3, h4, .font-display {
   /* Kopfleiste der Unterseiten (AppTopBar) */
   --app-top-bar-height: calc(3.25rem + env(safe-area-inset-top));
 
+  /* Zentrierte Inhaltsspalte der Unterseiten, am Desktop auch für die Kopfleiste */
+  --app-column-width: 42rem;
+
   /* Schwebende Hauptnavigation (MobileNavBar) und der Leerraum für sie am Seitenende (app.vue) */
   --mobile-nav-height: 3.875rem;
   --mobile-nav-gap: 1rem;
@@ -168,4 +171,21 @@ h1, h2, h3, h4, .font-display {
   background-color: var(--floating-bg);
   box-shadow: var(--floating-shadow);
   backdrop-filter: blur(16px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Statusfarben                                                         */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Abgemeldet, abgesagt */
+  --status-negative: #b91c1c;
+  --status-negative-bg: #fee2e2;
+  --status-negative-border: #f0a5a5;
+}
+
+.dark {
+  --status-negative: #f87171;
+  --status-negative-bg: #311517;
+  --status-negative-border: #6b2a2d;
 }

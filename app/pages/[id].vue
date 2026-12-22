@@ -12,8 +12,13 @@ const config = useRuntimeConfig()
 const id = route.params.id as string
 const back = useBackLink({ to: '/', label: 'Alle Events' })
 
-const { data: event, status, refresh } = await useFetch<EventResponse>(`/api/events/${id}`, {
+// Aus der Eventliste kommend stehen Titel, Datum und Ort sofort da, der Rest lädt nach.
+// Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
+const preview = useEventListPreview(id)
+
+const { data: event, status, error, refresh } = await useFetch<EventResponse>(`/api/events/${id}`, {
   key: `event-${id}`,
+  lazy: !!preview,
   onResponseError({ response }) {
     if (response.status === 404) {
       toast.add({ title: 'Event nicht gefunden', color: 'error' })
@@ -22,18 +27,20 @@ const { data: event, status, refresh } = await useFetch<EventResponse>(`/api/eve
   },
 })
 
+const basics = computed(() => event.value ?? preview)
+
 useHead(() => ({
-  title: event.value ? `${event.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
+  title: basics.value ? `${basics.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
 }))
 
 useSeoMeta({
-  title: () => event.value ? `${event.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
-  ogTitle: () => event.value ? `${event.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
+  title: () => basics.value ? `${basics.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
+  ogTitle: () => basics.value ? `${basics.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
 
   description: () => generateEventOgDescription(event.value),
   ogDescription: () => generateEventOgDescription(event.value),
 
-  twitterTitle: () => event.value ? `${event.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
+  twitterTitle: () => basics.value ? `${basics.value.name} | Berlin Track Club` : 'Event | Berlin Track Club',
   twitterDescription: () => generateEventOgDescription(event.value),
 
   ogUrl: `${config.public.siteUrl}/${id}`,
@@ -45,7 +52,10 @@ defineOgImage('Default', { title: 'Berlin Track Club' }, [
   { key: 'whatsapp', width: 600, height: 600 },
 ])
 
-const isInitialLoading = computed(() => status.value === 'pending' && !event.value)
+// `idle`: Mit Startwert beginnt das Laden erst beim Einhängen der Seite.
+const isLoading = computed(() => !event.value && (status.value === 'pending' || status.value === 'idle'))
+// Bei 404 geht es zurück zur Eventliste.
+const loadFailed = computed(() => !event.value && !!error.value && error.value.statusCode !== 404)
 
 const isCancelled = computed(() => !!event.value?.cancelledAt)
 // Gäste zum Einloggen einladen, solange es noch etwas anzumelden gibt.
@@ -58,7 +68,7 @@ const isPublic = computed(() => !!event.value && isEventPublicDetail(event.value
 const publicDetail = computed(() => isPublic.value ? event.value as EventPublicDetail : null)
 const privateDetail = computed(() => !isPublic.value ? event.value as EventDetail : null)
 
-const { session } = useUserSession()
+const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
 const isOwner = computed(() => !!session.value?.user?.id && privateDetail.value?.createdBy === session.value.user?.id)
@@ -123,15 +133,15 @@ async function confirmDelete() {
 }
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
-const detailHeader = useTemplateRef('detailHeader')
-const titleElement = computed(() => detailHeader.value?.titleElement ?? null)
+const titleBlock = useTemplateRef('titleBlock')
+const titleElement = computed(() => titleBlock.value?.titleElement ?? null)
 
 // Link teilen
 const { share } = useShare()
 
 function shareEvent() {
-  if (!event.value) return
-  share({ title: event.value.name, url: window.location.href })
+  if (!basics.value) return
+  share({ title: basics.value.name, url: window.location.href })
 }
 
 // Admin Proxy-Anmeldung
@@ -184,7 +194,7 @@ async function syncLadv() {
 <template>
   <div>
     <AppTopBar
-      :title="event?.name ?? ''"
+      :title="basics?.name ?? ''"
       :title-element="titleElement"
       :back-label="back.label.value"
       :back-to="back.to.value"
@@ -192,7 +202,7 @@ async function syncLadv() {
     >
       <template #actions>
         <AppTopBarButton
-          v-if="event"
+          v-if="basics"
           icon="i-ph-share-network"
           label="Teilen"
           @click="shareEvent"
@@ -201,183 +211,174 @@ async function syncLadv() {
     </AppTopBar>
 
     <!-- Eingeloggt kommt der Leerraum am Seitenende mobil von der Navigation (app.vue) -->
-    <UContainer
-      class="pt-4 lg:pt-0 lg:pb-14"
-      :class="isPublic ? 'pb-10' : 'pb-0'"
+    <div
+      class="mx-auto w-full max-w-(--app-column-width) lg:pb-14"
+      :class="loggedIn ? '' : 'pb-10'"
     >
-      <!-- Lade-Zustand -->
+      <template v-if="basics">
+        <EventTitleBlock
+          ref="titleBlock"
+          :event="basics"
+        />
+        <EventInfo :event="basics" />
+      </template>
       <div
-        v-if="isInitialLoading"
-        class="flex flex-col gap-8 lg:flex-row lg:gap-16"
+        v-else-if="isLoading"
+        class="space-y-2.5 px-4 pt-2"
       >
-        <div class="flex-1 space-y-6">
-          <div class="space-y-3">
-            <USkeleton class="h-8 w-2/3" />
-            <USkeleton class="h-4 w-1/3" />
-          </div>
-          <USkeleton class="h-32 w-full" />
-          <USkeleton class="h-48 w-full" />
-        </div>
-        <div class="lg:w-72 xl:w-80 space-y-4">
-          <USkeleton class="h-24 w-full" />
-          <USkeleton class="h-16 w-full" />
-        </div>
+        <USkeleton class="h-5 w-40" />
+        <USkeleton class="h-8 w-3/4" />
+        <USkeleton class="h-5 w-56" />
       </div>
 
-      <div v-else-if="event">
-        <!-- Header (inkl. LADV-Infos und Wettbewerbe): volle Breite -->
-        <EventDetailHeader
-          ref="detailHeader"
-          :event="event"
-          class="mb-8 lg:mb-16"
+      <EventDetailSkeleton
+        v-if="isLoading"
+        :show-comments="loggedIn"
+      />
+
+      <div
+        v-else-if="loadFailed"
+        class="px-4 py-10 text-center"
+      >
+        <p class="mb-4 text-muted">
+          Das Event konnte nicht geladen werden.
+        </p>
+        <UButton
+          label="Erneut versuchen"
+          color="neutral"
+          variant="outline"
+          @click="refresh()"
         />
+      </div>
 
-        <!-- Abgesagt-Alert -->
-        <UAlert
-          v-if="isCancelled"
-          icon="i-ph-warning-circle"
-          color="error"
-          variant="subtle"
-          title="Dieses Event wurde abgesagt"
-          class="mb-8"
-        >
-          <template #description>
-            <p>Abgesagt am {{ formatDate(event.cancelledAt) }}</p>
-            <p
-              v-if="event.cancelReason"
-              class="mt-1"
-            >
-              <span class="font-medium">Grund:</span> {{ event.cancelReason }}
-            </p>
-          </template>
-        </UAlert>
-
-        <!-- Two-Column Layout -->
-        <div class="flex flex-col gap-8 lg:flex-row lg:gap-12 lg:items-start">
-          <!-- Sidebar: order-1 auf Mobile (erscheint vor den Listen), lg:order-2 -->
-          <aside
+      <template v-else-if="event">
+        <div class="px-4">
+          <!-- Deine Anmeldung / Login-CTA -->
+          <div
             v-if="!isPublic || canJoin"
-            class="order-1 lg:order-2 lg:w-72 xl:w-80 lg:shrink-0 lg:sticky lg:top-[calc(var(--ui-header-height)+2rem)] flex flex-col gap-8"
+            class="mt-7 bg-elevated border border-default rounded-sm p-5"
           >
-            <!-- Admin-Aktionen: auf Mobile zuerst, auf Desktop nach der Anmeldung -->
-            <div
-              v-if="canEdit"
-              class="order-1 lg:order-2 space-y-3"
-            >
-              <p class="text-xs font-medium text-muted uppercase tracking-widest mb-3">
-                Admin
+            <template v-if="isPublic">
+              <p class="text-sm font-semibold text-highlighted mb-1">
+                Anmeldung
               </p>
-              <div
-                v-if="isAdmin && hasLadvAdminFeatures"
-                class="flex items-center justify-between gap-2 mb-3"
-              >
-                <span
-                  v-if="event.ladvLastSync"
-                  class="flex items-center gap-1 text-xs text-muted"
-                >
-                  <UIcon
-                    name="i-ph-arrows-clockwise"
-                    class="size-3.5 shrink-0"
-                  />
-                  LADV-Sync: {{ formatDateTime(event.ladvLastSync) }}
-                </span>
-                <span
-                  v-else
-                  class="text-xs text-muted"
-                >Noch nicht synchronisiert</span>
-                <UButton
-                  icon="i-ph-arrows-clockwise"
-                  label="Sync"
-                  color="neutral"
-                  variant="outline"
-                  size="xs"
-                  :loading="syncLoading"
-                  @click="syncLadv"
-                />
-              </div>
-              <div class="flex flex-col gap-2">
-                <LadvMeldelisteButtons
-                  v-if="isAdmin && hasLadvAdminFeatures && event.ladvId"
-                  :ladv-id="event.ladvId"
-                />
-                <UButton
-                  v-if="isAdmin && !isCancelled"
-                  icon="i-ph-user-plus"
-                  label="Person anmelden"
-                  color="primary"
-                  variant="outline"
-                  size="sm"
-                  block
-                  @click="adminRegisterModal = true"
-                />
-                <UButton
-                  :to="`/events/${id}/bearbeiten`"
-                  icon="i-ph-pencil-simple"
-                  label="Event bearbeiten"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  block
-                />
-                <UButton
-                  v-if="canEdit && !isCancelled"
-                  icon="i-ph-x-circle"
-                  label="Event absagen"
-                  color="error"
-                  variant="outline"
-                  size="sm"
-                  block
-                  @click="cancelReason = ''; cancelModal = true"
-                />
-                <UButton
-                  v-if="canEdit && isCancelled"
-                  icon="i-ph-arrow-u-up-left"
-                  label="Reaktivieren"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  block
-                  @click="uncancel"
-                />
-                <UButton
-                  v-if="isSuperuser"
-                  icon="i-ph-trash"
-                  label="Event löschen"
-                  color="error"
-                  variant="outline"
-                  size="sm"
-                  block
-                  @click="deleteModal = true"
-                />
-              </div>
-            </div>
+              <p class="text-sm text-muted mb-4">
+                Melde dich an, um an diesem Event teilzunehmen.
+              </p>
+              <UButton
+                :to="`/login?redirect=${encodeURIComponent(route.fullPath)}`"
+                label="Jetzt einloggen"
+                color="primary"
+                block
+              />
+            </template>
+            <EventRegisterForm
+              v-else-if="privateDetail"
+              :event="privateDetail"
+              @refresh="refresh"
+            />
+          </div>
 
-            <!-- Deine Anmeldung / Login-CTA: auf Mobile nach Admin, auf Desktop zuerst -->
-            <div class="order-2 lg:order-1 bg-elevated border border-default rounded-[--ui-radius] p-5">
-              <template v-if="isPublic">
-                <p class="text-sm font-semibold text-highlighted mb-1">
-                  Anmeldung
-                </p>
-                <p class="text-sm text-muted mb-4">
-                  Melde dich an, um an diesem Event teilzunehmen.
-                </p>
-                <UButton
-                  :to="`/login?redirect=${encodeURIComponent(route.fullPath)}`"
-                  label="Jetzt einloggen"
-                  color="primary"
-                  block
+          <!-- Admin-Aktionen -->
+          <div
+            v-if="canEdit"
+            class="mt-7 space-y-3"
+          >
+            <p class="text-xs font-medium text-muted uppercase tracking-widest mb-3">
+              Admin
+            </p>
+            <div
+              v-if="isAdmin && hasLadvAdminFeatures"
+              class="flex items-center justify-between gap-2 mb-3"
+            >
+              <span
+                v-if="event.ladvLastSync"
+                class="flex items-center gap-1 text-xs text-muted"
+              >
+                <UIcon
+                  name="i-ph-arrows-clockwise"
+                  class="size-3.5 shrink-0"
                 />
-              </template>
-              <EventRegisterForm
-                v-else-if="privateDetail"
-                :event="privateDetail"
-                @refresh="refresh"
+                LADV-Sync: {{ formatDateTime(event.ladvLastSync) }}
+              </span>
+              <span
+                v-else
+                class="text-xs text-muted"
+              >Noch nicht synchronisiert</span>
+              <UButton
+                icon="i-ph-arrows-clockwise"
+                label="Sync"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                :loading="syncLoading"
+                @click="syncLadv"
               />
             </div>
-          </aside>
+            <div class="flex flex-col gap-2">
+              <LadvMeldelisteButtons
+                v-if="isAdmin && hasLadvAdminFeatures && event.ladvId"
+                :ladv-id="event.ladvId"
+              />
+              <UButton
+                v-if="isAdmin && !isCancelled"
+                icon="i-ph-user-plus"
+                label="Person anmelden"
+                color="primary"
+                variant="outline"
+                size="sm"
+                block
+                @click="adminRegisterModal = true"
+              />
+              <UButton
+                :to="`/events/${id}/bearbeiten`"
+                icon="i-ph-pencil-simple"
+                label="Event bearbeiten"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                block
+              />
+              <UButton
+                v-if="canEdit && !isCancelled"
+                icon="i-ph-x-circle"
+                label="Event absagen"
+                color="error"
+                variant="outline"
+                size="sm"
+                block
+                @click="cancelReason = ''; cancelModal = true"
+              />
+              <UButton
+                v-if="canEdit && isCancelled"
+                icon="i-ph-arrow-u-up-left"
+                label="Reaktivieren"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                block
+                @click="uncancel"
+              />
+              <UButton
+                v-if="isSuperuser"
+                icon="i-ph-trash"
+                label="Event löschen"
+                color="error"
+                variant="outline"
+                size="sm"
+                block
+                @click="deleteModal = true"
+              />
+            </div>
+          </div>
 
-          <!-- Main: Info + Listen — order-2 auf Mobile, lg:order-1 -->
-          <div class="order-2 lg:order-1 flex-1 min-w-0">
+          <EventAdminLadvTodos
+            v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
+            :event="privateDetail"
+            @refresh="refresh"
+          />
+
+          <div class="mt-7">
             <EventRegistrationList
               v-if="isPublic"
               :event-type="event.type"
@@ -390,25 +391,29 @@ async function syncLadv() {
               :event-type="event.type"
               @refresh="refresh"
             />
-
-            <div
-              v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
-              class="mt-12"
-            >
-              <EventAdminLadvTodos
-                :event="privateDetail"
-                @refresh="refresh"
-              />
-            </div>
           </div>
+
+          <!--
+            Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
+            wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
+            so lange ein Platzhalter.
+          -->
+          <Suspense
+            v-if="!isPublic"
+            suspensible
+          >
+            <EventComments :event-id="id" />
+            <template #fallback>
+              <EventCommentsSkeleton />
+            </template>
+          </Suspense>
         </div>
 
-        <!-- Kommentare nur für eingeloggte Mitglieder; öffentliche Event-Seite bleibt ohne -->
-        <EventComments
-          v-if="!isPublic"
-          :event-id="id"
+        <EventDetails
+          :event="event"
+          class="pt-7"
         />
-      </div>
+      </template>
 
       <!-- Absagen-Bestätigungsdialog -->
       <UModal v-model:open="cancelModal">
@@ -502,6 +507,6 @@ async function syncLadv() {
           </div>
         </template>
       </UModal>
-    </UContainer>
+    </div>
   </div>
 </template>

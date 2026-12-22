@@ -59,6 +59,10 @@ export default defineAppConfig({
         container: 'pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]',
       },
     },
+    skeleton: {
+      // Die erhöhte Fläche ist im hellen Modus weiß, Platzhalter wären darauf unsichtbar.
+      base: 'bg-(--ui-border)',
+    },
     slideover: {
       slots: {
         title: 'font-display font-semibold text-highlighted',

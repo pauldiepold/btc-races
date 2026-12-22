@@ -24,6 +24,7 @@ const disciplineFilter = ref<string | undefined>(undefined)
 const ageClassFilter = ref<string | undefined>(undefined)
 
 const { data: events, status } = await useFetch<EventListItem[] | EventListPublicItem[]>('/api/events', {
+  key: EVENT_LIST_KEY,
   query: computed(() => ({
     category: categoryFilter.value || undefined,
     timeRange: timeRange.value,

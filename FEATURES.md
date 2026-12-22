@@ -22,6 +22,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzt bisher die Event-Detailseite — #317
 - Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein — #317
 - Gemeinsames Sheet `AppSheet`: unter `lg` Drawer von unten, sonst zentrierter Dialog; fester Kopf und Fußbereich, scrollender Inhalt, sitzt über der Bildschirmtastatur. „Zurück“ schließt das oberste offene Sheet, ohne überzählige Verlaufseinträge (`nextSheetHistory` in `shared/utils/sheet-history.ts`, angebunden in `app/plugins/sheet-history.client.ts`). Darauf aufbauend `AppConfirm` für Rückfragen. Erster Einsatz: Wettbewerbe mit Altersklassen auf der Event-Detailseite — #318
+- Antippbare Zeile `AppListRow` (Link, Button oder reine Anzeige) als Baustein für Listen — #319
 - Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
 - Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
 - Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295
@@ -41,7 +42,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event-Listen-Filter: Toggle-Buttons für Typ, Zeitraum, Streckentyp, Meisterschaft, Priorität und WRC; Disziplin und Altersklasse als Selects — #124, #127
 - Mobiler Filter-Toggle: Typ-Buttons immer sichtbar, restliche Filter per Toggle einblendbar — #127
 - Sortierung: aktive Events aufsteigend nach Datum, vergangene Events absteigend
-- Event-Detail-Seite mit LADV-Daten, Anhängen (direkt als Datei öffnen), Anmeldeformular und Admin-Sektion
+- Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, Beschreibung, Anmeldeformular, Admin-Aktionen, LADV-Todos (nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
+- Aus der Eventliste kommend zeigt die Detailseite sofort deren Daten (`useEventListPreview`), der Rest lädt mit Platzhaltern nach — #319
 - Event anlegen (Admin) und bearbeiten — inkl. Uhrzeit und Dauer; Datum ist verpflichtend — #18, #157
 - Event absagen und reaktivieren
 - Event endgültig löschen (Superuser): entfernt Event und alle Anmeldungen via Cascade — #151

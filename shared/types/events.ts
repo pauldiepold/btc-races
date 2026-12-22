@@ -35,6 +35,13 @@ export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
   createdByName: string | null
 }
 
+/** Was Eventliste und Detailseite gemeinsam haben; dient der Detailseite als Startwert. */
+export type EventBasics = Pick<
+  EventDetail & EventListItem,
+  | 'id' | 'type' | 'name' | 'date' | 'startTime' | 'duration' | 'location' | 'description'
+  | 'registrationDeadline' | 'cancelledAt' | 'raceType' | 'championshipType' | 'isWrc' | 'priority'
+>
+
 export type EventPublicRegistrationCounts = Partial<Record<RegistrationStatus, number>>
 
 export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {

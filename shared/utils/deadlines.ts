@@ -64,3 +64,13 @@ export function daysUntilDeadline(
     (Date.parse(`${deadlineStr}T00:00:00Z`) - Date.parse(`${todayStr}T00:00:00Z`)) / 86_400_000,
   )
 }
+
+// Restzeit einer Meldefrist als Text: „in 5 Tagen“, „morgen“, „heute“, „abgelaufen“.
+export function deadlineCountdown(deadline: Date | string | null, now: Date = new Date()): string | null {
+  const days = daysUntilDeadline(deadline, now)
+  if (days === null) return null
+  if (days < 0) return 'abgelaufen'
+  if (days === 0) return 'heute'
+  if (days === 1) return 'morgen'
+  return `in ${days} Tagen`
+}

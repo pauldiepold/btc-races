@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isDeadlineExpired, isEventPast } from '../../../../shared/utils/deadlines'
+import { deadlineCountdown, isDeadlineExpired, isEventPast } from '../../../../shared/utils/deadlines'
 
 describe('isDeadlineExpired', () => {
   it('returns false when deadline is null', () => {
@@ -71,5 +71,29 @@ describe('isEventPast', () => {
 
   it('is false before the event day', () => {
     expect(isEventPast('2026-05-08', new Date('2026-05-07T12:00:00Z'))).toBe(false)
+  })
+})
+
+describe('deadlineCountdown', () => {
+  // 10:00 Berlin (CEST)
+  const now = new Date('2026-05-05T08:00:00Z')
+
+  it('counts the remaining calendar days', () => {
+    expect(deadlineCountdown('2026-05-10', now)).toBe('in 5 Tagen')
+    expect(deadlineCountdown('2026-05-07', now)).toBe('in 2 Tagen')
+  })
+
+  it('names tomorrow and today', () => {
+    expect(deadlineCountdown('2026-05-06', now)).toBe('morgen')
+    expect(deadlineCountdown('2026-05-05', now)).toBe('heute')
+  })
+
+  it('says when the deadline has passed', () => {
+    expect(deadlineCountdown('2026-05-04', now)).toBe('abgelaufen')
+    expect(deadlineCountdown('2025-05-05', now)).toBe('abgelaufen')
+  })
+
+  it('is empty without a deadline', () => {
+    expect(deadlineCountdown(null, now)).toBeNull()
   })
 })

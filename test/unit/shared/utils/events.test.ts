@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateEventOgDescription, isEventPublicDetail } from '../../../../shared/utils/events'
+import { formatEventDay, formatEventSchedule, generateEventOgDescription, isEventPublicDetail } from '../../../../shared/utils/events'
 import type { EventDetail, EventPublicDetail } from '../../../../shared/types/events'
 
 function baseEventFields() {
@@ -112,5 +112,52 @@ describe('generateEventOgDescription', () => {
     const s = generateEventOgDescription(e)
     expect(s.length).toBeLessThanOrEqual(160)
     expect(s.endsWith('…')).toBe(true)
+  })
+})
+
+describe('formatEventDay', () => {
+  it('shows weekday, day, month and year of a calendar date', () => {
+    expect(formatEventDay('2026-05-16')).toBe('Sa, 16. Mai 2026')
+  })
+
+  it('shows the Berlin day of a timestamp', () => {
+    // 00:30 Berlin am 8. Mai (CEST), in UTC noch der 7. Mai
+    expect(formatEventDay('2026-05-07T22:30:00.000Z')).toBe('Fr, 8. Mai 2026')
+    expect(formatEventDay(new Date('2026-05-07T22:30:00Z'))).toBe('Fr, 8. Mai 2026')
+  })
+
+  it('is empty without a valid date', () => {
+    expect(formatEventDay(null)).toBeNull()
+    expect(formatEventDay('demnächst')).toBeNull()
+  })
+})
+
+describe('formatEventSchedule', () => {
+  const day = { date: '2026-05-16', startTime: null, duration: null }
+
+  it('shows only the day without a start time', () => {
+    expect(formatEventSchedule(day)).toBe('Sa, 16. Mai 2026')
+  })
+
+  it('adds the start time', () => {
+    expect(formatEventSchedule({ ...day, startTime: '17:30' })).toBe('Sa, 16. Mai 2026, 17:30 Uhr')
+  })
+
+  it('shows start and end when the duration is known', () => {
+    expect(formatEventSchedule({ ...day, startTime: '17:30', duration: 95 })).toBe('Sa, 16. Mai 2026, 17:30–19:05 Uhr')
+  })
+
+  it('wraps an end time after midnight', () => {
+    expect(formatEventSchedule({ ...day, startTime: '22:00', duration: 180 })).toBe('Sa, 16. Mai 2026, 22:00–01:00 Uhr')
+  })
+
+  it('shows the duration when the start time is missing', () => {
+    expect(formatEventSchedule({ ...day, duration: 150 })).toBe('Sa, 16. Mai 2026, Dauer 2 Std. 30 Min.')
+    expect(formatEventSchedule({ ...day, duration: 120 })).toBe('Sa, 16. Mai 2026, Dauer 2 Std.')
+    expect(formatEventSchedule({ ...day, duration: 45 })).toBe('Sa, 16. Mai 2026, Dauer 45 Min.')
+  })
+
+  it('is empty without a date', () => {
+    expect(formatEventSchedule({ date: null, startTime: '17:30', duration: 60 })).toBeNull()
   })
 })

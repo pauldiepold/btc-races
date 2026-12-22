@@ -218,7 +218,7 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
         registrationDeadline: hasCompetitionMetadata.value ? (state.registrationDeadline || null) : null,
         announcementLink: isLadvSource.value ? undefined : (state.announcementLink || null),
         raceType: hasCompetitionMetadata.value ? (state.raceType || null) : null,
-        championshipType: isLadvSource.value ? (state.championshipType || null) : null,
+        championshipType: hasCompetitionMetadata.value ? (state.championshipType || null) : null,
         priority: canEditPriority.value ? (state.priority || null) : undefined,
       },
     })
@@ -432,9 +432,9 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
         />
       </UFormField>
 
-      <!-- Meisterschaft (nur LADV) -->
+      <!-- Meisterschaft (Competition + LADV) -->
       <UFormField
-        v-if="isLadvSource"
+        v-if="hasCompetitionMetadata"
         name="championshipType"
         label="Meisterschaft"
       >

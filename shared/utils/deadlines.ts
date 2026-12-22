@@ -28,6 +28,13 @@ export function isWithinDeadlineWindow(
   return diffDays <= days
 }
 
+// Vergangenes Event (Glossar): das Datum liegt vor dem heutigen Kalendertag (Berliner Zeit).
+// Am Event-Tag selbst noch nicht vergangen, ohne Datum nie.
+export function isEventPast(date: string | null, now: Date = new Date()): boolean {
+  if (!date) return false
+  return date.slice(0, 10) < berlinDateFormatter.format(now)
+}
+
 export type DeadlineUrgency = 'expired' | 'soon' | 'normal' | 'none'
 
 // Dringlichkeitsstufe einer Meldefrist — einheitlicher SSOT für Farb-Mappings in der UI.

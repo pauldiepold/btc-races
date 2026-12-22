@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { needsPushNotice } from '~~/shared/utils/push-notice'
+
 const { loggedIn } = useUserSession()
 const push = usePushNotifications()
 
@@ -8,12 +10,12 @@ onMounted(() => {
   push.init()
 })
 
-const visible = computed(() =>
-  loggedIn.value
-  && push.isSupported.value
-  && !push.isSubscribed.value
-  && !push.bannerDismissed.value,
-)
+const visible = computed(() => needsPushNotice({
+  loggedIn: loggedIn.value,
+  supported: push.isSupported.value,
+  subscribed: push.isSubscribed.value,
+  dismissed: push.bannerDismissed.value,
+}))
 </script>
 
 <template>

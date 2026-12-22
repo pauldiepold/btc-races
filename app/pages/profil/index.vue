@@ -157,6 +157,23 @@ const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hove
         />
       </NuxtLink>
 
+      <a
+        href="https://app.campai.com/pt/9a0cd/rooms/room/68824da1b5ee20b6a537866d/channel"
+        target="_blank"
+        rel="noopener noreferrer"
+        :class="linkClass"
+      >
+        <UIcon
+          name="i-ph-question-bold"
+          class="size-5 text-muted shrink-0"
+        />
+        <span class="flex-1">Fragen oder Probleme?</span>
+        <UIcon
+          name="i-ph-arrow-up-right-bold"
+          class="size-4 text-muted"
+        />
+      </a>
+
       <button
         :class="[linkClass, 'w-full cursor-pointer hover:text-error hover:bg-error/10']"
         @click="logout"

@@ -7,6 +7,8 @@ const isIos = ref(false)
 const isInstalledPwa = ref(false)
 const bannerDismissed = ref(false)
 const initialized = ref(false)
+/** `true`, sobald Support und Abo feststehen. Vorher sagt `isSubscribed` nichts. */
+const isStateKnown = ref(false)
 
 /** idle = kein lokalen Sub / noch nicht re-synct; pending = Reconcile läuft; synced = POST ok; failed = Reconcile gescheitert */
 type PushServerSyncStatus = 'idle' | 'pending' | 'synced' | 'failed'
@@ -61,13 +63,17 @@ async function postSubscriptionWithRetry(sub: PushSubscription) {
 }
 
 async function refreshState() {
-  if (!isSupported.value) return
+  if (!isSupported.value) {
+    isStateKnown.value = true
+    return
+  }
   permission.value = Notification.permission
   const sub = await getCurrentSubscription()
   isSubscribed.value = !!sub
   if (!sub) {
     serverSyncStatus.value = 'idle'
   }
+  isStateKnown.value = true
 }
 
 export function usePushNotifications() {
@@ -216,6 +222,7 @@ export function usePushNotifications() {
     isInstalledPwa: readonly(isInstalledPwa),
     needsInstallFirst,
     bannerDismissed: readonly(bannerDismissed),
+    isStateKnown: readonly(isStateKnown),
     serverSyncStatus: readonly(serverSyncStatus),
     isPushChannelAvailable,
     init,

@@ -11,6 +11,9 @@ const { loggedIn } = useUserSession()
 const isPast = props.timeRange === 'past'
 const back = useBackLink({ to: '/', label: 'Events' })
 
+/** Nur bei den kommenden Events, und vor dem ersten `await`: Die Zeile gehört in den ersten Render. */
+const pushNotice = isPast ? undefined : usePushNotice()
+
 const { loaded, events, status, refresh } = useEventList(props.timeRange)
 const list = useTemplateRef('list')
 const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: filterSheetOpen } = useEventFilter(list)
@@ -65,13 +68,7 @@ await loaded
           class="lg:hidden"
           @click="openSearch"
         />
-        <EventCreateModal v-if="loggedIn && !isPast">
-          <AppTopBarButton
-            icon="i-ph-plus"
-            label="Event erstellen"
-            primary
-          />
-        </EventCreateModal>
+        <EventCreateSheet v-if="loggedIn && !isPast" />
       </template>
     </AppTopBar>
 
@@ -102,7 +99,14 @@ await loaded
         :past-search="pastSearch"
         @retry="refresh()"
         @reset-filter="resetFilter"
-      />
+      >
+        <template
+          v-if="!isPast"
+          #notice
+        >
+          <PushNotice :visible="!!pushNotice" />
+        </template>
+      </EventList>
     </div>
 
     <EventFilterSheet

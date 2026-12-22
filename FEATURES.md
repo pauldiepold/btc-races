@@ -50,6 +50,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, bei Wettkämpfen Hinweis, wer meldet (auch ohne Meldeschluss), Beschreibung, Zeile „3 LADV-Todos offen“ (nur Admins, nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
 - Aus der Eventliste kommend zeigt die Detailseite sofort deren Daten (`useEventListPreview`), der Rest lädt mit Platzhaltern nach — #319
 - Unbekannte oder gelöschte Events führen zur Eventliste mit der Meldung „Event nicht gefunden“, auch beim Direkteinstieg (Status 404) und auf der Kommentar-Seite — #328
+- „Event erstellen“ (Plus in der Kopfleiste, am Desktop gelber Button, nur Mitglieder) öffnet ein Sheet mit Training, Wettkampf aus LADV, Wettkampf, Social (`EventCreateSheet`). Der Link „Fragen oder Probleme?“ zum Campai-Raum steht im Profil — #341
 - Event anlegen (Admin) und bearbeiten — inkl. Uhrzeit und Dauer; Datum ist verpflichtend; die Priorität dürfen nur Admins ändern, alles andere auch Ersteller — #18, #157, #328
 - Verwalten-Menü „⋯“ in der Kopfleiste der Detailseite (nur, wenn es Aktionen gibt): Person anmelden, Bearbeiten, LADV-Meldung und -Meldeliste, LADV-Sync mit letztem Stand, Absagen bzw. Reaktivieren, Löschen. Einträge je nach Rolle, Eigentümerschaft, Typ und Zustand (`eventMenuItems` in `shared/utils/event-menu.ts`, Komponente `EventAdminMenu`) — #320
 - Event absagen (Admin oder Ersteller, Grund optional) und reaktivieren
@@ -159,5 +160,6 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Composable `usePushNotifications` mit Support-/Permission-/Subscription-/iOS-/PWA-Detection und subscribe/unsubscribe — #61
 - Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`), Push-Toggles nur bei erfolgreichem Server-Sync — #109
 - Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage
+- Auf der Startseite steht der Hinweis mobil stattdessen als erste Zeile der Eventliste (`PushNotice`, am Desktop bleibt der Banner). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts — #341
 - Modal (`PushModal.vue`) mit drei Modi: iOS-Installationsanleitung, Browser-blockiert-Hinweis, Aktivierungs-Flow mit Kategorie-Übersicht
 - Test-Push-Endpoint `POST /api/superuser/test-push` (sendet an alle Geräte des Superusers)

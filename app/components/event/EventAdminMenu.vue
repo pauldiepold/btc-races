@@ -176,6 +176,7 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await $fetch(`/api/events/${props.event.id}`, { method: 'DELETE' })
+    refreshEventLists()
     toast.add({ title: 'Event gelöscht', color: 'success' })
     await navigateTo('/', { replace: true })
   }

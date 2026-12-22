@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { emailService } from '~~/server/email/service'
 import type { EmailMessage } from '~~/server/email/email.types'
 import { parseBody } from '~~/server/utils/parse-body'
+import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 const RATE_LIMIT_MAX = 10
 const RATE_LIMIT_TTL = 300 // 5 Minuten
@@ -19,7 +20,7 @@ const loginSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const runtimeConfig = useRuntimeConfig()
-  const { email, turnstileToken, redirect: rawRedirect, claimId } = await parseBody(event, loginSchema)
+  const { email, turnstileToken, redirect, claimId } = await parseBody(event, loginSchema)
 
   // 1. Turnstile-Token serverseitig verifizieren
   await verifyTurnstileToken(turnstileToken, event)
@@ -45,9 +46,7 @@ export default defineEventHandler(async (event) => {
     await kv.setItem(rateLimitKey, { count: record!.count + 1, resetAt: record!.resetAt }, { ttl: Math.ceil((record!.resetAt - now) / 1000) })
   }
 
-  const redirectParam = rawRedirect?.startsWith('/') && !rawRedirect.startsWith('//')
-    ? rawRedirect
-    : undefined
+  const redirectParam = safeRedirectPath(redirect)
 
   // 3. User-Lookup — jetzt mit echtem Fehlerfeedback
   const user = await db.query.users.findFirst({

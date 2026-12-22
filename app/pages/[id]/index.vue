@@ -10,7 +10,7 @@ definePageMeta({ public: true, layout: 'subpage' })
 const route = useRoute()
 const config = useRuntimeConfig()
 const id = route.params.id as string
-const back = useBackLink({ to: '/', label: 'Alle Events' })
+const back = useBackLink({ to: '/', label: 'Events' })
 
 // Aus der Eventliste kommend stehen Titel, Datum und Ort sofort da, der Rest lädt nach.
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
@@ -66,7 +66,9 @@ const privateDetail = computed(() => !isPublic.value ? event.value as EventDetai
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 
+/** Nach jeder Änderung an Event oder Anmeldungen, auch wenn die Seite schon verlassen ist. */
 async function reload(): Promise<boolean> {
+  refreshEventLists()
   const reloaded = await reloadEvent()
   // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
   await nextTick()
@@ -75,7 +77,7 @@ async function reload(): Promise<boolean> {
 
 // Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
 onMounted(() => {
-  if (fromCache) reload()
+  if (fromCache) reloadEvent()
 })
 
 // Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.

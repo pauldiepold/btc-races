@@ -22,6 +22,9 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Event-Typ** *(`EventType`)* — diskriminiert Domain-Verhalten und UI-Form eines Events. Heute fünf Werte: `ladv`, `ladv_external`, `competition`, `training`, `social`.
 
+**Event-Art** *(`EventCategory`)* — fasst Event-Typen für Anzeige und Filter zusammen. Drei Werte: **Wettkampf** (`ladv`, `ladv_external`, `competition`), **Training** (`training`), **Social** (`social`). Jeder Event-Typ gehört zu genau einer Art. In der UI kurz „Art“.
+_Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
@@ -66,7 +69,7 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand). Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
 
-**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Ansicht, Event-Detailseite, Event-Card).
+**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Ansicht, Event-Detailseite, Eventliste).
 
 **Meldeliste** — die LADV-seitige Übersicht aller Meldungen für einen Wettkampf (`ladv.de/meldung/anmeldungen/{ladvId}`). Externe Seite, öffnet im neuen Tab. Nur relevant für Events mit `ladvId`.
 _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`RegistrationListSheet`), ein anderes Konzept.

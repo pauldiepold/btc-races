@@ -1,3 +1,5 @@
+import { needsPushNotice } from '~~/shared/utils/push-notice'
+
 const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
 
 const isSupported = ref(false)
@@ -7,6 +9,8 @@ const isIos = ref(false)
 const isInstalledPwa = ref(false)
 const bannerDismissed = ref(false)
 const initialized = ref(false)
+/** `true`, sobald Support und Abo feststehen. Vorher sagt `isSubscribed` nichts. */
+const isStateKnown = ref(false)
 
 /** idle = kein lokalen Sub / noch nicht re-synct; pending = Reconcile läuft; synced = POST ok; failed = Reconcile gescheitert */
 type PushServerSyncStatus = 'idle' | 'pending' | 'synced' | 'failed'
@@ -61,13 +65,17 @@ async function postSubscriptionWithRetry(sub: PushSubscription) {
 }
 
 async function refreshState() {
-  if (!isSupported.value) return
+  if (!isSupported.value) {
+    isStateKnown.value = true
+    return
+  }
   permission.value = Notification.permission
   const sub = await getCurrentSubscription()
   isSubscribed.value = !!sub
   if (!sub) {
     serverSyncStatus.value = 'idle'
   }
+  isStateKnown.value = true
 }
 
 export function usePushNotifications() {
@@ -77,6 +85,14 @@ export function usePushNotifications() {
   const isGranted = computed(() => permission.value === 'granted')
   const isDenied = computed(() => permission.value === 'denied')
   const needsInstallFirst = computed(() => isIos.value && !isInstalledPwa.value)
+
+  /** Ob ein Hinweis auf Push nötig ist, für den Banner wie für die Zeile in der Liste. */
+  const needsNotice = computed(() => needsPushNotice({
+    loggedIn: loggedIn.value,
+    supported: isSupported.value,
+    subscribed: isSubscribed.value,
+    dismissed: bannerDismissed.value,
+  }))
 
   /**
    * Stellt die aktuelle Browser-`PushSubscription` in D1 wieder her.
@@ -215,7 +231,9 @@ export function usePushNotifications() {
     isIos: readonly(isIos),
     isInstalledPwa: readonly(isInstalledPwa),
     needsInstallFirst,
+    needsNotice,
     bannerDismissed: readonly(bannerDismissed),
+    isStateKnown: readonly(isStateKnown),
     serverSyncStatus: readonly(serverSyncStatus),
     isPushChannelAvailable,
     init,

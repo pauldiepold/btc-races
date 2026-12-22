@@ -1,4 +1,4 @@
-import { classifyPath } from './route-class'
+import { classifyPath, PAST_EVENTS_PATH } from './route-class'
 
 export interface BackLinkTarget {
   to: string
@@ -20,10 +20,11 @@ export function isSamePath(url: string | null | undefined, path: string): boolea
 
 function labelForPrevious(previous: string): string | null {
   const route = classifyPath(previous)
-  if (route.kind === 'home') return 'Alle Events'
+  if (route.kind === 'home') return 'Events'
   if (route.kind === 'event-detail') return 'Zurück zum Event'
   if (route.kind === 'event-comments') return 'Zurück zu den Kommentaren'
   if (route.kind !== 'reserved') return null
+  if (isSamePath(previous, PAST_EVENTS_PATH)) return 'Vergangene Events'
   if (route.segment === 'beitraege') {
     if (route.depth === 1) return 'Beiträge'
     if (route.depth === 2) return 'Zurück zum Beitrag'

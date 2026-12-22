@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { eventTypeCapabilities, getEventTypesByCategory, getEventTypesWith, getPublicEventTypes, getValidInitialStatuses } from '../../../../../shared/utils/event-types/capabilities'
-import { EVENT_CATEGORIES } from '../../../../../shared/utils/registration'
+import { eventTypeCapabilities, getEventTypesWith, getPublicEventTypes, getValidInitialStatuses } from '../../../../../shared/utils/event-types/capabilities'
 import type { EventType } from '../../../../../shared/utils/registration'
 
 const allTypes = Object.keys(eventTypeCapabilities) as EventType[]
@@ -67,25 +66,6 @@ describe('getPublicEventTypes', () => {
 
   it('enthält ladv, ladv_external und competition (Snapshot)', () => {
     expect(getPublicEventTypes().sort()).toEqual(['competition', 'ladv', 'ladv_external'])
-  })
-})
-
-describe('getEventTypesByCategory', () => {
-  it.each(EVENT_CATEGORIES)('%s: liefert nur Typen mit passender category', (category) => {
-    for (const t of getEventTypesByCategory(category)) {
-      expect(eventTypeCapabilities[t].category).toBe(category)
-    }
-  })
-
-  it('jeder Event-Typ taucht in genau seiner Kategorie auf', () => {
-    for (const t of allTypes) {
-      const category = eventTypeCapabilities[t].category
-      expect(getEventTypesByCategory(category)).toContain(t)
-    }
-  })
-
-  it('competition-Kategorie umfasst ladv, ladv_external und competition (Snapshot)', () => {
-    expect(getEventTypesByCategory('competition').sort()).toEqual(['competition', 'ladv', 'ladv_external'])
   })
 })
 

@@ -75,4 +75,82 @@ describe('createLatestLoader', () => {
     expect(await loaded).toBe(true)
     expect(page.shown).toBe('loaded elsewhere since')
   })
+
+  it('retries after the last attempt failed', async () => {
+    const { requests, page, load } = setup()
+    const loaded = load()
+    requests[0]!.fail()
+    await loaded
+    const retried = load.retry()
+    requests[1]!.succeed('new')
+    await retried
+    expect(page.shown).toBe('new')
+  })
+
+  it('does not retry when nothing failed', async () => {
+    const { requests, load } = setup()
+    await load.retry()
+    expect(requests).toHaveLength(0)
+    const loaded = load()
+    requests[0]!.succeed('new')
+    await loaded
+    await load.retry()
+    expect(requests).toHaveLength(1)
+  })
+
+  it('does not retry while a newer attempt is running', async () => {
+    const { requests, load } = setup()
+    const loaded = load()
+    requests[0]!.fail()
+    await loaded
+    load.retry()
+    load.retry()
+    expect(requests).toHaveLength(2)
+  })
+
+  it('retries again after a retry failed', async () => {
+    const { requests, load } = setup()
+    const loaded = load()
+    requests[0]!.fail()
+    await loaded
+    const retried = load.retry()
+    requests[1]!.fail()
+    await retried
+    load.retry()
+    expect(requests).toHaveLength(3)
+  })
+
+  it('still retries when only an older request succeeded after the failure', async () => {
+    const { requests, load } = setup()
+    const older = load()
+    const newer = load()
+    requests[1]!.fail()
+    await newer
+    requests[0]!.succeed('older')
+    await older
+    load.retry()
+    expect(requests).toHaveLength(3)
+  })
+
+  it('still retries when an older request fails last', async () => {
+    const { requests, load } = setup()
+    const older = load()
+    const newer = load()
+    requests[1]!.fail()
+    await newer
+    requests[0]!.fail()
+    await older
+    load.retry()
+    expect(requests).toHaveLength(3)
+  })
+
+  it('does not retry for data that was discarded', async () => {
+    const { requests, load } = setup()
+    const loaded = load()
+    requests[0]!.fail()
+    await loaded
+    load.discard()
+    await load.retry()
+    expect(requests).toHaveLength(1)
+  })
 })

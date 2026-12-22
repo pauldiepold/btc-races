@@ -166,7 +166,7 @@ export default defineNuxtConfig({
       short_name: 'Berlin Track Club',
       description: 'Wettkampf & Trainingsverwaltung des Berlin Track Clubs',
       lang: 'de',
-      theme_color: '#ffb700',
+      theme_color: '#09090b',
       background_color: '#18181b',
       display: 'standalone',
       start_url: '/',

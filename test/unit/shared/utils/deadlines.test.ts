@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { deadlineCountdown, isDeadlineExpired, isEventPast } from '../../../../shared/utils/deadlines'
+import { berlinDay, deadlineCountdown, isDeadlineExpired, isEventPast } from '../../../../shared/utils/deadlines'
+
+describe('berlinDay', () => {
+  it.each([
+    ['summer time', '2026-06-09T21:59:59Z', '2026-06-09', '2026-06-09T22:00:00Z', '2026-06-10'],
+    ['winter time', '2026-12-31T22:59:59Z', '2026-12-31', '2026-12-31T23:00:00Z', '2027-01-01'],
+    // Umstellung am 29.3. um 2 Uhr und am 25.10. um 3 Uhr: Der Tag hat 23 bzw. 25 Stunden.
+    ['start of the day the clocks go forward', '2026-03-28T22:59:59Z', '2026-03-28', '2026-03-28T23:00:00Z', '2026-03-29'],
+    ['end of the day the clocks go forward', '2026-03-29T21:59:59Z', '2026-03-29', '2026-03-29T22:00:00Z', '2026-03-30'],
+    ['start of the day the clocks go back', '2026-10-24T21:59:59Z', '2026-10-24', '2026-10-24T22:00:00Z', '2026-10-25'],
+    ['end of the day the clocks go back', '2026-10-25T22:59:59Z', '2026-10-25', '2026-10-25T23:00:00Z', '2026-10-26'],
+  ])('changes at midnight in Berlin: %s', (_, before, dayBefore, after, dayAfter) => {
+    expect(berlinDay(new Date(before))).toBe(dayBefore)
+    expect(berlinDay(new Date(after))).toBe(dayAfter)
+  })
+})
 
 describe('isDeadlineExpired', () => {
   it('returns false when deadline is null', () => {

@@ -4,10 +4,6 @@ import { countCommentsByThread, listThreadRows, type AppDb } from './persistence
 
 export type ListThreadsFilter = {
   roomSlug?: RoomSlug
-  /** Maximale Anzahl (nach Sortierung und Filterung). */
-  limit?: number
-  /** Event-Threads ohne Kommentare ausschließen (Beiträge ohne Kommentare bleiben). */
-  excludeEmptyEventThreads?: boolean
 }
 
 export type ListThreadsDeps = {

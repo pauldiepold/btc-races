@@ -5,8 +5,8 @@ const useNavBarState = () => useState<NavBarState>('nav-bar', () => ({ ...initia
 
 /**
  * Sichtbarkeit der mobilen Hauptnavigation. Lesend für alles, was sich mit ihr
- * bewegt. Gemessen wird nur einmal, in `MobileNavBar` (`useNavBarTracking`);
- * ohne diese Komponente (Gäste) bleibt der Wert auf „sichtbar“.
+ * bewegt. Gemessen wird nur an einer Stelle (`useNavBarTracking`): in `MobileNavBar`, für
+ * Gäste in `EventLoginBar`. Ohne beide bleibt der Wert auf „sichtbar“.
  */
 export function useNavBarVisibility() {
   const state = useNavBarState()
@@ -22,8 +22,8 @@ function isTextInput(el: EventTarget | null) {
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
-/** Speist Scroll-, Fokus- und Routen-Ereignisse in den geteilten Zustand ein. */
-export function useNavBarTracking(nav: Readonly<ShallowRef<HTMLElement | null>>) {
+/** Speist Scroll-, Fokus- und Routen-Ereignisse in den geteilten Zustand ein. `nav` fehlt bei Gästen. */
+export function useNavBarTracking(nav?: Readonly<ShallowRef<HTMLElement | null>>) {
   const route = useRoute()
   const state = useNavBarState()
 
@@ -31,7 +31,7 @@ export function useNavBarTracking(nav: Readonly<ShallowRef<HTMLElement | null>>)
     state.value = nextNavBarVisibility(state.value, event)
   }
 
-  const isInNav = (el: EventTarget | null) => el instanceof Node && !!nav.value?.contains(el)
+  const isInNav = (el: EventTarget | null) => el instanceof Node && !!nav?.value?.contains(el)
 
   const onScroll = () => dispatch({
     type: 'scroll',
@@ -66,6 +66,8 @@ export function useNavBarTracking(nav: Readonly<ShallowRef<HTMLElement | null>>)
     window.removeEventListener('scroll', onScroll)
     document.removeEventListener('focusin', onFocusIn)
     document.removeEventListener('focusout', onFocusOut)
+    // Niemand misst mehr: Ein Feld, das mit der Seite verschwindet, gälte sonst weiter als fokussiert.
+    state.value = { ...initialNavBarState }
   })
 
   watch(() => route.path, onPageChange)

@@ -19,6 +19,9 @@ export type { AppDb, EventRow, EventInsert } from './persistence'
 
 export { canDeleteEvent, canModifyEvent, canSetPriority } from './rules'
 
+export { listEvents } from './list'
+export type { EventListViewer, ListEventsOptions } from './list'
+
 export type { EventNotificationDecision } from './notifications'
 export {
   decideCancelNotifications,

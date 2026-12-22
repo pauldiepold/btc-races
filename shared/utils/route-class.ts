@@ -15,6 +15,9 @@ export const RESERVED_SEGMENTS = [
 /** Kommentar-Seite unterhalb eines Events (`/:id/kommentare`). */
 export const EVENT_COMMENTS_SEGMENT = 'kommentare'
 
+/** Seite der vergangenen Events. */
+export const PAST_EVENTS_PATH = '/events/vergangen'
+
 export type ReservedSegment = (typeof RESERVED_SEGMENTS)[number]
 
 export type RouteClass

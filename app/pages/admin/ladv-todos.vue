@@ -8,10 +8,15 @@ definePageMeta({ layout: 'admin', title: 'Admin — LADV-Todos' })
 const { data: todos, refresh, status } = await useFetch<LadvTodo[]>('/api/admin/ladv-todos')
 
 // Anders als `refresh` behält das bei einem Fehler die Liste.
-const reload = createLatestLoader({
+const reloadTodos = createLatestLoader({
   load: () => $fetch<LadvTodo[]>('/api/admin/ladv-todos'),
   apply: (data) => { todos.value = data },
 })
+
+function reload() {
+  refreshEventLists()
+  return reloadTodos()
+}
 
 const coachTodo = ref<LadvTodo | null>(null)
 const coachOpen = ref(false)
@@ -114,7 +119,7 @@ function deadlineRelative(deadline: string | null): string | null {
     <!-- Tabelle -->
     <div
       v-else
-      class="rounded-[--ui-radius] border border-default overflow-hidden overflow-x-auto"
+      class="rounded-sm border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>

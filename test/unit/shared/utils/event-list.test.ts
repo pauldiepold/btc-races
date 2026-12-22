@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import { eventDayColumn, eventDeadlineNotice, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+
+describe('shortEventLocation', () => {
+  it.each([
+    ['Berlin · Stadion Lichterfelde', 'Stadion Lichterfelde'],
+    ['Berlin·Stadion Lichterfelde', 'Stadion Lichterfelde'],
+    ['Tempelhofer Feld', 'Tempelhofer Feld'],
+    ['Berlin, Teststadion', 'Berlin, Teststadion'],
+  ])('shortens “%s” to the venue', (location, short) => {
+    expect(shortEventLocation(location)).toBe(short)
+  })
+
+  it('falls back to the city without a venue', () => {
+    expect(shortEventLocation('Berlin · ')).toBe('Berlin')
+  })
+
+  it.each([null, '', ' · '])('is null when there is no location (%j)', (location) => {
+    expect(shortEventLocation(location)).toBeNull()
+  })
+})
+
+describe('groupEventsByMonth', () => {
+  const on = (...dates: (string | null)[]) => dates.map((date, id) => ({ id, date }))
+  const summary = (events: { id: number, date: string | null }[]) =>
+    groupEventsByMonth(events).map(group => [group.label, group.events.map(e => e.id)])
+
+  it('puts events of the same month into one section, in the given order', () => {
+    expect(summary(on('2026-05-05', '2026-05-05', '2026-05-31', '2026-06-01'))).toEqual([
+      ['Mai 2026', [0, 1, 2]],
+      ['Juni 2026', [3]],
+    ])
+  })
+
+  it('separates the same month of different years', () => {
+    expect(summary(on('2026-12-31', '2027-01-01', '2027-12-24'))).toEqual([
+      ['Dezember 2026', [0]],
+      ['Januar 2027', [1]],
+      ['Dezember 2027', [2]],
+    ])
+  })
+
+  it('keeps a descending order for past events', () => {
+    expect(summary(on('2026-01-02', '2025-12-30', '2025-12-01'))).toEqual([
+      ['Januar 2026', [0]],
+      ['Dezember 2025', [1, 2]],
+    ])
+  })
+
+  it('collects events without a date in the last section, wherever they appear', () => {
+    expect(summary(on(null, '2026-05-05', null))).toEqual([
+      ['Mai 2026', [1]],
+      ['Termin offen', [0, 2]],
+    ])
+  })
+
+  it('has no sections without events', () => {
+    expect(groupEventsByMonth([])).toEqual([])
+  })
+})
+
+describe('eventDayColumn', () => {
+  // 10:00 Berlin (CEST), ein Dienstag
+  const now = new Date('2026-05-05T08:00:00Z')
+
+  it('shows weekday and day without a leading zero', () => {
+    expect(eventDayColumn('2026-05-07', now)).toEqual({ weekday: 'Do', day: '7', isToday: false })
+    expect(eventDayColumn('2026-05-16', now)).toEqual({ weekday: 'Sa', day: '16', isToday: false })
+  })
+
+  it('says „Heute“ instead of the weekday today', () => {
+    expect(eventDayColumn('2026-05-05', now)).toEqual({ weekday: 'Heute', day: '5', isToday: true })
+  })
+
+  it('switches to the next day at midnight Berlin time', () => {
+    // 23:30 und 00:30 Berlin, in UTC beide am 5. Mai
+    expect(eventDayColumn('2026-05-05', new Date('2026-05-05T21:30:00Z')).weekday).toBe('Heute')
+    expect(eventDayColumn('2026-05-05', new Date('2026-05-05T22:30:00Z')).weekday).toBe('Di')
+    expect(eventDayColumn('2026-05-06', new Date('2026-05-05T22:30:00Z')).weekday).toBe('Heute')
+  })
+
+  it('shows a dash without a date', () => {
+    expect(eventDayColumn(null, now)).toEqual({ weekday: null, day: '–', isToday: false })
+  })
+})
+
+describe('eventDeadlineNotice', () => {
+  // 10:00 Berlin (CEST)
+  const now = new Date('2026-05-05T08:00:00Z')
+  const competition = {
+    type: 'competition' as const,
+    date: '2026-06-20' as string | null,
+    cancelledAt: null,
+    registrationDeadline: '2026-05-28' as string | null,
+  }
+  const notice = (event: Partial<Omit<typeof competition, 'type' | 'cancelledAt'>> & { type?: EventType, cancelledAt?: Date }, status: RegistrationStatus | null = null) =>
+    eventDeadlineNotice({ ...competition, ...event }, status, now)
+
+  it('names the day while the deadline is more than 3 days away', () => {
+    expect(notice({})).toEqual({ text: 'Meldeschluss 28. Mai', urgency: 'normal' })
+    expect(notice({ registrationDeadline: '2026-05-09' })).toEqual({ text: 'Meldeschluss 9. Mai', urgency: 'normal' })
+  })
+
+  it.each([
+    ['2026-05-08', 'Meldeschluss in 3 Tagen'],
+    ['2026-05-07', 'Meldeschluss in 2 Tagen'],
+    ['2026-05-06', 'Meldeschluss morgen'],
+    ['2026-05-05', 'Meldeschluss heute'],
+  ])('counts down and warns in the last 3 days (%s)', (registrationDeadline, text) => {
+    expect(notice({ registrationDeadline })).toEqual({ text, urgency: 'soon' })
+  })
+
+  it('says that the deadline has passed from the following day', () => {
+    expect(notice({ registrationDeadline: '2026-05-04' })).toEqual({ text: 'Meldefrist abgelaufen', urgency: 'expired' })
+  })
+
+  it('follows the Berlin day, not the UTC day', () => {
+    // 00:30 Berlin am 6. Mai
+    expect(eventDeadlineNotice({ ...competition, registrationDeadline: '2026-05-05' }, null, new Date('2026-05-05T22:30:00Z')))
+      .toEqual({ text: 'Meldefrist abgelaufen', urgency: 'expired' })
+  })
+
+  it('treats „Vielleicht“ like no answer', () => {
+    expect(notice({}, 'maybe')?.text).toBe('Meldeschluss 28. Mai')
+    expect(notice({ registrationDeadline: '2026-05-06' }, 'maybe')?.urgency).toBe('soon')
+    expect(notice({ registrationDeadline: '2026-05-04' }, 'maybe')?.text).toBe('Meldefrist abgelaufen')
+  })
+
+  it.each(['registered', 'yes', 'canceled', 'no'] as const)('is silent once answered with %s', (status) => {
+    expect(notice({ registrationDeadline: '2026-05-06' }, status)).toBeNull()
+  })
+
+  it('is silent for cancelled events', () => {
+    expect(notice({ cancelledAt: new Date('2026-05-01T10:00:00Z') })).toBeNull()
+    expect(notice({ cancelledAt: new Date('2026-05-01T10:00:00Z') }, 'maybe')).toBeNull()
+  })
+
+  it('is silent for past events, but not on the event day', () => {
+    expect(notice({ date: '2026-05-04', registrationDeadline: '2026-05-01' })).toBeNull()
+    expect(notice({ date: '2026-05-05', registrationDeadline: '2026-05-01' })?.text).toBe('Meldefrist abgelaufen')
+  })
+
+  it('is shown for events without a date', () => {
+    expect(notice({ date: null })?.text).toBe('Meldeschluss 28. Mai')
+  })
+
+  it('is silent without a deadline and for types that show none', () => {
+    expect(notice({ registrationDeadline: null })).toBeNull()
+    expect(notice({ type: 'training' })).toBeNull()
+    expect(notice({ type: 'social' })).toBeNull()
+  })
+})

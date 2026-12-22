@@ -4,7 +4,7 @@ export type DeadlineAction = 'create' | 'change' | 'cancel' | 'change-wish'
 
 export type EventTypeCapabilities = {
   source: 'manual' | 'ladv'
-  /** Filter-Kategorie — fasst mehrere Event-Typen zur UI-Filterung zusammen (z. B. ladv + competition → competition). */
+  /** Event-Art (Glossar) — fasst mehrere Event-Typen für Anzeige und Filter zusammen (z. B. ladv + competition → competition). */
   category: EventCategory
   isPubliclyVisible: boolean
   hasCompetitionMetadata: boolean
@@ -145,12 +145,6 @@ type BooleanCapabilityKey = {
 export function getEventTypesWith(cap: BooleanCapabilityKey): EventType[] {
   return (Object.keys(eventTypeCapabilities) as EventType[])
     .filter(t => eventTypeCapabilities[t][cap])
-}
-
-/** Alle Event-Typen, die zur Filter-Kategorie `category` gehören. */
-export function getEventTypesByCategory(category: EventCategory): EventType[] {
-  return (Object.keys(eventTypeCapabilities) as EventType[])
-    .filter(t => eventTypeCapabilities[t].category === category)
 }
 
 export function getPublicEventTypes(): EventType[] {

@@ -22,6 +22,9 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Event-Typ** *(`EventType`)* — diskriminiert Domain-Verhalten und UI-Form eines Events. Heute fünf Werte: `ladv`, `ladv_external`, `competition`, `training`, `social`.
 
+**Event-Art** *(`EventCategory`)* — fasst Event-Typen für Anzeige und Filter zusammen. Drei Werte: **Wettkampf** (`ladv`, `ladv_external`, `competition`), **Training** (`training`), **Social** (`social`). Jeder Event-Typ gehört zu genau einer Art. In der UI kurz „Art“.
+_Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).

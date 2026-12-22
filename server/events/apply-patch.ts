@@ -61,7 +61,8 @@ export async function applyEventPatch(
   if ('raceType' in patch) updates.raceType = patch.raceType ?? null
   if ('championshipType' in patch) updates.championshipType = patch.championshipType ?? null
 
-  if ('priority' in patch) {
+  // Das Formular schickt die Priorität immer mit: Nur eine Änderung braucht das Recht dazu.
+  if ('priority' in patch && (patch.priority ?? null) !== dbEvent.priority) {
     if (!canSetPriority(actor, dbEvent.type)) {
       throw new EventError('priority_not_allowed')
     }

@@ -4,6 +4,7 @@ import { NuxtLink } from '#components'
 /**
  * Zeile einer Liste, meist antippbar: mit `to` ein Link, mit `@click` ein Button,
  * sonst reine Anzeige ohne Pfeil. Trennlinien setzt die Umgebung (`divide-y`).
+ * Inhalt der Slots nur als Fließelemente (`span`), er liegt oft in einem Button.
  */
 const { chevron = true } = defineProps<{
   title: string
@@ -23,6 +24,15 @@ const { chevron = true } = defineProps<{
   loading?: boolean
   onClick?: (event: MouseEvent) => void
 }>()
+
+defineSlots<{
+  /** Vor dem Text statt des Icons, etwa ein Avatar. */
+  leading?: () => unknown
+  /** Neben dem Titel. */
+  badge?: () => unknown
+  /** Weitere Zeilen unter der Beschreibung. */
+  default?: () => unknown
+}>()
 </script>
 
 <template>
@@ -37,27 +47,33 @@ const { chevron = true } = defineProps<{
     class="flex min-h-13 w-full items-center gap-3 px-4 text-left"
     :class="[
       destructive ? 'text-error' : 'text-default',
-      label || description ? 'py-3' : 'py-2',
+      label || description || $slots.leading ? 'py-3' : 'py-2',
       to || onClick ? 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented' : '',
     ]"
     @click="onClick?.($event)"
   >
-    <UIcon
-      v-if="icon"
-      :name="loading ? 'i-ph-circle-notch' : icon"
-      class="size-[22px] shrink-0"
-      :class="[destructive ? '' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
-    />
+    <slot name="leading">
+      <UIcon
+        v-if="icon"
+        :name="loading ? 'i-ph-circle-notch' : icon"
+        class="size-[22px] shrink-0"
+        :class="[destructive ? '' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
+      />
+    </slot>
     <span class="min-w-0 flex-1 wrap-anywhere">
       <span
         v-if="label"
         class="block text-sm text-muted"
       >{{ label }}</span>
-      <span class="block font-semibold">{{ title }}</span>
+      <span
+        class="font-semibold"
+        :class="$slots.badge ? 'flex flex-wrap items-center gap-x-2' : 'block'"
+      >{{ title }}<slot name="badge" /></span>
       <span
         v-if="description"
         class="block text-sm text-muted"
       >{{ description }}</span>
+      <slot />
     </span>
     <UIcon
       v-if="chevron && (to || onClick)"

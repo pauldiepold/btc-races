@@ -50,3 +50,6 @@ export function registrationErrorMessage(err: unknown, fallback: string): string
   const message = (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
   return REGISTRATION_ERROR_MESSAGES.get(message as string) ?? fallback
 }
+
+/** Zusatz zur Erfolgsmeldung, wenn das Speichern klappte, das Neuladen danach aber nicht. */
+export const STALE_PAGE_HINT = 'Die Seite zeigt noch den alten Stand. Lade sie neu, sobald du wieder Netz hast.'

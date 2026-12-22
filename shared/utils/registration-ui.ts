@@ -34,25 +34,8 @@ export const REGISTRATION_STATUS_CLASSES: Record<RegistrationStatus, string> = {
   no: NEGATIVE,
 }
 
-/** Tab-Konfiguration für die Anmeldeliste je Event-Typ */
-export function getRegistrationTabConfig(eventType: EventType): Array<{ key: string, label: string }> {
-  const caps = eventTypeCapabilities[eventType]
-  if (caps.hasLadvStandManagement) {
-    return [
-      { key: 'registered', label: 'Angemeldet' },
-      { key: 'canceled', label: 'Abgemeldet' },
-    ]
-  }
-  if (caps.status.initial === 'registered') {
-    return [
-      { key: 'registered', label: 'Angemeldet' },
-      { key: 'maybe', label: 'Vielleicht' },
-      { key: 'no', label: 'Nein' },
-    ]
-  }
-  return [
-    { key: 'yes', label: 'Ja' },
-    { key: 'maybe', label: 'Vielleicht' },
-    { key: 'no', label: 'Nein' },
-  ]
+/** Status in der Reihenfolge der Anzeige; der erste heißt „kommt“. */
+export function getDisplayedStatuses(eventType: EventType): [RegistrationStatus, ...RegistrationStatus[]] {
+  const { hasLadvStandManagement, status } = eventTypeCapabilities[eventType]
+  return hasLadvStandManagement ? [status.initial, 'canceled'] : [status.initial, 'maybe', 'no']
 }

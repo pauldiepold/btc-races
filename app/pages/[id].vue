@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventDetail, EventPublicDetail, EventResponse } from '~~/shared/types/events'
+import type { EventDetail, EventResponse } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
@@ -69,7 +69,6 @@ const hasLadvAdminFeatures = computed(() =>
 )
 
 const isPublic = computed(() => !!event.value && isEventPublicDetail(event.value))
-const publicDetail = computed(() => isPublic.value ? event.value as EventPublicDetail : null)
 const privateDetail = computed(() => !isPublic.value ? event.value as EventDetail : null)
 
 const { session, loggedIn } = useUserSession()
@@ -89,6 +88,7 @@ async function reload(): Promise<boolean> {
 
 const registrationBar = useTemplateRef('registrationBar')
 const registrationOpen = ref(false)
+const registrationsOpen = ref(false)
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
 const titleBlock = useTemplateRef('titleBlock')
@@ -169,28 +169,23 @@ function shareEvent() {
       </div>
 
       <template v-else-if="event">
-        <div class="px-4">
+        <div
+          v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
+          class="px-4"
+        >
           <EventAdminLadvTodos
-            v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
             :event="privateDetail"
             @refresh="refresh"
           />
+        </div>
 
-          <div class="mt-7">
-            <EventRegistrationList
-              v-if="isPublic"
-              :event-type="event.type"
-              :public-mode="true"
-              :registration-counts="publicDetail!.registrationCounts"
-            />
-            <EventRegistrationList
-              v-else-if="privateDetail"
-              :registrations="privateDetail.registrations"
-              :event-type="event.type"
-              @refresh="refresh"
-            />
-          </div>
+        <EventRegistrationsRow
+          :event="event"
+          class="mt-[18px]"
+          @open="registrationsOpen = true"
+        />
 
+        <div class="px-4">
           <!--
             Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
             wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
@@ -226,6 +221,12 @@ function shareEvent() {
         :event="privateDetail"
         :reload="reload"
         :return-focus="() => registrationBar?.focusTarget()"
+      />
+      <RegistrationListSheet
+        v-if="privateDetail"
+        v-model:open="registrationsOpen"
+        :event="privateDetail"
+        :reload="reload"
       />
     </div>
   </div>

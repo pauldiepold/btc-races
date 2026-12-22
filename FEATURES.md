@@ -21,8 +21,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Mobil (eingeloggt): schwebende Pille Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317
 - Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzt bisher die Event-Detailseite — #317
 - Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein — #317
-- Gemeinsames Sheet `AppSheet`: unter `lg` Drawer von unten, sonst zentrierter Dialog; fester Kopf und Fußbereich, scrollender Inhalt, sitzt über der Bildschirmtastatur. „Zurück“ schließt das oberste offene Sheet, ohne überzählige Verlaufseinträge (`nextSheetHistory` in `shared/utils/sheet-history.ts`, angebunden in `app/plugins/sheet-history.client.ts`). Darauf aufbauend `AppConfirm` für Rückfragen. Einsatz auf der Event-Detailseite: Wettbewerbe mit Altersklassen, Verwalten-Menü und Anmelde-Sheet — #318, #320, #322
-- Antippbare Zeile `AppListRow` (Link, Button oder reine Anzeige) als Baustein für Listen — #319
+- Gemeinsames Sheet `AppSheet`: unter `lg` Drawer von unten, sonst zentrierter Dialog; fester Kopf und Fußbereich, scrollender Inhalt, sitzt über der Bildschirmtastatur. „Zurück“ schließt das oberste offene Sheet, ohne überzählige Verlaufseinträge (`nextSheetHistory` in `shared/utils/sheet-history.ts`, angebunden in `app/plugins/sheet-history.client.ts`). Darauf aufbauend `AppConfirm` für Rückfragen. Einsatz auf der Event-Detailseite: Wettbewerbe mit Altersklassen, Verwalten-Menü, Anmelde-Sheet und Anmeldungen — #318, #320, #322, #323
+- Antippbare Zeile `AppListRow` (Link, Button oder reine Anzeige) als Baustein für Listen, optional mit Avatar, Badge und weiteren Zeilen — #319, #323
 - Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
 - Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
 - Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295
@@ -68,6 +68,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Statusfarben (angemeldet, vielleicht, abgemeldet) als Design-Tokens `--status-*` für hell und dunkel, je Status über `REGISTRATION_STATUS_CLASSES` — #321
 - Anmelde-Sheet für LADV-Wettkämpfe (`RegistrationSheet`), geöffnet aus der Anmelde-Leiste: anmelden, neu anmelden (vorbelegt mit früheren Disziplinen und Notiz), ändern und abmelden. Gesendet wird nur Geändertes; schlägt ein Teil fehl, bleibt das Sheet mit den Eingaben offen (`shared/utils/registration-inputs.ts`). Nach der Meldefrist sind Disziplinen nur lesbar. Rückfrage beim Abmelden nach der Meldefrist oder bei bestehendem LADV-Stand (`unregisterWarning`) — #322
 - Disziplinauswahl (`RegistrationDisciplinePicker`): Checkbox je Disziplin mit passend vorbelegter Altersklasse, „Bei LADV gemeldet“ an der Disziplin, Hinweis bei nicht mehr ausgeschriebenen Angaben. Logik als reine Funktionen in `shared/utils/discipline-selection.ts` — #322
+- Zeile „Anmeldungen“ auf der Event-Detailseite (`EventRegistrationsRow`): bis zu drei Avatare, Anzahl und „Du, Alex und 12 weitere“, bei direkter Antwort „3 vielleicht, 2 nein“; bei vergangenen und abgesagten Events „12 waren angemeldet“. Gäste sehen nur Zahlen. Texte als reine Funktionen in `shared/utils/registration-summary.ts` — #323
+- Anmeldungen-Sheet (`RegistrationListSheet`): Reiter je Status mit Anzahl, Filter nach Disziplin und Altersklasse ab zwei verschiedenen Werten, eigene Zeile oben als „Du“, Notizen bei allen Event-Typen (`registrationListView` in `shared/utils/registration-list.ts`) — #323
+- Eigene Notiz bei Training, Social und Wettkämpfen zum Selbstmelden: über die eigene Zeile im Anmeldungen-Sheet hinzufügen und ändern, solange die Anmelde-Sperre nicht gilt (`RegistrationNoteSheet`) — #323
 - LADV-Anmeldung und -Abmeldung über interne Proxy-Endpunkte
 - Eigene Anmeldungen unter `/anmeldungen` einsehen
 - Admin-Proxy-Anmeldung: Admins können auf jeder Event-Detailseite Mitglieder direkt anmelden — User-Search + typ-spezifisches Formular, reaktiviert stornierte Anmeldungen, bei LADV optional sofortiger LADV-Stand — #118
@@ -78,7 +81,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Admin-Bereich (`/admin`) mit Übersicht offener LADV-Todos
 - LADV-Todo-Liste: sortiert nach Meldefrist, gruppiert nach dringlich/normal — #20
-- Anmeldeliste am LADV-Event: pro Person ein LADV-Status-Badge (ok / Diff / Abmelden offen) plus Summary-Zeile mit Zählern für Admins; "kein Stand" wird nicht mehr angezeigt — #117, #163
+- Anmeldungen-Sheet am LADV-Event: pro Person ein LADV-Status-Badge (ok / Diff / Abmelden offen) plus Summary-Zeile mit Zählern für Admins; "kein Stand" wird nicht mehr angezeigt. Ein Tipp auf die Person öffnet das Coach-Modal — #117, #163, #323
 - Coach-Modal zur LADV-Pflege: zeigt aktuellen Wunschstand mit Diff-Badges pro Disziplin (gemeldet / anmelden / AK ändern) und separatem Block für abzumeldende Disziplinen — #138
 - Avatar-Verwaltung (`/admin/avatare`): Campai-Avatare über Browser-Proxy laden und in D1 cachen — #4
 - Sync-Seite (`/admin/sync`): Campai-Mitgliedersync und LADV-Events-Bulk-Sync manuell anstoßen (zugänglich für Admin + Superuser)

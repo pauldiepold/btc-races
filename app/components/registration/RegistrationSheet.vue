@@ -115,7 +115,7 @@ async function finish(title: string) {
   open.value = false
   toast.add({
     title,
-    description: reloaded ? undefined : 'Die Seite zeigt noch den alten Stand. Lade sie neu, sobald du wieder Netz hast.',
+    description: reloaded ? undefined : STALE_PAGE_HINT,
     color: 'success',
   })
 }

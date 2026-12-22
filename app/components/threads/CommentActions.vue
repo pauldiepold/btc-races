@@ -34,6 +34,7 @@ const open = computed({
     if (!v) emit('close')
   },
 })
+useSheetHistory(open)
 const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
 const content = useTemplateRef<HTMLElement>('content')
 const now = ref(new Date())

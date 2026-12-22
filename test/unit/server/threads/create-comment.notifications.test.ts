@@ -94,6 +94,28 @@ describe('createComment — notification trigger', () => {
     expect(job!.payload._recipients.map(r => r.userId)).toEqual([author])
   })
 
+  it('links to the comments page of the event for event threads', async () => {
+    const participant = await seedUser('teilnehmer')
+    const eventId = await seedEvent({ createdBy: participant })
+    const threadId = await seedEventThread(eventId)
+    await seedRegistration({ eventId, userId: participant, status: 'yes' })
+
+    await createComment({ threadId, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadLink).toMatch(/^http:\/\/test\.local\/[a-z]{4,}\/kommentare$/)
+  })
+
+  it('links to the post itself for posts', async () => {
+    const author = await seedUser('autor')
+    const threadId = await seedBeitrag({ createdBy: author })
+
+    await createComment({ threadId, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadLink).toBe(`http://test.local/beitraege/${threadId}`)
+  })
+
   it('does not notify the triggering author', async () => {
     const author = await seedUser('autor')
     const threadId = await seedBeitrag({ createdBy: author })

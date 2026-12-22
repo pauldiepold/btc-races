@@ -16,7 +16,7 @@ const SEGMENT_TABS: Partial<Record<ReservedSegment, NavTab>> = {
 /** Ordnet einen Pfad genau einem Hauptnavigations-Tab zu — oder keinem (Login u. ä.). */
 export function activeNavTab(path: string): NavTab | null {
   const route = classifyPath(path)
-  if (route.kind === 'home' || route.kind === 'event-detail') return 'events'
+  if (route.kind === 'home' || route.kind === 'event-detail' || route.kind === 'event-comments') return 'events'
   if (route.kind === 'reserved') return SEGMENT_TABS[route.segment] ?? null
   return null
 }

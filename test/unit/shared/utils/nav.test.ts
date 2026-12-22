@@ -5,6 +5,7 @@ describe('activeNavTab', () => {
   it.each([
     ['/', 'events'],
     ['/wrnk', 'events'],
+    ['/wrnk/kommentare', 'events'],
     ['/events/neu', 'events'],
     ['/events/ladv-importieren', 'events'],
     ['/events/wrnk/bearbeiten', 'events'],

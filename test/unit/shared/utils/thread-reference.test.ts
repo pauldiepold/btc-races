@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { threadPath, isEventThread } from '~~/shared/utils/thread-reference'
 
 describe('threadPath', () => {
-  it('links event threads to the event page, anchored at the comments', () => {
-    expect(threadPath({ id: 7, event: { id: 'abc123' } })).toBe('/abc123#kommentare')
+  it('links event threads to the comments page of the event', () => {
+    expect(threadPath({ id: 7, event: { id: 'abc123' } })).toBe('/abc123/kommentare')
   })
 
   it('links posts to their own detail page', () => {

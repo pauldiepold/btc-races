@@ -12,11 +12,15 @@ export const RESERVED_SEGMENTS = [
   'superuser',
 ] as const
 
+/** Kommentar-Seite unterhalb eines Events (`/:id/kommentare`). */
+export const EVENT_COMMENTS_SEGMENT = 'kommentare'
+
 export type ReservedSegment = (typeof RESERVED_SEGMENTS)[number]
 
 export type RouteClass
   = | { kind: 'home' }
     | { kind: 'event-detail' }
+    | { kind: 'event-comments' }
     | { kind: 'reserved', segment: ReservedSegment, depth: number }
     | { kind: 'unknown' }
 
@@ -29,5 +33,7 @@ export function classifyPath(path: string): RouteClass {
   const first = segments[0]
   if (!first) return { kind: 'home' }
   if (RESERVED.has(first)) return { kind: 'reserved', segment: first as ReservedSegment, depth: segments.length }
-  return segments.length === 1 ? { kind: 'event-detail' } : { kind: 'unknown' }
+  if (segments.length === 1) return { kind: 'event-detail' }
+  if (segments.length === 2 && segments[1] === EVENT_COMMENTS_SEGMENT) return { kind: 'event-comments' }
+  return { kind: 'unknown' }
 }

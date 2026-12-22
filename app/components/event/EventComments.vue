@@ -1,42 +1,20 @@
 <script setup lang="ts">
-import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-
 const props = defineProps<{ eventId: string }>()
 
 // Strom aufsteigend (ADR 0007), nur die letzten 6 sichtbar, Eingabe unter dem Strom (nicht sticky).
 // Kein Auto-Scroll — die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
 const WINDOW_SIZE = 6
-const commentCount = computed(() => (commentsAsc.value ?? []).filter(c => c.deletedAt === null).length)
 
-// useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter —
-// sonst 401 im Server-Render und leere Daten bis zum ersten Client-Refresh.
-const requestFetch = useRequestFetch()
-
-const { data: thread, error: threadError } = await useFetch<Thread>(
-  () => `/api/events/${props.eventId}/thread`,
-)
+const { loaded, thread, comments, commentCount, reload } = useEventThread(props.eventId)
+await loaded
 
 const threadId = computed(() => thread.value?.id ?? null)
 
-const { data: commentsAsc, refresh: refreshComments } = await useAsyncData<CommentWithAuthor[]>(
-  () => `event-thread-comments-${threadId.value ?? 'none'}`,
-  async () => {
-    if (!threadId.value) return []
-    return await requestFetch<CommentWithAuthor[]>(`/api/threads/${threadId.value}/comments`)
-  },
-  { default: () => [], watch: [threadId] },
-)
-
 // Live-Aktualisierung per Polling — mergt neue Kommentare in den aufsteigenden
 // Stand. Kein Auto-Scroll.
-usePolledComments(threadId, commentsAsc)
+usePolledComments(threadId, comments)
 
-const tc = useThreadComments({
-  threadId,
-  thread,
-  comments: commentsAsc,
-  refresh: refreshComments,
-})
+const tc = useThreadComments({ threadId, thread, comments, refresh: reload })
 
 // Anker-Scroll (#kommentare): bewusst eigener Watcher statt Nuxt-scrollBehavior.
 // Der Router scrollt, sobald die Seite finalisiert ist — dann ist der async
@@ -55,7 +33,7 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
 
 <template>
   <section
-    v-if="!threadError"
+    v-if="thread"
     :id="EVENT_COMMENTS_ANCHOR_ID"
     class="mt-12 scroll-mt-[calc(var(--app-top-bar-height)+1rem)] lg:scroll-mt-[calc(var(--ui-header-height)+1rem)]"
   >
@@ -73,6 +51,14 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
       />
     </div>
 
+    <div class="-mx-4 border-y border-default">
+      <AppListRow
+        icon="i-ph-chats-circle"
+        title="Alle Kommentare"
+        :to="eventCommentsPath(eventId)"
+      />
+    </div>
+
     <!-- Wichtig-Block: angeheftete Kommentare zusätzlich oberhalb des Streams -->
     <ThreadsPinnedComments
       :comments="tc.pinnedComments.value"
@@ -80,7 +66,7 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
     />
 
     <ThreadsCommentList
-      :comments="commentsAsc ?? []"
+      :comments="comments"
       :controller="tc"
       :window-size="WINDOW_SIZE"
       list-class="mt-6"
@@ -88,7 +74,6 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
 
     <ThreadsCommentComposer
       :submit="tc.sendComment"
-      :disabled="threadId === null"
       class="mt-6"
     />
   </section>

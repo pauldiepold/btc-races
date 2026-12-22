@@ -12,6 +12,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/profil', 'Profil'],
     ['/abc123', 'Zurück zum Event'],
     ['/beitraege/42', 'Zurück zum Beitrag'],
+    ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {
     expect(resolveBackLink({ previous, current: '/xyz789', fallback: eventFallback }))
       .toEqual({ kind: 'history', label })
@@ -51,6 +52,31 @@ describe('resolveBackLink – Fallback', () => {
     for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
+  })
+})
+
+describe('resolveBackLink – Kommentar-Seite', () => {
+  const chatFallback = { to: '/xyz789', label: 'Zurück zum Event' }
+  const current = '/xyz789/kommentare'
+
+  it('Direkteinstieg (Benachrichtigung) → Event', () => {
+    expect(resolveBackLink({ previous: null, current, fallback: chatFallback }))
+      .toEqual({ kind: 'fallback', to: '/xyz789', label: 'Zurück zum Event' })
+  })
+
+  it('vom Event kommend → History-Zurück zum Event', () => {
+    expect(resolveBackLink({ previous: '/xyz789', current, fallback: chatFallback }))
+      .toEqual({ kind: 'history', label: 'Zurück zum Event' })
+  })
+
+  it('aus der Beitrags-Liste kommend → dorthin zurück', () => {
+    expect(resolveBackLink({ previous: '/beitraege', current, fallback: chatFallback }))
+      .toEqual({ kind: 'history', label: 'Beiträge' })
+  })
+
+  it('Event, erreicht aus den eigenen Kommentaren → eine Ebene höher statt im Kreis', () => {
+    expect(resolveBackLink({ previous: '/xyz789/kommentare', current: '/xyz789', fallback: eventFallback }))
+      .toEqual({ kind: 'fallback', to: '/', label: 'Alle Events' })
   })
 })
 

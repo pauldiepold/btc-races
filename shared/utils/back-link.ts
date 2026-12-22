@@ -22,6 +22,7 @@ function labelForPrevious(previous: string): string | null {
   const route = classifyPath(previous)
   if (route.kind === 'home') return 'Alle Events'
   if (route.kind === 'event-detail') return 'Zurück zum Event'
+  if (route.kind === 'event-comments') return 'Zurück zu den Kommentaren'
   if (route.kind !== 'reserved') return null
   if (route.segment === 'beitraege') {
     if (route.depth === 1) return 'Beiträge'
@@ -46,6 +47,9 @@ export function resolveBackLink(input: {
 
   if (!previous || !previous.startsWith('/') || previous.startsWith('//')) return fallbackLink
   if (pathOf(previous) === pathOf(current)) return fallbackLink
+  // Von der eigenen Unterseite hierher (Kommentare → Event): Deren Zurück führt hierher,
+  // mit History-Zurück ginge es im Kreis.
+  if (pathOf(previous).startsWith(`${pathOf(current)}/`)) return fallbackLink
 
   const label = labelForPrevious(previous)
   return label ? { kind: 'history', label } : fallbackLink

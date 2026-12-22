@@ -9,7 +9,6 @@ import { isRegistrationLocked } from '~~/shared/utils/registration'
 definePageMeta({ public: true, layout: 'subpage' })
 
 const route = useRoute()
-const toast = useToast()
 const config = useRuntimeConfig()
 const id = route.params.id as string
 const back = useBackLink({ to: '/', label: 'Alle Events' })
@@ -18,16 +17,11 @@ const back = useBackLink({ to: '/', label: 'Alle Events' })
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
 const preview = useEventListPreview(id)
 
-const { data: event, status, error, refresh } = await useFetch<EventResponse>(`/api/events/${id}`, {
-  key: `event-${id}`,
-  lazy: !!preview,
-  onResponseError({ response }) {
-    if (response.status === 404) {
-      toast.add({ title: 'Event nicht gefunden', color: 'error' })
-      navigateTo('/')
-    }
-  },
-})
+// Vom Chat zurück ist das Event noch im Cache: Es steht sofort da und wird danach aktualisiert.
+const nuxtApp = useNuxtApp()
+const isCached = import.meta.client && !nuxtApp.isHydrating && !!nuxtApp.payload.data[eventDetailKey(id)]
+
+const { data: event, status, error, refresh } = await useEventDetail(id, { lazy: !!preview })
 
 const basics = computed(() => event.value ?? preview)
 
@@ -89,6 +83,10 @@ async function reload(): Promise<boolean> {
   await nextTick()
   return reloaded
 }
+
+onMounted(() => {
+  if (isCached) reload()
+})
 
 const registrationBar = useTemplateRef('registrationBar')
 const registrationOpen = ref(false)

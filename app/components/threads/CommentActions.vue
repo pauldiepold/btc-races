@@ -52,6 +52,11 @@ watch([() => props.comment, () => props.actions, () => props.own], ([c, a, o]) =
   }
 }, { immediate: true })
 
+// `no-body-styles` setzt in Nuxt UI `disableOutsidePointerEvents: false`. Der
+// Scroll-Lock sperrt den Body trotzdem per `pointer-events: none`, das Sheet erbt
+// das, und jeder Tipp landet auf dem Overlay (= schließen). Daher wieder an.
+const drawerContent = { disableOutsidePointerEvents: true }
+
 const items = computed(() => commentActionMenuItems(shownActions.value))
 
 const header = computed(() => {
@@ -143,6 +148,7 @@ onBeforeUnmount(removeSpacer)
     v-model:open="open"
     :should-scale-background="false"
     no-body-styles
+    :content="drawerContent"
     :handle="true"
     :title="header"
     description="Aktionen für diesen Kommentar"

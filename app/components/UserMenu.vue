@@ -13,6 +13,7 @@ const colorModeIcon = computed(() =>
 )
 
 const endSession = useLogout()
+const loginTo = useLoginLink()
 
 async function logout() {
   isOpen.value = false
@@ -25,7 +26,7 @@ async function logout() {
     <template v-if="!loggedIn">
       <!-- Desktop: Login-Button direkt in der Header-Leiste -->
       <UButton
-        to="/login"
+        :to="loginTo"
         icon="i-ph-sign-in-bold"
         label="Login"
         color="primary"

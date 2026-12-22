@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EventListEntry } from '~~/shared/types/events'
-import { emptyEventFilter, eventFilterQuery, filterEvents } from '~~/shared/utils/event-filter'
+import { activeCompetitionFilters, emptyEventFilter, eventFilterQuery, filterEvents } from '~~/shared/utils/event-filter'
 import { PAST_EVENTS_PATH } from '~~/shared/utils/route-class'
 
 /** Ganze Seite einer Eventliste: Kopfleiste, Filter, Suche und Liste. Kommende und vergangene Events teilen sie sich. */
@@ -20,9 +20,15 @@ const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: fil
 const visibleEvents = computed(() => events.value ? filterEvents<EventListEntry>(events.value, filter.value) : null)
 const activeFiltersHeight = ref(0)
 
-/** Gäste haben keine Filterzeile. */
 const filterBar = useTemplateRef('filterBar')
-const activeFiltersReturnFocus = () => (filterBar.value ?? list.value)?.focusTarget()
+const topBarFilterButton = useTemplateRef('topBarFilterButton')
+
+/** Der sichtbare Filter-Button, sonst (Gäste mit offener Suche am Handy) der Anfang der Liste. */
+function activeFiltersReturnFocus() {
+  const buttons = [topBarFilterButton.value?.$el as HTMLElement | undefined, filterBar.value?.focusTarget()]
+  return buttons.find(el => el?.getClientRects().length && getComputedStyle(el).visibility === 'visible')
+    ?? list.value?.focusTarget()
+}
 
 /** Ohne Treffer geht die Suche in den vergangenen Events weiter. Die Filter bleiben hier. */
 const pastSearch = computed(() => {
@@ -36,8 +42,7 @@ await loaded
 
 <template>
   <div
-    class="[--event-filters-top:var(--app-top-bar-height)]"
-    :class="loggedIn ? 'lg:[--event-filters-top:calc(var(--ui-header-height)+3.75rem)]' : 'lg:[--event-filters-top:var(--ui-header-height)]'"
+    class="[--event-filters-top:var(--app-top-bar-height)] lg:[--event-filters-top:calc(var(--ui-header-height)+3.75rem)]"
     :style="{ '--event-list-top': `calc(var(--event-filters-top) + ${activeFiltersHeight}px)` }"
   >
     <!--
@@ -68,17 +73,23 @@ await loaded
           class="lg:hidden"
           @click="openSearch"
         />
-        <EventCreateSheet v-if="loggedIn && !isPast" />
+        <EventFilterButton
+          v-if="!loggedIn"
+          ref="topBarFilterButton"
+          :count="activeCompetitionFilters(filter).length"
+          class="lg:hidden"
+          @click="filterSheetOpen = true"
+        />
+        <EventCreateSheet v-else-if="!isPast" />
       </template>
     </AppTopBar>
 
-    <!-- Leerraum am Seitenende, eingeloggt mobil für die Filterleiste. Den für die Navigation bringt app.vue mit. -->
+    <!-- Leerraum am Seitenende, mobil für die Filterleiste bzw. bei Gästen die Login-Leiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
     <div
       class="mx-auto w-full max-w-(--app-column-width) lg:pb-14"
-      :class="loggedIn ? 'max-lg:pb-14' : 'pb-10'"
+      :class="loggedIn ? 'max-lg:pb-14' : 'max-lg:pb-29'"
     >
       <EventFilterBar
-        v-if="loggedIn"
         ref="filterBar"
         :filter="filter"
         @change="changeFilter"
@@ -107,6 +118,10 @@ await loaded
           <PushNotice :visible="!!pushNotice" />
         </template>
       </EventList>
+      <template v-if="!loggedIn">
+        <EventGuestSteps v-if="!isPast" />
+        <EventLoginBar />
+      </template>
     </div>
 
     <EventFilterSheet

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { safeRedirectPath } from '~~/shared/utils/login-redirect'
+
 definePageMeta({
   title: 'Anmelde-Link gesendet',
   colorMode: 'dark',
@@ -7,6 +9,7 @@ definePageMeta({
 const { loggedIn, fetch: refreshSession } = useUserSession()
 const { pollClaim } = useLoginClaim()
 const route = useRoute()
+const loginTo = useLoginLink()
 
 const claimId = typeof route.query.claim === 'string' ? route.query.claim : null
 const isPolling = ref(false)
@@ -16,10 +19,7 @@ let stopPolling: (() => void) | null = null
 async function handleLoggedIn() {
   stopPolling?.()
   stopPolling = null
-  const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
-    ? route.query.redirect
-    : '/'
-  await navigateTo(redirect)
+  await navigateTo(safeRedirectPath(route.query.redirect) ?? '/')
 }
 
 // Falls die Session direkt gesetzt wird (z. B. weil iOS den Magic-Link doch
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
           Der Link ist 15 Minuten gültig.
         </p>
         <UButton
-          to="/login"
+          :to="loginTo"
           color="neutral"
           variant="outline"
           class="mt-4 anim-item"

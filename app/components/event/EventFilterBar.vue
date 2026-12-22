@@ -5,12 +5,15 @@ import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
 /**
  * Filter nach Event-Art und der Weg zu den weiteren Filtern: mobil schwebend über der
  * Navigation, am Desktop eine Zeile mit Suchfeld, die unter dem Header klebt. Muss dafür direkt in der
- * Spalte der Liste liegen. Den Leerraum am Seitenende (mobil) und `--event-filters-top`
+ * Spalte der Liste liegen. Gäste sehen nur Wettkämpfe: Ihnen fehlt die Art, und mobil sitzt ihr
+ * Filter-Icon in der Kopfleiste. Den Leerraum am Seitenende (mobil) und `--event-filters-top`
  * (Desktop) stellt die Seite ein.
  */
 const props = defineProps<{ filter: EventFilter }>()
 
 const emit = defineEmits<{ change: [filter: EventFilter], openSheet: [] }>()
+
+const { loggedIn } = useUserSession()
 
 const searchField = useTemplateRef('searchField')
 
@@ -33,9 +36,11 @@ const { visible: navVisible, typing } = useNavBarVisibility()
     :raised="navVisible"
     :away="typing"
     class="z-30 px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] lg:pointer-events-auto lg:sticky lg:top-(--ui-header-height) lg:bottom-auto lg:bg-default lg:px-4"
+    :class="loggedIn ? '' : 'max-lg:hidden'"
   >
     <div class="pointer-events-auto flex h-12 w-full max-w-(--app-column-width) items-center rounded-full p-px max-lg:floating-surface lg:h-15 lg:gap-2 lg:p-0">
       <div
+        v-if="loggedIn"
         role="group"
         aria-label="Art"
         class="flex flex-auto items-center lg:flex-none lg:gap-1.5"
@@ -59,6 +64,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         </button>
       </div>
       <span
+        v-if="loggedIn"
         aria-hidden="true"
         class="mx-0.5 h-5 shrink-0 border-l border-accented lg:hidden"
       />

@@ -8,6 +8,8 @@ const props = defineProps<{
   title: string
   /** Kleine Zeile unter dem Titel, nur ohne `titleElement`. */
   subtitle?: string
+  /** Macht Titel und Untertitel antippbar. Den Wechsel übernimmt der Aufrufer über `subtitle`. */
+  subtitleTo?: string
   backLabel: string
   /** Ziel des Zurück-Links. Ohne Ziel entscheidet der Aufrufer über `back`. */
   backTo?: string
@@ -19,7 +21,7 @@ const props = defineProps<{
   titleElement?: HTMLElement | null
 }>()
 
-defineEmits<{ back: [] }>()
+defineEmits<{ back: [], subtitle: [] }>()
 
 const bar = useTemplateRef<HTMLElement>('bar')
 const barHeight = ref(0)
@@ -77,13 +79,26 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
       />
       <div
         v-if="isHeading"
-        class="min-w-0 flex-1"
+        class="relative min-w-0 flex-1"
       >
         <h1 class="truncate text-[17px] leading-tight font-semibold text-highlighted">
           {{ title }}
         </h1>
+        <!-- `exact`: Mit Strg oder Cmd öffnet der Browser wie üblich einen neuen Tab. -->
+        <a
+          v-if="subtitle && subtitleTo"
+          :href="subtitleTo"
+          class="flex items-center gap-0.5 text-sm leading-tight text-muted transition-colors after:absolute after:-inset-y-1 after:inset-x-0 hover:text-default focus-visible:outline-2 focus-visible:outline-primary"
+          @click.exact.prevent="$emit('subtitle')"
+        >
+          <span class="truncate">{{ subtitle }}</span>
+          <UIcon
+            name="i-ph-caret-right"
+            class="size-3.5 shrink-0"
+          />
+        </a>
         <p
-          v-if="subtitle"
+          v-else-if="subtitle"
           class="truncate text-sm leading-tight text-muted"
         >
           {{ subtitle }}

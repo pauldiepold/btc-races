@@ -1,10 +1,19 @@
 <script setup lang="ts">
+import { isSamePath } from '~~/shared/utils/back-link'
+
 // Login-pflichtig (kein `public`). Den Scroll-Stand setzt der Chat selbst: Er beginnt am Ende.
 definePageMeta({ layout: 'subpage', mobileNav: false, scrollToTop: false })
 
 const route = useRoute()
 const id = route.params.id as string
 const back = useBackLink({ to: `/${id}`, label: 'Zurück zum Event' })
+
+/** Über den Eventnamen zum Event. Kam man von dort, geht es zurück: So bleibt die Scroll-Position. */
+const router = useRouter()
+function openEvent() {
+  if (isSamePath(window.history.state?.back, `/${id}`)) router.back()
+  else router.push(`/${id}`)
+}
 
 const { loaded: eventLoaded, event } = useEventDetail(id)
 const { loaded, thread, comments, commentCount, error, status, refresh, reload, fromCache } = useEventThread(id)
@@ -25,9 +34,11 @@ useHead({
     <AppTopBar
       :title="title"
       :subtitle="event?.name"
+      :subtitle-to="`/${id}`"
       :back-label="back.label.value"
       :back-to="back.to.value"
       @back="back.goBack"
+      @subtitle="openEvent"
     >
       <template #actions>
         <ThreadsThreadOverrideButton

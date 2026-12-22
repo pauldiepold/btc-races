@@ -10,7 +10,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detai
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
 - **Gelb heißt Hauptaktion oder „hier bist du“.** Status hat eigene Farben und immer auch Icon oder Text.
-- **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Eingaben und alter Stand bleiben erhalten.
+- **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
 ## Welcher Baustein wofür

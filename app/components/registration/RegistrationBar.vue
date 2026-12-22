@@ -182,7 +182,7 @@ const STATUS_LOOK = {
             ref="actionButton"
             :label="ACTION_LABELS[state.action]"
             :to="state.action === 'login' ? loginTo : undefined"
-            class="h-11 shrink-0 rounded-full px-[18px] text-base font-bold text-on-primary"
+            class="h-11 shrink-0 rounded-full px-[18px] text-base font-bold"
             @click="state.action !== 'login' && emit('action')"
           />
         </div>

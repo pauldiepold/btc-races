@@ -285,7 +285,7 @@ function unregister() {
         :disabled="!!issue || !!running"
         :loading="running === 'save'"
         block
-        class="h-12 text-base font-bold text-on-primary"
+        class="h-12 text-base font-bold"
         :class="issue ? 'disabled:bg-accented disabled:text-muted disabled:opacity-100' : ''"
         @click="submit"
       />

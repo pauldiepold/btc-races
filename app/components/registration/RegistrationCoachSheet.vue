@@ -307,10 +307,7 @@ async function save() {
         :loading="saving"
         block
         class="h-12 text-base font-bold"
-        :class="[
-          isCanceled ? '' : 'text-on-primary',
-          issue ? 'disabled:bg-accented disabled:text-muted disabled:opacity-100' : '',
-        ]"
+        :class="issue ? 'disabled:bg-accented disabled:text-muted disabled:opacity-100' : ''"
         @click="save"
       />
     </template>

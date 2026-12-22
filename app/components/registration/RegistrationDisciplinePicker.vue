@@ -102,7 +102,6 @@ function offerHint(option: DisciplineOption) {
         class="min-w-0 flex-1 items-center self-stretch py-1.5"
         :ui="{
           base: 'size-[22px]',
-          icon: 'text-on-primary',
           wrapper: 'ms-3 min-w-0',
           label: 'cursor-pointer leading-snug before:absolute before:inset-0',
         }"

@@ -56,7 +56,14 @@ watch([() => props.comment, () => props.actions, () => props.own], ([c, a, o]) =
 // `no-body-styles` setzt in Nuxt UI `disableOutsidePointerEvents: false`. Der
 // Scroll-Lock sperrt den Body trotzdem per `pointer-events: none`, das Sheet erbt
 // das, und jeder Tipp landet auf dem Overlay (= schließen). Daher wieder an.
-const drawerContent = { disableOutsidePointerEvents: true }
+const drawerContent = {
+  disableOutsidePointerEvents: true,
+  // vaul setzt beim Öffnen keinen Fokus, die Fokusfalle griffe dann nicht (wie in `AppSheet`).
+  onOpenAutoFocus: (event: Event) => {
+    event.preventDefault()
+    ;(event.target as HTMLElement).focus({ preventScroll: true })
+  },
+}
 
 const items = computed(() => commentActionMenuItems(shownActions.value))
 
@@ -124,7 +131,8 @@ function keepAnchorVisible() {
     }
     spacer.style.height = `${Math.ceil(missing)}px`
   }
-  window.scrollBy({ top: delta, behavior: 'smooth' })
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollBy({ top: delta, behavior: reducedMotion ? 'instant' : 'smooth' })
 }
 
 function onAfterEnter() {

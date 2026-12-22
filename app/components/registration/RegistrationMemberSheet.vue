@@ -393,7 +393,7 @@ async function submit() {
           description="Setzt den LADV-Stand direkt identisch zum Wunschstand."
           size="xl"
           class="mt-4"
-          :ui="{ base: 'size-[22px]', icon: 'text-on-primary' }"
+          :ui="{ base: 'size-[22px]' }"
         />
         <div
           v-if="event.ladvId"
@@ -431,7 +431,7 @@ async function submit() {
         :disabled="!!issue || saving"
         :loading="saving"
         block
-        class="h-12 text-base font-bold text-on-primary"
+        class="h-12 text-base font-bold"
         :class="issue ? 'disabled:bg-accented disabled:text-muted disabled:opacity-100' : ''"
         @click="submit"
       />

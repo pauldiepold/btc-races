@@ -80,8 +80,8 @@ onMounted(() => {
 
 // Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.
 onMounted(() => {
-  watch(() => route.hash, (hash) => {
-    if (hash === `#${EVENT_COMMENTS_ANCHOR_ID}`) navigateTo(eventCommentsPath(id), { replace: true })
+  watch(() => legacyEventCommentsPath({ pathname: route.path, hash: route.hash }), (chatPath) => {
+    if (chatPath) navigateTo(chatPath, { replace: true })
   }, { immediate: true })
 })
 

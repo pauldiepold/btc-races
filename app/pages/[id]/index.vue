@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { EventDetail, EventResponse } from '~~/shared/types/events'
+import type { EventDetail } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { createLatestLoader } from '~~/shared/utils/latest-loader'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 
 definePageMeta({ public: true, layout: 'subpage' })
@@ -17,11 +16,8 @@ const back = useBackLink({ to: '/', label: 'Alle Events' })
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
 const preview = useEventListPreview(id)
 
-// Vom Chat zurück ist das Event noch im Cache: Es steht sofort da und wird danach aktualisiert.
-const nuxtApp = useNuxtApp()
-const isCached = import.meta.client && !nuxtApp.isHydrating && !!nuxtApp.payload.data[eventDetailKey(id)]
-
-const { data: event, status, error, refresh } = await useEventDetail(id, { lazy: !!preview })
+const { loaded, event, status, error, refresh, reload: reloadEvent, fromCache } = useEventDetail(id, { lazy: !!preview })
+await loaded
 
 const basics = computed(() => event.value ?? preview)
 
@@ -70,22 +66,23 @@ const privateDetail = computed(() => !isPublic.value ? event.value as EventDetai
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 
-// Anders als `refresh` behält das den alten Stand, wenn es scheitert (Funkloch): Sonst
-// verschwände die Seite, nur weil nach einer Antwort das Neuladen nicht klappt.
-const loadLatest = createLatestLoader({
-  load: () => $fetch<EventResponse>(`/api/events/${id}`),
-  apply: (data) => { event.value = data },
-})
-
 async function reload(): Promise<boolean> {
-  const reloaded = await loadLatest()
+  const reloaded = await reloadEvent()
   // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
   await nextTick()
   return reloaded
 }
 
+// Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
 onMounted(() => {
-  if (isCached) reload()
+  if (fromCache) reload()
+})
+
+// Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.
+onMounted(() => {
+  watch(() => route.hash, (hash) => {
+    if (hash === `#${EVENT_COMMENTS_ANCHOR_ID}`) navigateTo(eventCommentsPath(id), { replace: true })
+  }, { immediate: true })
 })
 
 const registrationBar = useTemplateRef('registrationBar')
@@ -209,22 +206,20 @@ function shareEvent() {
           @open="openRegistrations({ todosOnly: false })"
         />
 
-        <div class="px-4">
-          <!--
-            Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
-            wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
-            so lange ein Platzhalter.
-          -->
-          <Suspense
-            v-if="!isPublic"
-            suspensible
-          >
-            <EventComments :event-id="id" />
-            <template #fallback>
-              <EventCommentsSkeleton />
-            </template>
-          </Suspense>
-        </div>
+        <!--
+          Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
+          wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
+          so lange ein Platzhalter.
+        -->
+        <Suspense
+          v-if="!isPublic"
+          suspensible
+        >
+          <EventComments :event-id="id" />
+          <template #fallback>
+            <EventCommentsSkeleton />
+          </template>
+        </Suspense>
 
         <EventDetails
           :event="event"

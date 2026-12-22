@@ -14,6 +14,8 @@ const props = defineProps<{
   thread: Thread
   /** Lädt die Kommentare neu; behält den alten Stand, wenn das scheitert. */
   reload: () => Promise<unknown>
+  /** Die Kommentare stammen aus dem Cache: beim Öffnen gleich neu laden. */
+  stale?: boolean
 }>()
 
 /** Aufsteigend, älteste zuerst. */
@@ -47,6 +49,21 @@ onMounted(async () => {
   if (window.scrollY === y) scrollToEnd()
 })
 
+// Was seit dem Stand aus dem Cache dazukam, gehört noch zum Öffnen: Wer am Ende steht, bleibt dort.
+const isAtEnd = () => (root.value?.getBoundingClientRect().bottom ?? Infinity) <= window.innerHeight + 8
+
+onMounted(async () => {
+  if (!props.stale) return
+  const stop = watch(comments, async () => {
+    if (!isAtEnd()) return
+    await nextTick()
+    scrollToEnd()
+  })
+  await props.reload()
+  await nextTick()
+  stop()
+})
+
 async function send(body: string): Promise<boolean> {
   const sent = await controller.sendComment(body)
   if (sent) {
@@ -66,8 +83,7 @@ const bottomOffset = computed(() => area.value ? `${area.value.bottom}px` : unde
 
 // Wer am Ende steht, wenn die Tastatur aufgeht, soll es auch danach sehen.
 watch(keyboardOpen, async (isOpen) => {
-  const end = root.value?.getBoundingClientRect().bottom ?? Infinity
-  if (!isOpen || end > window.innerHeight + 8) return
+  if (!isOpen || !isAtEnd()) return
   await nextTick()
   scrollToEnd()
 })

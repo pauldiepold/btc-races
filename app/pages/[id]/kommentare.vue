@@ -6,10 +6,9 @@ const route = useRoute()
 const id = route.params.id as string
 const back = useBackLink({ to: `/${id}`, label: 'Zurück zum Event' })
 
-const eventRequest = useEventDetail(id)
-const { data: event } = eventRequest
-const { loaded, thread, comments, commentCount, error, status, refresh, reload } = useEventThread(id)
-await Promise.all([eventRequest, loaded])
+const { loaded: eventLoaded, event } = useEventDetail(id)
+const { loaded, thread, comments, commentCount, error, status, refresh, reload, fromCache } = useEventThread(id)
+await Promise.all([eventLoaded, loaded])
 
 // Bei 404 geht es zurück zur Eventliste.
 const loadFailed = computed(() => !thread.value && !!error.value && error.value.statusCode !== 404)
@@ -44,6 +43,7 @@ useHead({
         v-model:comments="comments"
         :thread="thread"
         :reload="reload"
+        :stale="fromCache"
         class="min-h-[calc(100dvh-var(--app-top-bar-bottom))]"
       />
       <div

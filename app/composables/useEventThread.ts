@@ -1,5 +1,5 @@
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-import { createLatestLoader } from '~~/shared/utils/latest-loader'
+import { countComments } from '~~/shared/utils/comment-preview'
 
 interface EventThreadData {
   thread: Thread
@@ -21,7 +21,10 @@ export function useEventThread(eventId: string) {
     return { thread, comments }
   }
 
-  const loaded = useAsyncData(`event-thread-${eventId}`, load)
+  const key = `event-thread-${eventId}`
+  const { fromCache, getCachedData, createReload } = useEventCache<EventThreadData>(eventId, key)
+  // `defer`: Wer den Chat öffnet, während die Vorschau noch lädt, wartet auf dieselbe Anfrage.
+  const loaded = useAsyncData(key, load, { getCachedData, dedupe: 'defer' })
   const { data, error, status, refresh } = loaded
 
   const thread = computed(() => data.value?.thread ?? null)
@@ -31,13 +34,9 @@ export function useEventThread(eventId: string) {
       if (data.value) data.value = { ...data.value, comments: value }
     },
   })
-  const commentCount = computed(() => comments.value.filter(c => !c.deletedAt).length)
+  const commentCount = computed(() => countComments(comments.value))
 
-  // Anders als `refresh` behält das bei einem Fehler (Funkloch) den alten Stand.
-  const reload = createLatestLoader({
-    load,
-    apply: (fresh) => { data.value = fresh },
-  })
+  const reload = createReload(load)
 
-  return { loaded, thread, comments, commentCount, error, status, refresh, reload }
+  return { loaded, thread, comments, commentCount, error, status, refresh, reload, fromCache }
 }

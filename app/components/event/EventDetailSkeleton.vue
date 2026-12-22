@@ -19,12 +19,7 @@ defineProps<{
       </div>
     </div>
 
-    <div
-      v-if="showComments"
-      class="px-4"
-    >
-      <EventCommentsSkeleton />
-    </div>
+    <EventCommentsSkeleton v-if="showComments" />
 
     <div class="pt-7">
       <h2 class="px-4 pb-2.5 leading-[1.35]">

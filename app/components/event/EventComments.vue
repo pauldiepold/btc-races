@@ -1,80 +1,80 @@
 <script setup lang="ts">
+import { commentPreview } from '~~/shared/utils/comment-preview'
+import { markdownToLine } from '~~/shared/utils/markdown'
+
+/** Vorschau der Kommentare: angehefteter und neuester, ein Tipp führt in den Chat (ADR 0008). */
 const props = defineProps<{ eventId: string }>()
 
-// Strom aufsteigend (ADR 0007), nur die letzten 6 sichtbar, Eingabe unter dem Strom (nicht sticky).
-// Kein Auto-Scroll — die Event-Detailseite scrollt schon genug, ungewollter Sprung wäre störend.
-const WINDOW_SIZE = 6
-
-const { loaded, thread, comments, commentCount, reload } = useEventThread(props.eventId)
+const { user } = useUserSession()
+const { loaded, thread, comments, reload, fromCache } = useEventThread(props.eventId)
 await loaded
 
-const threadId = computed(() => thread.value?.id ?? null)
+const preview = computed(() => commentPreview({
+  comments: comments.value,
+  ownUserId: user.value?.id ?? null,
+}))
+const chatPath = computed(() => eventCommentsPath(props.eventId))
 
-// Live-Aktualisierung per Polling — mergt neue Kommentare in den aufsteigenden
-// Stand. Kein Auto-Scroll.
-usePolledComments(threadId, comments)
-
-const tc = useThreadComments({ threadId, thread, comments, refresh: reload })
-
-// Anker-Scroll (#kommentare): bewusst eigener Watcher statt Nuxt-scrollBehavior.
-// Der Router scrollt, sobald die Seite finalisiert ist — dann ist der async
-// nachladende Kommentarbereich evtl. noch nicht im DOM (v. a. beim Kaltstart
-// der PWA über einen Push). Diese Komponente mountet erst nach den awaits,
-// das Element existiert also garantiert; zusätzlich reagieren wir auf
-// Hash-Wechsel auf derselben Seite.
-const route = useRoute()
-function scrollToAnchor() {
-  if (route.hash !== `#${EVENT_COMMENTS_ANCHOR_ID}`) return
-  document.getElementById(EVENT_COMMENTS_ANCHOR_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-onMounted(() => nextTick(scrollToAnchor))
-watch(() => route.hash, () => nextTick(scrollToAnchor))
+// Vom Chat zurück steht der letzte Stand sofort da und wird danach aktualisiert.
+onMounted(() => {
+  if (fromCache) reload()
+})
+usePolledComments(() => thread.value?.id ?? null, comments)
 </script>
 
 <template>
-  <section
-    v-if="thread"
-    :id="EVENT_COMMENTS_ANCHOR_ID"
-    class="mt-12 scroll-mt-[calc(var(--app-top-bar-height)+1rem)] lg:scroll-mt-[calc(var(--ui-header-height)+1rem)]"
-  >
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="font-display font-semibold text-highlighted text-lg">
-        Kommentare
-        <span
-          v-if="commentCount > 0"
-          class="text-muted font-normal"
-        >({{ commentCount }})</span>
-      </h2>
-      <ThreadsThreadOverrideMenu
-        v-if="tc.user.value"
-        :thread-id="threadId"
-      />
-    </div>
+  <section class="pt-7">
+    <h2 class="px-4 pb-2.5 leading-[1.35]">
+      Kommentare
+    </h2>
 
-    <div class="-mx-4 border-y border-default">
+    <NuxtLink
+      v-if="preview.pinned || preview.latest"
+      :to="chatPath"
+      class="block space-y-3 px-4 pt-0.5 pb-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented"
+    >
+      <span
+        v-if="preview.pinned"
+        class="flex gap-2.5 rounded-sm border border-primary/30 bg-primary/5 px-3 py-2.5"
+      >
+        <UIcon
+          name="i-ph-push-pin-fill"
+          class="mt-0.5 size-4 shrink-0 text-primary"
+        />
+        <span class="min-w-0 flex-1">
+          <span class="sr-only">Angeheftet:</span>
+          <span class="block truncate text-sm text-muted">
+            <span class="font-semibold">{{ preview.pinned.authorName ?? 'Unbekannt' }}</span>
+            <template v-if="preview.pinned.authorIsAdmin"> · Admin</template>
+          </span>
+          <span class="line-clamp-3 wrap-anywhere">{{ markdownToLine(preview.pinned.body) }}</span>
+        </span>
+      </span>
+
+      <span
+        v-if="preview.latest"
+        class="flex items-center gap-2.5"
+      >
+        <UAvatar
+          aria-hidden="true"
+          :src="preview.latest.comment.authorAvatarUrl ?? undefined"
+          :alt="preview.latest.comment.authorName ?? 'Unbekannt'"
+          class="size-8 shrink-0 bg-(--ui-border) text-default"
+          :ui="{ fallback: 'font-bold text-inherit' }"
+        />
+        <span class="min-w-0 flex-1 truncate">
+          <span class="font-semibold">{{ preview.latest.author }}:</span>
+          {{ markdownToLine(preview.latest.comment.body) }}
+        </span>
+      </span>
+    </NuxtLink>
+
+    <div class="border-y border-default">
+      <!-- Ohne geladene Kommentare bleibt wenigstens der Weg in den Chat. -->
       <AppListRow
-        icon="i-ph-chats-circle"
-        title="Alle Kommentare"
-        :to="eventCommentsPath(eventId)"
+        :title="thread ? preview.label : 'Alle Kommentare'"
+        :to="chatPath"
       />
     </div>
-
-    <!-- Wichtig-Block: angeheftete Kommentare zusätzlich oberhalb des Streams -->
-    <ThreadsPinnedComments
-      :comments="tc.pinnedComments.value"
-      class="mt-6"
-    />
-
-    <ThreadsCommentList
-      :comments="comments"
-      :controller="tc"
-      :window-size="WINDOW_SIZE"
-      list-class="mt-6"
-    />
-
-    <ThreadsCommentComposer
-      :submit="tc.sendComment"
-      class="mt-6"
-    />
   </section>
 </template>

@@ -2,6 +2,7 @@
 import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
 import { isDeadlineExpired } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 const props = defineProps<{
   event: EventListItem | EventListPublicItem
@@ -12,8 +13,6 @@ const eventDate = computed(() => toDate(props.event.date))
 const weekday = computed(() => eventDate.value?.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') ?? null)
 const day = computed(() => eventDate.value?.toLocaleDateString('de-DE', { day: '2-digit' }) ?? null)
 const month = computed(() => eventDate.value?.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '') ?? null)
-
-type BadgeColor = 'error' | 'info' | 'primary' | 'secondary' | 'success' | 'warning' | 'neutral'
 
 const hasDeadline = computed(() =>
   eventTypeCapabilities[props.event.type].showsRegistrationDeadline && !!props.event.registrationDeadline,
@@ -29,12 +28,13 @@ const compactLocation = computed(() => {
   return second || first || null
 })
 
-const registrationStatusConfig: Record<string, { icon: string, label: string, color: BadgeColor }> = {
-  registered: { icon: 'i-ph-check-circle', label: 'Angemeldet', color: 'success' },
-  canceled: { icon: 'i-ph-x-circle', label: 'Abgemeldet', color: 'error' },
-  maybe: { icon: 'i-ph-question', label: 'Vielleicht', color: 'warning' },
-  yes: { icon: 'i-ph-check-circle', label: 'Dabei', color: 'success' },
-  no: { icon: 'i-ph-x-circle', label: 'Nicht dabei', color: 'neutral' },
+const registrationStatusConfig = {
+  registered: { icon: 'i-ph-check-circle', label: 'Angemeldet', class: REGISTRATION_STATUS_CLASSES.registered },
+  canceled: { icon: 'i-ph-x-circle', label: 'Abgemeldet', class: REGISTRATION_STATUS_CLASSES.canceled },
+  maybe: { icon: 'i-ph-question', label: 'Vielleicht', class: REGISTRATION_STATUS_CLASSES.maybe },
+  yes: { icon: 'i-ph-check-circle', label: 'Dabei', class: REGISTRATION_STATUS_CLASSES.yes },
+  // In der Liste zurückhaltend: Das Event ist für einen erledigt.
+  no: { icon: 'i-ph-x-circle', label: 'Nicht dabei', class: '' },
 }
 
 const ownRegistration = computed(() => {
@@ -139,9 +139,10 @@ const ownRegistration = computed(() => {
           v-if="ownRegistration"
           :icon="ownRegistration.icon"
           :label="ownRegistration.label"
-          :color="ownRegistration.color"
-          variant="subtle"
+          color="neutral"
+          variant="soft"
           size="xs"
+          :class="ownRegistration.class"
         />
         <UBadge
           v-else-if="hasDeadline && !deadlineExpired"

@@ -2,7 +2,7 @@
 import type { MyRegistration } from '~~/shared/types/events'
 import {
   REGISTRATION_STATUS_LABELS,
-  REGISTRATION_STATUS_BADGE_COLORS,
+  REGISTRATION_STATUS_CLASSES,
 } from '~~/shared/utils/registration-ui'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
@@ -104,9 +104,9 @@ const { data: registrations, status } = await useFetch<MyRegistration[]>('/api/m
 
         <div class="shrink-0 flex flex-col items-end gap-1.5">
           <UBadge
-            :color="REGISTRATION_STATUS_BADGE_COLORS[reg.status]"
-            variant="subtle"
+            variant="soft"
             size="sm"
+            :class="REGISTRATION_STATUS_CLASSES[reg.status]"
           >
             {{ REGISTRATION_STATUS_LABELS[reg.status] }}
           </UBadge>

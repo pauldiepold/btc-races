@@ -10,7 +10,11 @@ const useNavBarState = () => useState<NavBarState>('nav-bar', () => ({ ...initia
  */
 export function useNavBarVisibility() {
   const state = useNavBarState()
-  return { visible: computed(() => state.value.visible) }
+  return {
+    visible: computed(() => state.value.visible),
+    /** Fokus in einem Eingabefeld: Unten liegt dann die Bildschirmtastatur. */
+    typing: computed(() => state.value.inputFocused),
+  }
 }
 
 function isTextInput(el: EventTarget | null) {

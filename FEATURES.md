@@ -42,7 +42,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event-Listen-Filter: Toggle-Buttons für Typ, Zeitraum, Streckentyp, Meisterschaft, Priorität und WRC; Disziplin und Altersklasse als Selects — #124, #127
 - Mobiler Filter-Toggle: Typ-Buttons immer sichtbar, restliche Filter per Toggle einblendbar — #127
 - Sortierung: aktive Events aufsteigend nach Datum, vergangene Events absteigend
-- Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, Beschreibung, Anmeldeformular, LADV-Todos (nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
+- Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, Beschreibung, Anmeldeformular (nur LADV-Wettkämpfe), LADV-Todos (nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
 - Aus der Eventliste kommend zeigt die Detailseite sofort deren Daten (`useEventListPreview`), der Rest lädt mit Platzhaltern nach — #319
 - Event anlegen (Admin) und bearbeiten — inkl. Uhrzeit und Dauer; Datum ist verpflichtend — #18, #157
 - Verwalten-Menü „⋯“ in der Kopfleiste der Detailseite (nur, wenn es Aktionen gibt): Person anmelden, Bearbeiten, LADV-Meldung und -Meldeliste, LADV-Sync mit letztem Stand, Absagen bzw. Reaktivieren, Löschen. Einträge je nach Rolle, Eigentümerschaft, Typ und Zustand (`eventMenuItems` in `shared/utils/event-menu.ts`, Komponente `EventAdminMenu`) — #320
@@ -53,7 +53,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Nächtlicher LADV-Bulk-Sync: alle noch kommenden LADV-Events täglich via Cron aktualisiert; manuell überschriebene Felder bleiben erhalten (`detectLadvDiff`) — #136
 - Google-Maps-Suchlink für LADV-Veranstaltungsort
 - Event-Priorität A / B / C für `ladv`- und `competition`-Events — #23
-- Öffentliche Event-Detailseite für nicht eingeloggte Gäste: Registrierungszähler sichtbar, Login-CTA statt Anmeldeformular — #36
+- Öffentliche Event-Detailseite für nicht eingeloggte Gäste: Registrierungszähler sichtbar, „Einloggen“ in der Anmelde-Leiste führt nach dem Login zurück zum Event — #36, #321
 - Kurze Event-URLs via Sqids (Integer-PKs, enkodierte Event-IDs in URLs, z. B. `/wrnk`) — #38
 - Dynamische OG Images via `nuxt-og-image` (Satori, Edge-kompatibel): Default-Template für alle Seiten, Event-Template (Props-Verdrahtung ausstehend → #40) — #39
 
@@ -63,6 +63,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Zentrales Anmelde-Modul `server/registration/` — Aktor-Modell (`self` / `admin`), Wunschstand vs. LADV-Stand, Status-Lifecycle und Notification-Decisions als pure Bausteine; alle API-Handler und Tasks gehen ausschließlich über dieses Modul. Domain-Begriffe in [GLOSSARY.md](./GLOSSARY.md#anmeldung)
 - Anmelde-Sperre: bei vergangenen (ab dem Folgetag, Berliner Zeit) und abgesagten Events können Mitglieder an ihrer Anmeldung nichts mehr ändern; Admins können bestehende Anmeldungen weiter korrigieren — #315
+- Anmelde-Leiste auf der Event-Detailseite: schwebt mobil über der Navigation und rutscht beim Runterscrollen an deren Platz, am Desktop am unteren Rand der Spalte. Zeigt eigenen Status, Meldeschluss (heute und morgen in Warnfarbe) und die passende Aktion; entfällt bei abgesagten und vergangenen Events. Zustand als reine Funktion `registrationBarState` (`shared/utils/registration-bar.ts`), Komponente `RegistrationBar`, schwebender Rahmen `AppFloating` geteilt mit der Navigation — #321
+- Direkte Antwort in der Leiste bei Training, Social („Ja“, „Vielleicht“, „Nein“) und Wettkämpfen zum Selbstmelden („Anmelden“, „Vielleicht“, „Nein“): gilt sofort, bei einem Fehler zurück zum alten Stand mit Meldung; bei schnellen Tipps zählt der letzte (`createAnswerSaver` in `shared/utils/answer-saver.ts`) — #321
+- Statusfarben (angemeldet, vielleicht, abgemeldet) als Design-Tokens `--status-*` für hell und dunkel, je Status über `REGISTRATION_STATUS_CLASSES` — #321
 - Anmeldung zu einem Event erstellen (Member meldet sich selbst an)
 - Disziplinen zu einer Anmeldung hinzufügen und entfernen
 - Anmeldung bearbeiten (Startnummer, Notiz, Altersklasse)

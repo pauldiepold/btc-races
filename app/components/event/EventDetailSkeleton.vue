@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** Platzhalter für alles, was die Eventliste nicht liefert. */
 defineProps<{
+  /** Das Anmeldeformular gibt es nur bei LADV-Wettkämpfen. */
+  showForm: boolean
   /** Gäste sehen keine Kommentare. */
   showComments: boolean
 }>()
@@ -11,8 +13,11 @@ defineProps<{
     role="status"
     aria-label="Event wird geladen"
   >
-    <div class="px-4 pt-7">
-      <USkeleton class="h-56 w-full" />
+    <div class="px-4">
+      <USkeleton
+        v-if="showForm"
+        class="mt-7 h-56 w-full"
+      />
 
       <h2 class="mt-7 mb-4 text-base text-highlighted">
         Anmeldungen

@@ -10,30 +10,33 @@ useNavBarTracking(useTemplateRef<HTMLElement>('nav'))
 
 <template>
   <!-- Ausgeblendet liegt die Leiste nur außerhalb des Bildes; Tastaturfokus holt sie zurück. -->
-  <nav
-    ref="nav"
-    aria-label="Hauptnavigation"
-    class="lg:hidden fixed inset-x-0 bottom-[calc(var(--mobile-nav-gap)+env(safe-area-inset-bottom))] z-40 flex justify-center pointer-events-none transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-    :class="visible ? 'translate-y-0' : 'translate-y-[calc(100%+2*var(--mobile-nav-gap)+env(safe-area-inset-bottom))]'"
+  <AppFloating
+    :away="!visible"
+    class="z-40 lg:hidden"
   >
-    <ul class="floating-surface pointer-events-auto flex h-(--mobile-nav-height) items-center gap-1 rounded-full px-1.5">
-      <li
-        v-for="item in NAV_ITEMS"
-        :key="item.tab"
-      >
-        <NuxtLink
-          :to="item.to"
-          :aria-label="item.label"
-          :aria-current="activeTab === item.tab ? 'page' : undefined"
-          class="flex size-12 items-center justify-center rounded-full transition-colors"
-          :class="activeTab === item.tab ? 'bg-primary text-on-primary' : 'text-default'"
+    <nav
+      ref="nav"
+      aria-label="Hauptnavigation"
+    >
+      <ul class="floating-surface pointer-events-auto flex h-(--mobile-nav-height) items-center gap-1 rounded-full px-1.5">
+        <li
+          v-for="item in NAV_ITEMS"
+          :key="item.tab"
         >
-          <UIcon
-            :name="activeTab === item.tab ? item.iconActive : item.icon"
-            class="size-6"
-          />
-        </NuxtLink>
-      </li>
-    </ul>
-  </nav>
+          <NuxtLink
+            :to="item.to"
+            :aria-label="item.label"
+            :aria-current="activeTab === item.tab ? 'page' : undefined"
+            class="flex size-12 items-center justify-center rounded-full transition-colors"
+            :class="activeTab === item.tab ? 'bg-primary text-on-primary' : 'text-default'"
+          >
+            <UIcon
+              :name="activeTab === item.tab ? item.iconActive : item.icon"
+              class="size-6"
+            />
+          </NuxtLink>
+        </li>
+      </ul>
+    </nav>
+  </AppFloating>
 </template>

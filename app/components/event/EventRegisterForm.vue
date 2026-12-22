@@ -4,15 +4,13 @@ import { isDeadlineExpired, isEventPast } from '~~/shared/utils/deadlines'
 import { pickAgeClass } from '~~/shared/utils/ladv-age-class'
 import { ladvDisciplineLabel, ladvAgeClassLabel, sortDisciplineItems, sortAgeClassItems } from '~~/shared/utils/ladv-labels'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
 import {
+  REGISTRATION_ACTION_LABELS,
+  REGISTRATION_STATUS_CLASSES,
   REGISTRATION_STATUS_LABELS,
-  REGISTRATION_STATUS_BUTTON_COLORS,
-  REGISTRATION_STATUS_CHIP_CLASSES,
-  getRegistrationActionLabels,
-  getAllStatuses,
 } from '~~/shared/utils/registration-ui'
 
+/** Anmeldung bei Wettkämpfen mit Wunschstand. Alle anderen antworten in der Anmelde-Leiste. */
 const props = defineProps<{ event: EventDetail }>()
 const emit = defineEmits<{ refresh: [] }>()
 
@@ -23,10 +21,6 @@ const caps = computed(() => eventTypeCapabilities[props.event.type])
 
 const ownReg = computed(() =>
   props.event.registrations.find(r => r.userId === session.value?.user?.id),
-)
-
-const statusChipClass = computed(() =>
-  ownReg.value?.status ? (REGISTRATION_STATUS_CHIP_CLASSES[ownReg.value.status] ?? '') : '',
 )
 
 const deadlineExpired = computed(() =>
@@ -44,8 +38,7 @@ const hasLadvStartpass = computed(() => session.value?.user?.hasLadvStartpass ??
 // Anmelde-Sperre greift, während die Seite offen ist (Absage, Tageswechsel):
 // Meldung zeigen und neu laden, damit die Aktionen verschwinden.
 function handleLockError(err: unknown): boolean {
-  const message = (err as { data?: { message?: string } }).data?.message
-  const lockMessage = Object.values(REGISTRATION_LOCK_MESSAGES).find(m => m === message)
+  const lockMessage = registrationLockMessage(err)
   if (!lockMessage) return false
   toast.add({ title: lockMessage, color: 'error' })
   emit('refresh')
@@ -96,7 +89,7 @@ function autoAgeClass(disciplineCode: string): string {
 
 // ─── Neue Anmeldung ───────────────────────────────────────────────────────────
 
-const submittingAs = ref<string | null>(null)
+const submitting = ref(false)
 const newNotes = ref('')
 
 const pendingDisciplines = ref<Array<{ discipline: string, ageClass: string }>>([])
@@ -130,19 +123,18 @@ function removePending(index: number) {
   pendingDisciplines.value.splice(index, 1)
 }
 
-async function register(initialStatus?: string) {
-  if (caps.value.hasWishDisciplines && pendingDisciplines.value.length === 0) {
+async function register() {
+  if (pendingDisciplines.value.length === 0) {
     showDisciplineError.value = true
     return
   }
-  submittingAs.value = initialStatus ?? '_'
+  submitting.value = true
   try {
     await $fetch(`/api/events/${props.event.id}/registrations`, {
       method: 'POST',
       body: {
         notes: newNotes.value || undefined,
-        disciplines: caps.value.hasWishDisciplines ? pendingDisciplines.value : undefined,
-        status: initialStatus || undefined,
+        disciplines: pendingDisciplines.value,
       },
     })
     toast.add({ title: 'Anmeldung erfolgreich', color: 'success' })
@@ -169,34 +161,23 @@ async function register(initialStatus?: string) {
     }
   }
   finally {
-    submittingAs.value = null
+    submitting.value = false
   }
 }
 
 // ─── Eigene Anmeldung verwalten ───────────────────────────────────────────────
 
-const changingStatusTo = ref<string | null>(null)
+const changingStatus = ref(false)
 
-const allEventStatuses = computed(() => getAllStatuses(props.event.type))
-
-const initialStatuses = computed(() =>
-  allEventStatuses.value.filter(s => s !== 'canceled'),
-)
-
-const nextStatuses = computed(() => {
-  if (!ownReg.value) return []
-  const base = allEventStatuses.value.filter(s => s !== ownReg.value!.status)
-  if (deadlineExpired.value && caps.value.enforcesDeadline) {
-    return base.filter(s => s === 'canceled' || s === 'no')
-  }
-  return base
+// Nach der Meldefrist bleibt nur das Abmelden.
+const nextStatus = computed(() => {
+  if (ownReg.value?.status === 'registered') return 'canceled'
+  return deadlineLocked.value ? null : 'registered'
 })
 
-const actionLabels = computed(() => getRegistrationActionLabels(props.event.type))
-
-async function changeStatus(status: string) {
+async function changeStatus(status: 'registered' | 'canceled') {
   if (!ownReg.value) return
-  changingStatusTo.value = status
+  changingStatus.value = true
   try {
     await $fetch(`/api/registrations/${ownReg.value.id}`, {
       method: 'PATCH',
@@ -209,7 +190,7 @@ async function changeStatus(status: string) {
     toast.add({ title: 'Fehler beim Status-Update', color: 'error' })
   }
   finally {
-    changingStatusTo.value = null
+    changingStatus.value = false
   }
 }
 
@@ -356,13 +337,13 @@ async function saveNotes() {
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-3">
           <!-- Status-Chip -->
-          <span :class="['inline-flex items-center gap-2 shrink-0 px-3 py-1.5 rounded-[--ui-radius]', statusChipClass]">
+          <span :class="['inline-flex items-center gap-2 shrink-0 px-3 py-1.5 rounded-[--ui-radius]', REGISTRATION_STATUS_CLASSES[ownReg.status]]">
             <span
               class="relative flex size-2 shrink-0"
               aria-hidden="true"
             >
               <span
-                v-if="ownReg.status === 'registered' || ownReg.status === 'yes'"
+                v-if="ownReg.status === 'registered'"
                 class="absolute inline-flex size-full rounded-full opacity-50 animate-ping bg-current"
               />
               <span class="relative inline-flex size-2 rounded-full bg-current" />
@@ -372,28 +353,19 @@ async function saveNotes() {
             </span>
           </span>
 
-          <!-- Aktions-Buttons -->
-          <div
-            v-if="nextStatuses.length > 0"
-            class="flex flex-wrap gap-2 justify-end"
-          >
-            <UButton
-              v-for="s in nextStatuses"
-              :key="s"
-              :color="REGISTRATION_STATUS_BUTTON_COLORS[s]"
-              variant="outline"
-              size="sm"
-              :loading="changingStatusTo === s"
-              :disabled="changingStatusTo !== null && changingStatusTo !== s"
-              @click="changeStatus(s)"
-            >
-              {{ actionLabels[s] }}
-            </UButton>
-          </div>
+          <UButton
+            v-if="nextStatus"
+            :label="REGISTRATION_ACTION_LABELS[nextStatus]"
+            :color="nextStatus === 'registered' ? 'success' : 'error'"
+            variant="outline"
+            size="sm"
+            :loading="changingStatus"
+            @click="changeStatus(nextStatus)"
+          />
         </div>
 
         <p
-          v-if="deadlineExpired && caps.enforcesDeadline"
+          v-if="deadlineLocked"
           class="text-xs text-muted"
         >
           Meldefrist abgelaufen — nur Abmelden möglich.
@@ -404,17 +376,11 @@ async function saveNotes() {
         >
           Die Meldung bei LADV erfolgt durch die Coaches.
         </p>
-        <p
-          v-else-if="caps.requiresExternalRegistration"
-          class="text-xs text-muted"
-        >
-          Du meldest dich eigenständig beim Veranstalter an — hier trackst du nur deine Teilnahme.
-        </p>
       </div>
 
       <!-- LADV-Disziplinen -->
       <div
-        v-if="caps.hasWishDisciplines && ownReg.status !== 'canceled'"
+        v-if="ownReg.status !== 'canceled'"
         class="space-y-3"
       >
         <p class="text-xs font-medium text-muted uppercase tracking-widest">
@@ -636,10 +602,7 @@ async function saveNotes() {
       class="space-y-5"
     >
       <!-- LADV: Disziplin-Auswahl -->
-      <div
-        v-if="caps.hasWishDisciplines"
-        class="space-y-3"
-      >
+      <div class="space-y-3">
         <p class="text-xs font-medium text-muted uppercase tracking-widest">
           Disziplinen <span class="normal-case text-error">*</span>
         </p>
@@ -743,29 +706,18 @@ async function saveNotes() {
 
       <!-- Anmelden-Aktionen -->
       <div class="space-y-2">
-        <div class="flex flex-wrap gap-2">
-          <UButton
-            v-for="s in initialStatuses"
-            :key="s"
-            :label="actionLabels[s]"
-            :color="REGISTRATION_STATUS_BUTTON_COLORS[s]"
-            variant="outline"
-            :loading="submittingAs === s"
-            :disabled="submittingAs !== null && submittingAs !== s"
-            @click="register(s)"
-          />
-        </div>
+        <UButton
+          :label="REGISTRATION_ACTION_LABELS.registered"
+          color="success"
+          variant="outline"
+          :loading="submitting"
+          @click="register"
+        />
         <p
           v-if="caps.hasLadvStandManagement"
           class="text-xs text-muted"
         >
           Die Meldung bei LADV erfolgt durch die Coaches.
-        </p>
-        <p
-          v-else-if="caps.requiresExternalRegistration"
-          class="text-xs text-muted"
-        >
-          Du meldest dich eigenständig beim Veranstalter an — hier trackst du nur deine Teilnahme.
         </p>
       </div>
     </div>

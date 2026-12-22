@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { EventDetail, EventPublicDetail, EventResponse } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
-import { isEventPast } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { isRegistrationLocked } from '~~/shared/utils/registration'
 
 definePageMeta({ public: true, layout: 'subpage' })
 
@@ -57,9 +57,13 @@ const isLoading = computed(() => !event.value && (status.value === 'pending' || 
 // Bei 404 geht es zurück zur Eventliste.
 const loadFailed = computed(() => !event.value && !!error.value && error.value.statusCode !== 404)
 
-const isCancelled = computed(() => !!event.value?.cancelledAt)
-// Gäste zum Einloggen einladen, solange es noch etwas anzumelden gibt.
-const canJoin = computed(() => !!event.value && !isCancelled.value && !isEventPast(event.value.date))
+// Kein Platzhalter für die Leiste, wenn schon die Eventliste weiß, dass keine kommt.
+const showBar = computed(() =>
+  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value))),
+)
+const hasRegisterForm = computed(() =>
+  !!basics.value && eventTypeCapabilities[basics.value.type].hasWishDisciplines,
+)
 const hasLadvAdminFeatures = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasLadvStandManagement,
 )
@@ -70,6 +74,26 @@ const privateDetail = computed(() => !isPublic.value ? event.value as EventDetai
 
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
+
+// Anders als `refresh` behält das den alten Stand, wenn es scheitert (Funkloch): Sonst
+// verschwände die Seite, nur weil nach einer Antwort das Neuladen nicht klappt.
+async function reload(): Promise<boolean> {
+  try {
+    event.value = await $fetch<EventResponse>(`/api/events/${id}`)
+    return true
+  }
+  catch {
+    return false
+  }
+}
+
+const registerForm = useTemplateRef<HTMLElement>('registerForm')
+
+function showRegisterForm() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  registerForm.value?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
+  registerForm.value?.focus({ preventScroll: true })
+}
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
 const titleBlock = useTemplateRef('titleBlock')
@@ -131,6 +155,7 @@ function shareEvent() {
 
       <EventDetailSkeleton
         v-if="isLoading"
+        :show-form="loggedIn && hasRegisterForm"
         :show-comments="loggedIn"
       />
 
@@ -151,27 +176,13 @@ function shareEvent() {
 
       <template v-else-if="event">
         <div class="px-4">
-          <!-- Deine Anmeldung / Login-CTA -->
           <div
-            v-if="!isPublic || canJoin"
-            class="mt-7 bg-elevated border border-default rounded-sm p-5"
+            v-if="privateDetail && hasRegisterForm"
+            ref="registerForm"
+            tabindex="-1"
+            class="mt-7 scroll-mt-[calc(var(--app-top-bar-height)+0.75rem)] rounded-sm border border-default bg-elevated p-5 outline-none lg:scroll-mt-[calc(var(--ui-header-height)+0.75rem)]"
           >
-            <template v-if="isPublic">
-              <p class="text-sm font-semibold text-highlighted mb-1">
-                Anmeldung
-              </p>
-              <p class="text-sm text-muted mb-4">
-                Melde dich an, um an diesem Event teilzunehmen.
-              </p>
-              <UButton
-                :to="`/login?redirect=${encodeURIComponent(route.fullPath)}`"
-                label="Jetzt einloggen"
-                color="primary"
-                block
-              />
-            </template>
             <EventRegisterForm
-              v-else-if="privateDetail"
               :event="privateDetail"
               @refresh="refresh"
             />
@@ -219,6 +230,13 @@ function shareEvent() {
           class="pt-7"
         />
       </template>
+
+      <RegistrationBar
+        v-if="showBar"
+        :event="event ?? null"
+        :reload="reload"
+        @action="showRegisterForm"
+      />
     </div>
   </div>
 </template>

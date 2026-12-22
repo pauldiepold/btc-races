@@ -147,6 +147,8 @@ h1, h2, h3, h4, .font-display {
   /* Schwebende Hauptnavigation (MobileNavBar) und der Leerraum für sie am Seitenende (app.vue) */
   --mobile-nav-height: 3.875rem;
   --mobile-nav-gap: 1rem;
+  /* Abstand einer Leiste, die über der Navigation schwebt */
+  --mobile-nav-stack-gap: 0.5rem;
   --mobile-nav-space: calc(var(--mobile-nav-height) + 2.5 * var(--mobile-nav-gap) + env(safe-area-inset-bottom));
 }
 
@@ -158,12 +160,15 @@ h1, h2, h3, h4, .font-display {
   --floating-bg: rgb(255 255 255 / 0.86);
   --floating-border: var(--color-zinc-300);
   --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  /* Offene Antwort-Buttons darauf */
+  --floating-control: #ededf0;
 }
 
 .dark {
   --floating-bg: rgb(24 24 27 / 0.82);
   --floating-border: var(--color-zinc-700);
   --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  --floating-control: #2f2f34;
 }
 
 @utility floating-surface {
@@ -173,18 +178,45 @@ h1, h2, h3, h4, .font-display {
   backdrop-filter: blur(16px);
 }
 
+/* Zusammen mit `floating-surface`: Fläche in der Farbe des Status */
+@utility floating-positive {
+  --floating-bg: color-mix(in srgb, var(--status-positive-bg) 88%, transparent);
+  --floating-border: var(--status-positive-border);
+}
+
+@utility floating-negative {
+  --floating-bg: color-mix(in srgb, var(--status-negative-bg) 88%, transparent);
+  --floating-border: var(--status-negative-border);
+}
+
 /* ------------------------------------------------------------------ */
 /* Statusfarben                                                         */
 /* ------------------------------------------------------------------ */
 
 :root {
-  /* Abgemeldet, abgesagt */
+  /* Angemeldet, Ja */
+  --status-positive: #166534;
+  --status-positive-bg: #dcfce7;
+  --status-positive-border: #86c99d;
+
+  /* Vielleicht; auch Warnfarbe für knappe Fristen */
+  --status-tentative: #92400e;
+  --status-tentative-bg: #fef3c7;
+
+  /* Abgemeldet, Nein, abgesagt */
   --status-negative: #b91c1c;
   --status-negative-bg: #fee2e2;
   --status-negative-border: #f0a5a5;
 }
 
 .dark {
+  --status-positive: #4ade80;
+  --status-positive-bg: #12291b;
+  --status-positive-border: #24583a;
+
+  --status-tentative: #fbbf24;
+  --status-tentative-bg: #33260a;
+
   --status-negative: #f87171;
   --status-negative-bg: #311517;
   --status-negative-border: #6b2a2d;

@@ -1,3 +1,5 @@
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
+
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 
 /**
@@ -30,4 +32,10 @@ export function fetchErrorMessage(err: unknown, fallback: string = DEFAULT_MESSA
     }
   }
   return fallback
+}
+
+/** Meldung der Anmelde-Sperre, falls der Server deshalb abgelehnt hat. Alle anderen Codes sind nicht für Mitglieder formuliert. */
+export function registrationLockMessage(err: unknown): string | undefined {
+  const message = (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
+  return Object.values(REGISTRATION_LOCK_MESSAGES).find(m => m === message)
 }

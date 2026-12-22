@@ -2,7 +2,7 @@
 import type { BadgeColor } from '~~/shared/utils/registration-ui'
 import type { EventPublicRegistrationCounts, RegistrationDetail } from '~~/shared/types/events'
 import { getRegistrationLadvIndicator, type LadvIndicator } from '~~/shared/utils/ladv-diff'
-import { REGISTRATION_STATUS_BADGE_COLORS, getRegistrationTabConfig } from '~~/shared/utils/registration-ui'
+import { REGISTRATION_STATUS_CLASSES, getRegistrationTabConfig } from '~~/shared/utils/registration-ui'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { collectWishFilterOptions, filterRegistrationsByWish } from '~~/shared/utils/registration-discipline-filter'
 import type { EventType } from '~~/shared/utils/registration'
@@ -94,9 +94,9 @@ const tabItems = computed(() =>
       label: props.publicMode
         ? `${props.registrationCounts?.[tab.key] ?? 0}`
         : `${byStatus.value[tab.key]!.length}`,
-      color: REGISTRATION_STATUS_BADGE_COLORS[tab.key] ?? 'neutral',
+      class: REGISTRATION_STATUS_CLASSES[tab.key],
       size: 'md' as const,
-      variant: 'outline' as const,
+      variant: 'soft' as const,
     },
   })),
 )

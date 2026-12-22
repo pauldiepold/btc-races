@@ -36,7 +36,7 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 Regeln, die *nicht* in den Caps liegen (universell, im Helper):
 - Admin-Aktor umgeht jede Deadline (`isDeadlineEnforcedFor` in `server/registration/rules.ts`).
-- `cancel` wird nie durch die Deadline geblockt.
+- `cancel` wird nie durch die Deadline geblockt (wohl aber durch die **Anmelde-Sperre**, siehe *Aktor (Anmeldung)*).
 - `change-wish` wird nur enforced, wenn der Typ `hasWishDisciplines` hat.
 
 Neuer Event-Typ = **ein Eintrag** in der Tabelle. UI- und Server-Branches lesen aus den Caps (Migration läuft schrittweise via Issues #188, #189, #190, #191, #192).
@@ -79,6 +79,8 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Even
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (`requireSuperuser`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
+**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit). Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert.
+
 ## Aktor (Event)
 
 
@@ -109,6 +111,7 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 **Aktor-spezifische Regeln im Anmelde-Modul:**
 - **Deadline-Bypass** — Admin darf nach abgelaufener Meldefrist anmelden/ändern. Self nicht.
+- **Anmelde-Sperre** — bei einem **vergangenen** oder abgesagten Event kann Self an der eigenen Anmeldung nichts mehr ändern: anmelden, Status (auch abmelden), Wunschstand, Notiz. Admin darf bei einem vergangenen Event weiter anmelden und korrigieren; bei einem abgesagten Event bestehende Anmeldungen korrigieren, aber niemanden neu anmelden. Kommentare sind nicht betroffen.
 - **Startpass-Pflicht** — bei `ladv` ist ein gültiger LADV-Startpass für *jede* Anmeldung erforderlich, egal ob Self oder Admin.
 - **Wunschstand pflegen** — nur Self.
 - **LADV-Stand pflegen** — nur Admin.
@@ -146,14 +149,14 @@ _Avoid_: „Thread" user-facing — dort heißt es **Beitrag** bzw. **Kommentare
 **Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite.
 _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
-**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Wird inline auf der Event-Detailseite gerendert, hat keine eigene URL. Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag.
+**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag.
 
 **Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht"). Nur neue Kommentare heben die Sortier-Aktivität (`lastActivityAt`) des Threads — Edits und Löschungen nicht.
 
 **Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige.
 _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` da.
 
-**Angehefteter Kommentar** — ein im Thread hervorgehobener Kommentar (max. 3 pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Erscheint zusätzlich oben in einem „Wichtig"-Block. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
+**Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
 
 **Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf in v1: **Ankündigungen**, Training, Team, Races, Social. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Races, `social`→Social).
 

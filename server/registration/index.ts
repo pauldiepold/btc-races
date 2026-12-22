@@ -22,6 +22,7 @@ export {
 export { VALID_INITIAL, getInitialStatus, getValidNextStatuses } from './state'
 
 export {
+  assertRegistrationNotLocked,
   validateInitialStatus,
   requiresWishDisciplinesForLadvMeldung,
   isDeadlineEnforcedFor,

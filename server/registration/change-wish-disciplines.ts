@@ -11,7 +11,7 @@ import {
   updateRegistrationDisciplines,
   type AppDb,
 } from './persistence'
-import { isDeadlineEnforcedFor } from './rules'
+import { assertRegistrationNotLocked, isDeadlineEnforcedFor } from './rules'
 import { dispatchNotifications } from './notifier'
 
 export type ChangeWishDisciplinesInput = {
@@ -43,6 +43,7 @@ export async function changeWishDisciplines(
 
   const dbEvent = await loadEventById(db, registration.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
+  assertRegistrationNotLocked(actor, dbEvent)
 
   if (!eventTypeCapabilities[dbEvent.type].hasWishDisciplines) {
     throw new RegistrationError('not_a_ladv_event')

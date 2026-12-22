@@ -11,7 +11,7 @@ import {
   updateRegistrationStatusField,
   type AppDb,
 } from './persistence'
-import { isDeadlineEnforcedFor } from './rules'
+import { assertRegistrationNotLocked, isDeadlineEnforcedFor } from './rules'
 import { getValidNextStatuses } from './state'
 import { dispatchNotifications } from './notifier'
 
@@ -47,6 +47,7 @@ export async function changeRegistrationStatus(
 
   const dbEvent = await loadEventById(db, registration.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
+  assertRegistrationNotLocked(actor, dbEvent)
 
   const validNext = getValidNextStatuses(registration.status, dbEvent.type)
   if (!validNext.includes(input.newStatus)) {

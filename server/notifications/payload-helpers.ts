@@ -30,11 +30,3 @@ export function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string) {
 export function formatDisciplineLabels(disciplines: RegistrationDisciplinePair[]): string[] {
   return disciplines.map(d => `${ladvDisciplineLabel(d.discipline)} (${ladvAgeClassLabel(d.ageClass)})`)
 }
-
-const berlinDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
-
-export function isEventDateInPastBerlin(date: string | null): boolean {
-  if (!date) return false
-  const today = berlinDateFormatter.format(new Date())
-  return date < today
-}

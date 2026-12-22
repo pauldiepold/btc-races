@@ -1,3 +1,4 @@
+import type { RegistrationDisciplinePair } from '../types/db'
 import { daysUntilDeadline, deadlineCountdown, isDeadlineExpired } from './deadlines'
 import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
@@ -44,7 +45,7 @@ export function registrationBarState({ event, registration, user, now = new Date
   /** Eigene Anmeldung */
   registration: {
     status: RegistrationStatus
-    wishDisciplines: readonly { discipline: string, ageClass: string }[]
+    wishDisciplines: readonly RegistrationDisciplinePair[]
   } | null
   /** `null` für Gäste. */
   user: { hasLadvStartpass: boolean } | null
@@ -104,7 +105,7 @@ export function registrationBarState({ event, registration, user, now = new Date
 }
 
 /** „800 m, 1.500 m“, ab drei „3 Disziplinen“ */
-function summarize(disciplines: readonly { discipline: string, ageClass: string }[]): string | null {
+function summarize(disciplines: readonly RegistrationDisciplinePair[]): string | null {
   if (!disciplines.length) return null
   if (disciplines.length > 2) return `${disciplines.length} Disziplinen`
   return [...disciplines].sort(compareDisciplines).map(d => ladvDisciplineLabel(d.discipline)).join(', ')

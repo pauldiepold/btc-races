@@ -19,10 +19,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  action: [action: Exclude<RegistrationBarAction, 'login'>]
+  /** Anmelden, ändern oder neu anmelden */
+  action: []
 }>()
 
-const route = useRoute()
 const toast = useToast()
 const { loggedIn, user } = useUserSession()
 const { visible: navVisible, typing } = useNavBarVisibility()
@@ -53,17 +53,9 @@ async function saveAnswer(status: RegistrationStatus) {
 const saver = createAnswerSaver<RegistrationStatus>({
   stored: () => ownRegistration.value?.status ?? null,
   save: saveAnswer,
-  reload: async () => {
-    const reloaded = await props.reload()
-    // Die Seite reicht das neue Event erst im nächsten Tick durch.
-    await nextTick()
-    return reloaded
-  },
+  reload: () => props.reload(),
   show: (status) => { answer.value = status },
-  onError: error => toast.add({
-    title: registrationErrorMessage(error, 'Deine Antwort wurde nicht gespeichert'),
-    color: 'error',
-  }),
+  onError: error => toast.add({ title: answerErrorMessage(error), color: 'error' }),
 })
 watch(() => props.event, saver.release)
 
@@ -81,7 +73,7 @@ useHead({
   htmlAttrs: { class: () => state.value.kind === 'hidden' ? '' : 'lg:scroll-pb-24' },
 })
 
-const loginTo = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
+const loginTo = useLoginLink()
 
 // Ziel der Fokus-Rückgabe, wenn das Sheet schließt: der aktuelle Button, sonst die Leiste.
 const actionButton = useTemplateRef('actionButton')
@@ -191,7 +183,7 @@ const STATUS_LOOK = {
             :label="ACTION_LABELS[state.action]"
             :to="state.action === 'login' ? loginTo : undefined"
             class="h-11 shrink-0 rounded-full px-[18px] text-base font-bold text-on-primary"
-            @click="state.action !== 'login' && emit('action', state.action)"
+            @click="state.action !== 'login' && emit('action')"
           />
         </div>
 
@@ -238,7 +230,7 @@ const STATUS_LOOK = {
             color="neutral"
             variant="link"
             class="h-11 shrink-0 rounded-full px-2.5 text-base font-bold text-default"
-            @click="emit('action', state.action)"
+            @click="emit('action')"
           />
         </div>
       </section>

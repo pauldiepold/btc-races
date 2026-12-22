@@ -1,3 +1,4 @@
+import type { EventPublicRegistrationCounts } from '../types/events'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 import { ownFirst } from './registration-list'
@@ -5,7 +6,6 @@ import { getDisplayedStatuses, REGISTRATION_STATUS_LABELS } from './registration
 
 type SummaryEvent = { type: EventType, date: string | null, cancelledAt: Date | string | null }
 type Person = { userId: number, firstName: string | null, lastName: string | null, status: RegistrationStatus }
-type StatusCounts = Partial<Record<RegistrationStatus, number>>
 
 /** So viele Personen stehen mit Avatar in der Zeile und werden höchstens beim Namen genannt. */
 const MAX_PEOPLE = 3
@@ -17,7 +17,7 @@ export function registrationSummary<T extends Person>({ event, registrations, ow
   ownUserId: number | null
   now?: Date
 }): { title: string, description: string | null, people: T[] } {
-  const counts: StatusCounts = {}
+  const counts: EventPublicRegistrationCounts = {}
   for (const { status } of registrations) counts[status] = (counts[status] ?? 0) + 1
 
   const [comingStatus] = getDisplayedStatuses(event.type)
@@ -34,7 +34,7 @@ export function registrationSummary<T extends Person>({ event, registrations, ow
 /** Dieselbe Zeile für Gäste. Sie bekommen vom Server nur Zahlen. */
 export function guestRegistrationSummary({ event, counts, now = new Date() }: {
   event: SummaryEvent
-  counts: StatusCounts
+  counts: EventPublicRegistrationCounts
   now?: Date
 }): { title: string, description: string } {
   const hint = hasRegistrations(counts) ? 'Namen und Kommentare nach dem Einloggen' : 'Kommentare nach dem Einloggen'
@@ -44,9 +44,9 @@ export function guestRegistrationSummary({ event, counts, now = new Date() }: {
   }
 }
 
-const hasRegistrations = (counts: StatusCounts) => Object.values(counts).some(count => count > 0)
+const hasRegistrations = (counts: EventPublicRegistrationCounts) => Object.values(counts).some(count => count > 0)
 
-function summaryTitle(event: SummaryEvent, counts: StatusCounts, now: Date): string {
+function summaryTitle(event: SummaryEvent, counts: EventPublicRegistrationCounts, now: Date): string {
   const closed = isRegistrationLocked(event, now)
   if (!hasRegistrations(counts)) return closed ? 'Keine Anmeldungen' : 'Noch keine Anmeldungen'
 
@@ -61,7 +61,7 @@ function summaryTitle(event: SummaryEvent, counts: StatusCounts, now: Date): str
  * „3 vielleicht, 2 nein“. Mit Wunschstand gibt es nur Abmeldungen; die stehen dort
  * nur, wenn sonst niemand zu nennen ist.
  */
-function otherAnswers(event: SummaryEvent, counts: StatusCounts): string | null {
+function otherAnswers(event: SummaryEvent, counts: EventPublicRegistrationCounts): string | null {
   const [comingStatus, ...others] = getDisplayedStatuses(event.type)
   if (eventTypeCapabilities[event.type].hasWishDisciplines && counts[comingStatus]) return null
   return others

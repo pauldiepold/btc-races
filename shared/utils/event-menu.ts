@@ -5,7 +5,7 @@ export type EventMenuItem
   = | 'register-member'
     | 'edit'
     | 'ladv-entry'
-    | 'ladv-startlist'
+    | 'ladv-meldeliste'
     | 'ladv-sync'
     | 'cancel'
     | 'uncancel'
@@ -35,7 +35,7 @@ export function eventMenuItems(
     ['register-member', isAdmin && !cancelled],
     ['edit', canEdit],
     ['ladv-entry', ladvAdmin && !!event.ladvId],
-    ['ladv-startlist', ladvAdmin && !!event.ladvId],
+    ['ladv-meldeliste', ladvAdmin && !!event.ladvId],
     ['ladv-sync', ladvAdmin],
     ['cancel', canEdit && !cancelled],
     ['uncancel', canEdit && cancelled],

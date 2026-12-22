@@ -46,9 +46,19 @@ const REGISTRATION_ERROR_MESSAGES = new Map([
   ...Object.values(REGISTRATION_LOCK_MESSAGES).map(message => [message, message] as const),
 ])
 
+function registrationErrorCode(err: unknown) {
+  return (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
+}
+
 export function registrationErrorMessage(err: unknown, fallback: string): string {
-  const message = (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
-  return REGISTRATION_ERROR_MESSAGES.get(message as string) ?? fallback
+  return REGISTRATION_ERROR_MESSAGES.get(registrationErrorCode(err) as string) ?? fallback
+}
+
+/** Für die direkte Antwort: `already_registered` heißt dort nur, dass es schon eine gibt, auch ein „Nein“. */
+export function answerErrorMessage(err: unknown): string {
+  return registrationErrorCode(err) === 'already_registered'
+    ? 'Für dich gibt es schon eine Antwort. Tippe noch einmal, um sie zu ändern.'
+    : registrationErrorMessage(err, 'Deine Antwort wurde nicht gespeichert')
 }
 
 /** Zusatz zur Erfolgsmeldung, wenn das Speichern klappte, das Neuladen danach aber nicht. */

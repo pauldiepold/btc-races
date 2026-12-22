@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
 import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
+import { detectLadvDiff } from '~~/shared/utils/ladv'
 
 /**
  * „⋯“ in der Kopfleiste mit dem Verwalten-Menü und allem, was daraus aufgeht:
@@ -8,7 +9,8 @@ import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
  */
 const props = defineProps<{
   event: EventDetail
-  refresh: () => Promise<unknown>
+  /** Lädt das Event neu; `false`, wenn das nicht ging. */
+  reload: () => Promise<boolean>
 }>()
 
 const toast = useToast()
@@ -22,6 +24,11 @@ const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
 
 const menuOpen = ref(false)
 
+/** Erfolgsmeldung nach dem Neuladen, mit Hinweis, falls das nicht ging. */
+function toastSuccess(title: string, reloaded: boolean) {
+  toast.add({ title, description: reloaded ? undefined : STALE_PAGE_HINT, color: 'success' })
+}
+
 // ─── Person anmelden ──────────────────────────────────────────────────────────
 const registerOpen = ref(false)
 // Noch ein eigenes Modal statt `AppSheet`: Zurück soll es trotzdem zuerst schließen.
@@ -30,6 +37,10 @@ useSheetHistory(registerOpen)
 function openRegister() {
   menuOpen.value = false
   registerOpen.value = true
+}
+
+async function onRegistered() {
+  if (!await props.reload()) toast.add({ title: STALE_PAGE_HINT, color: 'warning' })
 }
 
 // ─── LADV-Sync ────────────────────────────────────────────────────────────────
@@ -47,12 +58,11 @@ async function syncLadv() {
   syncing.value = true
   try {
     await $fetch(`/api/events/${props.event.id}/sync`, { method: 'POST' })
-    await props.refresh()
-    // Die Seite reicht das neue Event erst im nächsten Tick durch.
-    await nextTick()
+    const reloaded = await props.reload()
     menuOpen.value = false
-    toast.add({ title: 'LADV-Daten aktualisiert', color: 'success' })
-    await warnAboutDiff()
+    toastSuccess('LADV-Daten aktualisiert', reloaded)
+    // Auf altem Stand wäre der Abgleich falsch.
+    if (reloaded) warnAboutDiff()
   }
   catch (err: unknown) {
     menuOpen.value = false
@@ -68,9 +78,8 @@ async function syncLadv() {
   }
 }
 
-async function warnAboutDiff() {
+function warnAboutDiff() {
   if (!props.event.ladvData) return
-  const { detectLadvDiff } = await import('~~/shared/utils/ladv')
   const diffCount = Object.keys(detectLadvDiff(props.event, props.event.ladvData)).length
   if (!diffCount) return
   const editPath = `/events/${props.event.id}/bearbeiten`
@@ -101,9 +110,9 @@ async function confirmCancel() {
       method: 'POST',
       body: { reason: cancelReason.value },
     })
-    toast.add({ title: 'Event abgesagt', color: 'success' })
+    const reloaded = await props.reload()
     cancelOpen.value = false
-    await props.refresh()
+    toastSuccess('Event abgesagt', reloaded)
   }
   catch {
     toast.add({ title: 'Fehler beim Absagen', color: 'error' })
@@ -121,8 +130,7 @@ async function uncancel() {
   uncancelling.value = true
   try {
     await $fetch(`/api/events/${props.event.id}/uncancel`, { method: 'POST' })
-    toast.add({ title: 'Absage rückgängig gemacht', color: 'success' })
-    await props.refresh()
+    toastSuccess('Absage rückgängig gemacht', await props.reload())
   }
   catch {
     toast.add({ title: 'Fehler beim Reaktivieren', color: 'error' })
@@ -225,7 +233,7 @@ async function confirmDelete() {
         @click="menuOpen = false"
       />
       <AppListRow
-        v-if="has('ladv-startlist')"
+        v-if="has('ladv-meldeliste')"
         class="min-h-14"
         icon="i-ph-list-checks"
         title="LADV-Meldeliste"
@@ -313,6 +321,6 @@ async function confirmDelete() {
     v-if="has('register-member')"
     v-model:open="registerOpen"
     :event="event"
-    @done="refresh()"
+    @done="onRegistered"
   />
 </template>

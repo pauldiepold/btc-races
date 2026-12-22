@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { unregisterWarning } from '~~/shared/utils/registration'
+import {
+  externalReportingHint,
+  ladvReportLabel,
+  registrationHint,
+  registrationIssue,
+  unregisterWarning,
+} from '~~/shared/utils/registration'
 
 const reported = [{ discipline: 'L800', ageClass: 'M' }]
 const event = { type: 'ladv', registrationDeadline: '2026-05-10' } as const
@@ -31,5 +37,87 @@ describe('unregisterWarning', () => {
 
   it('ignores deadlines that do not lock the registration', () => {
     expect(unregisterWarning({ ...event, type: 'competition' }, null, after)).toBeNull()
+  })
+})
+
+describe('externalReportingHint', () => {
+  it('tells who reports members to the organiser of a competition', () => {
+    expect(externalReportingHint('ladv')).toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+    expect(externalReportingHint('ladv_external')).toBe('Du meldest dich eigenständig beim Veranstalter an.')
+    expect(externalReportingHint('competition')).toBe('Du meldest dich eigenständig beim Veranstalter an.')
+  })
+
+  it('has nothing to say about training and social events', () => {
+    expect(externalReportingHint('training')).toBeNull()
+    expect(externalReportingHint('social')).toBeNull()
+  })
+})
+
+describe('registrationIssue', () => {
+  const open = { isRegistered: false, deadlineLocked: false, hasOptions: true, selection: reported }
+
+  it('has none when a complete selection can be sent', () => {
+    expect(registrationIssue(open)).toBeNull()
+    expect(registrationIssue({ ...open, isRegistered: true })).toBeNull()
+  })
+
+  it('names what is missing in the selection', () => {
+    expect(registrationIssue({ ...open, selection: [] })).toBe('Wähle mindestens eine Disziplin')
+    expect(registrationIssue({ ...open, isRegistered: true, selection: [] })).toBe('Wähle mindestens eine Disziplin')
+  })
+
+  it('says so when there is nothing to choose from', () => {
+    expect(registrationIssue({ ...open, hasOptions: false, selection: [] })).toBe('Keine Disziplinen verfügbar')
+  })
+
+  it('keeps members from registering after the deadline', () => {
+    expect(registrationIssue({ ...open, deadlineLocked: true })).toBe('Meldefrist abgelaufen')
+  })
+
+  it('still lets registered members save their note after the deadline', () => {
+    expect(registrationIssue({ isRegistered: true, deadlineLocked: true, hasOptions: false, selection: [] })).toBeNull()
+  })
+})
+
+describe('registrationHint', () => {
+  const open = { type: 'ladv', isRegistered: false, deadlineLocked: false, ladvDisciplines: null } as const
+
+  it('explains that the coaches report to LADV', () => {
+    expect(registrationHint(open)).toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+    expect(registrationHint({ ...open, isRegistered: true, ladvDisciplines: [] }))
+      .toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+  })
+
+  it('tells registered members that the coaches hear about changes once they are reported', () => {
+    expect(registrationHint({ ...open, isRegistered: true, ladvDisciplines: reported }))
+      .toBe('Du bist schon bei LADV gemeldet. Die Coaches werden über Änderungen informiert.')
+  })
+
+  it('does not call members reported who have unregistered', () => {
+    expect(registrationHint({ ...open, ladvDisciplines: reported }))
+      .toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+  })
+
+  it('names what is left to do after the deadline', () => {
+    expect(registrationHint({ ...open, isRegistered: true, deadlineLocked: true, ladvDisciplines: reported }))
+      .toBe('Nach der Meldefrist kannst du nur noch die Notiz ändern oder dich abmelden.')
+    expect(registrationHint({ ...open, deadlineLocked: true })).toBeNull()
+  })
+})
+
+describe('ladvReportLabel', () => {
+  it('marks disciplines that are reported to LADV', () => {
+    expect(ladvReportLabel(reported, 'L800', 'M')).toBe('Bei LADV gemeldet')
+    expect(ladvReportLabel(reported, 'L1K5', 'M')).toBeNull()
+    expect(ladvReportLabel([], 'L800', 'M')).toBeNull()
+  })
+
+  it('names the reported age class when another one is chosen', () => {
+    expect(ladvReportLabel(reported, 'L800', 'M35')).toBe('Bei LADV gemeldet: Männer')
+  })
+
+  it('leaves the age class out while none is chosen', () => {
+    expect(ladvReportLabel(reported, 'L800', null)).toBe('Bei LADV gemeldet')
+    expect(ladvReportLabel(reported, 'L800', '')).toBe('Bei LADV gemeldet')
   })
 })

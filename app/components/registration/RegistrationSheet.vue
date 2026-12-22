@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { EventDetail } from '~~/shared/types/events'
-import { disciplineOptions, previousSelection, selectionIssue } from '~~/shared/utils/discipline-selection'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { ladvAgeClassLabel } from '~~/shared/utils/ladv-labels'
-import { isDeadlineLocked, unregisterWarning } from '~~/shared/utils/registration'
+import { disciplineOptions, previousSelection } from '~~/shared/utils/discipline-selection'
+import { getCoachModalRemovals } from '~~/shared/utils/ladv-diff'
+import {
+  isDeadlineLocked,
+  ladvReportLabel,
+  registrationHint,
+  registrationIssue,
+  unregisterWarning,
+} from '~~/shared/utils/registration'
 import { changedInputs, saveChangedInputs, type RegistrationInputs } from '~~/shared/utils/registration-inputs'
 
 /**
@@ -70,47 +75,31 @@ watch(open, (isOpen) => {
   if (isOpen && !running.value) reset()
 })
 
-/** Warum sich nichts abschicken lässt; steht dann auf dem Button. */
-const issue = computed(() => {
-  if (deadlineLocked.value) return isRegistered.value ? null : 'Meldefrist abgelaufen'
-  if (!options.value.length) return 'Keine Disziplinen verfügbar'
-  return selectionIssue(inputs.value.disciplines)
-})
+/** Steht statt „Anmelden“ auf dem Button. */
+const issue = computed(() => registrationIssue({
+  isRegistered: isRegistered.value,
+  deadlineLocked: deadlineLocked.value,
+  hasOptions: options.value.length > 0,
+  selection: inputs.value.disciplines,
+}))
 
-const hint = computed(() => {
-  if (deadlineLocked.value) {
-    return isRegistered.value
-      ? 'Nach der Meldefrist kannst du nur noch die Notiz ändern oder dich abmelden.'
-      : null
-  }
-  if (isRegistered.value && ladvDisciplines.value.length) {
-    return 'Du bist schon bei LADV gemeldet. Die Coaches werden über Änderungen informiert.'
-  }
-  return eventTypeCapabilities[props.event.type].hasLadvStandManagement
-    ? 'Die Meldung bei LADV erfolgt durch die Coaches.'
-    : null
-})
+const hint = computed(() => registrationHint({
+  type: props.event.type,
+  isRegistered: isRegistered.value,
+  deadlineLocked: deadlineLocked.value,
+  ladvDisciplines: ladvDisciplines.value,
+}))
 
-/** „Bei LADV gemeldet“, mit Altersklasse, wenn sie von der gewählten abweicht */
-function ladvStatus(discipline: string, ageClass: string | null) {
-  const reported = ladvDisciplines.value.find(d => d.discipline === discipline)
-  if (!reported) return null
-  return ageClass && ageClass !== reported.ageClass
-    ? `Bei LADV gemeldet: ${ladvAgeClassLabel(reported.ageClass)}`
-    : 'Bei LADV gemeldet'
-}
+const ladvStatus = (discipline: string, ageClass: string | null) =>
+  ladvReportLabel(ladvDisciplines.value, discipline, ageClass)
+
+/** Noch bei LADV gemeldet, aber abgewählt: Die Leseansicht zeigt das, sonst wüsste das Mitglied nichts davon. */
+const deselected = computed(() => getCoachModalRemovals(inputs.value.disciplines, ladvDisciplines.value))
 
 // ─── Speichern ────────────────────────────────────────────────────────────────
-async function reloadEvent() {
-  const reloaded = await props.reload()
-  // Die Seite reicht das neue Event erst im nächsten Tick durch.
-  await nextTick()
-  return reloaded
-}
-
 /** Erst neu laden, dann schließen: So zeigt die Seite dahinter schon den neuen Stand. */
 async function finish(title: string) {
-  const reloaded = await reloadEvent()
+  const reloaded = await props.reload()
   confirmOpen.value = false
   open.value = false
   toast.add({
@@ -149,7 +138,7 @@ async function register() {
     })
   }
   catch (error) {
-    await reloadEvent()
+    await props.reload()
     // Vielleicht ging nur die Antwort verloren, oder ein anderes Gerät war schneller.
     if (registration.value?.status === 'registered') {
       isRegistered.value = true
@@ -178,7 +167,7 @@ async function saveChanges() {
   saved.value = result.saved
   if (!result.errors.length) return finish('Änderungen gespeichert')
 
-  await reloadEvent()
+  await props.reload()
   fail(registrationErrorMessage(result.errors[0], result.saved === before
     ? 'Deine Änderungen wurden nicht gespeichert. Versuche es noch einmal.'
     : 'Es wurde nicht alles gespeichert. Versuche es noch einmal.'))
@@ -212,7 +201,7 @@ function unregister() {
       await $fetch(`/api/registrations/${registration.value!.id}`, { method: 'PATCH', body: { status: 'canceled' } })
     }
     catch (error) {
-      await reloadEvent()
+      await props.reload()
       // Vielleicht ging nur die Antwort verloren.
       if (registration.value?.status !== 'canceled') {
         confirmOpen.value = false
@@ -236,6 +225,7 @@ function unregister() {
       v-model="inputs.disciplines"
       :options="options"
       :readonly="deadlineLocked"
+      :deselected="deselected"
       :disabled="!!running"
       class="-mx-4"
     >

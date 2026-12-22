@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchErrorMessage, registrationErrorMessage } from '~~/app/utils/fetch-error'
+import { answerErrorMessage, fetchErrorMessage, registrationErrorMessage } from '~~/app/utils/fetch-error'
 
 describe('fetchErrorMessage', () => {
   it('nutzt data.message der Server-Antwort statt der rohen $fetch-Message', () => {
@@ -34,20 +34,32 @@ describe('fetchErrorMessage', () => {
 describe('registrationErrorMessage', () => {
   const rejected = (message: string) => ({ data: { message } })
 
-  it('übersetzt Fehlercodes des Anmelde-Moduls', () => {
+  it('translates error codes of the registration module', () => {
     expect(registrationErrorMessage(rejected('deadline_expired'), 'Fallback')).toBe('Die Meldefrist ist inzwischen abgelaufen.')
     expect(registrationErrorMessage(rejected('no_ladv_startpass'), 'Fallback'))
       .toBe('Du hast keinen gültigen LADV-Startpass. Wende dich an den Vorstand.')
   })
 
-  it('zeigt die Meldung der Anmelde-Sperre', () => {
+  it('shows the message of the registration lock', () => {
     const message = 'Das Event wurde abgesagt. Anmelden und Ändern ist nicht mehr möglich.'
     expect(registrationErrorMessage(rejected(message), 'Fallback')).toBe(message)
   })
 
-  it('zeigt bei technischen Meldungen und ohne Antwort das Fallback', () => {
+  it('falls back for technical messages and when there is no response', () => {
     expect(registrationErrorMessage(rejected('Statusübergang von \'canceled\' zu \'canceled\' nicht erlaubt'), 'Fallback')).toBe('Fallback')
     expect(registrationErrorMessage(rejected('constructor'), 'Fallback')).toBe('Fallback')
     expect(registrationErrorMessage(new Error('fetch failed'), 'Fallback')).toBe('Fallback')
+  })
+})
+
+describe('answerErrorMessage', () => {
+  it('does not claim a registration when there already is some answer, which may be a no', () => {
+    expect(answerErrorMessage({ data: { message: 'already_registered' } }))
+      .toBe('Für dich gibt es schon eine Antwort. Tippe noch einmal, um sie zu ändern.')
+  })
+
+  it('explains other rejections like everywhere else', () => {
+    expect(answerErrorMessage({ data: { message: 'deadline_expired' } })).toBe('Die Meldefrist ist inzwischen abgelaufen.')
+    expect(answerErrorMessage(new Error('fetch failed'))).toBe('Deine Antwort wurde nicht gespeichert')
   })
 })

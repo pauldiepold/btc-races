@@ -51,8 +51,6 @@ async function save() {
       error = err
     }
     const reloaded = await props.reload()
-    // Die Seite reicht das neue Event erst im nächsten Tick durch.
-    await nextTick()
 
     // Steht die Notiz trotz Fehler da, ging nur die Antwort verloren.
     if (error && storedNote() !== wanted) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LadvAusschreibung } from '../../../../shared/types/ladv'
-import { detectLadvDiff } from '../../../../shared/utils/ladv'
+import { detectLadvDiff, ladvAttachmentHref } from '../../../../shared/utils/ladv'
 
 const JUNE_15_2024_BERLIN_MS = new Date('2024-06-15T00:00:00+02:00').getTime()
 const AUG_01_2024_BERLIN_MS = new Date('2024-08-01T00:00:00+02:00').getTime()
@@ -105,5 +105,18 @@ describe('detectLadvDiff', () => {
     expect(Object.keys(diff)).toHaveLength(2)
     expect(diff.name).toBe('Abendsportfest Zehlendorf')
     expect(diff.location).toBe('Berlin · Stadion Zehlendorf')
+  })
+})
+
+describe('ladvAttachmentHref', () => {
+  it('asks LADV for the file itself, keeping other parameters', () => {
+    expect(ladvAttachmentHref('https://ladv.de/anhang/12')).toBe('https://ladv.de/anhang/12?file=true')
+    expect(ladvAttachmentHref('https://ladv.de/anhang?id=12')).toBe('https://ladv.de/anhang?id=12&file=true')
+    expect(ladvAttachmentHref('https://ladv.de/anhang/12?file=false')).toBe('https://ladv.de/anhang/12?file=true')
+  })
+
+  it('also works for addresses without a host', () => {
+    expect(ladvAttachmentHref('/anhang/12')).toBe('/anhang/12?file=true')
+    expect(ladvAttachmentHref('/anhang?id=12')).toBe('/anhang?id=12&file=true')
   })
 })

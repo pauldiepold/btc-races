@@ -7,10 +7,12 @@ import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-lab
  * Disziplinauswahl: eine Checkbox-Zeile je Disziplin, rechts die Altersklasse. Die Zeilen
  * liefert `disciplineOptions`. Sie sind 16 px eingerückt und für die volle Breite gedacht.
  */
-const { readonly = false, disabled = false } = defineProps<{
+const { readonly = false, deselected = [], disabled = false } = defineProps<{
   options: DisciplineOption[]
-  /** Zeigt nur die ausgewählten Disziplinen, ohne Bedienelemente. */
+  /** Zeigt nur die ausgewählten Disziplinen und `deselected`, ohne Bedienelemente. */
   readonly?: boolean
+  /** Nicht gewählt, bei `readonly` aber trotzdem gezeigt und als abgewählt erkennbar. */
+  deselected?: readonly RegistrationDisciplinePair[]
   /** Sperrt die Eingaben, etwa während gespeichert wird. */
   disabled?: boolean
 }>()
@@ -51,6 +53,26 @@ function offerHint(option: DisciplineOption) {
           :discipline="pair.discipline"
           :age-class="pair.ageClass"
         />
+      </div>
+      <span class="shrink-0 text-muted">{{ ladvAgeClassLabel(pair.ageClass) }}</span>
+    </li>
+    <li
+      v-for="(pair, index) in deselected"
+      :key="`deselected-${index}`"
+      class="flex min-h-[50px] items-center gap-3 px-4 py-1.5"
+    >
+      <div class="min-w-0 flex-1 leading-snug">
+        <p class="font-display text-muted">
+          {{ ladvDisciplineLabel(pair.discipline) }}
+        </p>
+        <slot
+          name="status"
+          :discipline="pair.discipline"
+          :age-class="null"
+        />
+        <p class="text-sm text-(--status-tentative)">
+          Abgewählt
+        </p>
       </div>
       <span class="shrink-0 text-muted">{{ ladvAgeClassLabel(pair.ageClass) }}</span>
     </li>

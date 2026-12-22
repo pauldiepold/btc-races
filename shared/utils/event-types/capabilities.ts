@@ -162,7 +162,7 @@ export function getPublicEventTypes(): EventType[] {
  * hasLadvStandManagement → nur [initial]: Commitment-Anmeldung, Coach meldet bei LADV.
  * Sonst → [initial, 'maybe', 'no']: reine Tracking-Teilnahme.
  */
-export function getValidInitialStatuses(eventType: EventType): RegistrationStatus[] {
+export function getValidInitialStatuses(eventType: EventType): [RegistrationStatus, ...RegistrationStatus[]] {
   const caps = eventTypeCapabilities[eventType]
   if (caps.hasLadvStandManagement) return [caps.status.initial]
   return [caps.status.initial, 'maybe', 'no']

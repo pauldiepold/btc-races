@@ -4,9 +4,11 @@ import { diffLadvRegistration } from '~~/shared/utils/ladv-diff'
 
 const props = defineProps<{
   event: EventDetail
+  /** Lädt das Event neu; `false`, wenn das nicht ging. */
+  reload: () => Promise<boolean>
 }>()
 
-const emit = defineEmits<{ refresh: [] }>()
+const toast = useToast()
 
 const openRegistrationId = ref<number | null>(null)
 
@@ -57,6 +59,10 @@ const todos = computed<LadvTodo[]>(() => {
 
   return result
 })
+
+async function onSaved() {
+  if (!await props.reload()) toast.add({ title: STALE_PAGE_HINT, color: 'warning' })
+}
 
 function fullName(todo: LadvTodo): string {
   return [todo.firstName, todo.lastName].filter(Boolean).join(' ') || 'Unbekannt'
@@ -120,7 +126,7 @@ function fullName(todo: LadvTodo): string {
       :registration-id="openRegistrationId"
       :open="!!openRegistrationId"
       @update:open="!$event && (openRegistrationId = null)"
-      @done="emit('refresh')"
+      @done="onSaved"
     />
   </div>
 </template>

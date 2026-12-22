@@ -21,13 +21,13 @@ describe('eventMenuItems', () => {
 
   it('offers admins every entry of an open LADV event except deleting it', () => {
     expect(eventMenuItems(ladvEvent, admin)).toEqual(
-      ['register-member', 'edit', 'ladv-entry', 'ladv-startlist', 'ladv-sync', 'cancel'],
+      ['register-member', 'edit', 'ladv-entry', 'ladv-meldeliste', 'ladv-sync', 'cancel'],
     )
   })
 
   it('counts superusers as admins and lets only them delete', () => {
     expect(eventMenuItems(ladvEvent, superuser)).toEqual(
-      ['register-member', 'edit', 'ladv-entry', 'ladv-startlist', 'ladv-sync', 'cancel', 'delete'],
+      ['register-member', 'edit', 'ladv-entry', 'ladv-meldeliste', 'ladv-sync', 'cancel', 'delete'],
     )
   })
 

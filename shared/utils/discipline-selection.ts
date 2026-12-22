@@ -1,7 +1,7 @@
 import type { RegistrationDisciplinePair } from '../types/db'
 import type { LadvWettbewerb } from '../types/ladv'
 import { pickAgeClass } from './ladv-age-class'
-import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel, sortAgeClassItems } from './ladv-labels'
+import { ageClassSortIndex, compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel, sortAgeClassItems } from './ladv-labels'
 
 /**
  * Disziplinauswahl: Checkbox je Disziplin mit Altersklasse. Die Auswahl selbst sind
@@ -24,16 +24,27 @@ export interface DisciplineOption {
   defaultAgeClass: string
 }
 
+type Competition = Pick<LadvWettbewerb, 'disziplinNew' | 'klasseNew'>
+
+/** Ausgeschriebene Wettbewerbe, jede Disziplin einmal mit ihren Altersklassen. */
+export function competitionsByDiscipline(wettbewerbe: readonly Competition[]) {
+  return [...groupOffer(wettbewerbe)].map(([discipline, ageClasses]) => ({
+    discipline,
+    label: ladvDisciplineLabel(discipline),
+    ageClasses: [...new Set(ageClasses)].sort((a, b) => ageClassSortIndex(a) - ageClassSortIndex(b)),
+  })).sort(compareDisciplines)
+}
+
 /** Zeilen der Auswahl aus der Ausschreibung, jede Disziplin einmal. */
 export function disciplineOptions({ wettbewerbe, athlete, eventDate, keep = [] }: {
-  wettbewerbe: readonly Pick<LadvWettbewerb, 'disziplinNew' | 'klasseNew'>[]
+  wettbewerbe: readonly Competition[]
   athlete: Athlete
   eventDate: string | null
   /** Bleiben wählbar, auch wenn sie nicht mehr ausgeschrieben sind (Wunschstand, LADV-Stand). */
   keep?: readonly RegistrationDisciplinePair[]
 }): DisciplineOption[] {
   const year = eventDate ? Number(eventDate.slice(0, 4)) : new Date().getFullYear()
-  const offer = groupAgeClasses(wettbewerbe.map(w => ({ discipline: w.disziplinNew, ageClass: w.klasseNew })))
+  const offer = groupOffer(wettbewerbe)
   const kept = groupAgeClasses(keep)
   // Ohne Wettbewerbe in den LADV-Daten ist das Angebot unbekannt, nicht leer.
   const offerKnown = offer.size > 0
@@ -53,6 +64,10 @@ export function disciplineOptions({ wettbewerbe, athlete, eventDate, keep = [] }
       defaultAgeClass: offered.length ? pickAgeClass(offered, athlete, year) : previous[0]!,
     }
   }).sort(compareDisciplines)
+}
+
+function groupOffer(wettbewerbe: readonly Competition[]) {
+  return groupAgeClasses(wettbewerbe.map(w => ({ discipline: w.disziplinNew, ageClass: w.klasseNew })))
 }
 
 function groupAgeClasses(pairs: readonly RegistrationDisciplinePair[]): Map<string, string[]> {

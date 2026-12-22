@@ -1,5 +1,8 @@
+import type { RegistrationDisciplinePair } from '../types/db'
 import { isDeadlineExpired, isEventPast } from './deadlines'
+import { selectionIssue } from './discipline-selection'
 import { eventTypeCapabilities } from './event-types/capabilities'
+import { ladvAgeClassLabel } from './ladv-labels'
 
 export type EventType = 'ladv' | 'ladv_external' | 'competition' | 'training' | 'social'
 export type EventCategory = 'competition' | 'training' | 'social'
@@ -24,6 +27,56 @@ type RegistrationDeadline = { type: EventType, registrationDeadline: string | nu
 /** Abgelaufene Meldefrist, die Mitglieder bindet: Danach bleiben nur Notiz und Abmelden. */
 export function isDeadlineLocked(event: RegistrationDeadline, now: Date = new Date()): boolean {
   return eventTypeCapabilities[event.type].enforcesDeadline && isDeadlineExpired(event.registrationDeadline, now)
+}
+
+/** Wer Mitglieder beim Veranstalter meldet; `null`, wenn es keine Meldung braucht. */
+export function externalReportingHint(eventType: EventType): string | null {
+  const caps = eventTypeCapabilities[eventType]
+  if (caps.hasLadvStandManagement) return 'Die Meldung bei LADV erfolgt durch die Coaches.'
+  if (caps.requiresExternalRegistration) return 'Du meldest dich eigenständig beim Veranstalter an.'
+  return null
+}
+
+/** Warum sich das Anmelde-Sheet nicht abschicken lässt; `null`, wenn nichts im Weg steht. */
+export function registrationIssue({ isRegistered, deadlineLocked, hasOptions, selection }: {
+  isRegistered: boolean
+  deadlineLocked: boolean
+  /** Es stehen Disziplinen zur Wahl. */
+  hasOptions: boolean
+  selection: readonly RegistrationDisciplinePair[]
+}): string | null {
+  if (deadlineLocked) return isRegistered ? null : 'Meldefrist abgelaufen'
+  if (!hasOptions) return 'Keine Disziplinen verfügbar'
+  return selectionIssue(selection)
+}
+
+/** Hinweis im Anmelde-Sheet, was das Speichern bewirkt oder noch zulässt. */
+export function registrationHint({ type, isRegistered, deadlineLocked, ladvDisciplines }: {
+  type: EventType
+  isRegistered: boolean
+  deadlineLocked: boolean
+  ladvDisciplines: readonly unknown[] | null
+}): string | null {
+  if (deadlineLocked) {
+    return isRegistered ? 'Nach der Meldefrist kannst du nur noch die Notiz ändern oder dich abmelden.' : null
+  }
+  if (isRegistered && ladvDisciplines?.length) {
+    return 'Du bist schon bei LADV gemeldet. Die Coaches werden über Änderungen informiert.'
+  }
+  return externalReportingHint(type)
+}
+
+/** „Bei LADV gemeldet“, mit Altersklasse, wenn sie von der gewählten abweicht. */
+export function ladvReportLabel(
+  ladvDisciplines: readonly RegistrationDisciplinePair[],
+  discipline: string,
+  ageClass: string | null,
+): string | null {
+  const reported = ladvDisciplines.find(d => d.discipline === discipline)
+  if (!reported) return null
+  return ageClass && ageClass !== reported.ageClass
+    ? `Bei LADV gemeldet: ${ladvAgeClassLabel(reported.ageClass)}`
+    : 'Bei LADV gemeldet'
 }
 
 /** Text der Rückfrage vor dem Abmelden; `null`, wenn es keine braucht. */

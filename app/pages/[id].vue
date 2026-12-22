@@ -2,6 +2,7 @@
 import type { EventDetail, EventResponse } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { createLatestLoader } from '~~/shared/utils/latest-loader'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 
 definePageMeta({ public: true, layout: 'subpage' })
@@ -76,14 +77,16 @@ const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.
 
 // Anders als `refresh` behält das den alten Stand, wenn es scheitert (Funkloch): Sonst
 // verschwände die Seite, nur weil nach einer Antwort das Neuladen nicht klappt.
+const loadLatest = createLatestLoader({
+  load: () => $fetch<EventResponse>(`/api/events/${id}`),
+  apply: (data) => { event.value = data },
+})
+
 async function reload(): Promise<boolean> {
-  try {
-    event.value = await $fetch<EventResponse>(`/api/events/${id}`)
-    return true
-  }
-  catch {
-    return false
-  }
+  const reloaded = await loadLatest()
+  // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
+  await nextTick()
+  return reloaded
 }
 
 const registrationBar = useTemplateRef('registrationBar')
@@ -122,7 +125,7 @@ function shareEvent() {
         <EventAdminMenu
           v-if="privateDetail"
           :event="privateDetail"
-          :refresh="refresh"
+          :reload="reload"
         />
       </template>
     </AppTopBar>
@@ -164,6 +167,7 @@ function shareEvent() {
           label="Erneut versuchen"
           color="neutral"
           variant="outline"
+          class="h-11"
           @click="refresh()"
         />
       </div>
@@ -175,7 +179,7 @@ function shareEvent() {
         >
           <EventAdminLadvTodos
             :event="privateDetail"
-            @refresh="refresh"
+            :reload="reload"
           />
         </div>
 

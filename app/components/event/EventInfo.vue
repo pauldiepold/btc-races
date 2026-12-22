@@ -3,14 +3,13 @@ import type { EventBasics } from '~~/shared/types/events'
 import { deadlineCountdown } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/events'
+import { externalReportingHint } from '~~/shared/utils/registration'
 
-/** Absage-Hinweis, Ort, Meldeschluss und Beschreibung. */
+/** Absage-Hinweis, Ort, Meldeschluss, Hinweis zur Meldung und Beschreibung. */
 const props = defineProps<{
   /** Der Absage-Grund fehlt, solange nur die Daten der Eventliste da sind. */
   event: EventBasics & { cancelReason?: string | null }
 }>()
-
-const caps = computed(() => eventTypeCapabilities[props.event.type])
 
 const mapsUrl = computed(() => props.event.location
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.event.location)}`
@@ -19,15 +18,11 @@ const mapsUrl = computed(() => props.event.location
 
 const deadline = computed(() => {
   const { registrationDeadline, cancelledAt } = props.event
-  if (!registrationDeadline || cancelledAt || !caps.value.showsRegistrationDeadline) return null
+  if (!registrationDeadline || cancelledAt || !eventTypeCapabilities[props.event.type].showsRegistrationDeadline) return null
   return `${formatEventDay(registrationDeadline)} (${deadlineCountdown(registrationDeadline)})`
 })
 
-const deadlineHint = computed(() => {
-  if (caps.value.hasLadvStandManagement) return 'Die Meldung bei LADV erfolgt durch die Coaches.'
-  if (caps.value.requiresExternalRegistration) return 'Du meldest dich eigenständig beim Veranstalter an.'
-  return null
-})
+const reportingHint = computed(() => props.event.cancelledAt ? null : externalReportingHint(props.event.type))
 </script>
 
 <template>
@@ -55,7 +50,7 @@ const deadlineHint = computed(() => {
     </section>
 
     <div
-      v-if="event.location || deadline"
+      v-if="event.location || deadline || reportingHint"
       class="divide-y divide-default border-y border-default"
       :class="event.cancelledAt ? 'mt-3.5' : 'mt-2.5'"
     >
@@ -67,25 +62,28 @@ const deadlineHint = computed(() => {
         external
       />
       <div
-        v-if="deadline"
+        v-if="deadline || reportingHint"
         class="flex gap-3 px-4 py-3"
+        :class="deadline ? '' : 'items-center'"
       >
         <UIcon
-          name="i-ph-hourglass-medium"
+          :name="deadline ? 'i-ph-hourglass-medium' : 'i-ph-info'"
           class="mt-px size-[22px] shrink-0 text-muted"
         />
         <div class="min-w-0 flex-1">
-          <p class="text-sm text-muted">
-            Meldeschluss
-          </p>
-          <p class="font-display font-semibold">
-            {{ deadline }}
-          </p>
+          <template v-if="deadline">
+            <p class="text-sm text-muted">
+              Meldeschluss
+            </p>
+            <p class="mb-1 font-display font-semibold last:mb-0">
+              {{ deadline }}
+            </p>
+          </template>
           <p
-            v-if="deadlineHint"
-            class="mt-1 text-sm leading-[1.4] text-balance text-muted"
+            v-if="reportingHint"
+            class="text-sm leading-[1.4] text-balance text-muted"
           >
-            {{ deadlineHint }}
+            {{ reportingHint }}
           </p>
         </div>
       </div>

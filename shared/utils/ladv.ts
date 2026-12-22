@@ -20,6 +20,19 @@ function timestampToDate(ms: number): string {
   return berlinFormatter.format(new Date(ms))
 }
 
+/** LADV liefert Dateien direkt aus, wenn file=true gesetzt ist (statt eingebetteter Box). */
+export function ladvAttachmentHref(url: string): string {
+  try {
+    const u = new URL(url)
+    u.searchParams.set('file', 'true')
+    return u.toString()
+  }
+  catch {
+    const sep = url.includes('?') ? '&' : '?'
+    return `${url}${sep}file=true`
+  }
+}
+
 /**
  * UI-Helper: Vergleicht die gespeicherten normalisierten Felder eines Events mit den rohen LADV-Daten.
  * Gibt ein Objekt zurück, das für jedes abweichende Feld den LADV-Wert enthält.

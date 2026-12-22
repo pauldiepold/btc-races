@@ -1,5 +1,5 @@
 import type { EventType, RegistrationStatus } from './registration'
-import { eventTypeCapabilities } from './event-types/capabilities'
+import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
 
 export type BadgeColor = 'success' | 'error' | 'warning' | 'neutral' | 'info' | 'primary' | 'secondary'
 
@@ -36,6 +36,6 @@ export const REGISTRATION_STATUS_CLASSES: Record<RegistrationStatus, string> = {
 
 /** Status in der Reihenfolge der Anzeige; der erste heißt „kommt“. */
 export function getDisplayedStatuses(eventType: EventType): [RegistrationStatus, ...RegistrationStatus[]] {
-  const { hasLadvStandManagement, status } = eventTypeCapabilities[eventType]
-  return hasLadvStandManagement ? [status.initial, 'canceled'] : [status.initial, 'maybe', 'no']
+  const answers = getValidInitialStatuses(eventType)
+  return eventTypeCapabilities[eventType].hasLadvStandManagement ? [...answers, 'canceled'] : answers
 }

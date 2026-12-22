@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  competitionsByDiscipline,
   disciplineOptions,
   previousSelection,
   sameDisciplines,
@@ -18,6 +19,26 @@ const competition = (disziplinNew: string, klasseNew: string) =>
 // 28 Jahre im Wettkampfjahr → Hauptklasse
 const man = { birthYear: 1998, gender: 'm' } as const
 const base = { athlete: man, eventDate: '2026-05-16' }
+
+describe('competitionsByDiscipline', () => {
+  it('lists every discipline once with its age classes, both in canonical order', () => {
+    expect(competitionsByDiscipline([
+      competition('S10K', 'M'),
+      competition('L800', 'W'),
+      competition('L800', 'M40'),
+      competition('L800', 'M'),
+      // Zeitläufe: LADV nennt dieselbe Disziplin und Klasse mehrfach
+      competition('L800', 'M'),
+    ])).toEqual([
+      { discipline: 'L800', label: '800 m', ageClasses: ['M', 'M40', 'W'] },
+      { discipline: 'S10K', label: '10 km Straße', ageClasses: ['M'] },
+    ])
+  })
+
+  it('is empty without competitions', () => {
+    expect(competitionsByDiscipline([])).toEqual([])
+  })
+})
 
 describe('disciplineOptions', () => {
   it('lists every discipline once in canonical order, with its age classes in canonical order', () => {

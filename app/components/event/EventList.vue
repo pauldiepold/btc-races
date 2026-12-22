@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import type { EventListEntry } from '~~/shared/types/events'
 import { groupEventsByMonth } from '~~/shared/utils/event-list'
 
@@ -16,6 +17,8 @@ const props = defineProps<{
   emptyText: string
   /** Es gäbe Events, aber der Filter blendet welche aus. */
   filtered: boolean
+  /** Ziel für „In vergangenen Events suchen“, wenn nichts gefunden ist. */
+  pastSearch?: RouteLocationRaw
 }>()
 
 defineEmits<{ retry: [], resetFilter: [] }>()
@@ -73,10 +76,16 @@ defineExpose({
         class="size-10 text-muted"
       />
       <p class="font-semibold">
-        {{ filtered ? `${emptyText} gefunden` : emptyText }}
+        {{ filtered || pastSearch ? `${emptyText} gefunden` : emptyText }}
       </p>
       <UButton
-        v-if="filtered"
+        v-if="pastSearch"
+        :to="pastSearch"
+        label="In vergangenen Events suchen"
+        class="h-11 px-4 text-base font-bold"
+      />
+      <UButton
+        v-if="filtered || pastSearch"
         label="Suche und Filter zurücksetzen"
         color="neutral"
         variant="outline"

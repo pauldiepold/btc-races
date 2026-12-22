@@ -7,6 +7,7 @@ describe('activeNavTab', () => {
     ['/wrnk', 'events'],
     ['/wrnk/kommentare', 'events'],
     ['/events/neu', 'events'],
+    ['/events/vergangen', 'events'],
     ['/events/ladv-importieren', 'events'],
     ['/events/wrnk/bearbeiten', 'events'],
     ['/beitraege', 'beitraege'],

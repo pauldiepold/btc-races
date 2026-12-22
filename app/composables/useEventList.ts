@@ -1,6 +1,6 @@
 import type { EventListResponse } from '~~/shared/types/events'
 
-type EventListTimeRange = 'upcoming' | 'past'
+export type EventListTimeRange = 'upcoming' | 'past'
 
 /** Feste Schlüssel, damit Event-Seite und Session-Wechsel die Listen finden. */
 export const EVENT_LIST_KEYS: Record<EventListTimeRange, string> = {

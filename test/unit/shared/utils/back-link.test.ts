@@ -9,6 +9,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/beitraege', 'Beiträge'],
     ['/anmeldungen', 'Meine Anmeldungen'],
     ['/', 'Events'],
+    ['/events/vergangen', 'Vergangene Events'],
     ['/profil', 'Profil'],
     ['/abc123', 'Zurück zum Event'],
     ['/beitraege/42', 'Zurück zum Beitrag'],
@@ -21,6 +22,22 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
   it('ignoriert Query und Hash bei der Zuordnung (Event-Liste mit Filtern)', () => {
     expect(resolveBackLink({ previous: '/?type=competition#top', current: '/xyz789', fallback: postFallback }))
       .toEqual({ kind: 'history', label: 'Events' })
+    expect(resolveBackLink({ previous: '/events/vergangen?art=training&suche=bahn', current: '/xyz789', fallback: eventFallback }))
+      .toEqual({ kind: 'history', label: 'Vergangene Events' })
+  })
+})
+
+describe('resolveBackLink – Vergangene Events', () => {
+  const current = '/events/vergangen'
+
+  it('von der gefilterten Startseite kommend → History-Zurück dorthin', () => {
+    expect(resolveBackLink({ previous: '/?art=training', current, fallback: eventFallback }))
+      .toEqual({ kind: 'history', label: 'Events' })
+  })
+
+  it('Direkteinstieg → Startseite', () => {
+    expect(resolveBackLink({ previous: null, current, fallback: eventFallback }))
+      .toEqual({ kind: 'fallback', to: '/', label: 'Events' })
   })
 })
 
@@ -49,7 +66,7 @@ describe('resolveBackLink – Fallback', () => {
   })
 
   it('unbekannter Vorgänger (z. B. Login, Admin, Bearbeiten) → Fallback', () => {
-    for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu']) {
+    for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
   })

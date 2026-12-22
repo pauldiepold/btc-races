@@ -5,6 +5,8 @@
  * großen Titel auf der Seite ist ihr Titel die Überschrift; dann klebt sie auch dort.
  * Ohne `backLabel` ist sie der Kopf einer Hauptseite: großer Titel, kein Zurück, am
  * Desktop scrollt sie mit.
+ * Mit `largeTitle` sieht eine Unterseite mobil aus wie sonst und am Desktop wie eine
+ * Hauptseite: Zurück über dem großen Titel, beides scrollt mit.
  * Mit `v-model:search` hat sie mobil ein Suchfeld, das Titel und Aktionen ersetzt. Am
  * Desktop zeigt die Seite stattdessen ein eigenes.
  */
@@ -24,6 +26,8 @@ const props = defineProps<{
    * Angabe steht der Titel immer da und ist die Überschrift der Seite.
    */
   titleElement?: HTMLElement | null
+  /** Unterseite mit großem Titel am Desktop, ohne `titleElement`. Aktionen zeigt sie nur mobil. */
+  largeTitle?: boolean
   /** Beschriftung des Suchfelds */
   searchLabel?: string
   searchPlaceholder?: string
@@ -111,16 +115,16 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
     class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none"
     :class="[
       titleVisible ? 'border-default' : 'border-transparent',
-      isHeading
+      isHeading && !largeTitle
         ? 'lg:top-(--ui-header-height) lg:h-13 lg:pt-0'
-        : ['lg:static lg:h-auto lg:border-0', isMainPage ? 'lg:pt-12 lg:pb-2.5' : 'lg:pt-14 lg:pb-6'],
+        : ['lg:static lg:h-auto lg:border-0', isMainPage || largeTitle ? 'lg:pt-12 lg:pb-2.5' : 'lg:pt-14 lg:pb-6'],
     ]"
   >
     <div
       class="relative mx-auto flex h-full w-full items-center pr-[max(0.25rem,env(safe-area-inset-right))] lg:max-w-(--app-column-width)"
       :class="isMainPage
         ? 'pl-[max(1rem,env(safe-area-inset-left))] lg:gap-1.5 lg:px-4'
-        : 'gap-1 pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-1.5'"
+        : ['gap-1 pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-1.5', largeTitle ? 'lg:flex-col lg:items-start lg:gap-3.5' : '']"
     >
       <h1
         v-if="isMainPage"
@@ -134,13 +138,18 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
         icon="i-ph-arrow-left"
         :label="backLabel!"
         :aria-label="backAriaLabel"
+        :class="largeTitle ? 'lg:h-9' : ''"
         @click="$emit('back')"
       />
       <div
         v-if="isHeading"
         class="relative min-w-0 flex-1"
+        :class="largeTitle ? 'lg:max-w-full lg:flex-none lg:px-2.5' : ''"
       >
-        <h1 class="truncate text-[17px] leading-tight font-semibold text-highlighted">
+        <h1
+          class="truncate text-[17px] leading-tight font-semibold text-highlighted"
+          :class="largeTitle ? 'lg:text-[30px] lg:leading-[1.15] lg:font-bold lg:tracking-[-0.025em] lg:text-default' : ''"
+        >
           {{ title }}
         </h1>
         <!-- `exact`: Mit Strg oder Cmd öffnet der Browser wie üblich einen neuen Tab. -->
@@ -174,7 +183,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
       </p>
       <div
         class="flex shrink-0 items-center"
-        :class="[isMainPage ? 'lg:gap-1.5' : 'gap-1', searchOpen ? 'max-lg:invisible' : '']"
+        :class="[isMainPage ? 'lg:gap-1.5' : 'gap-1', largeTitle ? 'lg:hidden' : '', searchOpen ? 'max-lg:invisible' : '']"
       >
         <slot
           name="actions"

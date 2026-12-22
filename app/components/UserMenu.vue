@@ -12,10 +12,11 @@ const colorModeIcon = computed(() =>
   colorMode.value === 'dark' ? 'i-ph-moon-bold' : 'i-ph-sun-bold',
 )
 
+const endSession = useLogout()
+
 async function logout() {
   isOpen.value = false
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await reloadNuxtApp({ path: '/' })
+  await endSession()
 }
 </script>
 

@@ -26,10 +26,7 @@ const ROLE_COLORS: Record<string, BadgeColor> = {
 const avatarUrlLarge = computed(() => user.value?.avatarUrl ? `${user.value.avatarUrl}?size=large` : undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
 
-async function logout() {
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await reloadNuxtApp({ path: '/' })
-}
+const logout = useLogout()
 
 const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors'
 </script>

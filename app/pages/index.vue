@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { EventListResponse } from '~~/shared/types/events'
-
 definePageMeta({ layout: 'subpage' })
 
 const { loggedIn } = useUserSession()
@@ -12,15 +10,8 @@ defineOgImage('Default', { title: 'Events - Berlin Track Club' }, [
 
 useHead({ title: 'Events | Berlin Track Club' })
 
-// `forward` heißt: mit Zurück wieder hier. Die gemerkte Scroll-Position braucht die fertige
-// Liste, daher darauf warten. Sonst steht die Seite sofort da und zeigt Platzhalter.
-const returning = import.meta.client && !!window.history.state?.forward
-
-const { data: events, status, refresh } = await useFetch<EventListResponse>('/api/events', {
-  key: EVENT_LIST_KEY,
-  query: { timeRange: 'upcoming' },
-  lazy: !returning,
-})
+const { loaded, events, status, refresh } = useEventList('upcoming')
+await loaded
 </script>
 
 <template>

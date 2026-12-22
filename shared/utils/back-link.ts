@@ -20,7 +20,7 @@ export function isSamePath(url: string | null | undefined, path: string): boolea
 
 function labelForPrevious(previous: string): string | null {
   const route = classifyPath(previous)
-  if (route.kind === 'home') return 'Alle Events'
+  if (route.kind === 'home') return 'Events'
   if (route.kind === 'event-detail') return 'Zurück zum Event'
   if (route.kind === 'event-comments') return 'Zurück zu den Kommentaren'
   if (route.kind !== 'reserved') return null

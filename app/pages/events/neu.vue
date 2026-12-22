@@ -123,7 +123,7 @@ async function onSubmit(_event: FormSubmitEvent<Schema>) {
     loading.value = false
   }
 }
-const back = useBackLink({ to: '/', label: 'Alle Events' })
+const back = useBackLink({ to: '/', label: 'Events' })
 </script>
 
 <template>

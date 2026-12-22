@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { isSamePath, resolveBackLink } from '../../../../shared/utils/back-link'
 
-const eventFallback = { to: '/', label: 'Alle Events' }
+const eventFallback = { to: '/', label: 'Events' }
 const postFallback = { to: '/beitraege', label: 'Beiträge' }
 
 describe('resolveBackLink – In-App-Vorgänger', () => {
   it.each([
     ['/beitraege', 'Beiträge'],
     ['/anmeldungen', 'Meine Anmeldungen'],
-    ['/', 'Alle Events'],
+    ['/', 'Events'],
     ['/profil', 'Profil'],
     ['/abc123', 'Zurück zum Event'],
     ['/beitraege/42', 'Zurück zum Beitrag'],
@@ -20,14 +20,14 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
 
   it('ignoriert Query und Hash bei der Zuordnung (Event-Liste mit Filtern)', () => {
     expect(resolveBackLink({ previous: '/?type=competition#top', current: '/xyz789', fallback: postFallback }))
-      .toEqual({ kind: 'history', label: 'Alle Events' })
+      .toEqual({ kind: 'history', label: 'Events' })
   })
 })
 
 describe('resolveBackLink – Fallback', () => {
   it('ohne Vorgänger → Sprung zum Fallback mit dessen Label', () => {
     expect(resolveBackLink({ previous: null, current: '/xyz789', fallback: eventFallback }))
-      .toEqual({ kind: 'fallback', to: '/', label: 'Alle Events' })
+      .toEqual({ kind: 'fallback', to: '/', label: 'Events' })
     expect(resolveBackLink({ previous: undefined, current: '/beitraege/1', fallback: postFallback }))
       .toEqual({ kind: 'fallback', to: '/beitraege', label: 'Beiträge' })
   })
@@ -76,7 +76,7 @@ describe('resolveBackLink – Kommentar-Seite', () => {
 
   it('Event, erreicht aus den eigenen Kommentaren → eine Ebene höher statt im Kreis', () => {
     expect(resolveBackLink({ previous: '/xyz789/kommentare', current: '/xyz789', fallback: eventFallback }))
-      .toEqual({ kind: 'fallback', to: '/', label: 'Alle Events' })
+      .toEqual({ kind: 'fallback', to: '/', label: 'Events' })
   })
 })
 

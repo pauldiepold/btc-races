@@ -10,7 +10,7 @@ definePageMeta({ public: true, layout: 'subpage' })
 const route = useRoute()
 const config = useRuntimeConfig()
 const id = route.params.id as string
-const back = useBackLink({ to: '/', label: 'Alle Events' })
+const back = useBackLink({ to: '/', label: 'Events' })
 
 // Aus der Eventliste kommend stehen Titel, Datum und Ort sofort da, der Rest lädt nach.
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.

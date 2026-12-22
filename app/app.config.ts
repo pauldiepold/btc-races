@@ -11,6 +11,10 @@ export default defineAppConfig({
         size: 'md',
       },
     },
+    // Sichere Ränder links/rechts im Querformat (viewport-fit=cover)
+    container: {
+      base: 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]',
+    },
     card: {
       slots: {
         root: 'rounded overflow-hidden',
@@ -35,7 +39,24 @@ export default defineAppConfig({
     },
     modal: {
       slots: {
+        // Nicht `--ui-header-height`: Die enthält den sicheren Rand der Kopfleiste.
+        header: 'min-h-16',
         title: 'font-display font-semibold text-highlighted',
+      },
+      compoundVariants: [
+        {
+          scrollable: false,
+          fullscreen: false,
+          class: {
+            // Mittig ausgerichtet, daher den größeren Rand auf beiden Seiten abziehen.
+            content: 'max-h-[calc(100dvh-2rem-2*max(env(safe-area-inset-top),env(safe-area-inset-bottom)))] sm:max-h-[calc(100dvh-4rem-2*max(env(safe-area-inset-top),env(safe-area-inset-bottom)))]',
+          },
+        },
+      ],
+    },
+    drawer: {
+      slots: {
+        container: 'pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]',
       },
     },
     slideover: {

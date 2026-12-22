@@ -180,7 +180,6 @@ onBeforeUnmount(removeSpacer)
               class="justify-start"
               :class="item.color === 'error' ? 'text-error' : ''"
               :ui="{ leadingIcon: item.color === 'error' ? 'text-error' : (item.iconClass ?? '') }"
-              :disabled="item.disabled"
               @click="pick(item.kind)"
             >
               <span class="flex-1 text-left">{{ item.label }}</span>

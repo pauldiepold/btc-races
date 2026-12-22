@@ -8,6 +8,7 @@ const STATUS_BY_CODE: Record<RegistrationErrorCode, number> = {
   no_ladv_startpass: 403,
   already_registered: 409,
   event_canceled: 422,
+  event_past: 422,
   inactive_member: 422,
   deadline_expired: 422,
   no_ladv_disciplines: 422,

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
-import { isDeadlineExpired } from '~~/shared/utils/deadlines'
+import { isDeadlineExpired, isEventPast } from '~~/shared/utils/deadlines'
 import { pickAgeClass } from '~~/shared/utils/ladv-age-class'
 import { ladvDisciplineLabel, ladvAgeClassLabel, sortDisciplineItems, sortAgeClassItems } from '~~/shared/utils/ladv-labels'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
 import {
   REGISTRATION_STATUS_LABELS,
   REGISTRATION_STATUS_BUTTON_COLORS,
@@ -32,11 +33,24 @@ const deadlineExpired = computed(() =>
   isDeadlineExpired(toDate(props.event.registrationDeadline)),
 )
 
+const eventPast = computed(() => isEventPast(props.event.date))
+
 const deadlineLocked = computed(() =>
   deadlineExpired.value && caps.value.enforcesDeadline,
 )
 
 const hasLadvStartpass = computed(() => session.value?.user?.hasLadvStartpass ?? false)
+
+// Anmelde-Sperre greift, während die Seite offen ist (Absage, Tageswechsel):
+// Meldung zeigen und neu laden, damit die Aktionen verschwinden.
+function handleLockError(err: unknown): boolean {
+  const message = (err as { data?: { message?: string } }).data?.message
+  const lockMessage = Object.values(REGISTRATION_LOCK_MESSAGES).find(m => m === message)
+  if (!lockMessage) return false
+  toast.add({ title: lockMessage, color: 'error' })
+  emit('refresh')
+  return true
+}
 
 // ─── LADV Disziplin-Helfer ────────────────────────────────────────────────────
 
@@ -137,6 +151,7 @@ async function register(initialStatus?: string) {
     emit('refresh')
   }
   catch (err: unknown) {
+    if (handleLockError(err)) return
     const status = (err as { status?: number }).status
     if (status === 403) {
       toast.add({ title: 'Kein LADV-Startpass', description: 'Wende dich an den Vorstand.', color: 'error' })
@@ -189,7 +204,8 @@ async function changeStatus(status: string) {
     })
     emit('refresh')
   }
-  catch {
+  catch (err: unknown) {
+    if (handleLockError(err)) return
     toast.add({ title: 'Fehler beim Status-Update', color: 'error' })
   }
   finally {
@@ -259,6 +275,7 @@ async function saveWishDisciplines() {
     emit('refresh')
   }
   catch (err: unknown) {
+    if (handleLockError(err)) return
     const status = (err as { status?: number }).status
     if (status === 422 || status === 400) {
       toast.add({ title: 'Mindestens eine Disziplin muss verbleiben', color: 'error' })
@@ -294,7 +311,8 @@ async function saveNotes() {
     editingNotes.value = false
     emit('refresh')
   }
-  catch {
+  catch (err: unknown) {
+    if (handleLockError(err)) return
     toast.add({ title: 'Fehler beim Speichern', color: 'error' })
   }
   finally {
@@ -317,6 +335,16 @@ async function saveNotes() {
       variant="subtle"
       title="Anmeldung nicht möglich"
       description="Dieses Event wurde abgesagt."
+    />
+
+    <!-- Vergangenes Event -->
+    <UAlert
+      v-else-if="eventPast"
+      icon="i-ph-calendar-x"
+      color="neutral"
+      variant="subtle"
+      title="Event vorbei"
+      :description="ownReg ? 'Deine Anmeldung kannst du nicht mehr ändern.' : 'Eine Anmeldung ist nicht mehr möglich.'"
     />
 
     <!-- Eigene Anmeldung vorhanden -->

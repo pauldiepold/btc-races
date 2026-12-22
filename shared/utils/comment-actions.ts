@@ -6,11 +6,9 @@
  * Der Server bleibt die Autorität.
  */
 
-export const MAX_PINNED_COMMENTS = 3
-
 export type CommentActionKind = 'pin' | 'unpin' | 'edit' | 'copy' | 'delete'
 
-export type CommentAction = { kind: CommentActionKind, disabledHint?: string }
+export type CommentAction = { kind: CommentActionKind, hint?: string }
 
 export type CommentActionsInput = {
   comment: { deletedAt: Date | string | null, pinnedAt: Date | string | null }
@@ -18,12 +16,12 @@ export type CommentActionsInput = {
   isAdmin: boolean
   isThreadAuthor: boolean
   threadDeleted: boolean
-  /** Anzahl angehefteter, nicht gelöschter Kommentare des Threads. */
-  pinnedCount: number
+  /** Ist im Thread schon ein (nicht gelöschter) Kommentar angeheftet? */
+  hasPinned: boolean
 }
 
 export function buildCommentActions(input: CommentActionsInput): CommentAction[] {
-  const { comment, isOwn, isAdmin, isThreadAuthor, threadDeleted, pinnedCount } = input
+  const { comment, isOwn, isAdmin, isThreadAuthor, threadDeleted, hasPinned } = input
   if (comment.deletedAt !== null) return []
 
   const actions: CommentAction[] = []
@@ -32,8 +30,8 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
     if (comment.pinnedAt !== null) {
       actions.push({ kind: 'unpin' })
     }
-    else if (pinnedCount >= MAX_PINNED_COMMENTS) {
-      actions.push({ kind: 'pin', disabledHint: `max. ${MAX_PINNED_COMMENTS} angeheftet` })
+    else if (hasPinned) {
+      actions.push({ kind: 'pin', hint: 'ersetzt den bisherigen' })
     }
     else {
       actions.push({ kind: 'pin' })
@@ -61,7 +59,6 @@ export type CommentActionMenuItem = {
   /** Klasse fürs Icon (Anheften/Lösen in Primary). */
   iconClass?: string
   color?: 'error'
-  disabled: boolean
   hint?: string
 }
 
@@ -74,8 +71,7 @@ export function commentActionMenuItems(actions: CommentAction[]): CommentActionM
       ...entry,
       iconClass: a.kind === 'pin' || a.kind === 'unpin' ? 'text-primary' : undefined,
       color: a.kind === 'delete' ? 'error' : undefined,
-      disabled: !!a.disabledHint,
-      hint: a.disabledHint,
+      hint: a.hint,
     }
   })
 }

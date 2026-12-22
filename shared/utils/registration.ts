@@ -4,6 +4,12 @@ export type EventType = 'ladv' | 'ladv_external' | 'competition' | 'training' | 
 export type EventCategory = 'competition' | 'training' | 'social'
 export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | 'no'
 
+/** Meldungen der Anmelde-Sperre — Server wirft sie, die UI erkennt sie daran wieder. */
+export const REGISTRATION_LOCK_MESSAGES = {
+  event_past: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',
+  event_canceled: 'Das Event wurde abgesagt. Anmelden und Ändern ist nicht mehr möglich.',
+} as const
+
 /** Runtime-Liste aller Event-Typen — abgeleitet aus eventTypeCapabilities, damit z.enum & Co. nicht manuell synchronisiert werden müssen. */
 export const EVENT_TYPES = Object.keys(eventTypeCapabilities) as [EventType, ...EventType[]]
 

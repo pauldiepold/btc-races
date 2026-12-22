@@ -18,7 +18,10 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ## Hauptnavigation
 
-- Mobil (eingeloggt): schwebende Leiste Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (ab 10 px) und bei fokussiertem Eingabefeld aus, beim Hochscrollen/Seitenanfang/Routenwechsel ein — #296
+- Mobil (eingeloggt): schwebende Pille Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317
+- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzt bisher die Event-Detailseite — #317
+- Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein — #317
+- Gemeinsames Sheet `AppSheet`: unter `lg` Drawer von unten, sonst zentrierter Dialog; fester Kopf und Fußbereich, scrollender Inhalt, sitzt über der Bildschirmtastatur. „Zurück“ schließt das oberste offene Sheet, ohne überzählige Verlaufseinträge (`nextSheetHistory` in `shared/utils/sheet-history.ts`, angebunden in `app/plugins/sheet-history.client.ts`). Darauf aufbauend `AppConfirm` für Rückfragen. Erster Einsatz: Wettbewerbe mit Altersklassen auf der Event-Detailseite — #318
 - Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
 - Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
 - Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295
@@ -26,7 +29,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - „Neue Beiträge“ auf der Startseite (eingeloggt): die 3 Threads mit jüngster Aktivität als kompakte Liste über den Events, „Alle →“ zur Beitrags-Liste; Event-Threads nur mit Kommentaren, Block entfällt bei leerer Liste. `GET /api/threads` nimmt dafür optional `limit` und `excludeEmptyEventThreads` (Zod, ungültig → 400) — #298
 - Kommentare zeigen Autor-Avatare (28 px, Initialen-Fallback); Admins/Superuser mit Primary-Ring und „Admin“-Label, „Wichtig“-Block im kompakten Layout. Autor-Anreicherung in `listCommentsWithAuthors` (`server/threads`) — #302
 - Kommentare als Chat-Strom: aufeinanderfolgende Kommentare derselben Person werden gebündelt (≤ 5 Min, gleicher Tag), Tages-Trenner (Heute/Gestern/Datum), Zeitzeile unter dem Ende eines Bündels bzw. angehefteten/bearbeiteten Kommentaren; alle Zeiten in Europe/Berlin. Reine Funktion `buildCommentStream` in `shared/utils/comment-stream.ts` — #304
-- Kommentar-Aktionen per Tipp auf die Sprechblase: Bottom-Sheet (`UDrawer`) mit Anheften/Lösen, Bearbeiten, Text kopieren, Löschen (nur erlaubte Aktionen, Pin-Limit als deaktivierter Eintrag mit Hinweis), Lösch-Bestätigung im Sheet statt `confirm()`, Toasts, Blase bleibt über dem Sheet sichtbar, Tastatur-Bedienung samt Fokus-Rückgabe. Hover-Toolbar entfällt. Reine Funktion `buildCommentActions` in `shared/utils/comment-actions.ts` (Mirror zu `server/threads/rules.ts`), Komponente `ThreadsCommentActions` — #305
+- Kommentar-Aktionen per Tipp auf die Sprechblase: Bottom-Sheet (`UDrawer`) mit Anheften/Lösen, Bearbeiten, Text kopieren, Löschen (nur erlaubte Aktionen; höchstens ein angehefteter Kommentar pro Thread, „Anheften“ ersetzt den bisherigen mit Hinweis — #316), Lösch-Bestätigung im Sheet statt `confirm()`, Toasts, Blase bleibt über dem Sheet sichtbar, Tastatur-Bedienung samt Fokus-Rückgabe. Hover-Toolbar entfällt. Reine Funktion `buildCommentActions` in `shared/utils/comment-actions.ts` (Mirror zu `server/threads/rules.ts`), Komponente `ThreadsCommentActions` — #305
 - Kommentar-Aktionen am Desktop (Maus/Trackpad, `(hover: hover) and (pointer: fine)`, reaktiv via `useFinePointer`): Dropdown (`ThreadsCommentActionsMenu`) an der Blase statt Sheet, gleiche Aktionsliste (`commentActionMenuItems`), Löschen per `UModal` mit geteiltem Bestätigungsinhalt (`ThreadsCommentDeleteConfirm`), Fokus-Rückgabe auf die Blase — #306
 - Event-Seite: Kommentare aufsteigend wie die Beitragsseite, nur die letzten 6 sichtbar (Button „N ältere Kommentare anzeigen“, bleibt ausgeklappt), Überschrift mit Anzahl nicht gelöschter Kommentare, Eingabe unter dem Strom; `buildCommentStream` mit optionaler Fenstergröße/`hiddenCount` — #307, ADR 0007
 
@@ -56,6 +59,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Anmeldungen
 
 - Zentrales Anmelde-Modul `server/registration/` — Aktor-Modell (`self` / `admin`), Wunschstand vs. LADV-Stand, Status-Lifecycle und Notification-Decisions als pure Bausteine; alle API-Handler und Tasks gehen ausschließlich über dieses Modul. Domain-Begriffe in [GLOSSARY.md](./GLOSSARY.md#anmeldung)
+- Anmelde-Sperre: bei vergangenen (ab dem Folgetag, Berliner Zeit) und abgesagten Events können Mitglieder an ihrer Anmeldung nichts mehr ändern; Admins können bestehende Anmeldungen weiter korrigieren — #315
 - Anmeldung zu einem Event erstellen (Member meldet sich selbst an)
 - Disziplinen zu einer Anmeldung hinzufügen und entfernen
 - Anmeldung bearbeiten (Startnummer, Notiz, Altersklasse)

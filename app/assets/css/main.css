@@ -36,6 +36,9 @@ h1, h2, h3, h4, .font-display {
   --color-yellow-800: #984c08;
   --color-yellow-900: #7c3e0b;
   --color-yellow-950: #481f00;
+
+  /* Text und Icons auf der Primärfarbe, in beiden Modi dunkel */
+  --color-on-primary: #09090b;
 }
 
 /* ------------------------------------------------------------------ */
@@ -127,8 +130,42 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
-/* Mobile Hauptnavigation: Höhe der Leiste + Abstand zum Rand (Leiste in MobileNavBar.vue, Platzhalter in app.vue) */
+/* ------------------------------------------------------------------ */
+/* App-Rahmen: Maße samt sicherer Ränder (viewport-fit=cover)           */
+/* ------------------------------------------------------------------ */
+
 :root {
-  --mobile-nav-height: 4.5rem;
+  /* Standard-Header: 64 px plus sicherer Rand. Nuxt UI leitet Sticky-Abstände daraus ab. */
+  --ui-header-height: calc(4rem + env(safe-area-inset-top));
+
+  /* Kopfleiste der Unterseiten (AppTopBar) */
+  --app-top-bar-height: calc(3.25rem + env(safe-area-inset-top));
+
+  /* Schwebende Hauptnavigation (MobileNavBar) und der Leerraum für sie am Seitenende (app.vue) */
+  --mobile-nav-height: 3.875rem;
   --mobile-nav-gap: 1rem;
+  --mobile-nav-space: calc(var(--mobile-nav-height) + 2.5 * var(--mobile-nav-gap) + env(safe-area-inset-bottom));
+}
+
+/* ------------------------------------------------------------------ */
+/* Schwebende Fläche                                                    */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --floating-bg: rgb(255 255 255 / 0.86);
+  --floating-border: var(--color-zinc-300);
+  --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+
+.dark {
+  --floating-bg: rgb(24 24 27 / 0.82);
+  --floating-border: var(--color-zinc-700);
+  --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+}
+
+@utility floating-surface {
+  border: 1px solid var(--floating-border);
+  background-color: var(--floating-bg);
+  box-shadow: var(--floating-shadow);
+  backdrop-filter: blur(16px);
 }

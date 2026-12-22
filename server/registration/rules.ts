@@ -1,3 +1,4 @@
+import { isEventPast } from '~~/shared/utils/deadlines'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
@@ -26,6 +27,18 @@ export function requiresWishDisciplinesForLadvMeldung(
   wish: RegistrationDisciplinePair[] | null | undefined,
 ): boolean {
   return eventTypeCapabilities[eventType].hasLadvStandManagement && (!wish || wish.length === 0)
+}
+
+// Anmelde-Sperre (Glossar): bei vergangenen und abgesagten Events kann das Mitglied
+// an der eigenen Anmeldung nichts mehr ändern. Wird vor der Meldefrist geprüft.
+// Dass niemand für ein abgesagtes Event neu angemeldet wird, regelt registerMember.
+export function assertRegistrationNotLocked(
+  actor: Actor,
+  event: { date: string | null, cancelledAt: Date | null },
+): void {
+  if (actor.kind === 'admin') return
+  if (event.cancelledAt) throw new RegistrationError('event_canceled')
+  if (isEventPast(event.date)) throw new RegistrationError('event_past')
 }
 
 export function isDeadlineEnforcedFor(

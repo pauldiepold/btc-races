@@ -269,7 +269,7 @@ async function deleteThreadAction() {
       <!-- Sticky Eingabe -->
       <ThreadsCommentComposer
         :submit="onSend"
-        class="sticky bottom-4 z-10 mt-6 shadow-lg"
+        class="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 mt-6 shadow-lg"
       />
     </template>
   </UContainer>

@@ -11,7 +11,7 @@ import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment
 export function useThreadComments(options: {
   threadId: MaybeRefOrGetter<number | string | null>
   thread: Ref<Thread | null | undefined>
-  /** Kommentare in beliebiger Reihenfolge (für die Pin-Zählung). */
+  /** Kommentare in beliebiger Reihenfolge (für den angehefteten). */
   comments: Ref<CommentWithAuthor[] | null | undefined>
   refresh: () => Promise<unknown>
 }) {
@@ -46,13 +46,12 @@ export function useThreadComments(options: {
       isAdmin: isAdmin.value,
       isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
       threadDeleted: !t || t.deletedAt !== null,
-      pinnedCount: pinnedComments.value.length,
+      hasPinned: pinnedComments.value.length > 0,
     })
   }
 
   function canDo(c: CommentWithAuthor, kind: CommentAction['kind']): boolean {
-    const action = actionsFor(c).find(a => a.kind === kind)
-    return !!action && !action.disabledHint
+    return actionsFor(c).some(a => a.kind === kind)
   }
 
   // ─── Aktionen ───────────────────────────────────────────────────────────────

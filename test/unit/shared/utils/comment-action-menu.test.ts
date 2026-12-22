@@ -17,13 +17,8 @@ describe('commentActionMenuItems', () => {
     expect(pin!.iconClass).toBe('text-primary')
   })
 
-  it('deaktiviert Anheften mit Hinweis', () => {
-    const [pin] = commentActionMenuItems([{ kind: 'pin', disabledHint: 'max. 3 angeheftet' }])
-    expect(pin!.disabled).toBe(true)
-    expect(pin!.hint).toBe('max. 3 angeheftet')
-  })
-
-  it('lässt aktive Aktionen aktiv', () => {
-    expect(commentActionMenuItems([{ kind: 'copy' }])[0]!.disabled).toBe(false)
+  it('reicht den Hinweis einer Aktion durch', () => {
+    const [pin] = commentActionMenuItems([{ kind: 'pin', hint: 'ersetzt den bisherigen' }])
+    expect(pin!.hint).toBe('ersetzt den bisherigen')
   })
 })

@@ -75,7 +75,6 @@ const items = computed<DropdownMenuItem[]>(() =>
     label: i.hint ? `${i.label} (${i.hint})` : i.label,
     icon: i.icon,
     color: i.color,
-    disabled: i.disabled,
     ui: i.iconClass ? { itemLeadingIcon: i.iconClass } : undefined,
     onSelect: () => {
       if (i.kind === 'delete') {

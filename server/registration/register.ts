@@ -13,7 +13,7 @@ import {
   reactivateRegistration,
   type AppDb,
 } from './persistence'
-import { isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
+import { assertRegistrationNotLocked, isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
 import { dispatchNotifications } from './notifier'
 
 export type RegisterMemberInput = {
@@ -49,7 +49,9 @@ export async function registerMember(
   // 2. Event laden
   const dbEvent = await loadEventById(db, input.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
+  // Abgesagt: auch ein Admin meldet niemanden neu an.
   if (dbEvent.cancelledAt) throw new RegistrationError('event_canceled')
+  assertRegistrationNotLocked(actor, dbEvent)
 
   // 3. Target-User laden (immer, für Notifications + Startpass-Check)
   const targetUser = await loadUserById(db, input.userId)

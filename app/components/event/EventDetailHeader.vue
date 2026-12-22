@@ -6,6 +6,10 @@ import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
 const props = defineProps<{ event: EventResponse }>()
 
+// Für die Kopfleiste: Sie zeigt den Namen, sobald dieses Element weggescrollt ist.
+const titleElement = useTemplateRef<HTMLElement>('title')
+defineExpose({ titleElement })
+
 const eventDate = computed(() => toDate(props.event.date))
 const weekday = computed(() =>
   eventDate.value?.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') ?? null,
@@ -95,8 +99,8 @@ const disciplineGroups = computed(() => {
     .sort((a, b) => disciplineSortIndex(a.code) - disciplineSortIndex(b.code))
 })
 
-// Modal
-const modalOpen = ref(false)
+// Sheet: alle Wettbewerbe mit Altersklassen
+const competitionsOpen = ref(false)
 const openDisciplines = ref<string[]>([])
 function isOpen(code: string) {
   return openDisciplines.value.includes(code)
@@ -189,7 +193,10 @@ function toggle(code: string) {
           </div>
 
           <!-- Name -->
-          <h1 class="font-display text-2xl font-bold tracking-tight text-highlighted">
+          <h1
+            ref="title"
+            class="font-display text-2xl font-bold tracking-tight text-highlighted"
+          >
             {{ event.name }}
           </h1>
 
@@ -335,7 +342,7 @@ function toggle(code: string) {
                 size="xs"
                 trailing-icon="i-ph-arrow-right"
                 class="mt-2 -ml-1"
-                @click="modalOpen = true"
+                @click="competitionsOpen = true"
               >
                 Alle Wettbewerbe & Altersklassen
               </UButton>
@@ -423,7 +430,7 @@ function toggle(code: string) {
             size="xs"
             trailing-icon="i-ph-arrow-right"
             class="mt-2 -ml-1"
-            @click="modalOpen = true"
+            @click="competitionsOpen = true"
           >
             Alle Wettbewerbe & Altersklassen
           </UButton>
@@ -452,51 +459,49 @@ function toggle(code: string) {
       </div>
     </div>
 
-    <!-- Modal: vollständige Wettbewerb-Details -->
-    <UModal
-      v-model:open="modalOpen"
+    <!-- Sheet: vollständige Wettbewerb-Details -->
+    <AppSheet
+      v-model:open="competitionsOpen"
       title="Wettbewerbe"
     >
-      <template #body>
-        <div class="divide-y divide-default">
-          <div
-            v-for="group in disciplineGroups"
-            :key="group.code"
+      <div class="divide-y divide-default">
+        <div
+          v-for="group in disciplineGroups"
+          :key="group.code"
+        >
+          <button
+            type="button"
+            :aria-expanded="isOpen(group.code)"
+            class="w-full flex items-center justify-between gap-3 min-h-12 py-3 text-left hover:bg-accented/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            @click="toggle(group.code)"
           >
-            <button
-              type="button"
-              :aria-expanded="isOpen(group.code)"
-              class="w-full flex items-center justify-between gap-3 px-1 py-3 text-left hover:bg-elevated/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              @click="toggle(group.code)"
-            >
-              <span class="text-sm font-medium text-highlighted">{{ group.label }}</span>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs text-muted">{{ group.akCodes.length }} AK</span>
-                <UIcon
-                  name="i-ph-caret-down"
-                  class="size-4 text-muted transition-transform duration-200 ease-out"
-                  :class="isOpen(group.code) ? 'rotate-180' : ''"
+            <span class="text-base font-medium text-highlighted">{{ group.label }}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm text-muted">{{ group.akCodes.length }} AK</span>
+              <UIcon
+                name="i-ph-caret-down"
+                class="size-4 text-muted transition-transform duration-200 ease-out motion-reduce:transition-none"
+                :class="isOpen(group.code) ? 'rotate-180' : ''"
+              />
+            </div>
+          </button>
+          <div
+            class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
+            :style="{ gridTemplateRows: isOpen(group.code) ? '1fr' : '0fr' }"
+          >
+            <div class="overflow-hidden">
+              <div class="pb-3 flex flex-wrap gap-1.5">
+                <LadvBadge
+                  v-for="ak in group.akCodes"
+                  :key="ak"
+                  :age-class="ak"
+                  variant="subtle"
                 />
-              </div>
-            </button>
-            <div
-              class="grid transition-[grid-template-rows] duration-200 ease-out"
-              :style="{ gridTemplateRows: isOpen(group.code) ? '1fr' : '0fr' }"
-            >
-              <div class="overflow-hidden">
-                <div class="pb-3 flex flex-wrap gap-1.5">
-                  <LadvBadge
-                    v-for="ak in group.akCodes"
-                    :key="ak"
-                    :age-class="ak"
-                    variant="subtle"
-                  />
-                </div>
               </div>
             </div>
           </div>
         </div>
-      </template>
-    </UModal>
+      </div>
+    </AppSheet>
   </div>
 </template>

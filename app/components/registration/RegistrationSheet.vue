@@ -2,7 +2,7 @@
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { EventDetail } from '~~/shared/types/events'
 import { disciplineOptions, previousSelection } from '~~/shared/utils/discipline-selection'
-import { getCoachModalRemovals } from '~~/shared/utils/ladv-diff'
+import { getLadvRemovals } from '~~/shared/utils/ladv-diff'
 import {
   isDeadlineLocked,
   ladvReportLabel,
@@ -94,7 +94,7 @@ const ladvStatus = (discipline: string, ageClass: string | null) =>
   ladvReportLabel(ladvDisciplines.value, discipline, ageClass)
 
 /** Noch bei LADV gemeldet, aber abgewählt: Die Leseansicht zeigt das, sonst wüsste das Mitglied nichts davon. */
-const deselected = computed(() => getCoachModalRemovals(inputs.value.disciplines, ladvDisciplines.value))
+const deselected = computed(() => getLadvRemovals(inputs.value.disciplines, ladvDisciplines.value))
 
 // ─── Speichern ────────────────────────────────────────────────────────────────
 /** Erst neu laden, dann schließen: So zeigt die Seite dahinter schon den neuen Stand. */

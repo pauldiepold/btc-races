@@ -2,6 +2,7 @@
 import type { EventDetail, EventResponse } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { createLatestLoader } from '~~/shared/utils/latest-loader'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 
@@ -92,6 +93,23 @@ async function reload(): Promise<boolean> {
 const registrationBar = useTemplateRef('registrationBar')
 const registrationOpen = ref(false)
 const registrationsOpen = ref(false)
+const ladvTodosOnly = ref(false)
+
+const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
+  ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
+  : 0,
+)
+
+function openRegistrations({ todosOnly }: { todosOnly: boolean }) {
+  ladvTodosOnly.value = todosOnly
+  registrationsOpen.value = true
+}
+
+// Mit dem letzten Todo verschwindet dessen Zeile, der Fokus geht dann auf die nächste.
+const registrationsRow = useTemplateRef('registrationsRow')
+const registrationsReturnFocus = () => ladvTodoCount.value
+  ? null
+  : (registrationsRow.value?.$el as HTMLElement | undefined)?.querySelector('button')
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
 const titleBlock = useTemplateRef('titleBlock')
@@ -173,20 +191,24 @@ function shareEvent() {
       </div>
 
       <template v-else-if="event">
-        <div
-          v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
-          class="px-4"
+        <section
+          v-if="ladvTodoCount"
+          aria-label="LADV-Todos"
+          class="mt-[18px] border-t border-default"
         >
-          <EventAdminLadvTodos
-            :event="privateDetail"
-            :reload="reload"
+          <AppListRow
+            icon="i-ph-list-checks"
+            :title="ladvTodoCount === 1 ? '1 LADV-Todo offen' : `${ladvTodoCount} LADV-Todos offen`"
+            aria-haspopup="dialog"
+            @click="openRegistrations({ todosOnly: true })"
           />
-        </div>
+        </section>
 
         <EventRegistrationsRow
+          ref="registrationsRow"
           :event="event"
-          class="mt-[18px]"
-          @open="registrationsOpen = true"
+          :class="ladvTodoCount ? '' : 'mt-[18px]'"
+          @open="openRegistrations({ todosOnly: false })"
         />
 
         <div class="px-4">
@@ -229,8 +251,10 @@ function shareEvent() {
       <RegistrationListSheet
         v-if="privateDetail"
         v-model:open="registrationsOpen"
+        v-model:todos-only="ladvTodosOnly"
         :event="privateDetail"
         :reload="reload"
+        :return-focus="registrationsReturnFocus"
       />
     </div>
   </div>

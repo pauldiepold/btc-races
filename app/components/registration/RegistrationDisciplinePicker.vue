@@ -7,12 +7,14 @@ import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-lab
  * Disziplinauswahl: eine Checkbox-Zeile je Disziplin, rechts die Altersklasse. Die Zeilen
  * liefert `disciplineOptions`. Sie sind 16 px eingerückt und für die volle Breite gedacht.
  */
-const { readonly = false, deselected = [], disabled = false } = defineProps<{
+const { readonly = false, deselected = [], deselectedLabel = 'Abgewählt', disabled = false } = defineProps<{
   options: DisciplineOption[]
   /** Zeigt nur die ausgewählten Disziplinen und `deselected`, ohne Bedienelemente. */
   readonly?: boolean
   /** Nicht gewählt, bei `readonly` aber trotzdem gezeigt und als abgewählt erkennbar. */
   deselected?: readonly RegistrationDisciplinePair[]
+  /** Zusatz an den Zeilen aus `deselected`; leer, wenn schon der Slot `status` es sagt. */
+  deselectedLabel?: string
   /** Sperrt die Eingaben, etwa während gespeichert wird. */
   disabled?: boolean
 }>()
@@ -70,8 +72,11 @@ function offerHint(option: DisciplineOption) {
           :discipline="pair.discipline"
           :age-class="null"
         />
-        <p class="text-sm text-(--status-tentative)">
-          Abgewählt
+        <p
+          v-if="deselectedLabel"
+          class="text-sm text-(--status-tentative)"
+        >
+          {{ deselectedLabel }}
         </p>
       </div>
       <span class="shrink-0 text-muted">{{ ladvAgeClassLabel(pair.ageClass) }}</span>

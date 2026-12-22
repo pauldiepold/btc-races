@@ -383,7 +383,7 @@ async function submit() {
           color="warning"
           variant="subtle"
           title="Stornierte Anmeldung"
-          description="Die bestehende stornierte Anmeldung wird reaktiviert. Ein bereits gesetzter LADV-Stand bleibt erhalten — bei Bedarf nachträglich im Coach-Modal anpassen."
+          description="Die bestehende stornierte Anmeldung wird reaktiviert. Ein bereits gesetzter LADV-Stand bleibt erhalten — bei Bedarf nachträglich in der Coach-Ansicht anpassen."
         />
 
         <!-- LADV: Disziplinen -->

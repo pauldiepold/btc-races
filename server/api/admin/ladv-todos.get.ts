@@ -1,7 +1,7 @@
 import { db, schema } from 'hub:db'
 import { eq, and, or, inArray, isNotNull, sql, asc } from 'drizzle-orm'
 import { requireAdmin } from '~~/server/utils/auth'
-import { diffLadvRegistration } from '~~/shared/utils/ladv-diff'
+import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { getEventTypesWith } from '~~/shared/utils/event-types/capabilities'
 import type { LadvTodo } from '~~/shared/types/events'
 
@@ -60,26 +60,17 @@ export default defineEventHandler(async (event) => {
     const wishDisciplines = (row.wishDisciplines as { discipline: string, ageClass: string }[] | null) ?? []
     const ladvDisciplines = row.ladvDisciplines as { discipline: string, ageClass: string }[] | null
 
-    let diff
-
-    if (row.status === 'canceled') {
-      if (!ladvDisciplines || ladvDisciplines.length === 0) continue
-      diff = ladvDisciplines.map(d => ({ type: 'remove' as const, discipline: d.discipline, ageClass: d.ageClass }))
-    }
-    else {
-      diff = diffLadvRegistration(wishDisciplines, ladvDisciplines)
-      if (diff.length === 0) continue
-    }
+    const todo = ladvTodo({ status: row.status, wishDisciplines, ladvDisciplines })
+    if (!todo) continue
 
     todos.push({
-      type: row.status === 'registered' ? 'register' : 'cancel',
+      ...todo,
       eventId: encodeEventId(row.eventId),
       eventName: row.eventName,
       eventDate: row.eventDate,
       registrationDeadline: row.registrationDeadline,
       ladvId: row.ladvId,
       registrationId: row.registrationId,
-      diff,
       wishDisciplines,
       userId: row.userId,
       firstName: row.firstName,

@@ -42,7 +42,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event-Listen-Filter: Toggle-Buttons für Typ, Zeitraum, Streckentyp, Meisterschaft, Priorität und WRC; Disziplin und Altersklasse als Selects — #124, #127
 - Mobiler Filter-Toggle: Typ-Buttons immer sichtbar, restliche Filter per Toggle einblendbar — #127
 - Sortierung: aktive Events aufsteigend nach Datum, vergangene Events absteigend
-- Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, bei Wettkämpfen Hinweis, wer meldet (auch ohne Meldeschluss), Beschreibung, LADV-Todos (nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
+- Event-Detailseite: eine zentrierte Spalte für Handy und Desktop – Titelblock (Priorität, Art, Streckentyp, WRC, Meisterschaft, Datum mit Start- und Endzeit bzw. Dauer), Absage-Hinweis mit Datum und Grund, Ort als Link zur Karte, Meldeschluss mit Restzeit, bei Wettkämpfen Hinweis, wer meldet (auch ohne Meldeschluss), Beschreibung, Zeile „3 LADV-Todos offen“ (nur Admins, nur wenn offen), Anmeldungen, Kommentare und „Details“ (Wettbewerbe, Veranstalter, Ausrichter, LADV-Beschreibung, Dokumente direkt als Datei, Link zu LADV bzw. Ausschreibung, „Erstellt von“) — #319
 - Aus der Eventliste kommend zeigt die Detailseite sofort deren Daten (`useEventListPreview`), der Rest lädt mit Platzhaltern nach — #319
 - Event anlegen (Admin) und bearbeiten — inkl. Uhrzeit und Dauer; Datum ist verpflichtend — #18, #157
 - Verwalten-Menü „⋯“ in der Kopfleiste der Detailseite (nur, wenn es Aktionen gibt): Person anmelden, Bearbeiten, LADV-Meldung und -Meldeliste, LADV-Sync mit letztem Stand, Absagen bzw. Reaktivieren, Löschen. Einträge je nach Rolle, Eigentümerschaft, Typ und Zustand (`eventMenuItems` in `shared/utils/event-menu.ts`, Komponente `EventAdminMenu`) — #320
@@ -81,8 +81,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Admin-Bereich (`/admin`) mit Übersicht offener LADV-Todos
 - LADV-Todo-Liste: sortiert nach Meldefrist, gruppiert nach dringlich/normal — #20
-- Anmeldungen-Sheet am LADV-Event: pro Person ein LADV-Status-Badge (ok / Diff / Abmelden offen) plus Summary-Zeile mit Zählern für Admins; "kein Stand" wird nicht mehr angezeigt. Ein Tipp auf die Person öffnet das Coach-Modal — #117, #163, #323
-- Coach-Modal zur LADV-Pflege: zeigt aktuellen Wunschstand mit Diff-Badges pro Disziplin (gemeldet / anmelden / AK ändern) und separatem Block für abzumeldende Disziplinen — #138
+- Anmeldungen-Sheet am LADV-Event: pro Person ein LADV-Status-Badge (ok / Diff / Abmelden offen) plus Summary-Zeile mit Zählern für Admins; "kein Stand" wird nicht mehr angezeigt. Ein Tipp auf die Person öffnet die Coach-Ansicht als Sheet darüber. Über die Zeile „LADV-Todos offen“ der Detailseite zeigt es nur Personen mit offenem Todo, aus allen Status — #117, #163, #323, #324
+- Coach-Ansicht zur LADV-Pflege (`RegistrationCoachSheet`, auch in `/admin/ladv-todos`): gemeinsame Disziplinauswahl mit LADV-Zustand je Zeile (gemeldet / anmelden / AK ändern / abmelden), LADV-Links, Status ändern, Stand setzen — #138, #324
 - Avatar-Verwaltung (`/admin/avatare`): Campai-Avatare über Browser-Proxy laden und in D1 cachen — #4
 - Sync-Seite (`/admin/sync`): Campai-Mitgliedersync und LADV-Events-Bulk-Sync manuell anstoßen (zugänglich für Admin + Superuser)
 - Mitglieder-Listen-Endpoint `GET /api/admin/members` (admin-only, aktive Mitglieder mit Avatar-Flag) — #118

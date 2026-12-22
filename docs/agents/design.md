@@ -36,7 +36,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
 | Daten über das Verlassen der Seite hinaus behalten | `useDataCache`; für Eventlisten `useEventList`, für ein Event `useEventCache` |
 | Filter in der Adresse | `useEventFilter` mit `event-filter.ts` und `filter-address.ts` |
-| „Heute“, Fristen, alles, was um Mitternacht wechselt | `useToday`, an die reinen Funktionen als `now` übergeben |
+| „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
@@ -65,11 +65,12 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 
 ## Liste im Speicher
 
-- `useEventList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast.
+- `useEventList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`).
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
-- Login und Logout leeren die Listen. `useLogout` tut das vor dem Neuladen, weil der Browser die Seite samt Speicher für Zurück einfrieren kann.
+- Wechselt die Session ohne Neuladen der App, leert `event-list-session.client.ts` die Listen.
+- Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
 - Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate.
 
 ## Stolperfallen

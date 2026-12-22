@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventListEntry } from '~~/shared/types/events'
+import type { EventListEntry, EventListTimeRange } from '~~/shared/types/events'
 import { activeCompetitionFilters, emptyEventFilter, eventFilterQuery, filterEvents } from '~~/shared/utils/event-filter'
 import { PAST_EVENTS_PATH } from '~~/shared/utils/route-class'
 

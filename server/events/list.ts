@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-o
 import * as schema from '~~/server/db/schema'
 import { isAdminOrSuperuser } from '~~/server/utils/auth'
 import { encodeEventId } from '~~/server/utils/sqids'
-import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
+import type { EventListItem, EventListPublicItem, EventListTimeRange } from '~~/shared/types/events'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
 import { berlinDay } from '~~/shared/utils/deadlines'
 import { getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
@@ -14,7 +14,7 @@ export type EventListViewer = { userId: number, role: 'member' | 'admin' | 'supe
 
 export interface ListEventsOptions {
   viewer: EventListViewer
-  timeRange?: 'upcoming' | 'past'
+  timeRange?: EventListTimeRange
   now?: Date
 }
 

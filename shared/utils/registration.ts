@@ -95,7 +95,7 @@ export function unregisterWarning(
 /** Runtime-Liste aller Event-Typen — abgeleitet aus eventTypeCapabilities, damit z.enum & Co. nicht manuell synchronisiert werden müssen. */
 export const EVENT_TYPES = Object.keys(eventTypeCapabilities) as [EventType, ...EventType[]]
 
-/** Geordnete Liste der Event-Kategorien — dient z.enum-Validierung und der UI-Filter-Reihenfolge. */
+/** Alle Event-Arten in der Reihenfolge des Filters. */
 export const EVENT_CATEGORIES = ['competition', 'training', 'social'] as const satisfies readonly EventCategory[]
 
 /** Event-Typen, die manuell angelegt werden (kein LADV-Sync) — für Create-Form & POST-Validierung. */

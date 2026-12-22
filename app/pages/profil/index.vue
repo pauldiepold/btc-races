@@ -28,7 +28,8 @@ const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.l
 
 const logout = useLogout()
 
-const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors'
+const rowClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default transition-colors'
+const linkClass = `${rowClass} hover:text-(--accent-text) hover:bg-primary/10`
 </script>
 
 <template>
@@ -175,7 +176,7 @@ const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hove
       </a>
 
       <button
-        :class="[linkClass, 'w-full cursor-pointer hover:text-error hover:bg-error/10']"
+        :class="[rowClass, 'w-full cursor-pointer hover:text-error hover:bg-error/10']"
         @click="logout"
       >
         <UIcon

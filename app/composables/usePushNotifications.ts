@@ -1,3 +1,5 @@
+import { needsPushNotice } from '~~/shared/utils/push-notice'
+
 const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
 
 const isSupported = ref(false)
@@ -83,6 +85,14 @@ export function usePushNotifications() {
   const isGranted = computed(() => permission.value === 'granted')
   const isDenied = computed(() => permission.value === 'denied')
   const needsInstallFirst = computed(() => isIos.value && !isInstalledPwa.value)
+
+  /** Ob ein Hinweis auf Push nötig ist, für den Banner wie für die Zeile in der Liste. */
+  const needsNotice = computed(() => needsPushNotice({
+    loggedIn: loggedIn.value,
+    supported: isSupported.value,
+    subscribed: isSubscribed.value,
+    dismissed: bannerDismissed.value,
+  }))
 
   /**
    * Stellt die aktuelle Browser-`PushSubscription` in D1 wieder her.
@@ -221,6 +231,7 @@ export function usePushNotifications() {
     isIos: readonly(isIos),
     isInstalledPwa: readonly(isInstalledPwa),
     needsInstallFirst,
+    needsNotice,
     bannerDismissed: readonly(bannerDismissed),
     isStateKnown: readonly(isStateKnown),
     serverSyncStatus: readonly(serverSyncStatus),

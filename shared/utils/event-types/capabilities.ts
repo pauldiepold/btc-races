@@ -4,7 +4,7 @@ export type DeadlineAction = 'create' | 'change' | 'cancel' | 'change-wish'
 
 export type EventTypeCapabilities = {
   source: 'manual' | 'ladv'
-  /** Filter-Kategorie — fasst mehrere Event-Typen zur UI-Filterung zusammen (z. B. ladv + competition → competition). */
+  /** Event-Art (Glossar) — fasst mehrere Event-Typen für Anzeige und Filter zusammen (z. B. ladv + competition → competition). */
   category: EventCategory
   isPubliclyVisible: boolean
   hasCompetitionMetadata: boolean

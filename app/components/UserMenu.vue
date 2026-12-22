@@ -57,7 +57,7 @@ async function logout() {
           <template #trailing>
             <UIcon
               :name="isOpen ? 'i-ph-caret-up-bold' : 'i-ph-caret-down-bold'"
-              class="size-5 text-primary transition-transform duration-200"
+              class="size-5 text-(--accent-text) transition-transform duration-200"
             />
           </template>
         </UButton>
@@ -91,7 +91,7 @@ async function logout() {
             <div class="p-2">
               <NuxtLink
                 to="/profil"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon
@@ -102,7 +102,7 @@ async function logout() {
               </NuxtLink>
               <NuxtLink
                 to="/profil/benachrichtigungen"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon
@@ -114,7 +114,7 @@ async function logout() {
               <NuxtLink
                 v-if="isAdmin"
                 to="/admin"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon
@@ -126,7 +126,7 @@ async function logout() {
               <NuxtLink
                 v-if="isSuperuser"
                 to="/superuser/notifications"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon

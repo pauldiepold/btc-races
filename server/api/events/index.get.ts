@@ -1,9 +1,10 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { listEvents } from '~~/server/events'
+import type { EventListTimeRange } from '~~/shared/types/events'
 
 const querySchema = z.object({
-  timeRange: z.enum(['upcoming', 'past']).optional(),
+  timeRange: z.enum(['upcoming', 'past'] as const satisfies readonly EventListTimeRange[]).optional(),
 })
 
 export default defineEventHandler(async (event) => {

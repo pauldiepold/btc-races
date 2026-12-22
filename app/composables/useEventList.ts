@@ -1,7 +1,5 @@
-import type { EventListEntry, EventListResponse } from '~~/shared/types/events'
+import type { EventListEntry, EventListResponse, EventListTimeRange } from '~~/shared/types/events'
 import { isEventPast } from '~~/shared/utils/deadlines'
-
-export type EventListTimeRange = 'upcoming' | 'past'
 
 /** Feste Schlüssel, damit Event-Seite und Session-Wechsel die Listen finden. */
 export const EVENT_LIST_KEYS: Record<EventListTimeRange, string> = {
@@ -9,7 +7,7 @@ export const EVENT_LIST_KEYS: Record<EventListTimeRange, string> = {
   past: 'event-list-past',
 }
 
-/** Nach Login und Logout: Die Listen der vorigen Session dürfen nicht mehr erscheinen. */
+/** Wenn die Session ohne Neuladen der App wechselt: Die Listen der vorigen dürfen nicht mehr erscheinen. */
 export function dropEventLists() {
   Object.values(EVENT_LIST_KEYS).forEach(dropCachedData)
 }
@@ -30,7 +28,8 @@ export function refreshEventLists() {
  * Eine Eventliste. Sie bleibt nach dem Verlassen der Seite im Speicher, steht beim nächsten
  * Besuch im ersten Render vollständig da und wird danach im Hintergrund neu geladen.
  * Beginnt in Berlin ein neuer Tag, lädt sie ebenfalls neu; `today` ist der Bezug für „Heute“
- * und Fristen. Vor dem Rendern auf `loaded` warten.
+ * und Fristen. Scheitert das Neuladen, folgt ein weiterer Versuch, sobald das Netz wieder da
+ * ist oder die App nach vorn kommt. Vor dem Rendern auf `loaded` warten.
  */
 export function useEventList(timeRange: EventListTimeRange) {
   const toast = useToast()
@@ -75,6 +74,19 @@ export function useEventList(timeRange: EventListTimeRange) {
     if (fromCache) update()
   })
   watch([eventChanges, today], update)
+
+  // Nach einem Fehler (nachts kein Netz) still nachholen, der Toast kam schon.
+  function retry() {
+    if (!document.hidden) reload.retry()
+  }
+  onMounted(() => {
+    window.addEventListener('online', retry)
+    document.addEventListener('visibilitychange', retry)
+  })
+  onBeforeUnmount(() => {
+    window.removeEventListener('online', retry)
+    document.removeEventListener('visibilitychange', retry)
+  })
 
   return { loaded, events, today, status, refresh }
 }

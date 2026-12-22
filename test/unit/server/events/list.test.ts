@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
 import { encodeEventId } from '~~/server/utils/sqids'
+import type { EventListTimeRange } from '~~/shared/types/events'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
@@ -55,7 +56,7 @@ function member(userId = 999): EventListViewer {
   return { userId, role: 'member' }
 }
 
-async function names(viewer: EventListViewer, timeRange: 'upcoming' | 'past' = 'upcoming') {
+async function names(viewer: EventListViewer, timeRange: EventListTimeRange = 'upcoming') {
   const events = await listEvents(db, { viewer, timeRange, now: NOW })
   return events.map(e => e.name)
 }

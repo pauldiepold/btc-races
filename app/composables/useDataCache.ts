@@ -27,8 +27,11 @@ export function useDataCache<T>(key: string) {
   /** Die Daten stammen vom vorigen Seitenbesuch. Die Seite lädt sie nach dem Einhängen mit `reload` neu. */
   const fromCache = import.meta.client && !nuxtApp.isHydrating && readCachedData(nuxtApp, key) !== undefined
 
-  /** Lädt neu. Anders als `refresh` behält das bei einem Fehler (Funkloch) den alten Stand. */
-  function createReload(load: () => Promise<T>): () => Promise<boolean> {
+  /**
+   * Lädt neu. Anders als `refresh` behält das bei einem Fehler (Funkloch) den alten Stand.
+   * `retry` holt einen gescheiterten Versuch nach und tut sonst nichts.
+   */
+  function createReload(load: () => Promise<T>): (() => Promise<boolean>) & { retry: () => Promise<void> } {
     if (import.meta.client && !loaders.has(key)) {
       loaders.set(key, createLatestLoader({
         load,
@@ -40,7 +43,10 @@ export function useDataCache<T>(key: string) {
     }
     // Erst beim Aufruf nachsehen: Ein Speichern kann das Aufräumen überdauern.
     // Sind die Daten dann nicht wieder da, gibt es nichts neu zu laden und nichts Veraltetes.
-    return async () => await loaders.get(key)?.() ?? true
+    return Object.assign(
+      async () => await loaders.get(key)?.() ?? true,
+      { retry: async () => await loaders.get(key)?.retry() },
+    )
   }
 
   return {

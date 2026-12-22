@@ -18,7 +18,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ## Hauptnavigation
 
-- Mobil (eingeloggt): schwebende Leiste Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (ab 10 px) und bei fokussiertem Eingabefeld aus, beim Hochscrollen/Seitenanfang/Routenwechsel ein — #296
+- Mobil (eingeloggt): schwebende Pille Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317
+- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzt bisher die Event-Detailseite — #317
+- Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein — #317
 - Desktop: Nav-Links im Header, Benutzermenü rechts; mobil eingeloggt kein Avatar/Burger — #296
 - Aktiver Tab per `activeNavTab(path)` inhaltsbasiert (`shared/utils/nav.ts`), Sichtbarkeit per `nextNavBarVisibility` (`shared/utils/nav-bar-visibility.ts`) — #296
 - Zurück-Button merkt sich die Herkunft: aus der App zurück dorthin (Label „Beiträge“, „Meine Anmeldungen“, „Alle Events“ …), sonst Fallback eine Ebene höher; einheitlich über `useBackLink` / `resolveBackLink` (`shared/utils/back-link.ts`) — #295

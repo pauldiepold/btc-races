@@ -25,19 +25,26 @@ const activeTab = computed({
 </script>
 
 <template>
-  <UContainer class="py-10 lg:py-14 max-w-5xl">
-    <div class="mb-8">
-      <h1 class="font-display font-semibold text-highlighted text-2xl mb-5">
-        Admin
-      </h1>
-      <UTabs
-        v-model="activeTab"
-        :items="tabs"
-        :content="false"
-        variant="link"
-        color="neutral"
-      />
-    </div>
-    <slot />
-  </UContainer>
+  <div>
+    <SiteHeader />
+    <PushBanner />
+    <UMain>
+      <UContainer class="py-10 lg:py-14 max-w-5xl">
+        <div class="mb-8">
+          <h1 class="font-display font-semibold text-highlighted text-2xl mb-5">
+            Admin
+          </h1>
+          <UTabs
+            v-model="activeTab"
+            :items="tabs"
+            :content="false"
+            variant="link"
+            color="neutral"
+          />
+        </div>
+        <slot />
+      </UContainer>
+    </UMain>
+    <SiteFooter />
+  </div>
 </template>

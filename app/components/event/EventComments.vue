@@ -57,7 +57,7 @@ watch(() => route.hash, () => nextTick(scrollToAnchor))
   <section
     v-if="!threadError"
     :id="EVENT_COMMENTS_ANCHOR_ID"
-    class="mt-12 scroll-mt-20"
+    class="mt-12 scroll-mt-[calc(var(--app-top-bar-height)+1rem)] lg:scroll-mt-[calc(var(--ui-header-height)+1rem)]"
   >
     <div class="flex items-center justify-between mb-4">
       <h2 class="font-display font-semibold text-highlighted text-lg">

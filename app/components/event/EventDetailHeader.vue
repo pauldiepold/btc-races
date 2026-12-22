@@ -6,6 +6,10 @@ import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
 const props = defineProps<{ event: EventResponse }>()
 
+// Für die Kopfleiste: Sie zeigt den Namen, sobald dieses Element weggescrollt ist.
+const titleElement = useTemplateRef<HTMLElement>('title')
+defineExpose({ titleElement })
+
 const eventDate = computed(() => toDate(props.event.date))
 const weekday = computed(() =>
   eventDate.value?.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') ?? null,
@@ -189,7 +193,10 @@ function toggle(code: string) {
           </div>
 
           <!-- Name -->
-          <h1 class="font-display text-2xl font-bold tracking-tight text-highlighted">
+          <h1
+            ref="title"
+            class="font-display text-2xl font-bold tracking-tight text-highlighted"
+          >
             {{ event.name }}
           </h1>
 

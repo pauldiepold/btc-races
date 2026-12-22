@@ -40,3 +40,8 @@ export type ThreadListItem = Thread & {
   commentCount: number
   event: ThreadListEvent | null
 }
+
+/** Eigene Einstellung zu einem Thread; `null` = automatisch, je nach Beteiligung. */
+export type ThreadOverrideResponse = {
+  state: 'muted' | 'following' | null
+}

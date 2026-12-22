@@ -7,21 +7,28 @@ const props = defineProps<{ threadId: number }>()
 const { loaded, state, saving, setState, label, icon } = useThreadOverride(() => props.threadId)
 await loaded
 
+const toast = useToast()
+
 const open = ref(false)
-
-const OPTIONS: { state: ThreadOverrideState, title: string, description: string, icon: string }[] = [
-  { state: null, title: 'Automatisch', description: 'Neue Kommentare melden, wenn du beteiligt bist', icon: 'i-ph-bell' },
-  { state: 'following', title: 'Folgen', description: 'Jeden neuen Kommentar melden', icon: 'i-ph-bell-ringing' },
-  { state: 'muted', title: 'Stummschalten', description: 'Neue Kommentare nicht melden', icon: 'i-ph-bell-slash' },
-]
-
 const choosing = ref<ThreadOverrideState>(null)
+const problem = ref('')
+
+function openSheet() {
+  problem.value = ''
+  open.value = true
+}
 
 async function choose(next: ThreadOverrideState) {
   if (saving.value) return
+  problem.value = ''
   if (next !== state.value) {
     choosing.value = next
-    await setState(next)
+    const failure = await setState(next)
+    if (failure) {
+      if (open.value) problem.value = failure
+      else toast.add({ title: 'Fehler', description: failure, color: 'error' })
+      return
+    }
   }
   open.value = false
 }
@@ -32,17 +39,24 @@ async function choose(next: ThreadOverrideState) {
     :icon="icon"
     :label="label"
     aria-haspopup="dialog"
-    @click="open = true"
+    @click="openSheet"
   />
 
   <AppSheet
     v-model:open="open"
     title="Benachrichtigungen"
   >
+    <p
+      v-if="problem"
+      role="alert"
+      class="mb-3 text-sm font-medium text-(--status-negative)"
+    >
+      {{ problem }}
+    </p>
     <!-- Zeilen über die volle Breite, der Innenabstand des Sheets gilt hier nicht -->
     <div class="-mx-4 divide-y divide-default border-t border-default">
       <AppListRow
-        v-for="option in OPTIONS"
+        v-for="option in THREAD_OVERRIDE_OPTIONS"
         :key="option.title"
         :icon="option.icon"
         :title="option.title"

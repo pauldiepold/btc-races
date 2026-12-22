@@ -55,6 +55,8 @@ const caps = computed(() => event.value ? eventTypeCapabilities[event.value.type
 const isLadvSource = computed(() => caps.value?.source === 'ladv')
 const hasCompetitionMetadata = computed(() => caps.value?.hasCompetitionMetadata ?? false)
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
+/** Nur wer das Feld sieht, schickt es mit: Sonst überschriebe das Formular eine fremde Änderung oder scheiterte am Recht. */
+const canEditPriority = computed(() => hasCompetitionMetadata.value && isAdmin.value)
 const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
 
 const berlinFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -217,7 +219,7 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
         announcementLink: isLadvSource.value ? undefined : (state.announcementLink || null),
         raceType: hasCompetitionMetadata.value ? (state.raceType || null) : null,
         championshipType: isLadvSource.value ? (state.championshipType || null) : null,
-        priority: hasCompetitionMetadata.value ? (state.priority || null) : null,
+        priority: canEditPriority.value ? (state.priority || null) : undefined,
       },
     })
     toast.add({ title: 'Event gespeichert', color: 'success' })
@@ -448,7 +450,7 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
 
       <!-- Priorität (Competition + LADV, nur Admins) -->
       <UFormField
-        v-if="hasCompetitionMetadata && isAdmin"
+        v-if="canEditPriority"
         name="priority"
         label="Priorität"
       >

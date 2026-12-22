@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ThreadOverrideState } from '~/composables/useThreadOverride'
+
 const props = defineProps<{
   threadId: number | null
 }>()
@@ -6,26 +8,19 @@ const props = defineProps<{
 const { loaded, state, saving, setState, label, icon } = useThreadOverride(() => props.threadId)
 await loaded
 
-const items = computed(() => [[
-  {
-    label: 'Automatisch (Standard)',
-    icon: 'i-ph-bell',
-    disabled: state.value === null,
-    onSelect: () => setState(null),
-  },
-  {
-    label: 'Folgen',
-    icon: 'i-ph-bell-ringing',
-    disabled: state.value === 'following',
-    onSelect: () => setState('following'),
-  },
-  {
-    label: 'Stummschalten',
-    icon: 'i-ph-bell-slash',
-    disabled: state.value === 'muted',
-    onSelect: () => setState('muted'),
-  },
-]])
+const toast = useToast()
+
+async function choose(next: ThreadOverrideState) {
+  const problem = await setState(next)
+  if (problem) toast.add({ title: 'Fehler', description: problem, color: 'error' })
+}
+
+const items = computed(() => [THREAD_OVERRIDE_OPTIONS.map(option => ({
+  label: option.title,
+  icon: option.icon,
+  disabled: state.value === option.state,
+  onSelect: () => { choose(option.state) },
+}))])
 </script>
 
 <template>

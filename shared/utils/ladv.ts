@@ -20,6 +20,14 @@ function timestampToDate(ms: number): string {
   return berlinFormatter.format(new Date(ms))
 }
 
+/** LADV-Seiten für Coaches zu einer Ausschreibung: Athleten melden und Meldeliste. */
+export function ladvMeldungLinks(ladvId: number) {
+  return {
+    entry: `https://ladv.de/meldung/addathlet/${ladvId}`,
+    list: `https://ladv.de/meldung/anmeldungen/${ladvId}`,
+  }
+}
+
 /** LADV liefert Dateien direkt aus, wenn file=true gesetzt ist (statt eingebetteter Box). */
 export function ladvAttachmentHref(url: string): string {
   try {

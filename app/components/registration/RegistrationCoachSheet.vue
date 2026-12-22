@@ -2,10 +2,9 @@
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationCoachView } from '~~/shared/types/events'
 import { disciplineOptions, sameDisciplines, selectionIssue } from '~~/shared/utils/discipline-selection'
-import { getLadvLineState, getLadvRemovals } from '~~/shared/utils/ladv-diff'
-import { ladvAgeClassLabel } from '~~/shared/utils/ladv-labels'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { REGISTRATION_STATUS_CLASSES, REGISTRATION_STATUS_LABELS } from '~~/shared/utils/registration-ui'
+import { ladvLineHint, REGISTRATION_STATUS_CLASSES, REGISTRATION_STATUS_LABELS } from '~~/shared/utils/registration-ui'
 
 /**
  * Coach-Ansicht: LADV-Stand und Status einer Anmeldung pflegen. Scheitert das Speichern,
@@ -88,26 +87,8 @@ const wanted = computed({
 const isFirstReport = computed(() => !isCanceled.value && ladvDisciplines.value === null && selection.value.length > 0)
 
 /** Was bei LADV für diese Zeile zu tun oder schon erledigt ist. */
-function ladvState(discipline: string, ageClass: string | null) {
-  if (ageClass === null) {
-    return getLadvRemovals(wanted.value, ladvDisciplines.value).some(d => d.discipline === discipline)
-      ? { label: 'In LADV abmelden', icon: 'i-ph-x-circle-fill', class: 'text-(--status-negative)' }
-      : null
-  }
-  const state = getLadvLineState({ discipline, ageClass }, ladvDisciplines.value)
-  switch (state.type) {
-    case 'ok':
-      return { label: 'In LADV gemeldet', icon: 'i-ph-check-circle-fill', class: 'text-(--status-positive)' }
-    case 'update':
-      return {
-        label: `Altersklasse in LADV ändern (war: ${ladvAgeClassLabel(state.previousAgeClass)})`,
-        icon: 'i-ph-warning-circle-fill',
-        class: 'text-(--status-tentative)',
-      }
-    default:
-      return { label: 'In LADV anmelden', icon: 'i-ph-plus-circle-fill', class: 'text-(--status-tentative)' }
-  }
-}
+const ladvHint = (discipline: string, ageClass: string | null) =>
+  ladvLineHint({ discipline, ageClass }, wanted.value, ladvDisciplines.value)
 
 // ─── Speichern ────────────────────────────────────────────────────────────────
 const issue = computed(() => isCanceled.value ? null : selectionIssue(selection.value))
@@ -205,13 +186,13 @@ async function save() {
         <AppListRow
           icon="i-ph-arrow-up-right"
           :title="isCanceled ? 'In LADV abmelden' : 'Zur LADV-Meldung'"
-          :to="`https://ladv.de/meldung/addathlet/${registration.event.ladvId}`"
+          :to="ladvMeldungLinks(registration.event.ladvId).entry"
           external
         />
         <AppListRow
           icon="i-ph-list-checks"
           title="Zur LADV-Meldeliste"
-          :to="`https://ladv.de/meldung/anmeldungen/${registration.event.ladvId}`"
+          :to="ladvMeldungLinks(registration.event.ladvId).list"
           external
         />
       </div>
@@ -234,15 +215,15 @@ async function save() {
       >
         <template #status="{ discipline, ageClass }">
           <span
-            v-if="ladvState(discipline, ageClass)"
+            v-if="ladvHint(discipline, ageClass)"
             class="flex items-start gap-1 text-sm font-medium"
-            :class="ladvState(discipline, ageClass)!.class"
+            :class="ladvHint(discipline, ageClass)!.class"
           >
             <UIcon
-              :name="ladvState(discipline, ageClass)!.icon"
+              :name="ladvHint(discipline, ageClass)!.icon"
               class="mt-0.5 size-4 shrink-0"
             />
-            {{ ladvState(discipline, ageClass)!.label }}
+            {{ ladvHint(discipline, ageClass)!.label }}
           </span>
         </template>
       </RegistrationDisciplinePicker>

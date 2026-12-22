@@ -5,6 +5,7 @@ import { markdownToLine } from '~~/shared/utils/markdown'
 /** Vorschau der Kommentare: angehefteter und neuester, ein Tipp führt in den Chat (ADR 0008). */
 const props = defineProps<{ eventId: string }>()
 
+const headingId = useId()
 const { user } = useUserSession()
 const { loaded, thread, comments, reload, fromCache } = useEventThread(props.eventId)
 await loaded
@@ -23,8 +24,14 @@ usePolledComments(() => thread.value?.id ?? null, comments)
 </script>
 
 <template>
-  <section class="pt-7">
-    <h2 class="px-4 pb-2.5 leading-[1.35]">
+  <section
+    :aria-labelledby="headingId"
+    class="pt-7"
+  >
+    <h2
+      :id="headingId"
+      class="px-4 pb-2.5 leading-[1.35]"
+    >
       Kommentare
     </h2>
 

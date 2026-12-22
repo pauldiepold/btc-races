@@ -1,6 +1,16 @@
+<script setup lang="ts">
+const headingId = useId()
+</script>
+
 <template>
-  <section class="pt-7">
-    <h2 class="px-4 pb-2.5 leading-[1.35]">
+  <section
+    :aria-labelledby="headingId"
+    class="pt-7"
+  >
+    <h2
+      :id="headingId"
+      class="px-4 pb-2.5 leading-[1.35]"
+    >
       Kommentare
     </h2>
     <div class="flex items-center gap-2.5 px-4 pt-0.5 pb-3">

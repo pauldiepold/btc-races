@@ -29,13 +29,15 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detai
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
 | Gast zum Login und zurück | `useLoginLink` |
 
+Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
+
 Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von Domänen-Importen und Domain-Typen.
 
 ## Rezept für eine neue Unterseite
 
 1. `definePageMeta({ layout: 'subpage' })`. Hat die Seite eine eigene Eingabe am unteren Rand, dazu `mobileNav: false`.
 2. `AppTopBar` als erstes Element. Mit großem Titel auf der Seite dessen Element als `titleElement` übergeben (`null`, solange er lädt). Ohne `titleElement` ist der Titel der Leiste die h1.
-3. Inhalt in eine zentrierte Spalte mit `max-w-(--app-column-width)`, Themen als `section` mit `aria-label`.
+3. Inhalt in eine zentrierte Spalte mit `max-w-(--app-column-width)`, Themen als `section` mit Namen: `aria-labelledby` auf die Überschrift (`useId`), ohne Überschrift `aria-label`.
 4. Einzelheiten und Formulare in ein `AppSheet`: Hauptbutton in den Slot `footer`. Der Slot meldet `keyboardOpen`; blende damit bei offener Tastatur Nebensächliches aus.
 5. Texte und Zustände als reine Funktionen nach `shared/utils/`, test-first (`docs/agents/testing.md`).
 6. Prüfen: 360 px, hell und dunkel, Desktop, Quer- und Hochformat am iPhone, Tastatur offen, Zurück-Geste bei jedem Sheet, Gast und alle Rollen.

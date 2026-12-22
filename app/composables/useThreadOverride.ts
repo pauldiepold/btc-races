@@ -1,6 +1,12 @@
-import type { ThreadOverrideResponse } from '~~/server/api/threads/[id]/overrides.get'
+import type { ThreadOverrideResponse } from '~~/shared/types/threads'
 
-export type ThreadOverrideState = 'muted' | 'following' | null
+export type ThreadOverrideState = ThreadOverrideResponse['state']
+
+export const THREAD_OVERRIDE_OPTIONS: { state: ThreadOverrideState, title: string, description: string, icon: string }[] = [
+  { state: null, title: 'Automatisch', description: 'Neue Kommentare melden, wenn du beteiligt bist', icon: 'i-ph-bell' },
+  { state: 'following', title: 'Folgen', description: 'Jeden neuen Kommentar melden', icon: 'i-ph-bell-ringing' },
+  { state: 'muted', title: 'Stummschalten', description: 'Neue Kommentare nicht melden', icon: 'i-ph-bell-slash' },
+]
 
 /** Folgen und Stummschalten eines Threads. Vor dem Rendern auf `loaded` warten. */
 export function useThreadOverride(threadId: MaybeRefOrGetter<number | null>) {
@@ -24,9 +30,10 @@ export function useThreadOverride(threadId: MaybeRefOrGetter<number | null>) {
   const state = computed<ThreadOverrideState>(() => data.value?.state ?? null)
   const saving = ref(false)
 
-  async function setState(next: ThreadOverrideState) {
+  /** Speichert die Wahl. Liefert bei einem Fehler die Meldung; wo sie steht, entscheidet der Aufrufer. */
+  async function setState(next: ThreadOverrideState): Promise<string | null> {
     const id = toValue(threadId)
-    if (id == null || saving.value) return
+    if (id == null || saving.value) return null
     saving.value = true
     try {
       await $fetch(`/api/threads/${id}/overrides`, {
@@ -42,10 +49,10 @@ export function useThreadOverride(threadId: MaybeRefOrGetter<number | null>) {
             : 'Auto-Empfang aktiv',
         color: 'success',
       })
+      return null
     }
     catch (e: unknown) {
-      const msg = fetchErrorMessage(e)
-      toast.add({ title: 'Fehler', description: msg, color: 'error' })
+      return fetchErrorMessage(e)
     }
     finally {
       saving.value = false
@@ -58,11 +65,7 @@ export function useThreadOverride(threadId: MaybeRefOrGetter<number | null>) {
     return 'Benachrichtigungen'
   })
 
-  const icon = computed(() => {
-    if (state.value === 'muted') return 'i-ph-bell-slash'
-    if (state.value === 'following') return 'i-ph-bell-ringing'
-    return 'i-ph-bell'
-  })
+  const icon = computed(() => THREAD_OVERRIDE_OPTIONS.find(option => option.state === state.value)!.icon)
 
   return { loaded, state, saving, setState, label, icon }
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { AdminMemberListItem } from '~~/server/api/admin/members.get'
+import type { AdminMemberListItem } from '~~/shared/types/members'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { EventDetail } from '~~/shared/types/events'
 import { disciplineOptions } from '~~/shared/utils/discipline-selection'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv'
 import { eventTypeCapabilities, getValidInitialStatuses } from '~~/shared/utils/event-types/capabilities'
 import { memberCandidates, type MemberCandidate } from '~~/shared/utils/member-registration'
 import { getInitialStatus, registrationIssue, type RegistrationStatus } from '~~/shared/utils/registration'
@@ -402,13 +403,13 @@ async function submit() {
           <AppListRow
             icon="i-ph-arrow-up-right"
             title="Zur LADV-Meldung"
-            :to="`https://ladv.de/meldung/addathlet/${event.ladvId}`"
+            :to="ladvMeldungLinks(event.ladvId).entry"
             external
           />
           <AppListRow
             icon="i-ph-list-checks"
             title="Zur LADV-Meldeliste"
-            :to="`https://ladv.de/meldung/anmeldungen/${event.ladvId}`"
+            :to="ladvMeldungLinks(event.ladvId).list"
             external
           />
         </div>

@@ -53,6 +53,12 @@ export function eventDayColumn(date: string | null, now: Date = new Date()): {
   }
 }
 
+/** Kurzform eines Orts: bei „Stadt · Sportstätte“ nur die Sportstätte. */
+export function shortEventLocation(location: string | null): string | null {
+  const [first, second] = location?.split('·').map(part => part.trim()) ?? []
+  return second || first || null
+}
+
 const deadlineFormatter = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 
 /**

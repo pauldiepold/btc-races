@@ -1,6 +1,14 @@
-import type { ComponentPublicInstance, ShallowRef } from 'vue'
-import { isNavigationFailure, NavigationFailureType } from 'vue-router'
+import type { ShallowRef } from 'vue'
+import { isNavigationFailure, NavigationFailureType, type RouteLocationNormalized } from 'vue-router'
 import { emptyEventFilter, eventFilterQuery, parseEventFilter, type EventFilter } from '~~/shared/utils/event-filter'
+import {
+  initialFilterAddress,
+  nextFilterAddress,
+  type FilterAddressEffect,
+  type FilterAddressEvent,
+  type FilterAddressState,
+  type FilterNavigationOutcome,
+} from '~~/shared/utils/filter-address'
 
 /** So lange nach dem letzten Buchstaben kommt der Suchbegriff in die Adresse. */
 const SEARCH_DELAY = 300
@@ -16,7 +24,7 @@ const SEARCH_DELAY = 300
  *
  * Jede Änderung beginnt die Liste oben, der Rand über ihr ist ihr `scroll-margin-top`.
  */
-export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance | null>>) {
+export function useEventFilter(list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>) {
   const { path, query } = useRoute()
   const router = useRouter()
   const { loggedIn } = useUserSession()
@@ -27,35 +35,67 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
   const sheetOpen = ref(false)
   const searchOpened = ref(false)
 
-  /** Der Filter ist der Adresse voraus. */
-  let unwritten = false
-  /** Adresse, die gerade geschrieben wird: Sie kommt nicht von außen. */
-  let writing: string | null = null
-  /** Eine Navigation von außen läuft. Jetzt zu schreiben bräche sie ab. */
-  let navigating = false
+  // Wann geschrieben wird, entscheidet `nextFilterAddress`, hier wird nur der Router angebunden.
+  let state: FilterAddressState = initialFilterAddress
   let searchTimer: ReturnType<typeof setTimeout> | undefined
+
+  function dispatch(event: FilterAddressEvent) {
+    const step = nextFilterAddress(state, event)
+    state = step.state
+    step.effects.forEach(run)
+  }
+
+  function run(effect: FilterAddressEffect) {
+    switch (effect.type) {
+      case 'write':
+        writeAddress(effect.revision)
+        break
+      case 'start-delay':
+        clearTimeout(searchTimer)
+        searchTimer = setTimeout(() => dispatch({ type: 'delay-over' }), SEARCH_DELAY)
+        break
+      case 'stop-delay':
+        clearTimeout(searchTimer)
+        break
+      case 'adopt':
+        filter.value = parseEventFilter(router.currentRoute.value.query, options())
+        searchOpened.value = false
+        break
+      case 'catch-up':
+        catchUpAddress()
+        break
+    }
+  }
 
   const address = () => router.resolve({ path, query: eventFilterQuery(filter.value, options()) }).fullPath
 
-  async function writeAddress() {
-    clearTimeout(searchTimer)
+  async function writeAddress(revision: number) {
     // Schließt das Sheet, weil man die Seite verlässt, gehört die Adresse schon einer anderen.
-    if (sheetOpen.value || navigating || !unwritten || router.currentRoute.value.path !== path) return
-    const written = filter.value
+    if (router.currentRoute.value.path !== path) return
     const fullPath = address()
-    writing = fullPath
+    dispatch({ type: 'write-start', address: fullPath })
     try {
       await router.replace(fullPath)
     }
     finally {
-      if (writing === fullPath) writing = null
+      dispatch({
+        type: 'write-end',
+        address: fullPath,
+        revision,
+        arrived: router.currentRoute.value.fullPath === fullPath,
+      })
     }
-    // Ein Tipp auf ein Event kann das Schreiben abbrechen, ein Buchstabe es überholen.
-    if (filter.value === written && router.currentRoute.value.fullPath === fullPath) unwritten = false
+  }
+
+  /** Direkt im Verlauf, denn `router.replace` bräche den Seitenwechsel ab. */
+  function catchUpAddress() {
+    const { history } = router.options
+    // Bei Zurück und Vorwärts steht der Browser schon auf dem Eintrag der anderen Seite.
+    if (router.resolve(history.location).path === path) history.replace(address())
   }
 
   // Läuft das Zurück des Sheets noch, hält `sheet-history` den Router so lange auf.
-  watch(sheetOpen, writeAddress)
+  watch(sheetOpen, open => dispatch({ type: 'sheet', open }))
 
   async function change(next: EventFilter) {
     const typing = !!next.search && next.search !== filter.value.search
@@ -63,10 +103,7 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
     const { style } = document.documentElement
     style.overflowAnchor = 'none'
     filter.value = next
-    unwritten = true
-    clearTimeout(searchTimer)
-    if (typing) searchTimer = setTimeout(writeAddress, SEARCH_DELAY)
-    else writeAddress()
+    dispatch({ type: 'change', typing })
     await nextTick()
     scrollToStart()
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -76,7 +113,7 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
 
   /** Nur nach oben: Am Desktop bleibt die klebende Filterzeile so unter dem Mauszeiger stehen. */
   function scrollToStart() {
-    const el = list.value?.$el as HTMLElement | undefined
+    const el = list.value?.$el
     if (el && el.getBoundingClientRect().top < Number.parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView()
   }
 
@@ -98,46 +135,28 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
     change(emptyEventFilter)
   }
 
-  /**
-   * Holt die Adresse nach, bevor eine andere Seite kommt: direkt im Verlauf, denn
-   * `router.replace` bräche den Seitenwechsel ab.
-   */
-  function catchUpAddress(to: { path: string }) {
-    if (!unwritten || to.path === path) return
-    const { history } = router.options
-    // Bei Zurück und Vorwärts steht der Browser schon auf dem Eintrag der anderen Seite.
-    if (router.resolve(history.location).path === path) history.replace(address())
+  function navigationOutcome(to: RouteLocationNormalized, failure: unknown): FilterNavigationOutcome {
+    if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return 'superseded'
+    // „Dupliziert“ heißt: Tipp auf den Tab „Events“, obwohl man schon dort ist.
+    if (failure && !isNavigationFailure(failure, NavigationFailureType.duplicated)) return 'failed'
+    return to.path === path ? 'here' : 'elsewhere'
   }
 
   const stopListening: (() => void)[] = []
   // Erst nach dem Einhängen: So läuft das Nachholen nach `sheet-history`, das vorher den Eintrag
   // eines offenen Sheets abräumt.
   onMounted(() => stopListening.push(
-    router.beforeEach((to) => {
-      navigating = to.fullPath !== writing
+    router.beforeEach(to => dispatch({ type: 'navigation-start', address: to.fullPath })),
+    router.beforeResolve((to) => {
+      if (to.path !== path) dispatch({ type: 'leave' })
     }),
-    router.beforeResolve(catchUpAddress),
-    router.onError((_error, to) => {
-      if (to.fullPath === writing) return
-      navigating = false
-      writeAddress()
-    }),
+    router.onError((_error, to) => dispatch({ type: 'navigation-end', address: to.fullPath, outcome: 'failed' })),
     router.afterEach(async (to, from, failure) => {
-      // Abgebrochen heißt: Eine neuere Navigation läuft schon und meldet sich selbst.
-      if (to.fullPath === writing || isNavigationFailure(failure, NavigationFailureType.cancelled)) return
-      navigating = false
-      // „Dupliziert“ heißt: Tipp auf den Tab „Events“, obwohl man schon dort ist.
-      if (failure && !isNavigationFailure(failure, NavigationFailureType.duplicated)) {
-        writeAddress()
-        return
-      }
-      if (to.path !== path) return
-      clearTimeout(searchTimer)
-      filter.value = parseEventFilter(to.query, options())
-      searchOpened.value = false
-      unwritten = false
+      const outcome = navigationOutcome(to, failure)
+      const fromOutside = to.fullPath !== state.writing
+      dispatch({ type: 'navigation-end', address: to.fullPath, outcome })
       // Beim Wechsel von einer anderen Seite setzt der Router die Scroll-Position.
-      if (from.path !== path) return
+      if (!fromOutside || outcome !== 'here' || from.path !== path) return
       await nextTick()
       window.scrollTo(0, 0)
     }),

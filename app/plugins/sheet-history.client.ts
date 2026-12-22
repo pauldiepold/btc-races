@@ -35,6 +35,8 @@ export default defineNuxtPlugin({
     let navigation: RouteLocationNormalized | null = null
     let traversalTimer: ReturnType<typeof setTimeout> | undefined
     let traversalWaiters: (() => void)[] = []
+    /** `scrollRestoration` steht nur wegen eines Sheets auf `manual`. */
+    let holdingScroll = false
     const dismissHandlers = new Map<string, () => void>()
 
     function dispatch(event: SheetHistoryEvent) {
@@ -45,6 +47,8 @@ export default defineNuxtPlugin({
         clearTimeout(traversalTimer)
         traversalWaiters.forEach(resume => resume())
         traversalWaiters = []
+        // Der Browser springt erst nach `popstate`. Bis dahin muss `manual` gelten.
+        if (holdingScroll) requestAnimationFrame(() => requestAnimationFrame(releaseScroll))
       }
     }
 
@@ -54,10 +58,7 @@ export default defineNuxtPlugin({
           // Der Router mischt beim Navigieren seinen gemerkten State in den Eintrag. Damit
           // die Seite dabei keine fremde Tiefe erbt, steht ihre eigene immer ausdrücklich da.
           if (effect.depth === 1 && history.state?.[SHEET_DEPTH_KEY] !== 0) markEntry(0)
-          // Nuxt übernimmt die Scroll-Position erst mit der ersten Navigation. Bis dahin spränge der
-          // Browser beim Schließen auf den Stand von vor dem Öffnen, auch wenn die Seite dahinter
-          // inzwischen gescrollt hat (Filtern).
-          history.scrollRestoration = 'manual'
+          holdScroll()
           history.pushState({ ...history.state, [SHEET_DEPTH_KEY]: effect.depth }, '')
           break
         case 'back':
@@ -72,6 +73,24 @@ export default defineNuxtPlugin({
           effect.ids.forEach(id => dismissHandlers.get(id)?.())
           break
       }
+    }
+
+    /**
+     * Nuxt übernimmt die Scroll-Position erst mit der ersten Navigation. Bis dahin spränge der
+     * Browser beim Schließen auf den Stand von vor dem Öffnen, auch wenn die Seite dahinter
+     * inzwischen gescrollt hat (Filtern).
+     */
+    function holdScroll() {
+      if (history.scrollRestoration === 'manual') return
+      history.scrollRestoration = 'manual'
+      holdingScroll = true
+    }
+
+    /** Sonst verlöre das nächste Neuladen den Scroll-Stand. */
+    function releaseScroll() {
+      if (!holdingScroll || state.depth > 0 || state.traversing) return
+      history.scrollRestoration = 'auto'
+      holdingScroll = false
     }
 
     function markEntry(depth: number) {
@@ -93,6 +112,11 @@ export default defineNuxtPlugin({
 
     nuxtApp.hook('app:mounted', () => {
       router = useRouter()
+
+      // Ab der ersten Navigation gehört die Scroll-Position Nuxt.
+      router.beforeEach(() => {
+        holdingScroll = false
+      })
 
       // Erst auf den Eintrag der Seite zurück, dann navigieren: So bleibt keiner übrig.
       router.beforeResolve((to) => {

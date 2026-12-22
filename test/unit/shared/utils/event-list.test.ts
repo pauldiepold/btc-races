@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { eventDayColumn, eventDeadlineNotice, groupEventsByMonth } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventDeadlineNotice, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+
+describe('shortEventLocation', () => {
+  it.each([
+    ['Berlin · Stadion Lichterfelde', 'Stadion Lichterfelde'],
+    ['Berlin·Stadion Lichterfelde', 'Stadion Lichterfelde'],
+    ['Tempelhofer Feld', 'Tempelhofer Feld'],
+    ['Berlin, Teststadion', 'Berlin, Teststadion'],
+  ])('shortens “%s” to the venue', (location, short) => {
+    expect(shortEventLocation(location)).toBe(short)
+  })
+
+  it('falls back to the city without a venue', () => {
+    expect(shortEventLocation('Berlin · ')).toBe('Berlin')
+  })
+
+  it.each([null, '', ' · '])('is null when there is no location (%j)', (location) => {
+    expect(shortEventLocation(location)).toBeNull()
+  })
+})
 
 describe('groupEventsByMonth', () => {
   const on = (...dates: (string | null)[]) => dates.map((date, id) => ({ id, date }))

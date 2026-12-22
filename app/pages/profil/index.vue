@@ -69,7 +69,7 @@ const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hove
       </div>
     </div>
 
-    <div class="rounded-[--ui-radius] border border-default divide-y divide-default overflow-hidden">
+    <div class="rounded-sm border border-default divide-y divide-default overflow-hidden">
       <NuxtLink
         to="/profil/benachrichtigungen"
         :class="linkClass"
@@ -91,16 +91,16 @@ const linkClass = 'flex items-center gap-3 px-4 py-3.5 text-sm text-default hove
           class="size-5 text-muted shrink-0"
         />
         <span class="text-sm text-default flex-1">Darstellung</span>
-        <div class="flex items-center rounded-[--ui-radius] bg-accented p-0.5">
+        <div class="flex items-center rounded-sm bg-accented p-0.5">
           <button
-            class="px-3 py-1.5 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
+            class="px-3 py-1.5 text-xs rounded-md font-medium transition-colors cursor-pointer"
             :class="colorMode.value === 'light' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
             @click="colorMode.preference = 'light'"
           >
             Hell
           </button>
           <button
-            class="px-3 py-1.5 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
+            class="px-3 py-1.5 text-xs rounded-md font-medium transition-colors cursor-pointer"
             :class="colorMode.value === 'dark' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
             @click="colorMode.preference = 'dark'"
           >

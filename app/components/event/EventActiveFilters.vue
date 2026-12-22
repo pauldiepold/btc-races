@@ -12,7 +12,11 @@ import {
  * dafür direkt in der Spalte der Liste liegen. Die Zeile bricht um, deshalb meldet sie ihre
  * Höhe; ohne Filter ist sie 0.
  */
-const props = defineProps<{ filter: EventFilter }>()
+const props = defineProps<{
+  filter: EventFilter
+  /** Bekommt den Fokus, wenn der letzte Filter weg ist. Ein Textfeld öffnete mobil die Tastatur. */
+  returnFocus: () => HTMLElement | null | undefined
+}>()
 
 const emit = defineEmits<{ change: [filter: EventFilter] }>()
 
@@ -41,9 +45,10 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 async function remove(key: keyof CompetitionFilters, index: number) {
   emit('change', setCompetitionFilters(props.filter, { [key]: noCompetitionFilters[key] }))
   await nextTick()
-  // Der Button ist weg, der Fokus soll in der Zeile bleiben.
+  // Der Button ist weg, der Fokus soll möglichst in der Zeile bleiben.
   const buttons = row.value?.querySelectorAll('button')
-  buttons?.[Math.min(index, buttons.length - 1)]?.focus({ preventScroll: true })
+  const target = buttons?.length ? buttons[Math.min(index, buttons.length - 1)] : props.returnFocus()
+  target?.focus({ preventScroll: true })
 }
 </script>
 
@@ -65,7 +70,7 @@ async function remove(key: keyof CompetitionFilters, index: number) {
         <button
           type="button"
           :aria-label="`${label} entfernen`"
-          class="flex h-11 items-center gap-1.5 rounded-sm pb-3 text-sm font-semibold text-(--accent-text) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:pb-4"
+          class="flex h-11 items-center gap-1.5 rounded-md pb-3 text-sm font-semibold text-(--accent-text) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:pb-4"
           @click="remove(key, index)"
         >
           {{ label }}

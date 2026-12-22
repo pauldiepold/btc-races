@@ -87,32 +87,25 @@ export async function listEvents(
     asc(schema.events.id),
   ]
 
-  if (!viewer) {
-    const events = await db
-      .select(publicColumns)
-      .from(schema.events)
-      .leftJoin(schema.registrations, eq(schema.events.id, schema.registrations.eventId))
-      .where(and(...conditions))
-      .groupBy(schema.events.id)
-      .orderBy(...orderBy)
-
-    return events.map(({ ladvData, ...e }) => ({ ...e, id: encodeEventId(e.id), ...extractLadvFields(ladvData) }))
-  }
+  // Gäste: nichts Personenbezogenes, also auch nicht, wer das Event angelegt hat.
+  const columns = viewer
+    ? {
+        ...publicColumns,
+        createdBy: schema.events.createdBy,
+        ownRegistrationStatus: sql<EventListItem['ownRegistrationStatus']>`max(case when ${schema.registrations.userId} = ${viewer.userId} then ${schema.registrations.status} end)`,
+        ownRegistrationId: sql<number | null>`max(case when ${schema.registrations.userId} = ${viewer.userId} then ${schema.registrations.id} end)`,
+      }
+    : publicColumns
 
   const events = await db
-    .select({
-      ...publicColumns,
-      createdBy: schema.events.createdBy,
-      ownRegistrationStatus: sql<EventListItem['ownRegistrationStatus']>`max(case when ${schema.registrations.userId} = ${viewer.userId} then ${schema.registrations.status} end)`,
-      ownRegistrationId: sql<number | null>`max(case when ${schema.registrations.userId} = ${viewer.userId} then ${schema.registrations.id} end)`,
-    })
+    .select(columns)
     .from(schema.events)
     .leftJoin(schema.registrations, eq(schema.events.id, schema.registrations.eventId))
-    .where(conditions.length ? and(...conditions) : undefined)
+    .where(and(...conditions))
     .groupBy(schema.events.id)
     .orderBy(...orderBy)
 
-  const adminTodoCounts = isAdminOrSuperuser(viewer.role)
+  const adminTodoCounts = viewer && isAdminOrSuperuser(viewer.role)
     ? await countLadvTodos(db, events)
     : new Map<number, number>()
 

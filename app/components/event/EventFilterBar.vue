@@ -19,6 +19,12 @@ function clearSearch() {
   searchField.value?.inputRef?.focus()
 }
 
+const filterButton = useTemplateRef('filterButton')
+defineExpose({
+  /** Ziel für den Fokus, wenn der letzte weitere Filter entfernt ist. */
+  focusTarget: () => filterButton.value?.$el as HTMLElement | undefined,
+})
+
 const { visible: navVisible, typing } = useNavBarVisibility()
 </script>
 
@@ -57,6 +63,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         class="mx-0.5 h-5 shrink-0 border-l border-accented lg:hidden"
       />
       <EventFilterButton
+        ref="filterButton"
         :count="activeCompetitionFilters(filter).length"
         @click="$emit('openSheet')"
       />

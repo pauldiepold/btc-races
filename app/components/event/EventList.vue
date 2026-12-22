@@ -22,10 +22,19 @@ defineEmits<{ retry: [], resetFilter: [] }>()
 
 const months = computed(() => groupEventsByMonth(props.events ?? []))
 const headingId = useId()
+
+const root = useTemplateRef<HTMLElement>('root')
+defineExpose({
+  /** Anfang der Liste: der erste Monat, ohne Events der Button zum Zurücksetzen. */
+  focusTarget: () => root.value?.querySelector<HTMLElement>('h2, button'),
+})
 </script>
 
 <template>
-  <div class="scroll-mt-(--event-list-top)">
+  <div
+    ref="root"
+    class="scroll-mt-(--event-list-top)"
+  >
     <template v-if="events?.length">
       <section
         v-for="month in months"
@@ -34,7 +43,8 @@ const headingId = useId()
       >
         <h2
           :id="`${headingId}-${month.key}`"
-          class="sticky top-(--event-list-top) z-10 border-b border-default bg-default pt-2.5 pr-[max(1rem,env(safe-area-inset-right))] pb-1.5 pl-[max(1rem,env(safe-area-inset-left))] text-base leading-[22px] tracking-normal text-default lg:px-4"
+          tabindex="-1"
+          class="sticky top-(--event-list-top) z-10 border-b border-default bg-default pt-2.5 pr-[max(1rem,env(safe-area-inset-right))] pb-1.5 pl-[max(1rem,env(safe-area-inset-left))] text-base leading-[22px] tracking-normal text-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:px-4"
         >
           {{ month.label }}
         </h2>

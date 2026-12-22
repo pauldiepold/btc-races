@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import type { EventListEntry } from '~~/shared/types/events'
-import { eventDayColumn, eventDeadlineNotice } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventDeadlineNotice, shortEventLocation } from '~~/shared/utils/event-list'
+import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
-/** Event in der Liste. Die ganze Zeile ist ein Link, daher nur Fließelemente (`span`). */
+/**
+ * Event in der Liste. Die ganze Zeile ist ein Link, daher nur Fließelemente (`span`).
+ * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
+ * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useEventFilter`).
+ */
 const props = defineProps<{ event: EventListEntry }>()
 
 const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
@@ -17,13 +22,10 @@ const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, c
 }
 const CANCELLED_BADGE = { icon: 'i-ph-x-circle-fill', label: 'Abgesagt', class: REGISTRATION_STATUS_CLASSES.canceled }
 
+const category = computed(() => eventTypeCapabilities[props.event.type].category)
 const day = computed(() => eventDayColumn(props.event.date))
 
-/** Kurzform: bei „Stadt · Sportstätte“ nur die Sportstätte. */
-const location = computed(() => {
-  const [first, second] = props.event.location?.split('·').map(part => part.trim()) ?? []
-  return second || first || null
-})
+const location = computed(() => shortEventLocation(props.event.location))
 
 const classification = computed(() => {
   const { raceType, championshipType, isWrc } = props.event
@@ -46,7 +48,7 @@ const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
 <template>
   <NuxtLink
     :to="`/${event.id}`"
-    class="flex gap-3.5 py-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented lg:px-4"
+    class="relative flex gap-3.5 py-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented lg:px-4"
   >
     <span class="w-[34px] shrink-0 text-center font-display">
       <span
@@ -59,9 +61,10 @@ const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
     <span class="min-w-0 flex-1 text-sm leading-5 text-muted">
       <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold text-default">
         <UIcon
-          :name="eventTypeIcons[event.type]!"
+          :name="eventCategoryIcons[category]"
           class="mt-0.5 size-[19px] shrink-0 text-muted"
         />
+        <span class="sr-only">{{ `${eventCategoryLabels[category]}: ` }}</span>
         <span class="min-w-0 flex-1 text-pretty wrap-break-word">{{ event.name }}</span>
         <EventPriorityBadge :priority="event.priority" />
       </span>

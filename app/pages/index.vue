@@ -14,9 +14,15 @@ defineOgImage('Default', { title: 'Events - Berlin Track Club' }, [
 useHead({ title: 'Events | Berlin Track Club' })
 
 const { loaded, events, status, refresh } = useEventList('upcoming')
-const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: filterSheetOpen } = useEventFilter(useTemplateRef('list'))
+const list = useTemplateRef('list')
+const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: filterSheetOpen } = useEventFilter(list)
 const visibleEvents = computed(() => events.value ? filterEvents<EventListEntry>(events.value, filter.value) : null)
 const activeFiltersHeight = ref(0)
+
+/** Gäste haben keine Filterzeile. */
+const filterBar = useTemplateRef('filterBar')
+const activeFiltersReturnFocus = () => (filterBar.value ?? list.value)?.focusTarget()
+
 await loaded
 </script>
 
@@ -60,6 +66,7 @@ await loaded
     >
       <EventFilterBar
         v-if="loggedIn"
+        ref="filterBar"
         :filter="filter"
         @change="changeFilter"
         @open-sheet="filterSheetOpen = true"
@@ -67,6 +74,7 @@ await loaded
       <EventActiveFilters
         v-model:height="activeFiltersHeight"
         :filter="filter"
+        :return-focus="activeFiltersReturnFocus"
         @change="changeFilter"
       />
       <EventList

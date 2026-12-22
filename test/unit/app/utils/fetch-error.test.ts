@@ -16,9 +16,7 @@ describe('fetchErrorMessage', () => {
   it('übersetzt bekannte Thread-Fehlercodes ins Deutsche', () => {
     expect(fetchErrorMessage({ data: { statusMessage: 'comment_too_long' } }))
       .toBe('Der Kommentar ist zu lang.')
-    expect(fetchErrorMessage({ data: { message: 'pin_limit_reached' } }))
-      .toBe('Es können maximal 3 Kommentare angeheftet werden.')
-    expect(fetchErrorMessage({ data: { statusMessage: 'thread_deleted' } }))
+    expect(fetchErrorMessage({ data: { message: 'thread_deleted' } }))
       .toBe('Dieser Beitrag wurde gelöscht.')
   })
 

@@ -1,10 +1,11 @@
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import {
-  countPinnedComments,
+  clearThreadPins,
   findCommentById,
+  findPinnedCommentId,
   findThreadById,
-  setCommentPin,
+  replaceThreadPin,
   type AppDb,
 } from './persistence'
 import { canPinComment } from './rules'
@@ -18,12 +19,10 @@ export type PinCommentDeps = {
 }
 
 /**
- * Heftet einen Kommentar an. In einem gelöschten Beitrag ist der Pin-Stand
- * eingefroren (`thread_deleted`). Bei bereits angeheftetem Kommentar idempotent
- * (kein Re-Pin, `pinnedAt` bleibt). Limit von 3 angehefteten Kommentaren pro
- * Thread; darüber hinaus wirft `pin_limit_reached` (Predicate liefert false,
- * Operation übersetzt das in den spezifischen Code, damit das UI die Ursache
- * benennen kann).
+ * Heftet einen Kommentar an und ersetzt damit den bisherigen des Threads. In
+ * einem gelöschten Beitrag ist der Pin-Stand eingefroren (`thread_deleted`).
+ * Gilt der Kommentar schon als angeheftet, bleibt sein `pinnedAt`; übrige Pins
+ * aus dem Altbestand werden trotzdem gelöst.
  */
 export async function pinComment(
   input: PinCommentInput,
@@ -37,28 +36,21 @@ export async function pinComment(
   if (!thread) throw new ThreadError('thread_not_found')
   if (thread.deletedAt !== null) throw new ThreadError('thread_deleted')
 
-  if (comment.pinnedAt !== null) return // schon angeheftet
+  if (!canPinComment(actor, thread, comment)) throw new ThreadError('forbidden')
 
-  const pinnedCount = await countPinnedComments(deps.db, comment.threadId)
-
-  if (!canPinComment(actor, thread, comment, pinnedCount)) {
-    // Limit-Fall genauer benennen, damit das UI sagen kann „max. 3 erreicht".
-    if (
-      comment.deletedAt === null
-      && (actor.kind === 'admin' || thread.createdBy === actor.userId)
-      && pinnedCount >= 3
-    ) {
-      throw new ThreadError('pin_limit_reached')
-    }
-    throw new ThreadError('forbidden')
+  if (await findPinnedCommentId(deps.db, comment.threadId) === comment.id) {
+    await clearThreadPins(deps.db, comment.threadId, comment.id)
+    return
   }
 
-  await setCommentPin(deps.db, input.commentId, { at: new Date(), by: actor.userId })
+  await replaceThreadPin(deps.db, comment.threadId, comment.id, { at: new Date(), by: actor.userId })
 }
 
 /**
- * Hebt das Anheften eines Kommentars wieder auf. Nur Admin oder Thread-Autor.
- * Idempotent — bei nicht angeheftetem Kommentar passiert nichts.
+ * Hebt das Anheften wieder auf. Nur Admin oder Thread-Autor. Löst alle Pins des
+ * Threads, damit kein alter nachrückt. Über die ID eines Kommentars aus dem
+ * Altbestand, der nicht mehr gilt, werden nur die nicht geltenden gelöst.
+ * Bei nicht angeheftetem Kommentar passiert nichts.
  */
 export async function unpinComment(
   input: PinCommentInput,
@@ -74,9 +66,8 @@ export async function unpinComment(
 
   if (comment.pinnedAt === null) return // nichts zu tun
 
-  if (!canPinComment(actor, thread, comment, 0)) {
-    throw new ThreadError('forbidden')
-  }
+  if (!canPinComment(actor, thread, comment)) throw new ThreadError('forbidden')
 
-  await setCommentPin(deps.db, input.commentId, null)
+  const pinnedId = await findPinnedCommentId(deps.db, comment.threadId)
+  await clearThreadPins(deps.db, comment.threadId, pinnedId === comment.id ? null : pinnedId)
 }

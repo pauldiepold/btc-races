@@ -14,7 +14,6 @@ const THREAD_ERROR_MESSAGES: Record<string, string> = {
   comment_too_long: 'Der Kommentar ist zu lang.',
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',
-  pin_limit_reached: 'Es können maximal 3 Kommentare angeheftet werden.',
 }
 
 /**

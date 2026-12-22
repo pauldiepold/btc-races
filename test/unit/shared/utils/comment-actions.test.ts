@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCommentActions, MAX_PINNED_COMMENTS } from '~~/shared/utils/comment-actions'
+import { buildCommentActions } from '~~/shared/utils/comment-actions'
 
 type Input = Parameters<typeof buildCommentActions>[0]
 
@@ -10,7 +10,7 @@ function input(overrides: Partial<Input> = {}): Input {
     isAdmin: false,
     isThreadAuthor: false,
     threadDeleted: false,
-    pinnedCount: 0,
+    hasPinned: false,
     ...overrides,
   }
 }
@@ -58,18 +58,17 @@ describe('buildCommentActions', () => {
       .toEqual(['copy', 'delete'])
   })
 
-  it('Pin-Limit: Anheften deaktiviert mit Hinweis', () => {
-    const actions = buildCommentActions(input({ isAdmin: true, pinnedCount: MAX_PINNED_COMMENTS }))
-    expect(actions[0]).toEqual({ kind: 'pin', disabledHint: 'max. 3 angeheftet' })
-    expect(actions[1]).toEqual({ kind: 'copy' })
+  it('ist schon einer angeheftet, trägt Anheften den Hinweis aufs Ersetzen', () => {
+    const actions = buildCommentActions(input({ isAdmin: true, hasPinned: true }))
+    expect(actions[0]).toEqual({ kind: 'pin', hint: 'ersetzt den bisherigen' })
   })
 
-  it('knapp unter dem Limit: Anheften aktiv ohne Hinweis', () => {
-    expect(buildCommentActions(input({ isAdmin: true, pinnedCount: 2 }))[0]).toEqual({ kind: 'pin' })
+  it('ohne angehefteten Kommentar: Anheften ohne Hinweis', () => {
+    expect(buildCommentActions(input({ isAdmin: true }))[0]).toEqual({ kind: 'pin' })
   })
 
-  it('Lösen ist trotz Limit möglich', () => {
-    const actions = buildCommentActions(input({ isAdmin: true, pinnedCount: 3, comment: { deletedAt: null, pinnedAt: new Date() } }))
+  it('der angeheftete selbst bietet Lösen ohne Hinweis', () => {
+    const actions = buildCommentActions(input({ isAdmin: true, hasPinned: true, comment: { deletedAt: null, pinnedAt: new Date() } }))
     expect(actions[0]).toEqual({ kind: 'unpin' })
   })
 })

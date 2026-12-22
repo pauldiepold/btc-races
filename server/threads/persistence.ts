@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import type { RoomSlug } from '~~/shared/types/threads'
@@ -155,38 +155,60 @@ export async function softDeleteComment(db: AppDb, commentId: number, at: Date):
 }
 
 /**
- * Setzt oder entfernt den Pin-Status eines Kommentars. `null` heftet ab.
- * Hebt `updatedAt` bewusst mit an (Drizzle `$onUpdateFn`), damit Pin/Unpin per
- * Polling-Delta in andere Tabs propagieren. Das „(bearbeitet)"-Label hängt an
- * `editedAt` und bleibt davon unberührt — Pinnen ist kein Edit.
+ * Der angeheftete Kommentar eines Threads (höchstens einer gilt): der zuletzt
+ * angeheftete, bei gleichem Zeitstempel der neuere. Bestandsdaten können mehrere
+ * Rows mit `pinnedAt` haben. Gelöschte zählen mit, damit nach dem Löschen kein
+ * älterer wieder auftaucht.
  */
-export async function setCommentPin(
+export async function findPinnedCommentId(db: AppDb, threadId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ id: schema.comments.id })
+    .from(schema.comments)
+    .where(and(eq(schema.comments.threadId, threadId), isNotNull(schema.comments.pinnedAt)))
+    .orderBy(desc(schema.comments.pinnedAt), desc(schema.comments.id))
+    .limit(1)
+  return row?.id ?? null
+}
+
+/**
+ * Heftet `commentId` an und löst alle anderen des Threads, in einem Statement
+ * (D1 kennt keine interaktiven Transaktionen). Alle berührten Rows bekommen ein
+ * neues `updatedAt` (Drizzle `$onUpdateFn`), damit der Wechsel per Polling-Delta
+ * in andere Tabs kommt. `editedAt` bleibt: Anheften ist kein Edit.
+ */
+export async function replaceThreadPin(
   db: AppDb,
+  threadId: number,
   commentId: number,
-  pin: { at: Date, by: number } | null,
+  pin: { at: Date, by: number },
 ): Promise<void> {
+  const { id, pinnedAt, pinnedBy } = schema.comments
   await db
     .update(schema.comments)
     .set({
-      pinnedAt: pin?.at ?? null,
-      pinnedBy: pin?.by ?? null,
+      pinnedAt: sql`case when ${id} = ${commentId} then ${sql.param(pin.at, pinnedAt)} end`,
+      pinnedBy: sql`case when ${id} = ${commentId} then ${sql.param(pin.by, pinnedBy)} end`,
     })
-    .where(eq(schema.comments.id, commentId))
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      or(eq(id, commentId), isNotNull(pinnedAt)),
+    ))
 }
 
-/** Anzahl aktuell angehefteter (nicht gelöschter) Kommentare eines Threads. */
-export async function countPinnedComments(db: AppDb, threadId: number): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`cast(count(*) as int)` })
-    .from(schema.comments)
-    .where(
-      and(
-        eq(schema.comments.threadId, threadId),
-        isNull(schema.comments.deletedAt),
-        sql`${schema.comments.pinnedAt} is not null`,
-      ),
-    )
-  return row?.count ?? 0
+/** Löst alle angehefteten Kommentare eines Threads, optional bis auf `keepId`. */
+export async function clearThreadPins(
+  db: AppDb,
+  threadId: number,
+  keepId: number | null = null,
+): Promise<void> {
+  await db
+    .update(schema.comments)
+    .set({ pinnedAt: null, pinnedBy: null })
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      isNotNull(schema.comments.pinnedAt),
+      keepId === null ? undefined : ne(schema.comments.id, keepId),
+    ))
 }
 
 /** Eine Listen-Row inkl. optionaler Event-Metadaten für Event-Threads. */

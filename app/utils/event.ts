@@ -1,3 +1,5 @@
+import type { CompetitionFilters } from '~~/shared/utils/event-filter'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventCategory } from '~~/shared/utils/registration'
 
 export const eventTypeLabels: Record<string, string> = {
@@ -38,4 +40,16 @@ export const eventChampionshipLabels: Record<string, string> = {
   bbm: 'BBM',
   ndm: 'NDM',
   dm: 'DM',
+}
+
+/** Ein gesetzter weiterer Filter in Worten, verständlich auch ohne seine Überschrift. */
+export function competitionFilterLabel(filter: CompetitionFilters, key: keyof CompetitionFilters): string {
+  switch (key) {
+    case 'raceType': return eventRaceTypeLabels[filter.raceType!]!
+    case 'championshipType': return eventChampionshipLabels[filter.championshipType!]!
+    case 'priority': return `Priorität ${filter.priority}`
+    case 'discipline': return ladvDisciplineLabel(filter.discipline!)
+    case 'ageClass': return ladvAgeClassLabel(filter.ageClass!)
+    case 'isWrc': return 'WRC'
+  }
 }

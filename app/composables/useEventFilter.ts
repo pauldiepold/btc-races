@@ -7,6 +7,9 @@ import { eventFilterQuery, parseEventFilter, type EventFilter } from '~~/shared/
  * ersetzt dabei den Verlaufseintrag. Ändert sich die Adresse von außen (Tab „Events“,
  * Zurück), folgt der Filter ihr.
  *
+ * Solange das Filter-Sheet offen ist (`sheetOpen`), wartet die Adresse: Das Sheet hat einen
+ * eigenen Verlaufseintrag, der beim Schließen samt seiner Adresse verschwindet.
+ *
  * Jede Änderung beginnt die Liste oben, der Rand über ihr ist ihr `scroll-margin-top`.
  */
 export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance | null>>) {
@@ -17,21 +20,32 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
 
   const filter = shallowRef(parseEventFilter(query, options()))
 
+  const sheetOpen = ref(false)
+
+  /** Der Filter ist der Adresse voraus. */
+  let unwritten = false
   /** Adresse, die gerade geschrieben wird: Sie kommt nicht von außen. */
   let writing: string | null = null
 
   async function writeAddress() {
+    // Schließt das Sheet, weil man die Seite verlässt, gehört die Adresse schon einer anderen.
+    if (sheetOpen.value || !unwritten || router.currentRoute.value.path !== path) return
+    unwritten = false
     const { fullPath } = router.resolve({ path, query: eventFilterQuery(filter.value, options()) })
     writing = fullPath
     await router.replace(fullPath)
     if (writing === fullPath) writing = null
   }
 
+  // Läuft das Zurück des Sheets noch, hält `sheet-history` den Router so lange auf.
+  watch(sheetOpen, writeAddress)
+
   async function change(next: EventFilter) {
     // Der Browser hält sonst eine sichtbare Zeile an ihrem Platz und verschiebt damit den Listenanfang.
     const { style } = document.documentElement
     style.overflowAnchor = 'none'
     filter.value = next
+    unwritten = true
     writeAddress()
     await nextTick()
     scrollToStart()
@@ -53,6 +67,7 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
       // „Dupliziert“ heißt: Tipp auf den Tab „Events“, obwohl man schon dort ist.
       if (failure && !isNavigationFailure(failure, NavigationFailureType.duplicated)) return
       filter.value = parseEventFilter(to.query, options())
+      unwritten = false
       // Beim Wechsel von einer anderen Seite setzt der Router die Scroll-Position.
       if (from.path !== path) return
       await nextTick()
@@ -61,5 +76,5 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
   })
   onBeforeUnmount(() => stopListening?.())
 
-  return { filter: readonly(filter), change }
+  return { filter: readonly(filter), change, sheetOpen }
 }

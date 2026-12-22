@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  activeCompetitionFilters,
+  availableCompetitionFilters,
   emptyEventFilter,
   eventFilterQuery,
   filterEvents,
@@ -8,6 +10,7 @@ import {
   setCompetitionFilters,
   toggleEventCategory,
   type EventFilter,
+  type FilterableEvent,
 } from '~~/shared/utils/event-filter'
 
 const filter = (values: Partial<EventFilter> = {}): EventFilter => ({ ...emptyEventFilter, ...values })
@@ -57,6 +60,17 @@ describe('setCompetitionFilters', () => {
   it.each([null, 'training', 'competition'] as const)('does not touch the category when there is nothing to reset (%s)', (category) => {
     expect(setCompetitionFilters(filter({ category, search: 'park' }), noCompetitionFilters))
       .toEqual(filter({ category, search: 'park' }))
+  })
+})
+
+describe('activeCompetitionFilters', () => {
+  it('does not count category and search', () => {
+    expect(activeCompetitionFilters(filter({ category: 'competition', search: 'park' }))).toEqual([])
+  })
+
+  it('names the filters that are set, in the order of the sheet', () => {
+    expect(activeCompetitionFilters(filter({ category: 'competition', isWrc: true, discipline: 'L800', raceType: 'track' })))
+      .toEqual(['raceType', 'discipline', 'isWrc'])
   })
 })
 
@@ -149,8 +163,12 @@ describe('event filter in the address of guests', () => {
   })
 })
 
+const event = (values: Partial<FilterableEvent> = {}): FilterableEvent => ({
+  type: 'ladv', raceType: null, championshipType: null, priority: null, isWrc: 0, disciplines: [], ageClasses: [], ...values,
+})
+
 describe('filterEvents', () => {
-  const events = (['ladv', 'training', 'social', 'competition', 'ladv_external'] as const).map(type => ({ type }))
+  const events = (['ladv', 'training', 'social', 'competition', 'ladv_external'] as const).map(type => event({ type }))
   const types = (values: Partial<EventFilter>) => filterEvents(events, filter(values)).map(e => e.type)
 
   it('shows everything without a filter', () => {
@@ -161,5 +179,71 @@ describe('filterEvents', () => {
     expect(types({ category: 'competition' })).toEqual(['ladv', 'competition', 'ladv_external'])
     expect(types({ category: 'training' })).toEqual(['training'])
     expect(types({ category: 'social' })).toEqual(['social'])
+  })
+
+  const track = event({ raceType: 'track', championshipType: 'bbm', priority: 'A', disciplines: ['L800', 'L1K5'], ageClasses: ['M', 'W35'] })
+  const road = event({ raceType: 'road', championshipType: 'none', priority: 'B', isWrc: 1, disciplines: ['S10K'], ageClasses: ['M'] })
+  const bare = event({ type: 'competition' })
+
+  it.each<[Partial<EventFilter>, FilterableEvent[]]>([
+    [{ raceType: 'track' }, [track]],
+    [{ raceType: 'road' }, [road]],
+    [{ raceType: 'trail' }, []],
+    [{ championshipType: 'bbm' }, [track]],
+    [{ championshipType: 'dm' }, []],
+    [{ priority: 'B' }, [road]],
+    [{ discipline: 'L1K5' }, [track]],
+    [{ discipline: 'S10K' }, [road]],
+    [{ ageClass: 'M' }, [track, road]],
+    [{ ageClass: 'W35' }, [track]],
+    [{ isWrc: true }, [road]],
+  ])('shows only events matching %o', (values, expected) => {
+    expect(filterEvents([track, road, bare], filter({ category: 'competition', ...values }))).toEqual(expected)
+  })
+
+  it('shows only events matching all filters at once', () => {
+    expect(filterEvents([track, road, bare], filter({ category: 'competition', raceType: 'track', ageClass: 'M' }))).toEqual([track])
+    expect(filterEvents([track, road, bare], filter({ category: 'competition', raceType: 'track', isWrc: true }))).toEqual([])
+  })
+})
+
+describe('availableCompetitionFilters', () => {
+  const none = { raceType: false, championshipType: false, priority: false, isWrc: false, disciplines: [], ageClasses: [] }
+
+  it('offers nothing without matching events', () => {
+    expect(availableCompetitionFilters([])).toEqual(none)
+    expect(availableCompetitionFilters([event(), event({ championshipType: 'none' })])).toEqual(none)
+  })
+
+  it.each<[Partial<FilterableEvent>, object]>([
+    [{ raceType: 'trail' }, { raceType: true }],
+    [{ championshipType: 'dm' }, { championshipType: true }],
+    [{ priority: 'C' }, { priority: true }],
+    [{ isWrc: 1 }, { isWrc: true }],
+    [{ disciplines: ['L800'] }, { disciplines: ['L800'] }],
+    [{ ageClasses: ['M'] }, { ageClasses: ['M'] }],
+  ])('offers a group as soon as one event has it: %o', (values, expected) => {
+    expect(availableCompetitionFilters([event(), event(values)])).toEqual({ ...none, ...expected })
+  })
+
+  it('ignores events that are no competitions, the filters never find them', () => {
+    expect(availableCompetitionFilters([event({ type: 'training', raceType: 'track', priority: 'A', isWrc: 1 })])).toEqual(none)
+  })
+
+  it('lists disciplines and age classes once, in the usual order', () => {
+    const { disciplines, ageClasses } = availableCompetitionFilters([
+      event({ disciplines: ['S10K', 'L800'], ageClasses: ['W', 'M35'] }),
+      event({ disciplines: ['L100', 'L800'], ageClasses: ['M', 'M35', 'MJU20'] }),
+    ])
+    expect(disciplines).toEqual(['L100', 'L800', 'S10K'])
+    expect(ageClasses).toEqual(['MJU20', 'M', 'M35', 'W'])
+  })
+
+  it('leaves out what a running club does not need', () => {
+    expect(availableCompetitionFilters([event({ disciplines: ['TWEI', 'H110'], ageClasses: ['WKU12', 'M11'] })])).toEqual(none)
+  })
+
+  it('leaves out unknown codes, the address would lose them', () => {
+    expect(availableCompetitionFilters([event({ disciplines: ['L801'], ageClasses: ['M36'] })])).toEqual(none)
   })
 })

@@ -14,17 +14,22 @@ defineOgImage('Default', { title: 'Events - Berlin Track Club' }, [
 useHead({ title: 'Events | Berlin Track Club' })
 
 const { loaded, events, status, refresh } = useEventList('upcoming')
-const { filter, change: changeFilter } = useEventFilter(useTemplateRef('list'))
+const { filter, change: changeFilter, sheetOpen: filterSheetOpen } = useEventFilter(useTemplateRef('list'))
 const visibleEvents = computed(() => events.value ? filterEvents<EventListEntry>(events.value, filter.value) : null)
+const activeFiltersHeight = ref(0)
 await loaded
 </script>
 
 <template>
   <div
-    class="[--event-list-top:var(--app-top-bar-height)]"
-    :class="loggedIn ? 'lg:[--event-list-top:calc(var(--ui-header-height)+3.75rem)]' : 'lg:[--event-list-top:var(--ui-header-height)]'"
+    class="[--event-filters-top:var(--app-top-bar-height)]"
+    :class="loggedIn ? 'lg:[--event-filters-top:calc(var(--ui-header-height)+3.75rem)]' : 'lg:[--event-filters-top:var(--ui-header-height)]'"
+    :style="{ '--event-list-top': `calc(var(--event-filters-top) + ${activeFiltersHeight}px)` }"
   >
-    <!-- Über den Monaten kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile. -->
+    <!--
+      Über den Monaten kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile
+      (`--event-filters-top`), darunter die aktiven Filter (`--event-list-top`).
+    -->
     <AppTopBar title="Events">
       <template #actions>
         <EventCreateModal v-if="loggedIn">
@@ -46,6 +51,12 @@ await loaded
         v-if="loggedIn"
         :filter="filter"
         @change="changeFilter"
+        @open-sheet="filterSheetOpen = true"
+      />
+      <EventActiveFilters
+        v-model:height="activeFiltersHeight"
+        :filter="filter"
+        @change="changeFilter"
       />
       <EventList
         ref="list"
@@ -57,5 +68,13 @@ await loaded
         @reset-filter="changeFilter(emptyEventFilter)"
       />
     </div>
+
+    <EventFilterSheet
+      v-model:open="filterSheetOpen"
+      :filter="filter"
+      :events="events ?? null"
+      :count="visibleEvents?.length ?? null"
+      @change="changeFilter"
+    />
   </div>
 </template>

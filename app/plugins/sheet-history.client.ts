@@ -54,6 +54,10 @@ export default defineNuxtPlugin({
           // Der Router mischt beim Navigieren seinen gemerkten State in den Eintrag. Damit
           // die Seite dabei keine fremde Tiefe erbt, steht ihre eigene immer ausdrücklich da.
           if (effect.depth === 1 && history.state?.[SHEET_DEPTH_KEY] !== 0) markEntry(0)
+          // Nuxt übernimmt die Scroll-Position erst mit der ersten Navigation. Bis dahin spränge der
+          // Browser beim Schließen auf den Stand von vor dem Öffnen, auch wenn die Seite dahinter
+          // inzwischen gescrollt hat (Filtern).
+          history.scrollRestoration = 'manual'
           history.pushState({ ...history.state, [SHEET_DEPTH_KEY]: effect.depth }, '')
           break
         case 'back':

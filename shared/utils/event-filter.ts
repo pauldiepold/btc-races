@@ -1,6 +1,14 @@
+import type { EventListEntry } from '../types/events'
 import { eventTypeCapabilities } from './event-types/capabilities'
-import { LADV_AGE_CLASS_LABELS, LADV_DISCIPLINE_LABELS } from './ladv-labels'
-import type { EventCategory, EventType } from './registration'
+import {
+  ageClassSortIndex,
+  disciplineSortIndex,
+  isRunningDiscipline,
+  LADV_AGE_CLASS_LABELS,
+  LADV_DISCIPLINE_LABELS,
+  ladvAgeClassLabel,
+} from './ladv-labels'
+import type { EventCategory } from './registration'
 
 /** Alles, wonach sich die Eventliste einschränken lässt: Art, weitere Filter und Suche. */
 export interface EventFilter extends CompetitionFilters {
@@ -42,13 +50,64 @@ export function setCompetitionFilters(filter: EventFilter, changes: Partial<Comp
 }
 
 function withMatchingCategory(filter: EventFilter): EventFilter {
-  const filtersCompetitions = (Object.keys(noCompetitionFilters) as (keyof CompetitionFilters)[]).some(key => filter[key])
-  return filtersCompetitions ? { ...filter, category: 'competition' } : filter
+  return activeCompetitionFilters(filter).length ? { ...filter, category: 'competition' } : filter
 }
 
-/** Events, die zum Filter passen, in unveränderter Reihenfolge. */
-export function filterEvents<T extends { type: EventType }>(events: readonly T[], filter: EventFilter): T[] {
-  return events.filter(event => !filter.category || eventTypeCapabilities[event.type].category === filter.category)
+/** Welche weiteren Filter gesetzt sind, in der Reihenfolge des Sheets. */
+export function activeCompetitionFilters(filter: CompetitionFilters): (keyof CompetitionFilters)[] {
+  return (Object.keys(noCompetitionFilters) as (keyof CompetitionFilters)[]).filter(key => filter[key])
+}
+
+/** Was die Filter von einem Event wissen müssen. */
+export type FilterableEvent = Pick<
+  EventListEntry,
+  'type' | 'raceType' | 'championshipType' | 'priority' | 'isWrc' | 'disciplines' | 'ageClasses'
+>
+
+const categoryOf = (event: FilterableEvent) => eventTypeCapabilities[event.type].category
+
+/** Events, die zu allen gesetzten Filtern passen, in unveränderter Reihenfolge. */
+export function filterEvents<T extends FilterableEvent>(events: readonly T[], filter: EventFilter): T[] {
+  return events.filter(event =>
+    (!filter.category || categoryOf(event) === filter.category)
+    && (!filter.raceType || event.raceType === filter.raceType)
+    && (!filter.championshipType || event.championshipType === filter.championshipType)
+    && (!filter.priority || event.priority === filter.priority)
+    && (!filter.discipline || event.disciplines.includes(filter.discipline))
+    && (!filter.ageClass || event.ageClasses.includes(filter.ageClass))
+    && (!filter.isWrc || !!event.isWrc),
+  )
+}
+
+/** Weitere Filter, zu denen es Events gibt: je Gruppe ja oder nein, bei LADV-Codes die Auswahl. */
+export interface AvailableCompetitionFilters {
+  raceType: boolean
+  championshipType: boolean
+  priority: boolean
+  isWrc: boolean
+  disciplines: string[]
+  ageClasses: string[]
+}
+
+/** Gedacht für alle geladenen Events, nicht für die schon gefilterten. */
+export function availableCompetitionFilters(events: readonly FilterableEvent[]): AvailableCompetitionFilters {
+  const competitions = events.filter(event => categoryOf(event) === 'competition')
+  // Unbekannte Codes fehlen: Sie gingen über die Adresse verloren.
+  const codes = (labels: Record<string, string>, values: string[]) =>
+    [...new Set(values)].filter(code => Object.hasOwn(labels, code))
+
+  return {
+    raceType: competitions.some(event => event.raceType),
+    championshipType: competitions.some(event => event.championshipType && event.championshipType !== 'none'),
+    priority: competitions.some(event => event.priority),
+    isWrc: competitions.some(event => event.isWrc),
+    disciplines: codes(LADV_DISCIPLINE_LABELS, competitions.flatMap(event => event.disciplines))
+      .filter(isRunningDiscipline)
+      .sort((a, b) => disciplineSortIndex(a) - disciplineSortIndex(b)),
+    ageClasses: codes(LADV_AGE_CLASS_LABELS, competitions.flatMap(event => event.ageClasses))
+      .filter(code => !ladvAgeClassLabel(code).includes('Kinder'))
+      .sort((a, b) => ageClassSortIndex(a) - ageClassSortIndex(b)),
+  }
 }
 
 // ─── Adresse ──────────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ const {
   cancelLabel = 'Abbrechen',
   destructive = false,
   loading = false,
+  returnFocus = undefined,
 } = defineProps<{
   title: string
   description: string
@@ -22,6 +23,8 @@ const {
   /** Bestätigen in Rot statt in der Primärfarbe. */
   destructive?: boolean
   loading?: boolean
+  /** Siehe `AppSheet`. */
+  returnFocus?: () => HTMLElement | null | undefined
 }>()
 
 defineEmits<{ confirm: [] }>()
@@ -34,6 +37,7 @@ const open = defineModel<boolean>('open', { default: false })
     v-model:open="open"
     :title="title"
     :description="description"
+    :return-focus="returnFocus"
   >
     <template
       v-if="$slots.default"

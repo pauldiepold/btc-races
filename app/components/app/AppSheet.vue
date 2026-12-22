@@ -8,9 +8,14 @@ import { UDrawer, UModal } from '#components'
  *
  * `open` muss dem Schließen folgen: Ein Sheet kann es nicht ablehnen.
  */
-defineProps<{
+const props = defineProps<{
   title: string
   description?: string
+  /**
+   * Wohin der Fokus beim Schließen geht. Nur nötig, wenn das Sheet aus einem anderen
+   * heraus geöffnet wurde: Sein Auslöser ist dann nicht mehr da.
+   */
+  returnFocus?: () => HTMLElement | null | undefined
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -78,6 +83,12 @@ const contentProps = computed(() => ({
     event.preventDefault()
     ;(event.target as HTMLElement).focus({ preventScroll: true })
   },
+  onCloseAutoFocus: (event: Event) => {
+    const target = props.returnFocus?.()
+    if (!target) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  },
 }))
 
 const sharedUi = {
@@ -95,7 +106,7 @@ const sharedUi = {
 // Griff, Ecken und Höhe laut Design-Spec. Wo vaul oder Nuxt UI Vorrang hätten, mit `!`.
 const drawerUi = {
   ...sharedUi,
-  content: 'mt-0 max-h-[91%] rounded-t-[16px] border-t border-accented bg-elevated ring-0 motion-reduce:animate-none! motion-reduce:transition-none!',
+  content: 'mt-0 max-h-[91%] rounded-t-[16px] border-t border-accented bg-elevated lining-nums ring-0 motion-reduce:animate-none! motion-reduce:transition-none!',
   handle: 'mt-2 h-1! w-9! bg-zinc-300! opacity-100! dark:bg-zinc-600!',
   // Den sicheren Rand unten halten Fußbereich oder Inhalt ein, nicht der Container.
   container: 'min-h-0 gap-0 overflow-hidden p-0',
@@ -103,7 +114,7 @@ const drawerUi = {
 }
 const dialogUi = {
   ...sharedUi,
-  content: 'divide-y-0 bg-elevated motion-reduce:animate-none!',
+  content: 'divide-y-0 bg-elevated lining-nums motion-reduce:animate-none!',
 }
 
 const variantProps = computed(() => isDialog.value

@@ -34,8 +34,19 @@ export function fetchErrorMessage(err: unknown, fallback: string = DEFAULT_MESSA
   return fallback
 }
 
-/** Meldung der Anmelde-Sperre, falls der Server deshalb abgelehnt hat. Alle anderen Codes sind nicht für Mitglieder formuliert. */
-export function registrationLockMessage(err: unknown): string | undefined {
+/**
+ * Codes und Meldungen des Anmelde-Moduls (server/registration/errors.ts), die ein Mitglied
+ * treffen können. Alles andere ist nicht für Mitglieder formuliert.
+ */
+const REGISTRATION_ERROR_MESSAGES = new Map([
+  ['deadline_expired', 'Die Meldefrist ist inzwischen abgelaufen.'],
+  ['already_registered', 'Du bist schon angemeldet.'],
+  ['no_ladv_startpass', 'Du hast keinen gültigen LADV-Startpass. Wende dich an den Vorstand.'],
+  // Die Anmelde-Sperre kommt schon als fertige Meldung.
+  ...Object.values(REGISTRATION_LOCK_MESSAGES).map(message => [message, message] as const),
+])
+
+export function registrationErrorMessage(err: unknown, fallback: string): string {
   const message = (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
-  return Object.values(REGISTRATION_LOCK_MESSAGES).find(m => m === message)
+  return REGISTRATION_ERROR_MESSAGES.get(message as string) ?? fallback
 }

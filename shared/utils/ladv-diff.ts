@@ -1,4 +1,5 @@
 import type { RegistrationDisciplinePair } from '../types/db'
+import { sameDisciplines } from './discipline-selection'
 import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from './ladv-labels'
 
 export type LadvRegistrationDiffEntry
@@ -145,10 +146,5 @@ export function shouldNotifyAdminsOnWishChange(
   if (diffLadvRegistration(newWish, ladv).length === 0) return false
 
   // Nur notifizieren wenn sich der Wunschstand tatsächlich geändert hat
-  const toKey = (pairs: RegistrationDisciplinePair[]) =>
-    [...pairs].sort((a, b) => a.discipline.localeCompare(b.discipline))
-      .map(p => `${p.discipline}:${p.ageClass}`)
-      .join('|')
-
-  return toKey(prevWish) !== toKey(newWish)
+  return !sameDisciplines(prevWish, newWish)
 }

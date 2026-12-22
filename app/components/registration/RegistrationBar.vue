@@ -61,7 +61,7 @@ const saver = createAnswerSaver<RegistrationStatus>({
   },
   show: (status) => { answer.value = status },
   onError: error => toast.add({
-    title: registrationLockMessage(error) ?? 'Deine Antwort wurde nicht gespeichert',
+    title: registrationErrorMessage(error, 'Deine Antwort wurde nicht gespeichert'),
     color: 'error',
   }),
 })
@@ -82,6 +82,13 @@ useHead({
 })
 
 const loginTo = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
+
+// Ziel der Fokus-Rückgabe, wenn das Sheet schließt: der aktuelle Button, sonst die Leiste.
+const actionButton = useTemplateRef('actionButton')
+const bar = useTemplateRef<HTMLElement>('bar')
+defineExpose({
+  focusTarget: () => (actionButton.value?.$el as HTMLElement | undefined) ?? bar.value,
+})
 
 const ACTION_LABELS: Record<RegistrationBarAction, string> = {
   'login': 'Einloggen',
@@ -130,8 +137,10 @@ const STATUS_LOOK = {
 
       <section
         v-else
+        ref="bar"
+        tabindex="-1"
         aria-label="Deine Anmeldung"
-        class="pointer-events-auto w-full max-w-(--app-column-width)"
+        class="pointer-events-auto w-full max-w-(--app-column-width) outline-none"
       >
         <!-- Direkte Antwort -->
         <div
@@ -178,6 +187,7 @@ const STATUS_LOOK = {
             {{ state.text }}
           </p>
           <UButton
+            ref="actionButton"
             :label="ACTION_LABELS[state.action]"
             :to="state.action === 'login' ? loginTo : undefined"
             class="h-11 shrink-0 rounded-full px-[18px] text-base font-bold text-on-primary"
@@ -223,6 +233,7 @@ const STATUS_LOOK = {
           </p>
           <UButton
             v-if="state.action"
+            ref="actionButton"
             :label="ACTION_LABELS[state.action]"
             color="neutral"
             variant="link"

@@ -61,8 +61,8 @@ const loadFailed = computed(() => !event.value && !!error.value && error.value.s
 const showBar = computed(() =>
   !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value))),
 )
-const hasRegisterForm = computed(() =>
-  !!basics.value && eventTypeCapabilities[basics.value.type].hasWishDisciplines,
+const hasRegistrationSheet = computed(() =>
+  !!event.value && eventTypeCapabilities[event.value.type].hasWishDisciplines,
 )
 const hasLadvAdminFeatures = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasLadvStandManagement,
@@ -87,13 +87,8 @@ async function reload(): Promise<boolean> {
   }
 }
 
-const registerForm = useTemplateRef<HTMLElement>('registerForm')
-
-function showRegisterForm() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  registerForm.value?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
-  registerForm.value?.focus({ preventScroll: true })
-}
+const registrationBar = useTemplateRef('registrationBar')
+const registrationOpen = ref(false)
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
 const titleBlock = useTemplateRef('titleBlock')
@@ -155,7 +150,6 @@ function shareEvent() {
 
       <EventDetailSkeleton
         v-if="isLoading"
-        :show-form="loggedIn && hasRegisterForm"
         :show-comments="loggedIn"
       />
 
@@ -176,18 +170,6 @@ function shareEvent() {
 
       <template v-else-if="event">
         <div class="px-4">
-          <div
-            v-if="privateDetail && hasRegisterForm"
-            ref="registerForm"
-            tabindex="-1"
-            class="mt-7 scroll-mt-[calc(var(--app-top-bar-height)+0.75rem)] rounded-sm border border-default bg-elevated p-5 outline-none lg:scroll-mt-[calc(var(--ui-header-height)+0.75rem)]"
-          >
-            <EventRegisterForm
-              :event="privateDetail"
-              @refresh="refresh"
-            />
-          </div>
-
           <EventAdminLadvTodos
             v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
             :event="privateDetail"
@@ -233,9 +215,17 @@ function shareEvent() {
 
       <RegistrationBar
         v-if="showBar"
+        ref="registrationBar"
         :event="event ?? null"
         :reload="reload"
-        @action="showRegisterForm"
+        @action="registrationOpen = true"
+      />
+      <RegistrationSheet
+        v-if="privateDetail && hasRegistrationSheet"
+        v-model:open="registrationOpen"
+        :event="privateDetail"
+        :reload="reload"
+        :return-focus="() => registrationBar?.focusTarget()"
       />
     </div>
   </div>

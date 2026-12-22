@@ -1,4 +1,4 @@
-import { isEventPast } from './deadlines'
+import { isDeadlineExpired, isEventPast } from './deadlines'
 import { eventTypeCapabilities } from './event-types/capabilities'
 
 export type EventType = 'ladv' | 'ladv_external' | 'competition' | 'training' | 'social'
@@ -17,6 +17,26 @@ export function isRegistrationLocked(
   now: Date = new Date(),
 ): boolean {
   return !!event.cancelledAt || isEventPast(event.date, now)
+}
+
+type RegistrationDeadline = { type: EventType, registrationDeadline: string | null }
+
+/** Abgelaufene Meldefrist, die Mitglieder bindet: Danach bleiben nur Notiz und Abmelden. */
+export function isDeadlineLocked(event: RegistrationDeadline, now: Date = new Date()): boolean {
+  return eventTypeCapabilities[event.type].enforcesDeadline && isDeadlineExpired(event.registrationDeadline, now)
+}
+
+/** Text der Rückfrage vor dem Abmelden; `null`, wenn es keine braucht. */
+export function unregisterWarning(
+  event: RegistrationDeadline,
+  ladvDisciplines: readonly unknown[] | null,
+  now: Date = new Date(),
+): string | null {
+  const warnings = [
+    isDeadlineLocked(event, now) && 'Die Meldefrist ist abgelaufen. Du kannst dich danach nicht wieder anmelden.',
+    ladvDisciplines?.length && 'Du bist schon bei LADV gemeldet. Die Coaches werden informiert.',
+  ].filter(Boolean)
+  return warnings.length ? warnings.join(' ') : null
 }
 
 /** Runtime-Liste aller Event-Typen — abgeleitet aus eventTypeCapabilities, damit z.enum & Co. nicht manuell synchronisiert werden müssen. */

@@ -1,7 +1,7 @@
 import { daysUntilDeadline, deadlineCountdown, isDeadlineExpired } from './deadlines'
 import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
-import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
+import { isDeadlineLocked, isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 import { REGISTRATION_ACTION_LABELS, REGISTRATION_STATUS_LABELS } from './registration-ui'
 
 /** Was der Button der Leiste auslöst; das Ziel bestimmt die Seite. */
@@ -56,7 +56,7 @@ export function registrationBarState({ event, registration, user, now = new Date
   const caps = eventTypeCapabilities[event.type]
   const deadline = caps.showsRegistrationDeadline ? event.registrationDeadline : null
   const deadlinePassed = isDeadlineExpired(deadline, now)
-  const deadlineLocked = deadlinePassed && caps.enforcesDeadline
+  const deadlineLocked = isDeadlineLocked(event, now)
 
   if (!user) {
     if (deadlineLocked) return { kind: 'guest-expired', text: 'Meldefrist abgelaufen', urgent: false, action: 'login' }

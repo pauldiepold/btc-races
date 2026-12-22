@@ -4,7 +4,8 @@ import { UDrawer, UModal } from '#components'
 /**
  * Sheet für alles, was sich über die Seite legt: unter `lg` ein Drawer von unten,
  * sonst ein zentrierter Dialog. „Zurück“ schließt zuerst das oberste Sheet.
- * Inhalt im Standard-Slot (scrollt), feste Buttons im Slot `footer`.
+ * Inhalt im Standard-Slot (scrollt), feste Buttons im Slot `footer`. Der erfährt über
+ * `keyboardOpen`, ob die Bildschirmtastatur offen ist, und kann dann Platz machen.
  *
  * `open` muss dem Schließen folgen: Ein Sheet kann es nicht ablehnen.
  */
@@ -168,7 +169,10 @@ const bottomPadding = computed(() =>
         class="flex flex-col gap-2 border-t pt-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
         :class="[bottomPadding, scrollable ? 'border-default' : 'border-transparent']"
       >
-        <slot name="footer" />
+        <slot
+          name="footer"
+          :keyboard-open="!!area"
+        />
       </div>
     </template>
   </component>

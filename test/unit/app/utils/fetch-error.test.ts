@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchErrorMessage } from '~~/app/utils/fetch-error'
+import { fetchErrorMessage, registrationErrorMessage } from '~~/app/utils/fetch-error'
 
 describe('fetchErrorMessage', () => {
   it('nutzt data.message der Server-Antwort statt der rohen $fetch-Message', () => {
@@ -28,5 +28,26 @@ describe('fetchErrorMessage', () => {
 
   it('ignoriert leere Meldungen', () => {
     expect(fetchErrorMessage({ data: { statusMessage: '  ' } })).toBe('Ein Fehler ist aufgetreten.')
+  })
+})
+
+describe('registrationErrorMessage', () => {
+  const rejected = (message: string) => ({ data: { message } })
+
+  it('übersetzt Fehlercodes des Anmelde-Moduls', () => {
+    expect(registrationErrorMessage(rejected('deadline_expired'), 'Fallback')).toBe('Die Meldefrist ist inzwischen abgelaufen.')
+    expect(registrationErrorMessage(rejected('no_ladv_startpass'), 'Fallback'))
+      .toBe('Du hast keinen gültigen LADV-Startpass. Wende dich an den Vorstand.')
+  })
+
+  it('zeigt die Meldung der Anmelde-Sperre', () => {
+    const message = 'Das Event wurde abgesagt. Anmelden und Ändern ist nicht mehr möglich.'
+    expect(registrationErrorMessage(rejected(message), 'Fallback')).toBe(message)
+  })
+
+  it('zeigt bei technischen Meldungen und ohne Antwort das Fallback', () => {
+    expect(registrationErrorMessage(rejected('Statusübergang von \'canceled\' zu \'canceled\' nicht erlaubt'), 'Fallback')).toBe('Fallback')
+    expect(registrationErrorMessage(rejected('constructor'), 'Fallback')).toBe('Fallback')
+    expect(registrationErrorMessage(new Error('fetch failed'), 'Fallback')).toBe('Fallback')
   })
 })

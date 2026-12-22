@@ -64,4 +64,15 @@ describe('createLatestLoader', () => {
     expect(await older).toBe(true)
     expect(page.shown).toBe('older')
   })
+
+  it('ignores responses to requests from before it was discarded', async () => {
+    const { requests, page, load } = setup()
+    const loaded = load()
+    load.discard()
+    page.shown = 'loaded elsewhere since'
+    requests[0]!.succeed('outdated')
+    // Was jetzt zu sehen ist, wurde erst nach dem Aufruf geladen, ist also nicht veraltet.
+    expect(await loaded).toBe(true)
+    expect(page.shown).toBe('loaded elsewhere since')
+  })
 })

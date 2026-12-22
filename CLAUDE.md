@@ -108,3 +108,7 @@ Kanonische Default-Namen: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.
+
+### Design
+
+Vor jeder Arbeit an Seiten, Sheets oder Styles lesen: `docs/agents/design.md` (Prinzipien, App-Bausteine, Rezept für neue Seiten, Stolperfallen).

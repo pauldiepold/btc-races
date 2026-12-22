@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
 import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
-import { detectLadvDiff } from '~~/shared/utils/ladv'
+import { detectLadvDiff, ladvMeldungLinks } from '~~/shared/utils/ladv'
 
 /**
  * „⋯“ in der Kopfleiste mit dem Verwalten-Menü und allem, was daraus aufgeht:
@@ -31,16 +31,10 @@ function toastSuccess(title: string, reloaded: boolean) {
 
 // ─── Person anmelden ──────────────────────────────────────────────────────────
 const registerOpen = ref(false)
-// Noch ein eigenes Modal statt `AppSheet`: Zurück soll es trotzdem zuerst schließen.
-useSheetHistory(registerOpen)
 
 function openRegister() {
   menuOpen.value = false
   registerOpen.value = true
-}
-
-async function onRegistered() {
-  if (!await props.reload()) toast.add({ title: STALE_PAGE_HINT, color: 'warning' })
 }
 
 // ─── LADV-Sync ────────────────────────────────────────────────────────────────
@@ -228,7 +222,7 @@ async function confirmDelete() {
         class="min-h-14"
         icon="i-ph-arrow-up-right"
         title="LADV-Meldung"
-        :to="`https://ladv.de/meldung/addathlet/${event.ladvId}`"
+        :to="ladvMeldungLinks(event.ladvId!).entry"
         external
         @click="menuOpen = false"
       />
@@ -237,7 +231,7 @@ async function confirmDelete() {
         class="min-h-14"
         icon="i-ph-list-checks"
         title="LADV-Meldeliste"
-        :to="`https://ladv.de/meldung/anmeldungen/${event.ladvId}`"
+        :to="ladvMeldungLinks(event.ladvId!).list"
         external
         @click="menuOpen = false"
       />
@@ -317,10 +311,11 @@ async function confirmDelete() {
     @confirm="confirmDelete"
   />
 
-  <AdminRegisterMemberModal
+  <RegistrationMemberSheet
     v-if="has('register-member')"
     v-model:open="registerOpen"
     :event="event"
-    @done="onRegistered"
+    :reload="reload"
+    :return-focus="triggerElement"
   />
 </template>

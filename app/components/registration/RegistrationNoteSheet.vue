@@ -110,7 +110,7 @@ function fail(message: string) {
         :disabled="saving"
         :loading="saving"
         block
-        class="h-12 text-base font-bold text-on-primary"
+        class="h-12 text-base font-bold"
         @click="save"
       />
     </template>

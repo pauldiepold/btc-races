@@ -1,27 +1,33 @@
 <script setup lang="ts">
 /**
  * Kopfleiste für Unterseiten: Zurück, Titel, Aktionen (Slot `actions`).
- * Mobil klebt sie oben, am Desktop ist sie eine Zeile unter der Kopfnavigation.
+ * Mobil klebt sie oben, am Desktop ist sie eine Zeile unter der Kopfnavigation. Ohne
+ * großen Titel auf der Seite ist ihr Titel die Überschrift; dann klebt sie auch dort.
  */
 const props = defineProps<{
   title: string
+  /** Kleine Zeile unter dem Titel, nur ohne `titleElement`. */
+  subtitle?: string
+  /** Macht Titel und Untertitel antippbar. Den Wechsel übernimmt der Aufrufer über `subtitle`. */
+  subtitleTo?: string
   backLabel: string
   /** Ziel des Zurück-Links. Ohne Ziel entscheidet der Aufrufer über `back`. */
   backTo?: string
   /**
    * Großer Titel auf der Seite: Der Titel in der Leiste erscheint erst, wenn dieses
    * Element ganz unter ihr verschwunden ist. `null`, solange es noch lädt; ohne
-   * Angabe steht der Titel immer da.
+   * Angabe steht der Titel immer da und ist die Überschrift der Seite.
    */
   titleElement?: HTMLElement | null
 }>()
 
-defineEmits<{ back: [] }>()
+defineEmits<{ back: [], subtitle: [] }>()
 
 const bar = useTemplateRef<HTMLElement>('bar')
 const barHeight = ref(0)
 const scrolledPast = ref(false)
-const titleVisible = computed(() => props.titleElement === undefined || scrolledPast.value)
+const isHeading = computed(() => props.titleElement === undefined)
+const titleVisible = computed(() => isHeading.value || scrolledPast.value)
 
 const backAriaLabel = computed(() =>
   props.backLabel.startsWith('Zurück') ? props.backLabel : `Zurück: ${props.backLabel}`,
@@ -57,8 +63,11 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
 <template>
   <header
     ref="bar"
-    class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none lg:static lg:h-auto lg:border-0 lg:pt-14 lg:pb-6"
-    :class="titleVisible ? 'border-default' : 'border-transparent'"
+    class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none"
+    :class="[
+      titleVisible ? 'border-default' : 'border-transparent',
+      isHeading ? 'lg:top-(--ui-header-height) lg:h-13 lg:pt-0' : 'lg:static lg:h-auto lg:border-0 lg:pt-14 lg:pb-6',
+    ]"
   >
     <div class="mx-auto flex h-full w-full items-center gap-1 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(0.25rem,env(safe-area-inset-left))] lg:max-w-(--app-column-width) lg:px-1.5">
       <AppTopBarButton
@@ -68,8 +77,36 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
         :aria-label="backAriaLabel"
         @click="$emit('back')"
       />
+      <div
+        v-if="isHeading"
+        class="relative min-w-0 flex-1"
+      >
+        <h1 class="truncate text-[17px] leading-tight font-semibold text-highlighted">
+          {{ title }}
+        </h1>
+        <!-- `exact`: Mit Strg oder Cmd öffnet der Browser wie üblich einen neuen Tab. -->
+        <a
+          v-if="subtitle && subtitleTo"
+          :href="subtitleTo"
+          class="flex items-center gap-0.5 text-sm leading-tight text-muted transition-colors after:absolute after:-inset-y-1 after:inset-x-0 hover:text-default focus-visible:outline-2 focus-visible:outline-primary"
+          @click.exact.prevent="$emit('subtitle')"
+        >
+          <span class="truncate">{{ subtitle }}</span>
+          <UIcon
+            name="i-ph-caret-right"
+            class="size-3.5 shrink-0"
+          />
+        </a>
+        <p
+          v-else-if="subtitle"
+          class="truncate text-sm leading-tight text-muted"
+        >
+          {{ subtitle }}
+        </p>
+      </div>
       <!-- Der echte Titel ist die Überschrift der Seite, daher hier nicht noch einmal vorlesen. -->
       <p
+        v-else
         aria-hidden="true"
         class="min-w-0 flex-1 truncate font-display text-[17px] font-semibold text-highlighted transition-opacity duration-150 motion-reduce:transition-none lg:invisible"
         :class="titleVisible ? 'opacity-100' : 'opacity-0'"

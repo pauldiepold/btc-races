@@ -47,6 +47,9 @@ watch([scroller, inner], ([box, content], _, onCleanup) => {
   onCleanup(() => observer.disconnect())
 })
 
+/** Für Aufrufer, die den Inhalt austauschen: Der nächste Schritt soll oben beginnen. */
+defineExpose({ scrollToTop: () => scroller.value?.scrollTo({ top: 0 }) })
+
 // ─── Bildschirmtastatur ───────────────────────────────────────────────────────
 const area = useAreaAboveKeyboard(open)
 

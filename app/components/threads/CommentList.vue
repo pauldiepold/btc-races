@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { buildCommentStream, olderCommentsLabel } from '~~/shared/utils/comment-stream'
+import { buildCommentStream } from '~~/shared/utils/comment-stream'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
 import type { CommentSelectKind } from '~~/shared/utils/comment-actions'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
@@ -11,22 +11,11 @@ const props = defineProps<{
   comments: CommentWithAuthor[]
   controller: ThreadCommentsController
   listClass?: string
-  /** Nur die letzten N Kommentare zeigen; Einblenden ist clientseitig und bleibt bestehen. */
-  windowSize?: number
 }>()
 
-const expanded = ref(false)
-
-const built = computed(() =>
-  buildCommentStream(
-    props.comments,
-    props.controller.user.value?.id ?? null,
-    new Date(),
-    expanded.value ? undefined : props.windowSize,
-  ),
+const stream = computed(() =>
+  buildCommentStream(props.comments, props.controller.user.value?.id ?? null, new Date()),
 )
-
-const stream = computed(() => built.value.items)
 
 // Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
 const openId = ref<number | null>(null)
@@ -83,25 +72,13 @@ function onDelete(id: number) {
     v-else
     :class="listClass"
   >
-    <li v-if="built.hiddenCount > 0">
-      <UButton
-        color="neutral"
-        variant="soft"
-        size="sm"
-        block
-        class="mb-4"
-        :label="olderCommentsLabel(built.hiddenCount)"
-        @click="expanded = true"
-      />
-    </li>
     <template
-      v-for="(item, index) in stream"
+      v-for="item in stream"
       :key="item.type === 'day' ? `day-${item.key}` : item.comment.id"
     >
       <li
         v-if="item.type === 'day'"
         class="flex items-center gap-3 my-4 first:mt-0"
-        :class="index === 0 && built.hiddenCount > 0 ? 'mt-0' : ''"
         role="separator"
       >
         <span class="h-px flex-1 bg-default" />

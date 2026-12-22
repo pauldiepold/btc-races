@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderMarkdown } from '../../../../shared/utils/markdown'
+import { markdownToLine, renderMarkdown } from '../../../../shared/utils/markdown'
 
 describe('renderMarkdown', () => {
   it('renders bold text', () => {
@@ -78,5 +78,28 @@ describe('renderMarkdown — XSS sanitization', () => {
     expect(html).not.toContain('<div')
     expect(html).not.toContain('onclick="')
     expect(html).not.toContain('style="')
+  })
+})
+
+describe('markdownToLine', () => {
+  it('drops the formatting and keeps the text', () => {
+    expect(markdownToLine('**Treffpunkt** ist _um_ `18:30` am [Stadion](https://example.com)'))
+      .toBe('Treffpunkt ist um 18:30 am Stadion')
+  })
+
+  it('adds no spaces around formatted parts of a word', () => {
+    expect(markdownToLine('Um **18:30**, nicht 19:00 (**wichtig**)')).toBe('Um 18:30, nicht 19:00 (wichtig)')
+  })
+
+  it('joins paragraphs, line breaks, headings and lists into one line', () => {
+    expect(markdownToLine('# Plan\n\nErst\neinlaufen\n\n- 800 m\n- 1.500 m')).toBe('Plan Erst einlaufen 800 m 1.500 m')
+  })
+
+  it('keeps raw HTML and special characters as plain text', () => {
+    expect(markdownToLine('a < b & <b>c</b>')).toBe('a < b & <b>c</b>')
+  })
+
+  it('keeps the text of code blocks', () => {
+    expect(markdownToLine('```\neins\nzwei\n```')).toBe('eins zwei')
   })
 })

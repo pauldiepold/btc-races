@@ -2,11 +2,7 @@ import { db } from 'hub:db'
 import { and, eq } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
-import type { ThreadOverrideState } from '~~/server/threads'
-
-export type ThreadOverrideResponse = {
-  state: ThreadOverrideState | null
-}
+import type { ThreadOverrideResponse } from '~~/shared/types/threads'
 
 export default defineEventHandler(async (event): Promise<ThreadOverrideResponse> => {
   const session = await requireUserSession(event)

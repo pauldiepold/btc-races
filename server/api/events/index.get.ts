@@ -5,7 +5,7 @@ import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
 import { isAdminOrSuperuser } from '~~/server/utils/auth'
 import { getEventTypesByCategory, getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
-import { diffLadvRegistration } from '~~/shared/utils/ladv-diff'
+import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
 
 function extractLadvFields(rawLadvData: unknown) {
@@ -151,10 +151,7 @@ export default defineEventHandler(async (event): Promise<EventListItem[] | Event
         ))
 
       for (const r of regs) {
-        const isTodo
-          = (r.status === 'registered' && diffLadvRegistration(r.wishDisciplines, r.ladvDisciplines).length > 0)
-            || (r.status === 'canceled' && r.ladvDisciplines !== null && r.ladvDisciplines.length > 0)
-        if (isTodo) {
+        if (ladvTodo(r)) {
           adminTodoCounts.set(r.eventId, (adminTodoCounts.get(r.eventId) ?? 0) + 1)
         }
       }

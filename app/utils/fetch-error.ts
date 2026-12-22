@@ -54,6 +54,16 @@ export function registrationErrorMessage(err: unknown, fallback: string): string
   return REGISTRATION_ERROR_MESSAGES.get(registrationErrorCode(err) as string) ?? fallback
 }
 
+/** „Person anmelden“: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
+export function adminRegisterErrorMessage(err: unknown, name: string): string {
+  switch (registrationErrorCode(err)) {
+    case 'already_registered': return `${name} ist schon angemeldet.`
+    case 'no_ladv_startpass': return `${name} hat keinen LADV-Startpass.`
+    case 'inactive_member': return `${name} ist kein aktives Mitglied.`
+    default: return registrationErrorMessage(err, 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.')
+  }
+}
+
 /** Für die direkte Antwort: `already_registered` heißt dort nur, dass es schon eine gibt, auch ein „Nein“. */
 export function answerErrorMessage(err: unknown): string {
   return registrationErrorCode(err) === 'already_registered'

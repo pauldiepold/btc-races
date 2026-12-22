@@ -128,6 +128,17 @@ h1, h2, h3, h4, .font-display {
     @apply cursor-pointer;
     @apply disabled:cursor-not-allowed;
   }
+
+  /* Fast null statt aus: Reka UI und vaul warten auf das Ende ihrer Animationen. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -141,6 +152,9 @@ h1, h2, h3, h4, .font-display {
   /* Kopfleiste der Unterseiten (AppTopBar) */
   --app-top-bar-height: calc(3.25rem + env(safe-area-inset-top));
 
+  /* Unterkante der klebenden Kopfleiste, für alles, was darunter klebt */
+  --app-top-bar-bottom: var(--app-top-bar-height);
+
   /* Zentrierte Inhaltsspalte der Unterseiten, am Desktop auch für die Kopfleiste */
   --app-column-width: 42rem;
 
@@ -150,6 +164,13 @@ h1, h2, h3, h4, .font-display {
   /* Abstand einer Leiste, die über der Navigation schwebt */
   --mobile-nav-stack-gap: 0.5rem;
   --mobile-nav-space: calc(var(--mobile-nav-height) + 2.5 * var(--mobile-nav-gap) + env(safe-area-inset-bottom));
+}
+
+/* Am Desktop klebt die Kopfleiste unter dem Header und hat keinen eigenen sicheren Rand. */
+@media (width >= 64rem) {
+  :root {
+    --app-top-bar-bottom: calc(var(--ui-header-height) + 3.25rem);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -220,4 +241,17 @@ h1, h2, h3, h4, .font-display {
   --status-negative: #f87171;
   --status-negative-bg: #311517;
   --status-negative-border: #6b2a2d;
+}
+
+/* ------------------------------------------------------------------ */
+/* Chat                                                                 */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Eigene Sprechblase */
+  --own-bubble-bg: #ffe9b0;
+}
+
+.dark {
+  --own-bubble-bg: #3a2c08;
 }

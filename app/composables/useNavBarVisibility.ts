@@ -49,7 +49,15 @@ export function useNavBarTracking(nav: Readonly<ShallowRef<HTMLElement | null>>)
     else if (isInNav(e.target)) dispatch({ type: 'nav-focus-out' })
   }
 
+  function onPageChange() {
+    // Verschwindet das fokussierte Feld mit der alten Seite, meldet Safari kein `focusout`.
+    if (!isTextInput(document.activeElement)) dispatch({ type: 'focus-out' })
+    dispatch({ type: 'route-change' })
+  }
+
   onMounted(() => {
+    // Seiten ohne Navigation (Chat) hängen sie aus; danach gilt der alte Stand nicht mehr.
+    onPageChange()
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)
@@ -60,9 +68,5 @@ export function useNavBarTracking(nav: Readonly<ShallowRef<HTMLElement | null>>)
     document.removeEventListener('focusout', onFocusOut)
   })
 
-  watch(() => route.path, () => {
-    // Verschwindet das fokussierte Feld mit der alten Seite, meldet Safari kein `focusout`.
-    if (!isTextInput(document.activeElement)) dispatch({ type: 'focus-out' })
-    dispatch({ type: 'route-change' })
-  })
+  watch(() => route.path, onPageChange)
 }

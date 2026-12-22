@@ -139,7 +139,7 @@ watch(() => props.editing, (editing) => {
         <ThreadsMarkdownBody
           :source="comment.body"
           class="text-sm rounded-[--ui-radius] px-3.5 py-2.5 border text-default transition-colors"
-          :class="[own ? 'bg-primary/15' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
+          :class="[own ? 'bg-(--own-bubble-bg)' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
         />
       </div>
     </div>

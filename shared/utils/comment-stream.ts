@@ -114,26 +114,11 @@ function sameGroup(prev: StreamComment, cur: StreamComment): boolean {
   return b.getTime() - a.getTime() <= GROUP_GAP_MS
 }
 
-/** Button-Label zum Einblenden verborgener Kommentare. */
-export function olderCommentsLabel(hiddenCount: number): string {
-  return hiddenCount === 1
-    ? '1 älteren Kommentar anzeigen'
-    : `${hiddenCount} ältere Kommentare anzeigen`
-}
-
-/**
- * `windowSize` (optional): nur die letzten N Kommentare (inkl. gelöschter) werden
- * aufgebaut; der Rest zählt in `hiddenCount`. Folgen/Trenner beziehen sich nur
- * auf den sichtbaren Ausschnitt — der erste Eintrag zeigt also Namen und Tag.
- */
 export function buildCommentStream<T extends StreamComment>(
-  allComments: T[],
+  comments: T[],
   currentUserId: number | null,
   now: Date,
-  windowSize?: number,
-): { items: StreamItem<T>[], hiddenCount: number } {
-  const hiddenCount = windowSize === undefined ? 0 : Math.max(0, allComments.length - windowSize)
-  const comments = hiddenCount > 0 ? allComments.slice(hiddenCount) : allComments
+): StreamItem<T>[] {
   const items: StreamItem<T>[] = []
   let lastDayKey: string | null = null
 
@@ -175,5 +160,5 @@ export function buildCommentStream<T extends StreamComment>(
     })
   })
 
-  return { items, hiddenCount }
+  return items
 }

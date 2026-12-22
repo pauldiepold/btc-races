@@ -193,6 +193,24 @@ describe('applyEventPatch — Priority-Gating', () => {
     ).rejects.toMatchObject({ code: 'priority_not_allowed' })
   })
 
+  it('Owner (kein Admin) speichert mit unveränderter priority', async () => {
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, type: 'competition', priority: 'A' })
+
+    await applyEventPatch(eventId, { name: 'Neuer Name', priority: 'A' }, selfActor(ownerId), { db })
+
+    expect(await loadEvent(eventId)).toMatchObject({ name: 'Neuer Name', priority: 'A' })
+  })
+
+  it('Training (kein hasCompetitionMetadata) lässt sich mit priority: null speichern', async () => {
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: adminId, type: 'training' })
+
+    await applyEventPatch(eventId, { name: 'Neuer Name', priority: null }, adminActor(adminId), { db })
+
+    expect((await loadEvent(eventId))?.name).toBe('Neuer Name')
+  })
+
   it('priority: null explizit setzen funktioniert bei Admin + Competition', async () => {
     const adminId = await seedUser({ role: 'admin' })
     const eventId = await seedEvent({ createdBy: adminId, type: 'competition', priority: 'A' })

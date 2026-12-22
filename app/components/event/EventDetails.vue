@@ -6,6 +6,8 @@ import { ladvAttachmentHref } from '~~/shared/utils/ladv'
 /** Abschnitt „Details“: alles aus der Ausschreibung und wer das Event angelegt hat. */
 const props = defineProps<{ event: EventResponse }>()
 
+const headingId = useId()
+
 const veranstalter = computed(() => props.event.ladvData?.veranstalter || null)
 const ausrichter = computed(() => {
   const name = props.event.ladvData?.ausrichter
@@ -51,8 +53,14 @@ function toggle(discipline: string) {
 </script>
 
 <template>
-  <section v-if="hasDetails">
-    <h2 class="px-4 pb-2.5 leading-[1.35]">
+  <section
+    v-if="hasDetails"
+    :aria-labelledby="headingId"
+  >
+    <h2
+      :id="headingId"
+      class="px-4 pb-2.5 leading-[1.35]"
+    >
       Details
     </h2>
     <div class="divide-y divide-default border-y border-default">

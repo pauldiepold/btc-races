@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { EventDetail, RegistrationDetail } from '~~/shared/types/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { getRegistrationLadvIndicator, type LadvIndicator } from '~~/shared/utils/ladv-diff'
-import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
+import { getRegistrationLadvIndicator, ladvTodo } from '~~/shared/utils/ladv-diff'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import { isRegistrationLocked, type RegistrationStatus } from '~~/shared/utils/registration'
-import { registrationListView } from '~~/shared/utils/registration-list'
-import { REGISTRATION_STATUS_CLASSES, type BadgeColor } from '~~/shared/utils/registration-ui'
+import { ownFirst, registrationListView } from '~~/shared/utils/registration-list'
+import { LADV_INDICATORS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 /**
  * Alle Anmeldungen nach Status, mit Filter. Bei direkter Antwort führt die eigene Zeile zur
@@ -15,11 +15,14 @@ const props = defineProps<{
   event: EventDetail
   /** Lädt das Event neu; `false`, wenn das nicht ging. */
   reload: () => Promise<boolean>
+  /** Siehe `AppSheet`. */
+  returnFocus?: () => HTMLElement | null | undefined
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
+/** Für Coaches: nur Personen mit offenem LADV-Todo, aus allen Status. */
+const todosOnly = defineModel<boolean>('todosOnly', { default: false })
 
-const toast = useToast()
 const { user } = useUserSession()
 const ownUserId = computed(() => user.value?.id ?? null)
 
@@ -79,22 +82,9 @@ const filterSelects = computed(() => [
 // ─── Zeilen ───────────────────────────────────────────────────────────────────
 const isOwn = (reg: RegistrationDetail) => reg.userId === ownUserId.value
 
-function displayName(reg: RegistrationDetail) {
-  return isOwn(reg) ? 'Du' : [reg.firstName, reg.lastName].filter(Boolean).join(' ') || 'Unbekannt'
-}
-
-function disciplineList(reg: RegistrationDetail) {
-  return [...reg.wishDisciplines]
-    .sort(compareDisciplines)
-    .map(d => `${ladvDisciplineLabel(d.discipline)} · ${ladvAgeClassLabel(d.ageClass)}`)
-    .join(', ') || undefined
-}
-
-function rowAction(reg: RegistrationDetail) {
-  const open = isCoachView.value
-    ? () => { coachRegistrationId.value = reg.id }
-    : canEditNote(reg) ? () => { noteOpen.value = true } : null
-  return open ? { 'onClick': open, 'aria-haspopup': 'dialog' as const } : {}
+function select(reg: RegistrationDetail, trigger: HTMLElement) {
+  if (isCoachView.value) openCoach(reg, trigger)
+  else noteOpen.value = true
 }
 
 // ─── Eigene Notiz ─────────────────────────────────────────────────────────────
@@ -111,59 +101,32 @@ const isCoachView = computed(() =>
   caps.value.hasLadvStandManagement && (user.value?.role === 'admin' || user.value?.role === 'superuser'),
 )
 
-const coachRegistrationId = ref<number | null>(null)
-const coachOpen = computed({
-  get: () => coachRegistrationId.value !== null,
-  set: (isOpen) => {
-    if (!isOpen) coachRegistrationId.value = null
-  },
-})
-// Noch ein eigenes Modal statt `AppSheet`: Zurück soll es trotzdem zuerst schließen.
-useSheetHistory(coachOpen)
+const coachRegistration = ref<RegistrationDetail | null>(null)
+const coachOpen = ref(false)
+let coachTrigger: HTMLElement | null = null
 
-async function onCoachSaved() {
-  if (!await props.reload()) toast.add({ title: STALE_PAGE_HINT, color: 'warning' })
+async function openCoach(reg: RegistrationDetail, trigger: HTMLElement) {
+  coachRegistration.value = reg
+  coachTrigger = trigger
+  // Die Coach-Ansicht erst für diese Person einhängen, dann öffnen.
+  await nextTick()
+  coachOpen.value = true
 }
 
-const LADV_INDICATOR_META: Record<Exclude<LadvIndicator, 'none'>, {
-  color: BadgeColor
-  icon: string
-  iconClass: string
-  label: string
-  tooltip: string
-}> = {
-  ok: {
-    color: 'success',
-    icon: 'i-ph-check-circle',
-    iconClass: 'text-success',
-    label: 'LADV ok',
-    tooltip: 'Wunsch- und LADV-Stand stimmen überein.',
-  },
-  diff: {
-    color: 'warning',
-    icon: 'i-ph-warning-circle',
-    iconClass: 'text-warning',
-    label: 'Diff',
-    tooltip: 'Wunsch- und LADV-Stand weichen ab — Coach-Aktion offen.',
-  },
-  pending: {
-    color: 'error',
-    icon: 'i-ph-x-circle',
-    iconClass: 'text-error',
-    label: 'Abmelden offen',
-    tooltip: 'Athlet ist abgemeldet, in LADV aber noch eingetragen.',
-  },
-}
+// Nach dem Speichern kann die Zeile weg sein: anderer Reiter oder kein Todo mehr.
+const list = useTemplateRef<HTMLElement>('list')
+// Fokus auf einen anderen als den offenen Reiter würde dorthin wechseln.
+const coachReturnFocus = () => coachTrigger?.isConnected
+  ? coachTrigger
+  : list.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-show-all]')
 
-function ladvIndicator(reg: RegistrationDetail) {
-  const indicator = isCoachView.value ? getRegistrationLadvIndicator(reg) : 'none'
-  return indicator === 'none' ? null : LADV_INDICATOR_META[indicator]
-}
+const todos = computed(() => ownFirst(props.event.registrations.filter(ladvTodo), ownUserId.value))
+const showTodos = computed(() => todosOnly.value && isCoachView.value)
 
 const ladvSummary = computed(() => {
   const indicators = props.event.registrations.map(getRegistrationLadvIndicator)
   return (['ok', 'diff', 'pending'] as const).map(key => ({
-    ...LADV_INDICATOR_META[key],
+    ...LADV_INDICATORS[key],
     count: indicators.filter(indicator => indicator === key).length,
   }))
 })
@@ -173,6 +136,7 @@ const ladvSummary = computed(() => {
   <AppSheet
     v-model:open="open"
     title="Anmeldungen"
+    :return-focus="returnFocus"
   >
     <ul
       v-if="isCoachView"
@@ -194,122 +158,131 @@ const ladvSummary = computed(() => {
       </li>
     </ul>
 
-    <!--
-      Über die volle Breite, der Innenabstand des Sheets gilt hier nicht. Die Mindesthöhe
-      hält das Sheet beim Wechsel zu einem kurzen Reiter ruhig.
-    -->
-    <UTabs
-      :model-value="view.status"
-      :items="tabItems"
-      variant="link"
-      color="neutral"
-      class="-mx-4 min-h-[50dvh] gap-0 lg:min-h-96"
-      :ui="{
-        list: 'sticky top-0 z-10 mb-0 bg-elevated p-0',
-        trigger: 'h-12 flex-auto gap-2 rounded-none px-2.5 text-[15px] font-semibold focus-visible:-outline-offset-2',
-        indicator: 'bottom-0 h-0.5 rounded-none bg-primary',
-      }"
-      @update:model-value="selectTab($event as RegistrationStatus)"
-    >
-      <template #trailing="{ item }">
-        <span
-          class="min-w-6 rounded-sm px-1.5 py-px text-center font-display text-sm"
-          :class="REGISTRATION_STATUS_CLASSES[item.status]"
-        >{{ item.count }}</span>
-      </template>
-
-      <template #content>
-        <div
-          v-if="filterSelects.length"
-          class="flex gap-2 border-b border-default px-4 py-3"
-        >
-          <USelect
-            v-for="filter in filterSelects"
-            :key="filter.name"
-            :model-value="filter.value ?? ALL"
-            :items="[{ value: ALL, label: filter.all }, ...filter.options]"
-            :aria-label="`Nach ${filter.name} filtern`"
-            :highlight="!!filter.value"
-            size="xl"
-            class="h-11 min-w-0 flex-1"
-            :ui="{ content: 'w-auto min-w-(--reka-select-trigger-width) max-w-(--reka-select-content-available-width) lining-nums' }"
-            @update:model-value="filter.select($event === ALL ? undefined : $event)"
-          >
-            <!-- „Alle Altersklassen“ passt bei 360 px nicht in den Button. -->
-            {{ filter.options.find(option => option.value === filter.value)?.label ?? filter.name }}
-          </USelect>
+    <div ref="list">
+      <div
+        v-if="showTodos"
+        class="-mx-4 min-h-[50dvh] lg:min-h-96"
+      >
+        <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-default bg-elevated py-1 pr-1 pl-4">
+          <h3 class="font-display font-semibold">
+            LADV-Todos
+          </h3>
+          <UButton
+            data-show-all
+            label="Alle Anmeldungen"
+            color="neutral"
+            variant="ghost"
+            class="h-11"
+            @click="todosOnly = false"
+          />
         </div>
-
         <ul
-          v-if="view.visible.length"
+          v-if="todos.length"
           class="divide-y divide-default"
         >
           <li
-            v-for="reg in view.visible"
+            v-for="reg in todos"
             :key="reg.id"
           >
-            <AppListRow
-              :title="displayName(reg)"
-              :description="disciplineList(reg)"
-              :chevron="isCoachView"
-              v-bind="rowAction(reg)"
-            >
-              <template #leading>
-                <RegistrationAvatar
-                  :person="reg"
-                  :own="isOwn(reg)"
-                  class="size-10 self-start text-sm"
-                />
-              </template>
-              <template
-                v-if="ladvIndicator(reg)"
-                #badge
-              >
-                <UTooltip :text="ladvIndicator(reg)!.tooltip">
-                  <UBadge
-                    :icon="ladvIndicator(reg)!.icon"
-                    :label="ladvIndicator(reg)!.label"
-                    :color="ladvIndicator(reg)!.color"
-                    variant="subtle"
-                    size="sm"
-                  />
-                </UTooltip>
-              </template>
-              <span
-                v-if="reg.notes"
-                class="mt-0.5 block text-sm whitespace-pre-line"
-              >„{{ reg.notes }}“</span>
-              <span
-                v-if="canEditNote(reg)"
-                class="mt-1 flex items-center gap-1.5 text-sm font-semibold"
-              >
-                <UIcon
-                  name="i-ph-pencil-simple"
-                  class="size-4 shrink-0"
-                />
-                {{ reg.notes ? 'Notiz ändern' : 'Notiz hinzufügen' }}
-              </span>
-            </AppListRow>
+            <RegistrationListItem
+              :registration="reg"
+              :own="isOwn(reg)"
+              coach
+              @select="select(reg, $event)"
+            />
           </li>
         </ul>
-
-        <!-- Greift ein Filter, steht auch jemand im Reiter: Dann passt nur die Kombination nicht. -->
-        <div
+        <p
           v-else
           class="px-4 py-10 text-center text-muted"
         >
-          <p>{{ filterSelects.length ? 'Keine Anmeldung passt zu beiden Filtern.' : 'Hier steht noch niemand.' }}</p>
-          <UButton
+          Alle LADV-Todos sind erledigt.
+        </p>
+      </div>
+
+      <!--
+        Über die volle Breite, der Innenabstand des Sheets gilt hier nicht. Die Mindesthöhe
+        hält das Sheet beim Wechsel zu einem kurzen Reiter ruhig.
+      -->
+      <UTabs
+        v-else
+        :model-value="view.status"
+        :items="tabItems"
+        variant="link"
+        color="neutral"
+        class="-mx-4 min-h-[50dvh] gap-0 lg:min-h-96"
+        :ui="{
+          list: 'sticky top-0 z-10 mb-0 bg-elevated p-0',
+          trigger: 'h-12 flex-auto gap-2 rounded-none px-2.5 text-[15px] font-semibold focus-visible:-outline-offset-2',
+          indicator: 'bottom-0 h-0.5 rounded-none bg-primary',
+        }"
+        @update:model-value="selectTab($event as RegistrationStatus)"
+      >
+        <template #trailing="{ item }">
+          <span
+            class="min-w-6 rounded-sm px-1.5 py-px text-center font-display text-sm"
+            :class="REGISTRATION_STATUS_CLASSES[item.status]"
+          >{{ item.count }}</span>
+        </template>
+
+        <template #content>
+          <div
             v-if="filterSelects.length"
-            label="Filter zurücksetzen"
-            color="neutral"
-            variant="outline"
-            class="mt-3 h-11 bg-transparent"
-            @click="resetFilters"
-          />
-        </div>
-      </template>
-    </UTabs>
+            class="flex gap-2 border-b border-default px-4 py-3"
+          >
+            <USelect
+              v-for="filter in filterSelects"
+              :key="filter.name"
+              :model-value="filter.value ?? ALL"
+              :items="[{ value: ALL, label: filter.all }, ...filter.options]"
+              :aria-label="`Nach ${filter.name} filtern`"
+              :highlight="!!filter.value"
+              size="xl"
+              class="h-11 min-w-0 flex-1"
+              :ui="{ content: 'w-auto min-w-(--reka-select-trigger-width) max-w-(--reka-select-content-available-width) lining-nums' }"
+              @update:model-value="filter.select($event === ALL ? undefined : $event)"
+            >
+              <!-- „Alle Altersklassen“ passt bei 360 px nicht in den Button. -->
+              {{ filter.options.find(option => option.value === filter.value)?.label ?? filter.name }}
+            </USelect>
+          </div>
+
+          <ul
+            v-if="view.visible.length"
+            class="divide-y divide-default"
+          >
+            <li
+              v-for="reg in view.visible"
+              :key="reg.id"
+            >
+              <RegistrationListItem
+                :registration="reg"
+                :own="isOwn(reg)"
+                :coach="isCoachView"
+                :can-edit-note="canEditNote(reg)"
+                @select="select(reg, $event)"
+              />
+            </li>
+          </ul>
+
+          <!-- Greift ein Filter, steht auch jemand im Reiter: Dann passt nur die Kombination nicht. -->
+          <div
+            v-else
+            class="px-4 py-10 text-center text-muted"
+          >
+            <p>{{ filterSelects.length ? 'Keine Anmeldung passt zu beiden Filtern.' : 'Hier steht noch niemand.' }}</p>
+            <UButton
+              v-if="filterSelects.length"
+              label="Filter zurücksetzen"
+              color="neutral"
+              variant="outline"
+              class="mt-3 h-11 bg-transparent"
+              @click="resetFilters"
+            />
+          </div>
+        </template>
+      </UTabs>
+    </div>
   </AppSheet>
 
   <RegistrationNoteSheet
@@ -318,10 +291,14 @@ const ladvSummary = computed(() => {
     :reload="reload"
   />
 
-  <RegistrationCoachModal
-    v-if="coachRegistrationId !== null"
+  <RegistrationCoachSheet
+    v-if="coachRegistration"
+    :key="coachRegistration.id"
     v-model:open="coachOpen"
-    :registration-id="coachRegistrationId"
-    @done="onCoachSaved"
+    :registration-id="coachRegistration.id"
+    :person="coachRegistration"
+    :event-name="event.name"
+    :reload="reload"
+    :return-focus="coachReturnFocus"
   />
 </template>

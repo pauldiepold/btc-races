@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDisciplineStatusList, diffLadvRegistration, formatDisciplinePair, getCoachModalLineState, getCoachModalRemovals, getRegistrationLadvIndicator, shouldNotifyAdminsOnWishChange } from '../../../../shared/utils/ladv-diff'
+import { buildDisciplineStatusList, diffLadvRegistration, formatDisciplinePair, getLadvLineState, getLadvRemovals, getRegistrationLadvIndicator, ladvTodo, shouldNotifyAdminsOnWishChange } from '../../../../shared/utils/ladv-diff'
 
 describe('diffLadvRegistration', () => {
   it('returns empty diff for identical sets', () => {
@@ -105,44 +105,44 @@ describe('shouldNotifyAdminsOnWishChange', () => {
   })
 })
 
-describe('getCoachModalLineState', () => {
+describe('getLadvLineState', () => {
   it('returns ok when discipline exists in ladv with same age class', () => {
     const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    expect(getCoachModalLineState({ discipline: 'S5K', ageClass: 'M35' }, ladv))
+    expect(getLadvLineState({ discipline: 'S5K', ageClass: 'M35' }, ladv))
       .toEqual({ type: 'ok' })
   })
 
   it('returns add when discipline does not exist in ladv', () => {
     const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    expect(getCoachModalLineState({ discipline: 'S10K', ageClass: 'M35' }, ladv))
+    expect(getLadvLineState({ discipline: 'S10K', ageClass: 'M35' }, ladv))
       .toEqual({ type: 'add' })
   })
 
   it('returns update with previousAgeClass when ageClass differs', () => {
     const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    expect(getCoachModalLineState({ discipline: 'S5K', ageClass: 'M40' }, ladv))
+    expect(getLadvLineState({ discipline: 'S5K', ageClass: 'M40' }, ladv))
       .toEqual({ type: 'update', previousAgeClass: 'M35' })
   })
 
   it('returns initial when ladv is null', () => {
-    expect(getCoachModalLineState({ discipline: 'S5K', ageClass: 'M35' }, null))
+    expect(getLadvLineState({ discipline: 'S5K', ageClass: 'M35' }, null))
       .toEqual({ type: 'initial' })
   })
 
   it('returns add when ladv is empty array (not initial)', () => {
-    expect(getCoachModalLineState({ discipline: 'S5K', ageClass: 'M35' }, []))
+    expect(getLadvLineState({ discipline: 'S5K', ageClass: 'M35' }, []))
       .toEqual({ type: 'add' })
   })
 })
 
-describe('getCoachModalRemovals', () => {
+describe('getLadvRemovals', () => {
   it('returns ladv entries that are not in editor', () => {
     const editor = [{ discipline: 'S5K', ageClass: 'M35' }]
     const ladv = [
       { discipline: 'S5K', ageClass: 'M35' },
       { discipline: 'S10K', ageClass: 'M35' },
     ]
-    expect(getCoachModalRemovals(editor, ladv)).toEqual([
+    expect(getLadvRemovals(editor, ladv)).toEqual([
       { discipline: 'S10K', ageClass: 'M35' },
     ])
   })
@@ -150,16 +150,16 @@ describe('getCoachModalRemovals', () => {
   it('does not include entries present in editor regardless of ageClass', () => {
     const editor = [{ discipline: 'S5K', ageClass: 'M40' }]
     const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    expect(getCoachModalRemovals(editor, ladv)).toEqual([])
+    expect(getLadvRemovals(editor, ladv)).toEqual([])
   })
 
   it('returns empty array when ladv is null', () => {
-    expect(getCoachModalRemovals([{ discipline: 'S5K', ageClass: 'M35' }], null))
+    expect(getLadvRemovals([{ discipline: 'S5K', ageClass: 'M35' }], null))
       .toEqual([])
   })
 
   it('returns empty array when ladv is empty', () => {
-    expect(getCoachModalRemovals([{ discipline: 'S5K', ageClass: 'M35' }], []))
+    expect(getLadvRemovals([{ discipline: 'S5K', ageClass: 'M35' }], []))
       .toEqual([])
   })
 
@@ -170,7 +170,7 @@ describe('getCoachModalRemovals', () => {
       { discipline: 'L800', ageClass: 'M35' },
       { discipline: 'S5K', ageClass: 'M35' },
     ]
-    expect(getCoachModalRemovals(editor, ladv)).toEqual(ladv)
+    expect(getLadvRemovals(editor, ladv)).toEqual(ladv)
   })
 })
 
@@ -291,5 +291,48 @@ describe('buildDisciplineStatusList', () => {
     expect(buildDisciplineStatusList(wish, ladv)).toEqual([
       { label: '5 km Straße (M35)', ladvPending: false },
     ])
+  })
+})
+
+describe('ladvTodo', () => {
+  const pair = (discipline: string, ageClass: string) => ({ discipline, ageClass })
+
+  it('asks to report a registered athlete whose wish differs from LADV', () => {
+    expect(ladvTodo({
+      status: 'registered',
+      wishDisciplines: [pair('L800', 'M'), pair('S5K', 'M35')],
+      ladvDisciplines: [pair('L800', 'M')],
+    })).toEqual({ type: 'register', diff: [{ type: 'add', discipline: 'S5K', ageClass: 'M35' }] })
+  })
+
+  it('asks to report everything while nothing has been reported yet', () => {
+    expect(ladvTodo({ status: 'registered', wishDisciplines: [pair('L800', 'M')], ladvDisciplines: null }))
+      .toEqual({ type: 'register', diff: [{ type: 'add', discipline: 'L800', ageClass: 'M' }] })
+  })
+
+  it('asks to withdraw everything LADV still lists for a canceled athlete, whatever the wish', () => {
+    expect(ladvTodo({
+      status: 'canceled',
+      wishDisciplines: [pair('L800', 'M')],
+      ladvDisciplines: [pair('L800', 'M'), pair('S5K', 'M35')],
+    })).toEqual({
+      type: 'cancel',
+      diff: [
+        { type: 'remove', discipline: 'L800', ageClass: 'M' },
+        { type: 'remove', discipline: 'S5K', ageClass: 'M35' },
+      ],
+    })
+  })
+
+  it('has nothing to do when LADV is up to date', () => {
+    expect(ladvTodo({ status: 'registered', wishDisciplines: [pair('L800', 'M')], ladvDisciplines: [pair('L800', 'M')] })).toBeNull()
+    expect(ladvTodo({ status: 'canceled', wishDisciplines: [pair('L800', 'M')], ladvDisciplines: null })).toBeNull()
+    expect(ladvTodo({ status: 'canceled', wishDisciplines: [pair('L800', 'M')], ladvDisciplines: [] })).toBeNull()
+  })
+
+  it('has nothing to do for answers without an LADV report', () => {
+    for (const status of ['yes', 'maybe', 'no'] as const) {
+      expect(ladvTodo({ status, wishDisciplines: [pair('L800', 'M')], ladvDisciplines: null })).toBeNull()
+    }
   })
 })

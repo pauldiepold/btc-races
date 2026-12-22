@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { EventDetail, EventResponse } from '~~/shared/types/events'
+import type { EventDetail } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { createLatestLoader } from '~~/shared/utils/latest-loader'
+import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 
 definePageMeta({ public: true, layout: 'subpage' })
 
 const route = useRoute()
-const toast = useToast()
 const config = useRuntimeConfig()
 const id = route.params.id as string
 const back = useBackLink({ to: '/', label: 'Alle Events' })
@@ -17,16 +16,8 @@ const back = useBackLink({ to: '/', label: 'Alle Events' })
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
 const preview = useEventListPreview(id)
 
-const { data: event, status, error, refresh } = await useFetch<EventResponse>(`/api/events/${id}`, {
-  key: `event-${id}`,
-  lazy: !!preview,
-  onResponseError({ response }) {
-    if (response.status === 404) {
-      toast.add({ title: 'Event nicht gefunden', color: 'error' })
-      navigateTo('/')
-    }
-  },
-})
+const { loaded, event, status, error, refresh, reload: reloadEvent, fromCache } = useEventDetail(id, { lazy: !!preview })
+await loaded
 
 const basics = computed(() => event.value ?? preview)
 
@@ -75,23 +66,45 @@ const privateDetail = computed(() => !isPublic.value ? event.value as EventDetai
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 
-// Anders als `refresh` behält das den alten Stand, wenn es scheitert (Funkloch): Sonst
-// verschwände die Seite, nur weil nach einer Antwort das Neuladen nicht klappt.
-const loadLatest = createLatestLoader({
-  load: () => $fetch<EventResponse>(`/api/events/${id}`),
-  apply: (data) => { event.value = data },
-})
-
 async function reload(): Promise<boolean> {
-  const reloaded = await loadLatest()
+  const reloaded = await reloadEvent()
   // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
   await nextTick()
   return reloaded
 }
 
+// Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
+onMounted(() => {
+  if (fromCache) reload()
+})
+
+// Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.
+onMounted(() => {
+  watch(() => legacyEventCommentsPath({ pathname: route.path, hash: route.hash }), (chatPath) => {
+    if (chatPath) navigateTo(chatPath, { replace: true })
+  }, { immediate: true })
+})
+
 const registrationBar = useTemplateRef('registrationBar')
 const registrationOpen = ref(false)
 const registrationsOpen = ref(false)
+const ladvTodosOnly = ref(false)
+
+const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
+  ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
+  : 0,
+)
+
+function openRegistrations({ todosOnly }: { todosOnly: boolean }) {
+  ladvTodosOnly.value = todosOnly
+  registrationsOpen.value = true
+}
+
+// Mit dem letzten Todo verschwindet dessen Zeile, der Fokus geht dann auf die nächste.
+const registrationsRow = useTemplateRef('registrationsRow')
+const registrationsReturnFocus = () => ladvTodoCount.value
+  ? null
+  : (registrationsRow.value?.$el as HTMLElement | undefined)?.querySelector('button')
 
 // Name in der Kopfleiste, sobald der große Titel weggescrollt ist
 const titleBlock = useTemplateRef('titleBlock')
@@ -173,38 +186,40 @@ function shareEvent() {
       </div>
 
       <template v-else-if="event">
-        <div
-          v-if="isAdmin && hasLadvAdminFeatures && privateDetail"
-          class="px-4"
+        <section
+          v-if="ladvTodoCount"
+          aria-label="LADV-Todos"
+          class="mt-[18px] border-t border-default"
         >
-          <EventAdminLadvTodos
-            :event="privateDetail"
-            :reload="reload"
+          <AppListRow
+            icon="i-ph-list-checks"
+            :title="ladvTodoCount === 1 ? '1 LADV-Todo offen' : `${ladvTodoCount} LADV-Todos offen`"
+            aria-haspopup="dialog"
+            @click="openRegistrations({ todosOnly: true })"
           />
-        </div>
+        </section>
 
         <EventRegistrationsRow
+          ref="registrationsRow"
           :event="event"
-          class="mt-[18px]"
-          @open="registrationsOpen = true"
+          :class="ladvTodoCount ? '' : 'mt-[18px]'"
+          @open="openRegistrations({ todosOnly: false })"
         />
 
-        <div class="px-4">
-          <!--
-            Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
-            wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
-            so lange ein Platzhalter.
-          -->
-          <Suspense
-            v-if="!isPublic"
-            suspensible
-          >
-            <EventComments :event-id="id" />
-            <template #fallback>
-              <EventCommentsSkeleton />
-            </template>
-          </Suspense>
-        </div>
+        <!--
+          Kommentare nur für eingeloggte Mitglieder. Sie laden selbst: Beim Seitenwechsel
+          wartet die Seite darauf (`suspensible`), kommen sie später dazu, steht hier
+          so lange ein Platzhalter.
+        -->
+        <Suspense
+          v-if="!isPublic"
+          suspensible
+        >
+          <EventComments :event-id="id" />
+          <template #fallback>
+            <EventCommentsSkeleton />
+          </template>
+        </Suspense>
 
         <EventDetails
           :event="event"
@@ -229,8 +244,10 @@ function shareEvent() {
       <RegistrationListSheet
         v-if="privateDetail"
         v-model:open="registrationsOpen"
+        v-model:todos-only="ladvTodosOnly"
         :event="privateDetail"
         :reload="reload"
+        :return-focus="registrationsReturnFocus"
       />
     </div>
   </div>

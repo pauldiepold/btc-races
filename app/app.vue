@@ -23,6 +23,10 @@ useHead({
     lang: 'de',
   },
 })
+
+// `definePageMeta({ mobileNav: false })`: Seiten, die den unteren Rand selbst brauchen (Chat).
+const route = useRoute()
+const usesBottomEdge = computed(() => route.meta.mobileNav === false)
 </script>
 
 <template>
@@ -31,7 +35,9 @@ useHead({
     :toaster="{
       position: 'top-center',
       duration: 3000,
-      ui: { viewport: 'top-[calc(1rem+env(safe-area-inset-top))]' },
+      progress: false,
+      // Unter der Kopfleiste, damit deren Knöpfe frei bleiben. Unten lägen Navigation, Anmelde-Leiste und Tastatur.
+      ui: { viewport: 'top-[calc(max(var(--ui-header-height),var(--app-top-bar-bottom))+0.5rem)] max-w-88' },
     }"
   >
     <NuxtLoadingIndicator
@@ -45,7 +51,10 @@ useHead({
     </NuxtLayout>
 
     <!-- Außerhalb der Layouts, damit die Navigation beim Layout-Wechsel stehen bleibt -->
-    <AuthState v-slot="{ loggedIn }">
+    <AuthState
+      v-if="!usesBottomEdge"
+      v-slot="{ loggedIn }"
+    >
       <!-- Leerraum am Seitenende: schwebende Navigation (nur mobil) und sicherer Rand -->
       <div
         aria-hidden="true"

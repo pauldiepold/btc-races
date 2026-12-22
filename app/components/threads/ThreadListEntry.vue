@@ -5,7 +5,7 @@ import { EVENT_THREAD_LABEL, threadPath } from '~~/shared/utils/thread-reference
 
 /**
  * Eintrag eines Threads in Listen. Event-Threads erscheinen als Verweis auf das Event
- * (Kalender-Icon, Datum, „Kommentare zum Event“) und führen zu den Kommentaren der Event-Seite.
+ * (Kalender-Icon, Datum, „Kommentare zum Event“) und führen zur Kommentar-Seite des Events.
  * `compact` = eine schmale Zeile (Startseiten-Block „Neue Beiträge“).
  */
 const props = defineProps<{

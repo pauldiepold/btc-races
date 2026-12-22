@@ -10,10 +10,27 @@ export default defineAppConfig({
         variant: 'solid',
         size: 'md',
       },
+      compoundVariants: [
+        // Nuxt UI setzt weiße Schrift auf Gelb, sobald der helle Modus gilt.
+        { color: 'primary', variant: 'solid', class: 'text-on-primary' },
+      ],
+    },
+    checkbox: {
+      variants: {
+        color: {
+          primary: { indicator: 'text-on-primary' },
+        },
+      },
+    },
+    // Knapp gehalten: Eine Rückmeldung soll den Inhalt nicht verdrängen.
+    toast: {
+      slots: {
+        root: 'gap-2 px-3 py-2.5 shadow-md',
+      },
     },
     // Sichere Ränder links/rechts im Querformat (viewport-fit=cover)
     container: {
-      base: 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]',
+      base: 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] lg:pl-[max(2rem,env(safe-area-inset-left))] lg:pr-[max(2rem,env(safe-area-inset-right))]',
     },
     card: {
       slots: {

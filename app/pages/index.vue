@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EventListEntry } from '~~/shared/types/events'
-import { emptyEventFilter, filterEvents } from '~~/shared/utils/event-filter'
+import { filterEvents } from '~~/shared/utils/event-filter'
 
 definePageMeta({ layout: 'subpage' })
 
@@ -14,7 +14,7 @@ defineOgImage('Default', { title: 'Events - Berlin Track Club' }, [
 useHead({ title: 'Events | Berlin Track Club' })
 
 const { loaded, events, status, refresh } = useEventList('upcoming')
-const { filter, change: changeFilter, sheetOpen: filterSheetOpen } = useEventFilter(useTemplateRef('list'))
+const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: filterSheetOpen } = useEventFilter(useTemplateRef('list'))
 const visibleEvents = computed(() => events.value ? filterEvents<EventListEntry>(events.value, filter.value) : null)
 const activeFiltersHeight = ref(0)
 await loaded
@@ -30,8 +30,19 @@ await loaded
       Über den Monaten kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile
       (`--event-filters-top`), darunter die aktiven Filter (`--event-list-top`).
     -->
-    <AppTopBar title="Events">
-      <template #actions>
+    <AppTopBar
+      v-model:search="search"
+      title="Events"
+      search-label="Events suchen"
+      search-placeholder="Name oder Ort"
+    >
+      <template #actions="{ openSearch }">
+        <AppTopBarButton
+          icon="i-ph-magnifying-glass"
+          label="Suchen"
+          class="lg:hidden"
+          @click="openSearch"
+        />
         <EventCreateModal v-if="loggedIn">
           <AppTopBarButton
             icon="i-ph-plus"
@@ -65,7 +76,7 @@ await loaded
         :failed="status === 'error'"
         empty-text="Keine kommenden Events"
         @retry="refresh()"
-        @reset-filter="changeFilter(emptyEventFilter)"
+        @reset-filter="resetFilter"
       />
     </div>
 

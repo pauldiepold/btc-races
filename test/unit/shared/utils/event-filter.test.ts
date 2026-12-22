@@ -164,7 +164,8 @@ describe('event filter in the address of guests', () => {
 })
 
 const event = (values: Partial<FilterableEvent> = {}): FilterableEvent => ({
-  type: 'ladv', raceType: null, championshipType: null, priority: null, isWrc: 0, disciplines: [], ageClasses: [], ...values,
+  type: 'ladv', raceType: null, championshipType: null, priority: null, isWrc: 0, disciplines: [], ageClasses: [],
+  name: 'Event', location: null, description: null, ...values,
 })
 
 describe('filterEvents', () => {
@@ -204,6 +205,44 @@ describe('filterEvents', () => {
   it('shows only events matching all filters at once', () => {
     expect(filterEvents([track, road, bare], filter({ category: 'competition', raceType: 'track', ageClass: 'M' }))).toEqual([track])
     expect(filterEvents([track, road, bare], filter({ category: 'competition', raceType: 'track', isWrc: true }))).toEqual([])
+  })
+})
+
+describe('filterEvents with a search', () => {
+  const evening = event({ name: 'Abendsportfest Mitte', location: 'Stadion am Park', raceType: 'track' })
+  const run = event({ type: 'training', name: 'Lockerer Dauerlauf', location: 'Tempelhofer Feld', description: 'Treffpunkt am Stadion' })
+  const party = event({ type: 'social', name: 'Läuferfest' })
+  const search = (text: string, values: Partial<EventFilter> = {}) =>
+    filterEvents([evening, run, party], filter({ search: text, ...values }))
+
+  it.each([
+    ['the name', 'dauerlauf', [run]],
+    ['the location', 'park', [evening]],
+    ['the description', 'treffpunkt', [run]],
+    ['any of them', 'stadion', [evening, run]],
+  ])('finds events by %s', (_, text, expected) => {
+    expect(search(text)).toEqual(expected)
+  })
+
+  it('ignores upper and lower case, also for umlauts', () => {
+    expect(search('LÄUFER')).toEqual([party])
+    expect(search('tempelhofer FELD')).toEqual([run])
+  })
+
+  it('ignores spaces around the text, keyboards add them after a suggestion', () => {
+    expect(search(' Park ')).toEqual([evening])
+    expect(search('   ')).toEqual([evening, run, party])
+  })
+
+  it('shows nothing without a match', () => {
+    expect(search('Nikolaus')).toEqual([])
+  })
+
+  it('applies on top of category and competition filters', () => {
+    expect(search('stadion', { category: 'training' })).toEqual([run])
+    expect(search('stadion', { category: 'competition', raceType: 'track' })).toEqual([evening])
+    expect(search('stadion', { category: 'competition', raceType: 'road' })).toEqual([])
+    expect(search('dauerlauf', { category: 'social' })).toEqual([])
   })
 })
 

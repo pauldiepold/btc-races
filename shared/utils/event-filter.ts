@@ -61,13 +61,16 @@ export function activeCompetitionFilters(filter: CompetitionFilters): (keyof Com
 /** Was die Filter von einem Event wissen müssen. */
 export type FilterableEvent = Pick<
   EventListEntry,
-  'type' | 'raceType' | 'championshipType' | 'priority' | 'isWrc' | 'disciplines' | 'ageClasses'
+  'type' | 'name' | 'location' | 'description' | 'raceType' | 'championshipType' | 'priority' | 'isWrc' | 'disciplines' | 'ageClasses'
 >
 
 const categoryOf = (event: FilterableEvent) => eventTypeCapabilities[event.type].category
 
-/** Events, die zu allen gesetzten Filtern passen, in unveränderter Reihenfolge. */
+/** Events, die zu Suche und allen gesetzten Filtern passen, in unveränderter Reihenfolge. */
 export function filterEvents<T extends FilterableEvent>(events: readonly T[], filter: EventFilter): T[] {
+  // Handy-Tastaturen hängen nach einem Vorschlag ein Leerzeichen an.
+  const search = filter.search.trim().toLowerCase()
+
   return events.filter(event =>
     (!filter.category || categoryOf(event) === filter.category)
     && (!filter.raceType || event.raceType === filter.raceType)
@@ -75,7 +78,8 @@ export function filterEvents<T extends FilterableEvent>(events: readonly T[], fi
     && (!filter.priority || event.priority === filter.priority)
     && (!filter.discipline || event.disciplines.includes(filter.discipline))
     && (!filter.ageClass || event.ageClasses.includes(filter.ageClass))
-    && (!filter.isWrc || !!event.isWrc),
+    && (!filter.isWrc || !!event.isWrc)
+    && (!search || [event.name, event.location, event.description].some(text => text?.toLowerCase().includes(search))),
   )
 }
 

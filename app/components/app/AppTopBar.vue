@@ -5,6 +5,8 @@
  * großen Titel auf der Seite ist ihr Titel die Überschrift; dann klebt sie auch dort.
  * Ohne `backLabel` ist sie der Kopf einer Hauptseite: großer Titel, kein Zurück, am
  * Desktop scrollt sie mit.
+ * Mit `v-model:search` hat sie mobil ein Suchfeld, das Titel und Aktionen ersetzt. Am
+ * Desktop zeigt die Seite stattdessen ein eigenes.
  */
 const props = defineProps<{
   title: string
@@ -22,9 +24,21 @@ const props = defineProps<{
    * Angabe steht der Titel immer da und ist die Überschrift der Seite.
    */
   titleElement?: HTMLElement | null
+  /** Beschriftung des Suchfelds */
+  searchLabel?: string
+  searchPlaceholder?: string
 }>()
 
 defineEmits<{ back: [], subtitle: [] }>()
+
+defineSlots<{
+  /** `openSearch` als Klick-Handler an den Button hängen, der die Suche öffnet. */
+  actions?: (props: { openSearch: (event: MouseEvent) => void }) => unknown
+}>()
+
+/** Suchbegriff. `null`: Feld zu, ohne Angabe gibt es keins. */
+const search = defineModel<string | null>('search')
+const searchOpen = computed(() => typeof search.value === 'string')
 
 const bar = useTemplateRef<HTMLElement>('bar')
 const barHeight = ref(0)
@@ -46,6 +60,33 @@ onMounted(() => {
   resizeObserver.observe(bar.value!, { box: 'border-box' })
 })
 onBeforeUnmount(() => resizeObserver?.disconnect())
+
+const searchField = useTemplateRef('searchField')
+let searchTrigger: HTMLElement | null = null
+
+function openSearch(event: MouseEvent) {
+  searchTrigger = event.currentTarget as HTMLElement
+  search.value = ''
+  // iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt.
+  // Deshalb steht es immer im Dokument.
+  searchField.value?.inputRef?.focus({ preventScroll: true })
+}
+
+async function closeSearch() {
+  search.value = null
+  await nextTick()
+  searchTrigger?.focus({ preventScroll: true })
+}
+
+const blurSearch = () => searchField.value?.inputRef?.blur()
+
+// Auch wenn die Seite das Feld schließt, muss die Tastatur weg.
+watch(searchOpen, open => !open && blurSearch())
+
+// Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Die Navigation bliebe weg.
+const searchFocused = ref(false)
+const areaAboveKeyboard = useAreaAboveKeyboard(searchFocused)
+watch(areaAboveKeyboard, (area, before) => before && !area && blurSearch())
 
 watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) => {
   if (!element || !height) {
@@ -76,7 +117,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
     ]"
   >
     <div
-      class="mx-auto flex h-full w-full items-center pr-[max(0.25rem,env(safe-area-inset-right))] lg:max-w-(--app-column-width)"
+      class="relative mx-auto flex h-full w-full items-center pr-[max(0.25rem,env(safe-area-inset-right))] lg:max-w-(--app-column-width)"
       :class="isMainPage
         ? 'pl-[max(1rem,env(safe-area-inset-left))] lg:gap-1.5 lg:px-4'
         : 'gap-1 pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-1.5'"
@@ -131,7 +172,48 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
       >
         {{ title }}
       </p>
-      <slot name="actions" />
+      <div
+        class="flex shrink-0 items-center"
+        :class="[isMainPage ? 'lg:gap-1.5' : 'gap-1', searchOpen ? 'max-lg:invisible' : '']"
+      >
+        <slot
+          name="actions"
+          :open-search="openSearch"
+        />
+      </div>
+
+      <!-- Liegt über Titel und Aktionen. Der Titel bleibt darunter die Überschrift der Seite. -->
+      <div
+        v-if="search !== undefined"
+        role="search"
+        :aria-hidden="!searchOpen"
+        class="absolute inset-0 flex items-center bg-default pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden"
+        :class="searchOpen ? '' : 'pointer-events-none opacity-0'"
+      >
+        <!-- Ab 16 px Schrift zoomt iOS beim Fokus nicht hinein. -->
+        <UInput
+          ref="searchField"
+          :model-value="search ?? ''"
+          type="search"
+          enterkeyhint="search"
+          icon="i-ph-magnifying-glass"
+          :aria-label="searchLabel"
+          :placeholder="searchPlaceholder"
+          :tabindex="searchOpen ? undefined : -1"
+          class="min-w-0 flex-1"
+          :ui="{ base: 'h-11 bg-muted pr-3 pl-[42px] text-base [&::-webkit-search-cancel-button]:hidden', leadingIcon: 'text-muted' }"
+          @update:model-value="search = $event ?? ''"
+          @focus="searchFocused = true"
+          @blur="searchFocused = false"
+          @keydown.enter="blurSearch"
+        />
+        <AppTopBarButton
+          icon="i-ph-x"
+          label="Suche schließen"
+          :tabindex="searchOpen ? undefined : -1"
+          @click="closeSearch"
+        />
+      </div>
     </div>
   </header>
 </template>

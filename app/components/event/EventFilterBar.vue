@@ -4,13 +4,20 @@ import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
 
 /**
  * Filter nach Event-Art und der Weg zu den weiteren Filtern: mobil schwebend über der
- * Navigation, am Desktop eine Zeile, die unter dem Header klebt. Muss dafür direkt in der
+ * Navigation, am Desktop eine Zeile mit Suchfeld, die unter dem Header klebt. Muss dafür direkt in der
  * Spalte der Liste liegen. Den Leerraum am Seitenende (mobil) und `--event-filters-top`
  * (Desktop) stellt die Seite ein.
  */
-defineProps<{ filter: EventFilter }>()
+const props = defineProps<{ filter: EventFilter }>()
 
-defineEmits<{ change: [filter: EventFilter], openSheet: [] }>()
+const emit = defineEmits<{ change: [filter: EventFilter], openSheet: [] }>()
+
+const searchField = useTemplateRef('searchField')
+
+function clearSearch() {
+  emit('change', { ...props.filter, search: '' })
+  searchField.value?.inputRef?.focus()
+}
 
 const { visible: navVisible, typing } = useNavBarVisibility()
 </script>
@@ -53,6 +60,33 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         :count="activeCompetitionFilters(filter).length"
         @click="$emit('openSheet')"
       />
+      <!-- Mobil sitzt die Suche in der Kopfleiste. -->
+      <UInput
+        ref="searchField"
+        :model-value="filter.search"
+        type="search"
+        icon="i-ph-magnifying-glass"
+        aria-label="Events suchen"
+        placeholder="Name oder Ort"
+        class="min-w-0 flex-1 max-lg:hidden"
+        :ui="{ base: 'h-9 text-sm [&::-webkit-search-cancel-button]:hidden', leadingIcon: 'size-[18px] text-muted', trailing: 'pe-0' }"
+        @update:model-value="$emit('change', { ...filter, search: $event ?? '' })"
+      >
+        <template
+          v-if="filter.search"
+          #trailing
+        >
+          <UButton
+            icon="i-ph-x"
+            aria-label="Suche leeren"
+            color="neutral"
+            variant="link"
+            size="sm"
+            class="size-9 justify-center"
+            @click="clearSearch"
+          />
+        </template>
+      </UInput>
     </div>
   </AppFloating>
 </template>

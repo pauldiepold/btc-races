@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
+import type { EventListEntry } from '~~/shared/types/events'
 import { eventDayColumn, eventDeadlineNotice } from '~~/shared/utils/event-list'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 /** Event in der Liste. Die ganze Zeile ist ein Link, daher nur Fließelemente (`span`). */
-const props = defineProps<{ event: EventListItem | EventListPublicItem }>()
+const props = defineProps<{ event: EventListEntry }>()
 
 const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
   registered: { icon: 'i-ph-check-circle-fill', label: 'Angemeldet', class: REGISTRATION_STATUS_CLASSES.registered },

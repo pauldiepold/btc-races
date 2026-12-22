@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
+import type { EventListEntry } from '~~/shared/types/events'
 import { groupEventsByMonth } from '~~/shared/utils/event-list'
 
 /**
@@ -9,20 +9,23 @@ import { groupEventsByMonth } from '~~/shared/utils/event-list'
  */
 const props = defineProps<{
   /** `null`, solange keine Liste da ist. */
-  events: (EventListItem | EventListPublicItem)[] | null
+  events: EventListEntry[] | null
   /** Laden fehlgeschlagen, zählt nur ohne Liste. */
   failed: boolean
+  /** Etwa „Keine kommenden Events“ */
   emptyText: string
+  /** Es gäbe Events, aber der Filter blendet welche aus. */
+  filtered: boolean
 }>()
 
-defineEmits<{ retry: [] }>()
+defineEmits<{ retry: [], resetFilter: [] }>()
 
 const months = computed(() => groupEventsByMonth(props.events ?? []))
 const headingId = useId()
 </script>
 
 <template>
-  <div>
+  <div class="scroll-mt-(--event-list-top)">
     <template v-if="events?.length">
       <section
         v-for="month in months"
@@ -60,8 +63,16 @@ const headingId = useId()
         class="size-10 text-muted"
       />
       <p class="font-semibold">
-        {{ emptyText }}
+        {{ filtered ? `${emptyText} gefunden` : emptyText }}
       </p>
+      <UButton
+        v-if="filtered"
+        label="Suche und Filter zurücksetzen"
+        color="neutral"
+        variant="outline"
+        class="h-11 bg-transparent px-4 text-base font-semibold"
+        @click="$emit('resetFilter')"
+      />
     </div>
 
     <div

@@ -53,6 +53,8 @@ export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {
 export type EventListPublicItem = Omit<EventListItem, 'ownRegistrationStatus' | 'ownRegistrationId' | 'createdBy'>
 
 export type EventResponse = EventDetail | EventPublicDetail
+/** Zeile der Eventliste, für Mitglieder oder Gäste. */
+export type EventListEntry = EventListItem | EventListPublicItem
 export type EventListResponse = EventListItem[] | EventListPublicItem[]
 
 export type LadvTodo = {

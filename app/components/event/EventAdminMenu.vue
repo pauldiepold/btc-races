@@ -31,16 +31,10 @@ function toastSuccess(title: string, reloaded: boolean) {
 
 // ─── Person anmelden ──────────────────────────────────────────────────────────
 const registerOpen = ref(false)
-// Noch ein eigenes Modal statt `AppSheet`: Zurück soll es trotzdem zuerst schließen.
-useSheetHistory(registerOpen)
 
 function openRegister() {
   menuOpen.value = false
   registerOpen.value = true
-}
-
-async function onRegistered() {
-  if (!await props.reload()) toast.add({ title: STALE_PAGE_HINT, color: 'warning' })
 }
 
 // ─── LADV-Sync ────────────────────────────────────────────────────────────────
@@ -317,10 +311,11 @@ async function confirmDelete() {
     @confirm="confirmDelete"
   />
 
-  <AdminRegisterMemberModal
+  <RegistrationMemberSheet
     v-if="has('register-member')"
     v-model:open="registerOpen"
     :event="event"
-    @done="onRegistered"
+    :reload="reload"
+    :return-focus="triggerElement"
   />
 </template>

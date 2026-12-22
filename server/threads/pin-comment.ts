@@ -1,11 +1,11 @@
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import {
-  clearThreadPins,
+  clearPinnedComments,
   findCommentById,
   findPinnedCommentId,
   findThreadById,
-  replaceThreadPin,
+  replacePinnedComment,
   type AppDb,
 } from './persistence'
 import { canPinComment } from './rules'
@@ -39,11 +39,11 @@ export async function pinComment(
   if (!canPinComment(actor, thread, comment)) throw new ThreadError('forbidden')
 
   if (await findPinnedCommentId(deps.db, comment.threadId) === comment.id) {
-    await clearThreadPins(deps.db, comment.threadId, comment.id)
+    await clearPinnedComments(deps.db, comment.threadId, comment.id)
     return
   }
 
-  await replaceThreadPin(deps.db, comment.threadId, comment.id, { at: new Date(), by: actor.userId })
+  await replacePinnedComment(deps.db, comment.threadId, comment.id, { at: new Date(), by: actor.userId })
 }
 
 /**
@@ -69,5 +69,5 @@ export async function unpinComment(
   if (!canPinComment(actor, thread, comment)) throw new ThreadError('forbidden')
 
   const pinnedId = await findPinnedCommentId(deps.db, comment.threadId)
-  await clearThreadPins(deps.db, comment.threadId, pinnedId === comment.id ? null : pinnedId)
+  await clearPinnedComments(deps.db, comment.threadId, pinnedId === comment.id ? null : pinnedId)
 }

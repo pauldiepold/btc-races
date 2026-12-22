@@ -363,7 +363,7 @@ describe('pinning in a soft-deleted thread', () => {
   })
 })
 
-describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
+describe('legacy threads with several pinned comments', () => {
   async function seedLegacy() {
     const admin = await seedUser('admin')
     const threadId = await seedThread()
@@ -378,13 +378,13 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     return rows.filter(c => c!.pinnedAt !== null).map(c => c!.id)
   }
 
-  it('gilt nur der zuletzt angeheftete', async () => {
+  it('only the most recently pinned one counts', async () => {
     const { threadId, newer } = await seedLegacy()
 
     expect(await pinnedIds(threadId)).toEqual([newer])
   })
 
-  it('gilt bei gleichem Zeitstempel nur der neuere Kommentar', async () => {
+  it('the newer comment wins when both were pinned at the same time', async () => {
     const admin = await seedUser('admin')
     const threadId = await seedThread()
     const at = new Date('2026-02-01')
@@ -394,7 +394,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(await pinnedIds(threadId)).toEqual([second])
   })
 
-  it('gilt auch im Delta nur der zuletzt angeheftete', async () => {
+  it('only the most recently pinned one counts in the polling delta', async () => {
     const { threadId, older } = await seedLegacy()
     await testDb.db.update(testDb.schema.comments).set({ updatedAt: PAST_ACTIVITY })
     await testDb.db.update(testDb.schema.comments)
@@ -406,7 +406,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(delta.map(c => [c.id, c.pinnedAt, c.pinnedBy])).toEqual([[older, null, null]])
   })
 
-  it('lässt keinen alten auftauchen, wenn der geltende gelöscht ist', async () => {
+  it('deleting the pinned comment does not bring back an older one', async () => {
     const { admin, threadId, newer } = await seedLegacy()
 
     await deleteComment({ commentId: newer }, adminActor(admin), { db })
@@ -415,7 +415,14 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(comments.filter(c => c.pinnedAt !== null && c.deletedAt === null)).toEqual([])
   })
 
-  it('räumt beim Anheften eines nicht mehr geltenden Kommentars alle übrigen auf', async () => {
+  it('a pinned comment that was already deleted does not displace a visible one', async () => {
+    const { admin, threadId, newer } = await seedLegacy()
+    await seedComment({ threadId, userId: admin, pinnedAt: new Date('2026-04-01'), deletedAt: new Date('2026-04-02') })
+
+    expect(await pinnedIds(threadId)).toEqual([newer])
+  })
+
+  it('pinning a comment that no longer counts clears all others', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
     await pinComment({ commentId: older }, adminActor(admin), { db })
@@ -424,7 +431,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(await storedPins([older, newer])).toEqual([older])
   })
 
-  it('räumt beim erneuten Anheften des geltenden die übrigen auf', async () => {
+  it('pinning the current one again clears the others', async () => {
     const { admin, older, newer } = await seedLegacy()
 
     await pinComment({ commentId: newer }, adminActor(admin), { db })
@@ -433,7 +440,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect((await loadComment(newer))!.pinnedAt).toEqual(new Date('2026-03-01'))
   })
 
-  it('löst beim Lösen alle, damit kein alter auftaucht', async () => {
+  it('unpinning clears all, so no older one comes back', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
     await unpinComment({ commentId: newer }, adminActor(admin), { db })
@@ -442,7 +449,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(await storedPins([older, newer])).toEqual([])
   })
 
-  it('behält beim Lösen über eine nicht mehr geltende ID den geltenden', async () => {
+  it('unpinning a comment that no longer counts keeps the current one', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
     await unpinComment({ commentId: older }, adminActor(admin), { db })
@@ -451,7 +458,7 @@ describe('Altbestand mit mehreren angehefteten Kommentaren', () => {
     expect(await storedPins([older, newer])).toEqual([newer])
   })
 
-  it('räumt ohne Recht nichts auf', async () => {
+  it('clears nothing when the actor lacks permission', async () => {
     const { older, newer } = await seedLegacy()
     const stranger = await seedUser()
 

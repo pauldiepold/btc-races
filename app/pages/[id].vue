@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EventDetail, EventPublicDetail, EventResponse } from '~~/shared/types/events'
 import { generateEventOgDescription, isEventPublicDetail } from '~~/shared/utils/events'
+import { isEventPast } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
 definePageMeta({ public: true, layout: 'subpage' })
@@ -47,6 +48,8 @@ defineOgImage('Default', { title: 'Berlin Track Club' }, [
 const isInitialLoading = computed(() => status.value === 'pending' && !event.value)
 
 const isCancelled = computed(() => !!event.value?.cancelledAt)
+// Gäste zum Einloggen einladen, solange es noch etwas anzumelden gibt.
+const canJoin = computed(() => !!event.value && !isCancelled.value && !isEventPast(event.value.date))
 const hasLadvAdminFeatures = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasLadvStandManagement,
 )
@@ -252,7 +255,10 @@ async function syncLadv() {
         <!-- Two-Column Layout -->
         <div class="flex flex-col gap-8 lg:flex-row lg:gap-12 lg:items-start">
           <!-- Sidebar: order-1 auf Mobile (erscheint vor den Listen), lg:order-2 -->
-          <aside class="order-1 lg:order-2 lg:w-72 xl:w-80 lg:shrink-0 lg:sticky lg:top-[calc(var(--ui-header-height)+2rem)] flex flex-col gap-8">
+          <aside
+            v-if="!isPublic || canJoin"
+            class="order-1 lg:order-2 lg:w-72 xl:w-80 lg:shrink-0 lg:sticky lg:top-[calc(var(--ui-header-height)+2rem)] flex flex-col gap-8"
+          >
             <!-- Admin-Aktionen: auf Mobile zuerst, auf Desktop nach der Anmeldung -->
             <div
               v-if="canEdit"

@@ -50,7 +50,7 @@ describe('withRegistrationErrorMapping', () => {
       }),
     ).rejects.toMatchObject({
       statusCode: 422,
-      statusMessage: 'Das Event ist vorbei. Deine Anmeldung kannst du nicht mehr ändern.',
+      statusMessage: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',
     })
   })
 

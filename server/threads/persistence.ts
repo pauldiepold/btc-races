@@ -157,14 +157,17 @@ export async function softDeleteComment(db: AppDb, commentId: number, at: Date):
 /**
  * Der angeheftete Kommentar eines Threads (höchstens einer gilt): der zuletzt
  * angeheftete, bei gleichem Zeitstempel der neuere. Bestandsdaten können mehrere
- * Rows mit `pinnedAt` haben. Gelöschte zählen mit, damit nach dem Löschen kein
- * älterer wieder auftaucht.
+ * Rows mit `pinnedAt` haben. Gelöschte zählen nicht.
  */
 export async function findPinnedCommentId(db: AppDb, threadId: number): Promise<number | null> {
   const [row] = await db
     .select({ id: schema.comments.id })
     .from(schema.comments)
-    .where(and(eq(schema.comments.threadId, threadId), isNotNull(schema.comments.pinnedAt)))
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      isNotNull(schema.comments.pinnedAt),
+      isNull(schema.comments.deletedAt),
+    ))
     .orderBy(desc(schema.comments.pinnedAt), desc(schema.comments.id))
     .limit(1)
   return row?.id ?? null
@@ -176,7 +179,7 @@ export async function findPinnedCommentId(db: AppDb, threadId: number): Promise<
  * neues `updatedAt` (Drizzle `$onUpdateFn`), damit der Wechsel per Polling-Delta
  * in andere Tabs kommt. `editedAt` bleibt: Anheften ist kein Edit.
  */
-export async function replaceThreadPin(
+export async function replacePinnedComment(
   db: AppDb,
   threadId: number,
   commentId: number,
@@ -196,7 +199,7 @@ export async function replaceThreadPin(
 }
 
 /** Löst alle angehefteten Kommentare eines Threads, optional bis auf `keepId`. */
-export async function clearThreadPins(
+export async function clearPinnedComments(
   db: AppDb,
   threadId: number,
   keepId: number | null = null,

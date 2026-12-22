@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import type { RoomSlug } from '~~/shared/types/threads'
@@ -221,9 +221,6 @@ export type ThreadListRow = ThreadRow & {
 
 export type ListThreadRowsOptions = {
   roomSlug?: RoomSlug
-  limit?: number
-  /** Schließt Event-Threads aus, die keinen (nicht gelöschten) Kommentar haben. */
-  excludeEmptyEventThreads?: boolean
 }
 
 /**
@@ -232,19 +229,10 @@ export type ListThreadRowsOptions = {
  * werden Name/Datum/Ort des Events mit zurückgegeben.
  */
 export async function listThreadRows(db: AppDb, options: ListThreadRowsOptions = {}): Promise<ThreadListRow[]> {
-  const { roomSlug, limit, excludeEmptyEventThreads } = options
+  const { roomSlug } = options
   const conditions = [isNull(schema.threads.deletedAt)]
   if (roomSlug) conditions.push(eq(schema.threads.roomSlug, roomSlug))
-  if (excludeEmptyEventThreads) {
-    conditions.push(or(
-      isNull(schema.threads.eventId),
-      exists(db
-        .select({ one: sql`1` })
-        .from(schema.comments)
-        .where(and(eq(schema.comments.threadId, schema.threads.id), isNull(schema.comments.deletedAt)))),
-    )!)
-  }
-  const query = db
+  const rows = await db
     .select({
       thread: schema.threads,
       event: {
@@ -258,8 +246,6 @@ export async function listThreadRows(db: AppDb, options: ListThreadRowsOptions =
     .leftJoin(schema.events, eq(schema.events.id, schema.threads.eventId))
     .where(and(...conditions))
     .orderBy(desc(schema.threads.lastActivityAt))
-    .$dynamic()
-  const rows = await (limit === undefined ? query : query.limit(limit))
 
   return rows.map(r => ({
     ...r.thread,

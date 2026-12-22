@@ -1,12 +1,12 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { isAdminOrSuperuser } from '~~/server/utils/auth'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListItem, EventListPublicItem } from '~~/shared/types/events'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
-import { getEventTypesByCategory, getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
+import { berlinDay } from '~~/shared/utils/deadlines'
+import { getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import type { EventCategory } from '~~/shared/utils/registration'
 import type { AppDb } from './persistence'
 
 /** Wer die Liste sieht; `null` ist ein Gast. */
@@ -14,12 +14,9 @@ export type EventListViewer = { userId: number, role: 'member' | 'admin' | 'supe
 
 export interface ListEventsOptions {
   viewer: EventListViewer
-  timeRange?: 'upcoming' | 'past' | 'all'
-  category?: EventCategory
+  timeRange?: 'upcoming' | 'past'
   now?: Date
 }
-
-const berlinDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 
 function extractLadvFields(rawLadvData: unknown) {
   const ladvData = rawLadvData as LadvAusschreibung | null
@@ -32,28 +29,17 @@ function extractLadvFields(rawLadvData: unknown) {
 
 export async function listEvents(
   db: AppDb,
-  { viewer, timeRange = 'upcoming', category, now = new Date() }: ListEventsOptions,
+  { viewer, timeRange = 'upcoming', now = new Date() }: ListEventsOptions,
 ): Promise<EventListItem[] | EventListPublicItem[]> {
-  const today = berlinDateFormatter.format(now)
+  const today = berlinDay(now)
 
-  const conditions = []
-
-  if (viewer) {
-    if (category) {
-      conditions.push(inArray(schema.events.type, getEventTypesByCategory(category)))
-    }
-  }
-  else {
-    // Ohne Auth: immer auf öffentliche Event-Typen beschränken
-    conditions.push(inArray(schema.events.type, getPublicEventTypes()))
-  }
-
-  if (timeRange === 'past') {
-    conditions.push(and(isNotNull(schema.events.date), lt(schema.events.date, today)))
-  }
-  else if (timeRange === 'upcoming') {
-    conditions.push(or(isNull(schema.events.date), gte(schema.events.date, today)))
-  }
+  const conditions = [
+    timeRange === 'past'
+      ? lt(schema.events.date, today)
+      : or(isNull(schema.events.date), gte(schema.events.date, today)),
+  ]
+  // Gäste sehen nur öffentliche Event-Typen.
+  if (!viewer) conditions.push(inArray(schema.events.type, getPublicEventTypes()))
 
   const publicColumns = {
     id: schema.events.id,

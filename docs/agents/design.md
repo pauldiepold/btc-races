@@ -1,6 +1,6 @@
 # Design und App-Bausteine
 
-Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detailseite (`app/pages/[id]/index.vue`). Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
+Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-Detailseite (`app/pages/[id]/index.vue`) und für Listen `EventListPage`. Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
 
 ## Prinzipien
 
@@ -18,7 +18,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detai
 - Ecken nur mit `rounded-sm` (Etiketten, Chatblasen), `rounded-md` (Buttons, Felder) oder `rounded-full`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
 - Keine festen Pixelwerte aus den Design-Specs, kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`.
 - Wer eine Datei ohnehin anfasst, ersetzt dort `rounded-[--ui-radius]` durch `rounded-sm`, bei Buttons und Feldern durch `rounded-md`.
-- Farben nur über Tokens.
+- Farben nur über Tokens. Gelb als Schrift, Icon oder Auswahl immer über `--accent-*`: `text-primary` ist auf Weiß nicht lesbar.
+- Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
 ## Welcher Baustein wofür
 
@@ -26,15 +27,21 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detai
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
 | Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
+| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück |
+| Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
+| Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
+| Daten über das Verlassen der Seite hinaus behalten | `useDataCache`; für Eventlisten `useEventList`, für ein Event `useEventCache` |
+| Filter in der Adresse | `useEventFilter` mit `event-filter.ts` und `filter-address.ts` |
+| „Heute“, Fristen, alles, was um Mitternacht wechselt | `useToday`, an die reinen Funktionen als `now` übergeben |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
-| Gast zum Login und zurück | `useLoginLink` |
+| Gast zum Login und zurück | `useLoginLink`, abmelden nur über `useLogout` |
 
 Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
 
@@ -49,6 +56,22 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 5. Texte und Zustände als reine Funktionen nach `shared/utils/`, test-first (`docs/agents/testing.md`).
 6. Prüfen: 360 px, hell und dunkel, Desktop, Quer- und Hochformat am iPhone, Tastatur offen, Zurück-Geste bei jedem Sheet, Gast und alle Rollen.
 
+## Filter in der Adresse
+
+- Der Filter gilt sofort, die Adresse zieht nach und ersetzt den Verlaufseintrag. Bei offenem Sheet wartet sie bis nach dem Schließen, sonst verschwindet sie mit dessen Eintrag. Beim Tippen wartet sie 300 ms.
+- Änderungen nur über `change` aus `useEventFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
+- Verlässt man die Seite vorher, die Adresse mit `router.options.history.replace()` in `beforeResolve` nachholen. `router.replace` bräche den Seitenwechsel ab. Den Guard in `onMounted` anmelden, damit er nach dem von `sheet-history` läuft.
+- Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen (`parseEventFilter`).
+
+## Liste im Speicher
+
+- `useEventList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast.
+- Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
+- Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
+- Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
+- Login und Logout leeren die Listen. `useLogout` tut das vor dem Neuladen, weil der Browser die Seite samt Speicher für Zurück einfrieren kann.
+- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate.
+
 ## Stolperfallen
 
 **Sheets und Verlauf**
@@ -56,17 +79,26 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `plugins/sheet-history.client.ts` muss vor dem Router-Plugin laufen (`order`), sonst verlässt Zurück die Seite.
 - Öffnet ein Sheet aus einem anderen, das dabei schließt, braucht es `returnFocus`. Als Ziel nie einen inaktiven Reiter nehmen: `UTabs` wechselt sonst dorthin.
 - Sheets je Person mit `:key` einhängen und erst nach `nextTick` öffnen (Vorbild `openCoach`), sonst schließt ein noch laufendes Speichern die nächste Ansicht.
+- Beim Schließen eines Sheets stellt der Browser sonst den Scroll-Stand von vor dem Öffnen her. `sheet-history.client.ts` setzt deshalb `history.scrollRestoration` auf `manual` und erst zwei Frames nach `popstate` zurück. Der Wert gilt je Verlaufseintrag.
+
+**Tastatur**
 - Felder vor dem Ausblenden `blur()`en. Safari meldet sonst kein `focusout`, und die Navigation bleibt weg.
+- iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
+- Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
+- `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**
 - Die App nutzt den ganzen Bildschirm. Alles Fixierte oder Klebende hält `env(safe-area-inset-*)` selbst ein; `UContainer`, Kopfleisten, Sheets und Toasts tun das schon. Nicht doppelt setzen.
 - `--ui-header-height` enthält den oberen sicheren Rand. Was unter der Kopfleiste klebt, nutzt `--app-top-bar-bottom`.
 - Raleway setzt Ziffern mit Unterlängen. Layout `subpage` und `AppSheet` haben `lining-nums`, anderes braucht es selbst.
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
+- `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
+- `theme-color` folgt in `app.vue` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.
 - Schrift auf Gelb kommt für `UButton` und `UCheckbox` aus `app.config.ts`, sonst `text-on-primary`.
 
 **Daten und Zurück**
-- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Teilen sich mehrere Seiten Daten, hält `useEventCache` sie dafür vor.
+- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useEventList` die Daten vor.
+- Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.
 - Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`.

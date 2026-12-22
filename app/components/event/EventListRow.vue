@@ -10,7 +10,7 @@ import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
  * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useEventFilter`).
  */
-const props = defineProps<{ event: EventListEntry }>()
+const props = defineProps<{ event: EventListEntry, today: Date }>()
 
 const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
   registered: { icon: 'i-ph-check-circle-fill', label: 'Angemeldet', class: REGISTRATION_STATUS_CLASSES.registered },
@@ -23,7 +23,7 @@ const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, c
 const CANCELLED_BADGE = { icon: 'i-ph-x-circle-fill', label: 'Abgesagt', class: REGISTRATION_STATUS_CLASSES.canceled }
 
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
-const day = computed(() => eventDayColumn(props.event.date))
+const day = computed(() => eventDayColumn(props.event.date, props.today))
 
 const location = computed(() => shortEventLocation(props.event.location))
 
@@ -41,7 +41,7 @@ const badge = computed(() => {
   if (props.event.cancelledAt) return CANCELLED_BADGE
   return ownStatus.value && STATUS_BADGES[ownStatus.value]
 })
-const deadline = computed(() => eventDeadlineNotice(props.event, ownStatus.value))
+const deadline = computed(() => eventDeadlineNotice(props.event, ownStatus.value, props.today))
 const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
 </script>
 

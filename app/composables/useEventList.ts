@@ -1,4 +1,5 @@
-import type { EventListResponse } from '~~/shared/types/events'
+import type { EventListEntry, EventListResponse } from '~~/shared/types/events'
+import { isEventPast } from '~~/shared/utils/deadlines'
 
 export type EventListTimeRange = 'upcoming' | 'past'
 
@@ -28,7 +29,8 @@ export function refreshEventLists() {
 /**
  * Eine Eventliste. Sie bleibt nach dem Verlassen der Seite im Speicher, steht beim nächsten
  * Besuch im ersten Render vollständig da und wird danach im Hintergrund neu geladen.
- * Vor dem Rendern auf `loaded` warten.
+ * Beginnt in Berlin ein neuer Tag, lädt sie ebenfalls neu; `today` ist der Bezug für „Heute“
+ * und Fristen. Vor dem Rendern auf `loaded` warten.
  */
 export function useEventList(timeRange: EventListTimeRange) {
   const toast = useToast()
@@ -41,7 +43,13 @@ export function useEventList(timeRange: EventListTimeRange) {
 
   const query = { timeRange }
   const loaded = useFetch<EventListResponse>('/api/events', { key, query, lazy: !returning, getCachedData })
-  const { data: events, status, refresh } = loaded
+  const { data, status, refresh } = loaded
+
+  const today = useToday()
+  // Was seit dem Laden vergangen ist, fällt sofort weg, auch wenn das Neuladen nach Mitternacht scheitert.
+  const events = computed<EventListEntry[] | undefined>(() => timeRange === 'upcoming'
+    ? data.value?.filter((event: EventListEntry) => !isEventPast(event.date, today.value))
+    : data.value)
 
   const reload = createReload(() => $fetch<EventListResponse>('/api/events', { query }))
 
@@ -52,7 +60,7 @@ export function useEventList(timeRange: EventListTimeRange) {
 
   async function update() {
     // Noch nie geladen: `refresh` ersetzt auch eine Anfrage, die gerade läuft.
-    if (!events.value) return refresh()
+    if (!data.value) return refresh()
     if (await reload() || left) return
     // Feste `id`: Wer ohne Netz hin und her wechselt, sammelt keine Toasts an.
     toast.add({
@@ -66,7 +74,7 @@ export function useEventList(timeRange: EventListTimeRange) {
   onMounted(() => {
     if (fromCache) update()
   })
-  watch(eventChanges, update)
+  watch([eventChanges, today], update)
 
-  return { loaded, events, status, refresh }
+  return { loaded, events, today, status, refresh }
 }

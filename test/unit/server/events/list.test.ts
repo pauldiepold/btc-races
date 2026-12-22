@@ -55,7 +55,7 @@ function member(userId = 999): EventListViewer {
   return { userId, role: 'member' }
 }
 
-async function names(viewer: EventListViewer, timeRange: 'upcoming' | 'past' | 'all' = 'upcoming') {
+async function names(viewer: EventListViewer, timeRange: 'upcoming' | 'past' = 'upcoming') {
   const events = await listEvents(db, { viewer, timeRange, now: NOW })
   return events.map(e => e.name)
 }
@@ -74,10 +74,6 @@ describe('listEvents — time range', () => {
 
   it('past contains only events before today in Berlin', async () => {
     expect(await names(member(), 'past')).toEqual(['gestern'])
-  })
-
-  it('all contains every event, those without a date last', async () => {
-    expect(await names(member(), 'all')).toEqual(['gestern', 'heute', 'bald', 'ohne Datum'])
   })
 })
 
@@ -170,8 +166,8 @@ describe('listEvents — guests', () => {
     }
   })
 
-  it('see only publicly visible event types, whatever category they ask for', async () => {
-    const events = await listEvents(db, { viewer: null, category: 'training', now: NOW })
+  it('see only publicly visible event types', async () => {
+    const events = await listEvents(db, { viewer: null, now: NOW })
 
     expect(events.map(e => e.type)).toEqual(['ladv', 'ladv_external', 'competition'])
   })
@@ -185,12 +181,8 @@ describe('listEvents — guests', () => {
     expect(event).not.toHaveProperty('adminTodoCount')
   })
 
-  it('members see all types and can narrow them by category', async () => {
+  it('members see all types', async () => {
     expect(await names(member())).toHaveLength(5)
-
-    const trainings = await listEvents(db, { viewer: member(), category: 'training', now: NOW })
-
-    expect(trainings.map(e => e.name)).toEqual(['training'])
   })
 })
 

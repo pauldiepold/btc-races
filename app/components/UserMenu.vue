@@ -31,6 +31,7 @@ async function logout() {
         label="Login"
         color="primary"
         variant="soft"
+        class="text-(--accent-text)"
       />
     </template>
     <div v-if="loggedIn">

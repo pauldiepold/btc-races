@@ -14,7 +14,7 @@ const back = useBackLink({ to: '/', label: 'Events' })
 /** Nur bei den kommenden Events, und vor dem ersten `await`: Die Zeile gehört in den ersten Render. */
 const pushNotice = isPast ? undefined : usePushNotice()
 
-const { loaded, events, status, refresh } = useEventList(props.timeRange)
+const { loaded, events, today, status, refresh } = useEventList(props.timeRange)
 const list = useTemplateRef('list')
 const { filter, change: changeFilter, reset: resetFilter, search, sheetOpen: filterSheetOpen } = useEventFilter(list)
 const visibleEvents = computed(() => events.value ? filterEvents<EventListEntry>(events.value, filter.value) : null)
@@ -104,6 +104,7 @@ await loaded
       <EventList
         ref="list"
         :events="visibleEvents"
+        :today="today"
         :filtered="!!visibleEvents && visibleEvents.length < events!.length"
         :failed="status === 'error'"
         :empty-text="isPast ? 'Keine vergangenen Events' : 'Keine kommenden Events'"

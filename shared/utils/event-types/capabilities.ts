@@ -147,12 +147,6 @@ export function getEventTypesWith(cap: BooleanCapabilityKey): EventType[] {
     .filter(t => eventTypeCapabilities[t][cap])
 }
 
-/** Alle Event-Typen, die zur Filter-Kategorie `category` gehören. */
-export function getEventTypesByCategory(category: EventCategory): EventType[] {
-  return (Object.keys(eventTypeCapabilities) as EventType[])
-    .filter(t => eventTypeCapabilities[t].category === category)
-}
-
 export function getPublicEventTypes(): EventType[] {
   return getEventTypesWith('isPubliclyVisible')
 }

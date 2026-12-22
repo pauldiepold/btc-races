@@ -1,13 +1,18 @@
-// null = kein Deadline-Check nötig → gibt immer false zurück
-// Vergleich tagesweise in Berliner Zeit: der gesamte Stichtag ist gültig.
 const berlinDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 
+// Kalendertag in Berlin, etwa „2026-05-08“.
+export function berlinDay(now: Date): string {
+  return berlinDateFormatter.format(now)
+}
+
+// null = kein Deadline-Check nötig → gibt immer false zurück
+// Vergleich tagesweise in Berliner Zeit: der gesamte Stichtag ist gültig.
 export function isDeadlineExpired(deadline: Date | string | null, now: Date = new Date()): boolean {
   if (deadline === null) return false
   const deadlineStr = typeof deadline === 'string'
     ? deadline.slice(0, 10)
-    : berlinDateFormatter.format(deadline)
-  const todayStr = berlinDateFormatter.format(now)
+    : berlinDay(deadline)
+  const todayStr = berlinDay(now)
   return todayStr > deadlineStr
 }
 
@@ -20,7 +25,7 @@ export function isWithinDeadlineWindow(
 ): boolean {
   if (deadline === null) return false
   const deadlineStr = deadline.slice(0, 10)
-  const todayStr = berlinDateFormatter.format(now)
+  const todayStr = berlinDay(now)
   if (todayStr > deadlineStr) return false
   const diffDays = Math.round(
     (Date.parse(`${deadlineStr}T00:00:00Z`) - Date.parse(`${todayStr}T00:00:00Z`)) / 86_400_000,
@@ -32,7 +37,7 @@ export function isWithinDeadlineWindow(
 // Am Event-Tag selbst noch nicht vergangen, ohne Datum nie.
 export function isEventPast(date: string | null, now: Date = new Date()): boolean {
   if (!date) return false
-  return date.slice(0, 10) < berlinDateFormatter.format(now)
+  return date.slice(0, 10) < berlinDay(now)
 }
 
 export type DeadlineUrgency = 'expired' | 'soon' | 'normal' | 'none'
@@ -45,7 +50,7 @@ export function deadlineUrgency(
 ): DeadlineUrgency {
   if (deadline === null) return 'none'
   if (isDeadlineExpired(deadline, now)) return 'expired'
-  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDateFormatter.format(deadline)
+  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDay(deadline)
   if (isWithinDeadlineWindow(deadlineStr, 3, now)) return 'soon'
   return 'normal'
 }
@@ -58,8 +63,8 @@ export function daysUntilDeadline(
   now: Date = new Date(),
 ): number | null {
   if (deadline === null) return null
-  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDateFormatter.format(deadline)
-  const todayStr = berlinDateFormatter.format(now)
+  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDay(deadline)
+  const todayStr = berlinDay(now)
   return Math.round(
     (Date.parse(`${deadlineStr}T00:00:00Z`) - Date.parse(`${todayStr}T00:00:00Z`)) / 86_400_000,
   )

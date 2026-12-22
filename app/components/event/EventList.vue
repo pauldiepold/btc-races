@@ -11,6 +11,8 @@ import { groupEventsByMonth } from '~~/shared/utils/event-list'
 const props = defineProps<{
   /** `null`, solange keine Liste da ist. */
   events: EventListEntry[] | null
+  /** Aus `useToday`, für „Heute“ und Meldeschluss */
+  today: Date
   /** Laden fehlgeschlagen, zählt nur ohne Liste. */
   failed: boolean
   /** Etwa „Keine kommenden Events“ */
@@ -64,6 +66,7 @@ defineExpose({
               <!-- `scroll-mt`: Mit Tastatur angesteuerte Zeilen bleiben nicht unter dem Monat liegen. -->
               <EventListRow
                 :event="event"
+                :today="today"
                 class="scroll-mt-[calc(var(--event-list-top)+39px)]"
               />
             </li>

@@ -1,0 +1,64 @@
+<script setup lang="ts">
+/**
+ * Rückfrage vor einem Schritt, der sich nicht einfach zurücknehmen lässt. Optionaler
+ * Inhalt (z. B. ein Eingabefeld) im Standard-Slot.
+ *
+ * Nach `confirm` schließt der Aufrufer selbst, bei asynchronen Aktionen erst, wenn sie
+ * fertig sind; so lange `loading` setzen. Abbrechen und Zurück schließen nur die
+ * Rückfrage, eine laufende Aktion halten sie nicht an.
+ */
+const {
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = 'Abbrechen',
+  destructive = false,
+  loading = false,
+} = defineProps<{
+  title: string
+  description: string
+  confirmLabel: string
+  cancelLabel?: string
+  /** Bestätigen in Rot statt in der Primärfarbe. */
+  destructive?: boolean
+  loading?: boolean
+}>()
+
+defineEmits<{ confirm: [] }>()
+
+const open = defineModel<boolean>('open', { default: false })
+</script>
+
+<template>
+  <AppSheet
+    v-model:open="open"
+    :title="title"
+    :description="description"
+  >
+    <template
+      v-if="$slots.default"
+      #default
+    >
+      <slot />
+    </template>
+    <template #footer>
+      <UButton
+        :label="confirmLabel"
+        :loading="loading"
+        :color="destructive ? 'error' : 'primary'"
+        :variant="destructive ? 'soft' : 'solid'"
+        block
+        class="h-12 text-base font-bold"
+        @click="$emit('confirm')"
+      />
+      <UButton
+        :label="cancelLabel"
+        color="neutral"
+        variant="outline"
+        block
+        class="h-12 bg-transparent text-base font-bold"
+        @click="open = false"
+      />
+    </template>
+  </AppSheet>
+</template>

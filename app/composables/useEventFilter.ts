@@ -28,10 +28,16 @@ export function useEventFilter(list: Readonly<ShallowRef<ComponentPublicInstance
   }
 
   async function change(next: EventFilter) {
+    // Der Browser hält sonst eine sichtbare Zeile an ihrem Platz und verschiebt damit den Listenanfang.
+    const { style } = document.documentElement
+    style.overflowAnchor = 'none'
     filter.value = next
     writeAddress()
     await nextTick()
     scrollToStart()
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      style.overflowAnchor = ''
+    }))
   }
 
   /** Nur nach oben: Am Desktop bleibt die klebende Filterzeile so unter dem Mauszeiger stehen. */

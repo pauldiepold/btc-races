@@ -13,6 +13,13 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbild ist die Event-Detai
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
+## Ecken und Farben
+
+- Ecken nur mit `rounded-sm` (Etiketten, Chatblasen), `rounded-md` (Buttons, Felder) oder `rounded-full`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
+- Keine festen Pixelwerte aus den Design-Specs, kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`.
+- Wer eine Datei ohnehin anfasst, ersetzt dort `rounded-[--ui-radius]` durch `rounded-sm`, bei Buttons und Feldern durch `rounded-md`.
+- Farben nur über Tokens.
+
 ## Welcher Baustein wofür
 
 | Aufgabe | Baustein |

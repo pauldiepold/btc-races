@@ -30,7 +30,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         :key="category"
         type="button"
         :aria-pressed="filter.category === category"
-        class="flex h-11 flex-auto items-center justify-center gap-[5px] rounded-full px-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none lg:h-9 lg:flex-none lg:gap-1.5 lg:rounded-sm lg:border lg:px-[11px]"
+        class="flex h-11 flex-auto items-center justify-center gap-[5px] rounded-full px-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none lg:h-9 lg:flex-none lg:gap-1.5 lg:rounded-md lg:border lg:px-[11px]"
         :class="filter.category === category
           ? 'bg-(--accent-bg-strong) text-(--accent-text) lg:border-primary lg:bg-(--accent-bg)'
           : 'text-default lg:border-accented lg:hover:bg-muted'"

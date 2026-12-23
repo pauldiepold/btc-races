@@ -79,10 +79,10 @@ const count = computed(() => event.value ? notifiedCount(values, event.value, to
 const notify = ref(true)
 const notifyLabel = computed(() => notify.value ? notifiedLabel(count.value) : 'Niemand wird benachrichtigt.')
 
-function save() {
+async function save() {
   const changes = eventPatch(values, event.value!, { canSetPriority: canSetPriority.value })
   const suppressNotification = canSuppress.value && count.value > 0 && !notify.value
-  return send({
+  const saved = await send({
     request: async () => {
       await $fetch(`/api/events/${id}`, {
         method: 'PATCH',
@@ -99,6 +99,9 @@ function save() {
     sentTitle: 'Event gespeichert',
     failedTitle: 'Änderungen nicht gespeichert',
   })
+  // Vielleicht passt die Eingabe nicht mehr zu dem, was andere inzwischen geändert haben. Das zeigt dann das Formular.
+  if (!saved) reload()
+  return saved
 }
 </script>
 

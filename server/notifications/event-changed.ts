@@ -3,6 +3,7 @@ import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreField } from '~
 import { notify, type NotifyDb } from './service'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/deadlines'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 const CORE_FIELD_LABEL: Record<EventCoreField, string> = {
   date: 'Datum',
@@ -37,7 +38,7 @@ export async function notifyEventChanged(
 
   const eventRecipients = await recipients.registeredFor(
     eventAfter.id,
-    { statuses: ['registered', 'yes', 'maybe'] },
+    { statuses: NOTIFIED_STATUSES },
     db,
   )
   if (eventRecipients.length === 0) return

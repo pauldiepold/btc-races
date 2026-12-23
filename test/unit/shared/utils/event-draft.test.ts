@@ -38,8 +38,9 @@ describe('what ends up in the draft', () => {
     expect(record(empty, { name: 'Bahntraining' })).toEqual({ savedAt, changes: { name: 'Bahntraining' } })
   })
 
-  it('holds start and end together', () => {
-    expect(record(saved, { endTime: '11:00' })?.changes).toEqual({ startTime: '09:00', endTime: '11:00' })
+  it('holds a new start together with the end, but a new end alone', () => {
+    expect(record(saved, { startTime: '08:00' })?.changes).toEqual({ startTime: '08:00', endTime: '12:00' })
+    expect(record(saved, { endTime: '11:00' })?.changes).toEqual({ endTime: '11:00' })
   })
 
   it('is not needed while nothing but white space changed', () => {
@@ -65,7 +66,9 @@ describe('reading a draft', () => {
     expect(read({ savedAt, changes })).toEqual({ savedAt, changes: { name: 'Lauf' } })
   })
 
-  it('takes start and end only together', () => {
+  it('takes a new end alone, but a new start only with a readable end', () => {
+    expect(read({ savedAt, changes: { endTime: '11:00' } })?.changes).toEqual({ endTime: '11:00' })
+    expect(read({ savedAt, changes: { name: 'Lauf', startTime: 'früh', endTime: '11:00' } })?.changes).toEqual({ name: 'Lauf' })
     expect(read({ savedAt, changes: { name: 'Lauf', startTime: '09:00' } })?.changes).toEqual({ name: 'Lauf' })
     expect(read({ savedAt, changes: { name: 'Lauf', startTime: '09:00', endTime: 'spät' } })?.changes).toEqual({ name: 'Lauf' })
   })
@@ -91,6 +94,18 @@ describe('resuming a draft', () => {
   it('lays the changes on the current event and keeps what others changed', () => {
     const current = { ...saved, description: 'Von anderen', startTime: '10:00', endTime: '13:00' }
     expect(resume({ location: 'Potsdam' }, current).values).toEqual({ ...current, location: 'Potsdam' })
+  })
+
+  it('keeps the start others have set when only the end was changed', () => {
+    const draft = record(saved, { endTime: '14:00' })!
+    const current = { ...saved, startTime: '09:30', endTime: '12:30' }
+    expect(resume(draft.changes, current).values).toEqual({ ...current, endTime: '14:00' })
+  })
+
+  it('drops an own end if the event has no start anymore', () => {
+    const form = resume({ endTime: '14:00' }, { ...saved, startTime: '', endTime: '' })
+    expect(form.values).toMatchObject({ startTime: '', endTime: '' })
+    expect(form.shownAt).toBeNull()
   })
 
   it('shows no draft if the event says the same by now', () => {

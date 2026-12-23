@@ -5,6 +5,7 @@ import {
   type AppDb,
   type EventRow,
 } from '~~/server/events'
+import { updateEvent } from '~~/server/events/persistence'
 import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import { detectLadvDiff } from '~~/shared/utils/ladv'
@@ -141,7 +142,7 @@ describe('applyLadvSync — Protected-Felder', () => {
     const dbEvent = await seedLadvEvent({ createdBy: ownerId, name: 'Abendsportfest Berlin' })
 
     const ladv = makeLadvData({ name: 'Abendsportfest Berlin — neuer Name' }, { name: 'Abendsportfest Berlin — neuer Name' })
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const after = await loadEvent(dbEvent.id)
     expect(after?.name).toBe('Abendsportfest Berlin — neuer Name')
@@ -156,22 +157,21 @@ describe('applyLadvSync — Protected-Felder', () => {
     })
 
     const ladv = makeLadvData({ name: 'Neuer LADV-Name' }, { name: 'Neuer LADV-Name' })
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const after = await loadEvent(dbEvent.id)
     expect(after?.name).toBe('Manuell umbenannt durch Admin')
   })
 })
 
-describe('applyLadvSync — Startzeit', () => {
+describe('applyLadvSync — start time', () => {
   /** Rohdaten mit Startzeit am 03.06.2099, `null` = LADV nennt keine Zeit (Mitternacht). */
   function rawAt(time: string | null): LadvAusschreibung {
     return makeRaw({ datum: new Date(`2099-06-03T${time ?? '00:00'}:00+02:00`).getTime() })
   }
 
   async function sync(id: number, ladvTime: string | null) {
-    const dbEvent = await loadEvent(id)
-    await applyLadvSync(dbEvent!, normalizeLadvData(rawAt(ladvTime)), { db })
+    await applyLadvSync(id, normalizeLadvData(rawAt(ladvTime)), { db })
     return (await loadEvent(id))?.startTime
   }
 
@@ -182,7 +182,7 @@ describe('applyLadvSync — Startzeit', () => {
     return event.id
   }
 
-  it('eigene Startzeit bleibt stehen und löst keine Nachricht aus', async () => {
+  it('keeps an own start time and notifies nobody', async () => {
     const id = await seedWithTimes('17:15', '18:00')
 
     expect(await sync(id, '18:00')).toBe('17:15')
@@ -190,7 +190,7 @@ describe('applyLadvSync — Startzeit', () => {
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
-  it('unveränderte Startzeit folgt LADV und benachrichtigt die Angemeldeten', async () => {
+  it('lets an untouched start time follow LADV and notifies the registered members', async () => {
     const id = await seedWithTimes('18:00', '18:00')
 
     expect(await sync(id, '19:30')).toBe('19:30')
@@ -198,14 +198,14 @@ describe('applyLadvSync — Startzeit', () => {
     expect(jobs.map(j => j.type)).toEqual(['event_changed'])
   })
 
-  it('liefert LADV keine Zeit mehr, bleibt unsere ohne Nachricht stehen', async () => {
+  it('keeps our time without a notification when LADV no longer names one', async () => {
     const id = await seedWithTimes('18:00', '18:00')
 
     expect(await sync(id, null)).toBe('18:00')
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
-  it('liefert LADV danach eine andere Zeit, bleibt unsere als eigene Zeit und gilt als Abweichung', async () => {
+  it('treats our time as an own one, and as a difference, when LADV names another one later', async () => {
     const id = await seedWithTimes('18:00', '18:00')
 
     await sync(id, null)
@@ -218,13 +218,32 @@ describe('applyLadvSync — Startzeit', () => {
   })
 })
 
+describe('applyLadvSync — changes saved while LADV was being fetched', () => {
+  it('keeps them and notifies nobody', async () => {
+    const ownerId = await seedUser()
+    const { id } = await seedLadvEvent({ createdBy: ownerId })
+    await seedRegisteredAttendee(id)
+
+    const fetched = normalizeLadvData(makeRaw())
+    await updateEvent(db, id, { startTime: '17:15', name: 'Eigener Name' })
+    await applyLadvSync(id, fetched, { db })
+
+    expect(await loadEvent(id)).toMatchObject({ startTime: '17:15', name: 'Eigener Name' })
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+  })
+
+  it('rejects an event deleted meanwhile', async () => {
+    await expect(applyLadvSync(999, makeLadvData(), { db })).rejects.toMatchObject({ code: 'event_not_found' })
+  })
+})
+
 describe('applyLadvSync — cancelledAt', () => {
   it('setzt cancelledAt, wenn LADV abgesagt = true und Feld leer ist', async () => {
     const ownerId = await seedUser()
     const dbEvent = await seedLadvEvent({ createdBy: ownerId })
 
     const ladv = makeLadvData({}, { abgesagt: true })
-    const result = await applyLadvSync(dbEvent, ladv, { db })
+    const result = await applyLadvSync(dbEvent.id, ladv, { db })
 
     expect(result.cancelled).toBe(true)
     const after = await loadEvent(dbEvent.id)
@@ -237,7 +256,7 @@ describe('applyLadvSync — cancelledAt', () => {
     const dbEvent = await seedLadvEvent({ createdBy: ownerId, cancelledAt: earlier })
 
     const ladv = makeLadvData({}, { abgesagt: true })
-    const result = await applyLadvSync(dbEvent, ladv, { db })
+    const result = await applyLadvSync(dbEvent.id, ladv, { db })
 
     expect(result.cancelled).toBe(false)
     const after = await loadEvent(dbEvent.id)
@@ -259,7 +278,7 @@ describe('applyLadvSync — Notifications', () => {
       { date: '2099-07-01' },
       { datum: new Date('2099-07-01T18:00:00+02:00').getTime() },
     )
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const after = await loadEvent(dbEvent.id)
     expect(after?.date).toBe('2099-07-01')
@@ -275,7 +294,7 @@ describe('applyLadvSync — Notifications', () => {
     const attendeeId = await seedRegisteredAttendee(dbEvent.id)
 
     const ladv = makeLadvData({}, { abgesagt: true })
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
@@ -291,7 +310,7 @@ describe('applyLadvSync — Notifications', () => {
     await seedRegisteredAttendee(dbEvent.id)
 
     const ladv = makeLadvData({}, { abgesagt: true })
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(0)
@@ -310,7 +329,7 @@ describe('applyLadvSync — Notifications', () => {
       { date: '2099-07-01' },
       { datum: new Date('2099-07-01T18:00:00+02:00').getTime(), abgesagt: true },
     )
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
@@ -324,7 +343,7 @@ describe('applyLadvSync — Notifications', () => {
     await seedRegisteredAttendee(dbEvent.id)
 
     const ladv = makeLadvData({}, { beschreibung: 'neu — nur Beschreibung' })
-    await applyLadvSync(dbEvent, ladv, { db })
+    await applyLadvSync(dbEvent.id, ladv, { db })
 
     const after = await loadEvent(dbEvent.id)
     expect((after?.ladvData as LadvAusschreibung).beschreibung).toBe('neu — nur Beschreibung')
@@ -341,7 +360,7 @@ describe('applyLadvSync — ladvData & ladvLastSync', () => {
     const dbEvent = await seedLadvEvent({ createdBy: ownerId })
     const oldSync = dbEvent.ladvLastSync!.getTime()
 
-    await applyLadvSync(dbEvent, makeLadvData({}, { beschreibung: 'frische LADV-Daten' }), { db })
+    await applyLadvSync(dbEvent.id, makeLadvData({}, { beschreibung: 'frische LADV-Daten' }), { db })
 
     const after = await loadEvent(dbEvent.id)
     expect((after?.ladvData as LadvAusschreibung).beschreibung).toBe('frische LADV-Daten')

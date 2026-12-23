@@ -1,5 +1,6 @@
 import type { EventNotificationDecision } from './notifications'
 import type { AppDb, EventRow } from './persistence'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 export type DispatchContext = {
   dbEvent: EventRow
@@ -47,7 +48,7 @@ export async function dispatchEventNotifications(
         case 'event_canceled': {
           const eventRecipients = await recipients.registeredFor(
             ctx.dbEvent.id,
-            { statuses: ['registered', 'yes', 'maybe'] },
+            { statuses: NOTIFIED_STATUSES },
             ctx.db,
           )
           if (eventRecipients.length === 0) break
@@ -70,7 +71,7 @@ export async function dispatchEventNotifications(
           }
           const eventRecipients = await recipients.registeredFor(
             ctx.dbEvent.id,
-            { statuses: ['registered', 'yes', 'maybe'] },
+            { statuses: NOTIFIED_STATUSES },
             ctx.db,
           )
           if (eventRecipients.length === 0) break

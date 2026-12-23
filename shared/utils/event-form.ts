@@ -4,7 +4,7 @@ import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fiel
 import { durationBetween, endFromDuration, type EventTimes } from './event-times'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { firstQueryValue, type QueryValue } from './filter-query'
-import type { EventCategory, EventType, RegistrationStatus } from './registration'
+import { NOTIFIED_STATUSES, type EventCategory, type EventType } from './registration'
 
 /** Typen, die man von Hand anlegt. */
 export type ManualEventType = Extract<EventType, 'competition' | 'training' | 'social'>
@@ -206,7 +206,8 @@ export function createEventBody(values: EventFormValues, type: ManualEventType, 
   return { type, ...eventFields(values, type, options) }
 }
 
-export type EventFormPatch = Partial<ReturnType<typeof eventFields>>
+/** Ein neues Ende ohne neuen Start geht als Uhrzeit hinaus: Die Dauer rechnet der Server vom aktuellen Start aus. */
+export type EventFormPatch = Partial<ReturnType<typeof eventFields>> & { endTime?: string }
 
 /**
  * Was sich gegenüber dem gespeicherten Event geändert hat. Nur das geht an den Server, sonst
@@ -221,7 +222,10 @@ export function eventPatch(values: EventFormValues, event: EditableEvent, option
   }
   const after = eventFields(values, event.type, options)
   const changed = Object.entries(after).filter(([field, value]) => value !== before[field as keyof typeof before])
-  return Object.fromEntries(changed)
+  const patch: EventFormPatch = Object.fromEntries(changed)
+  if (!patch.duration || 'startTime' in patch) return patch
+  const { duration: _, ...others } = patch
+  return { ...others, endTime: values.endTime }
 }
 
 function isSameTimes(a: EventTimes, b: EventTimes): boolean {
@@ -230,15 +234,15 @@ function isSameTimes(a: EventTimes, b: EventTimes): boolean {
 
 /**
  * Formular, nachdem das Event neu geladen ist: Die eigenen Änderungen gegenüber `before` bleiben,
- * alles andere folgt dem neuen Stand `after`. Start und Ende gehören zusammen.
+ * alles andere folgt dem neuen Stand `after`. Ein eigener Start behält das Ende, das dabeistand.
+ * Ein eigenes Ende allein folgt dem neuen Start, ohne Start entfällt es.
  */
 export function followEvent(values: EventFormValues, before: EventFormValues, after: EventFormValues): EventFormValues {
   const changed = Object.entries(values).filter(([field, value]) => value !== before[field as keyof EventFormValues])
-  const { startTime, endTime } = isSameTimes(values, before) ? after : values
-  return { ...after, ...Object.fromEntries(changed), startTime, endTime }
+  const followed: EventFormValues = { ...after, ...Object.fromEntries(changed) }
+  if (values.startTime !== before.startTime) return { ...followed, endTime: values.endTime }
+  return { ...followed, endTime: followed.startTime && followed.endTime }
 }
-
-const NOTIFIED_STATUSES: RegistrationStatus[] = ['registered', 'yes', 'maybe']
 
 /** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt. */
 export function notifiedCount(

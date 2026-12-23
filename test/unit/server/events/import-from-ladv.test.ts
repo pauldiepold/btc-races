@@ -204,7 +204,7 @@ describe('importEventFromLadv — Dedup', () => {
   })
 })
 
-describe('importEventFromLadv — Sperren', () => {
+describe('importEventFromLadv — rejected competitions', () => {
   const cancelled = () => {
     const data = makeLadvData()
     return { ...data, ladv_data: { ...data.ladv_data, abgesagt: true } }

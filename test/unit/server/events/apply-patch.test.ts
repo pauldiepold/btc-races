@@ -271,7 +271,14 @@ describe('applyEventPatch — times', () => {
       .toMatchObject({ startTime: '18:30', duration: null })
   })
 
+  it('saves a new end as entered, even if someone has moved the start meanwhile', async () => {
+    expect(await patchTimes({ startTime: '17:30', duration: 120 }, { endTime: '20:00' }))
+      .toMatchObject({ startTime: '17:30', duration: 150 })
+  })
+
   it.each([
+    ['the start is after the new end by now', { startTime: '20:30', duration: 30 }, { endTime: '20:00' }],
+    ['a new end has no start anymore', {}, { endTime: '20:00' }],
     ['the end would be on the next day', { startTime: '18:30', duration: 90 }, { startTime: '23:00' }],
     ['the duration goes past midnight', { startTime: '22:00' }, { duration: 150 }],
     ['the start is removed but not the end', { startTime: '18:30', duration: 90 }, { startTime: null }],

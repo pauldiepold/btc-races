@@ -6,13 +6,15 @@ import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow
 import { canModifyEvent, canSetPriority } from './rules'
 import { isEventPast } from '~~/shared/utils/deadlines'
 import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
-import { isSameDaySchedule } from '~~/shared/utils/event-times'
+import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event-times'
 
 export type EventPatch = {
   name?: string
   date?: string | null
   startTime?: string | null
   duration?: number | null
+  /** Neues Ende als „HH:MM“ statt `duration`. Es gilt zum Start, der beim Speichern in der Datenbank steht. */
+  endTime?: string
   location?: string | null
   description?: string | null
   registrationDeadline?: string | null
@@ -37,7 +39,7 @@ export type ApplyEventPatchResult = {
 
 export async function applyEventPatch(
   eventId: number,
-  patch: EventPatch,
+  input: EventPatch,
   actor: EventActor,
   deps: ApplyEventPatchDeps,
   opts: ApplyEventPatchOpts = {},
@@ -51,6 +53,7 @@ export async function applyEventPatch(
     throw new EventError('forbidden')
   }
 
+  const patch = withDuration(dbEvent, input)
   assertValidDate(dbEvent, patch, now)
   assertValidTimes(dbEvent, patch)
 
@@ -93,6 +96,14 @@ export async function applyEventPatch(
   })
 
   return { id: eventId }
+}
+
+function withDuration(dbEvent: EventRow, { endTime, ...patch }: EventPatch): Omit<EventPatch, 'endTime'> {
+  if (endTime === undefined) return patch
+  const { startTime = dbEvent.startTime } = patch
+  const duration = durationBetween(startTime ?? '', endTime)
+  if (duration === null) throw new EventError('invalid_times')
+  return { ...patch, duration }
 }
 
 /** Geprüft wird nur ein geändertes Datum: Ein vergangenes Event lässt sich sonst nicht mehr korrigieren. */

@@ -13,6 +13,9 @@ export function isAttending(status: RegistrationStatus): boolean {
   return status === 'registered' || status === 'yes'
 }
 
+/** Wen Nachrichten zu Änderung, Absage und Wiederaufnahme eines Events erreichen. */
+export const NOTIFIED_STATUSES: readonly RegistrationStatus[] = ['registered', 'yes', 'maybe']
+
 /** Meldungen der Anmelde-Sperre — Server wirft sie, die UI erkennt sie daran wieder. */
 export const REGISTRATION_LOCK_MESSAGES = {
   event_past: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',

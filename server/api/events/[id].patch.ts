@@ -11,6 +11,7 @@ const patchEventSchema = z.object({
   date: z.string().date().optional().nullable(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Ungültiges Format, erwartet HH:MM').optional().nullable(),
   duration: z.number().int().positive().optional().nullable(),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Ungültiges Format, erwartet HH:MM').optional(),
   location: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   registrationDeadline: z.string().date().optional().nullable(),

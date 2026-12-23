@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { LadvPreview } from '../../../../shared/types/ladv'
-import { ladvImportState, type LadvImportInput } from '../../../../shared/utils/ladv-import'
+import type { LadvPreview } from '~~/shared/types/ladv'
+import { ladvImportState, type LadvImportInput } from '~~/shared/utils/ladv-import'
 
 const NOW = new Date('2026-05-04T12:00:00+02:00')
 const LINK = 'https://ladv.de/ausschreibung/detail/42008/Abendsportfest-Mitte.htm'

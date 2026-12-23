@@ -166,11 +166,19 @@ describe('mergeLadvSync — ladv-protected mit manuellem Override', () => {
     expect(updates.raceType).toBeUndefined()
   })
 
-  it('überschreibt startTime NICHT wenn manuell überschrieben', () => {
+  it('does not overwrite a startTime that was changed by hand', () => {
     const dbEvent = buildEvent({ startTime: '14:00' })
     const newRaw: LadvAusschreibung = { ...BASE_RAW, datum: JUNE_20_2024_BERLIN_MS }
     const updates = mergeLadvSync(dbEvent, normalizeLadvData(newRaw))
     expect(updates.startTime).toBeUndefined()
+  })
+})
+
+describe('mergeLadvSync — unchanged values', () => {
+  it('returns only what really changes, so nothing saved meanwhile is written back', () => {
+    const dbEvent = buildEvent()
+    expect(mergeLadvSync(dbEvent, BASE_NORMALIZED)).toEqual({})
+    expect(mergeLadvSync(dbEvent, normalizeLadvData({ ...BASE_RAW, name: 'Neuer Name' }))).toEqual({ name: 'Neuer Name' })
   })
 })
 

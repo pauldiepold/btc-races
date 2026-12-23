@@ -36,7 +36,7 @@ export async function runSyncLadvEvents(): Promise<SyncLadvEventsResult> {
   for (const dbEvent of events) {
     try {
       const normalized = await service.fetchAusschreibung(dbEvent.ladvId!)
-      const result = await applyLadvSync(dbEvent, normalized, { db })
+      const result = await applyLadvSync(dbEvent.id, normalized, { db })
       if (result.ladvDataChanged) updated++
       if (result.cancelled) cancelled++
       synced++

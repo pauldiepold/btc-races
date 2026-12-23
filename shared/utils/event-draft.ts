@@ -5,7 +5,7 @@ import { draftStorageKey, readStoredDraft, type DraftRules, type DraftState } fr
 export interface EventDraft {
   /** Zeitpunkt der letzten Eingabe (ISO). */
   savedAt: string
-  /** Nur, was vom gespeicherten Event bzw. vom leeren Formular abweicht. Start und Ende stehen immer zusammen. */
+  /** Nur, was vom gespeicherten Event bzw. vom leeren Formular abweicht. Ein neuer Start steht immer mit dem Ende da. */
   changes: Partial<EventFormValues>
 }
 
@@ -46,8 +46,7 @@ const trimmed = (value: string | null) => value?.trim() ?? null
 /** Leerraum am Rand zählt nicht, er wird beim Speichern abgeschnitten. */
 function changedValues(values: EventFormValues, saved: EventFormValues): Partial<EventFormValues> {
   const isChanged = (field: keyof EventFormValues) => trimmed(values[field]) !== trimmed(saved[field])
-  const hasNewTimes = isChanged('startTime') || isChanged('endTime')
-  return pick(values, field => isTimeField(field) ? hasNewTimes : isChanged(field))
+  return pick(values, field => isChanged(field) || (field === 'endTime' && isChanged('startTime')))
 }
 
 const isSame = (values: EventFormValues, saved: EventFormValues) => !Object.keys(changedValues(values, saved)).length
@@ -58,8 +57,8 @@ function read(storage: Storage, key: string): EventDraft | null {
   const changes = stored?.changes
   if (!changes || typeof changes !== 'object') return null
   const isReadable = (field: keyof EventFormValues) => field in changes && FIELD_CHECKS[field](changes[field])
-  const hasTimes = isReadable('startTime') && isReadable('endTime')
-  const readable = pick(changes, field => isTimeField(field) ? hasTimes : isReadable(field))
+  const hasTimes = isReadable('endTime') && (isReadable('startTime') || !('startTime' in changes))
+  const readable = pick(changes, field => isTimeField(field) ? hasTimes && field in changes : isReadable(field))
   return Object.keys(readable).length ? { savedAt: stored.savedAt, changes: readable } : null
 }
 
@@ -75,7 +74,10 @@ export const eventDraftRules: DraftRules<EventFormValues, EventFormValues, Event
   follow: ({ values, base, shownAt }, saved) =>
     withDraftTime(base ? followEvent(values, base, saved) : { ...saved }, saved, shownAt),
   read,
-  resume: (_, { changes, savedAt }, saved) => withDraftTime({ ...saved, ...changes }, saved, savedAt),
+  resume: (_, { changes, savedAt }, saved) => {
+    const values = { ...saved, ...changes }
+    return withDraftTime({ ...values, endTime: values.startTime && values.endTime }, saved, savedAt)
+  },
   record: (form, saved, now) => ({
     form,
     draft: isSame(form.values, saved) ? null : { savedAt: now.toISOString(), changes: changedValues(form.values, saved) },

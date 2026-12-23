@@ -1,6 +1,7 @@
 import type { EventResponse } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
 import { editEventPath, type EventFormPatch } from '~~/shared/utils/event-form'
+import { durationBetween } from '~~/shared/utils/event-times'
 
 /**
  * Das Event für seine Seiten (Detail, Kommentare, Bearbeiten). Gemeinsamer Cache: Beim Wechsel
@@ -45,8 +46,12 @@ export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
   const reload = createReload(() => $fetch<EventResponse>(`/api/events/${id}`))
 
   /** Nach dem Bearbeiten: Der neue Stand steht sofort da, auch wenn das nächste Neuladen scheitert. */
-  function applyEdit(changes: EventFormPatch) {
-    changeCachedData<EventResponse>(nuxtApp, key, current => ({ ...current, ...changes }) as EventResponse)
+  function applyEdit({ endTime, ...changes }: EventFormPatch) {
+    changeCachedData<EventResponse>(nuxtApp, key, current => ({
+      ...current,
+      ...changes,
+      ...(endTime && { duration: durationBetween(current.startTime ?? '', endTime) }),
+    }) as EventResponse)
   }
 
   return { loaded, event, status, error, refresh, reload, fromCache, applyEdit }

@@ -59,6 +59,7 @@ export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   },
 ]
 
+/** Nur, was sich wirklich ändert: Unveränderte Werte würden beim Schreiben fremde Änderungen überdecken. */
 export function mergeLadvSync(
   dbEvent: EventRow,
   ladvData: NormalizedLadvData,
@@ -71,6 +72,8 @@ export function mergeLadvSync(
 
   for (const rule of LADV_FIELD_RULES) {
     const newValue = rule.fromLadv(ladvData)
+    const dbValue = rule.fromDb(dbEvent)
+    if (newValue === dbValue) continue
 
     if (rule.mode === 'ladv-always') {
       updates[rule.column] = newValue
@@ -79,7 +82,6 @@ export function mergeLadvSync(
 
     if (rule.keepWhenMissing && newValue === null) continue
 
-    const dbValue = rule.fromDb(dbEvent)
     const lastSeenValue = lastSeen ? rule.fromLadv(lastSeen) : null
     if (dbValue === lastSeenValue) {
       updates[rule.column] = newValue

@@ -204,9 +204,14 @@ describe('eventPatch', () => {
 
   it('sends start and duration only when they change', () => {
     expect(patch(event(), { startTime: '10:00', endTime: '13:00' })).toEqual({ startTime: '10:00' })
-    expect(patch(event(), { endTime: '11:00' })).toEqual({ duration: 120 })
+    expect(patch(event(), { endTime: '' })).toEqual({ duration: null })
+    expect(patch(event(), { endTime: '09:00' })).toEqual({ duration: null })
     expect(patch(event(), { startTime: '10:00' })).toEqual({ startTime: '10:00', duration: 120 })
     expect(patch(event(), { startTime: '', endTime: '' })).toEqual({ startTime: null, duration: null })
+  })
+
+  it('sends a new end as time of day, because others may have moved the start', () => {
+    expect(patch(event(), { endTime: '11:00' })).toEqual({ endTime: '11:00' })
   })
 
   it.each([
@@ -216,7 +221,7 @@ describe('eventPatch', () => {
     const saved = event(times)
     expect(patch(saved, { name: 'Neu' })).toEqual({ name: 'Neu' })
     expect(patch(saved, { startTime: '10:00' })).toEqual({ startTime: '10:00', duration: null })
-    expect(patch(saved, { startTime: '18:00', endTime: '20:00' })).toMatchObject({ duration: 120 })
+    expect(patch(saved, { startTime: '17:00', endTime: '19:00' })).toEqual({ startTime: '17:00', duration: 120 })
   })
 
   it('treats both ways of saving “no championship” alike', () => {
@@ -246,11 +251,14 @@ describe('followEvent', () => {
     })
   })
 
-  it('keeps start and end together', () => {
+  it.each([
+    ['an own start keeps its end', { startTime: '08:00' }, { startTime: '10:00' }, { startTime: '08:00', endTime: '12:00' }],
+    ['an own end follows a new start', { endTime: '14:00' }, { startTime: '10:00' }, { startTime: '10:00', endTime: '14:00' }],
+    ['an own end is dropped without a start', { endTime: '14:00' }, { startTime: null }, { startTime: '', endTime: '' }],
+  ])('%s', (_, own, others, expected) => {
     const before = event()
-    const after = event({ startTime: '15:00', duration: 60 })
-    const values = edited(before, { endTime: '11:00' })
-    expect(followEvent(values, eventFormValues(before), eventFormValues(after))).toMatchObject({ startTime: '09:00', endTime: '11:00' })
+    const after = event(others)
+    expect(followEvent(edited(before, own), eventFormValues(before), eventFormValues(after))).toMatchObject(expected)
   })
 })
 

@@ -25,6 +25,8 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 **Event-Art** *(`EventCategory`)* — fasst Event-Typen für Anzeige und Filter zusammen. Drei Werte: **Wettkampf** (`ladv`, `ladv_external`, `competition`), **Training** (`training`), **Social** (`social`). Jeder Event-Typ gehört zu genau einer Art. In der UI kurz „Art“.
 _Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
 
+**Priorität** *(`priority`)* — A, B oder C bei einem Wettkampf. Legt der Coach für den Verein fest.
+
 **Untergrund** *(`raceType`)* — worauf ein Wettkampf gelaufen wird: Bahn, Straße oder Trail.
 _Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Streckentyp“ (klingen nach Distanz, die gehört zur **Disziplin**).
 

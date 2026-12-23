@@ -14,6 +14,8 @@ import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 const props = defineProps<{
   /** `null`, solange das Event lädt. */
   event: EventResponse | null
+  /** Aus `useToday`, für Meldeschluss und vergangene Events */
+  today: Date
   /** Lädt das Event neu; `false`, wenn das nicht ging. */
   reload: () => Promise<boolean>
 }>()
@@ -87,6 +89,7 @@ const state = computed(() => registrationBarState({
     ? { status: answer.value, wishDisciplines: [] }
     : ownRegistration.value,
   user: detail.value ? user.value : null,
+  now: props.today,
 }))
 
 // Mit der Tabulatortaste angesteuerte Elemente sollen nicht hinter der Leiste landen.

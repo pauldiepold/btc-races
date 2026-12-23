@@ -8,6 +8,12 @@ import { getDisplayedStatuses, REGISTRATION_STATUS_LABELS } from './registration
 type SummaryEvent = EventDays & { type: EventType, cancelledAt: Date | string | null }
 type Person = { userId: number, firstName: string | null, lastName: string | null, status: RegistrationStatus }
 
+/** „14“ und „angemeldet“ getrennt, weil nur die Zahl farbig ist. Ohne Zusagen steht alles in `title`. */
+interface RegistrationHeadline {
+  count: number | null
+  title: string
+}
+
 /** So viele Personen stehen mit Avatar in der Zeile und werden höchstens beim Namen genannt. */
 const MAX_PEOPLE = 3
 
@@ -17,7 +23,7 @@ export function registrationSummary<T extends Person>({ event, registrations, ow
   registrations: readonly T[]
   ownUserId: number | null
   now?: Date
-}): { title: string, description: string | null, people: T[] } {
+}): RegistrationHeadline & { description: string | null, people: T[] } {
   const counts: EventPublicRegistrationCounts = {}
   for (const { status } of registrations) counts[status] = (counts[status] ?? 0) + 1
 
@@ -26,7 +32,7 @@ export function registrationSummary<T extends Person>({ event, registrations, ow
   const names = nameList(coming.map(p => p.userId === ownUserId ? 'Du' : p.firstName || p.lastName || 'Unbekannt'))
 
   return {
-    title: summaryTitle(event, counts, now),
+    ...headline(event, counts, now),
     description: otherAnswers(event, counts) ?? names,
     people: coming.slice(0, MAX_PEOPLE),
   }
@@ -37,25 +43,25 @@ export function guestRegistrationSummary({ event, counts, now = new Date() }: {
   event: SummaryEvent
   counts: EventPublicRegistrationCounts
   now?: Date
-}): { title: string, description: string } {
+}): RegistrationHeadline & { description: string } {
   const hint = hasRegistrations(counts) ? 'Namen und Kommentare nach dem Einloggen' : 'Kommentare nach dem Einloggen'
   return {
-    title: summaryTitle(event, counts, now),
+    ...headline(event, counts, now),
     description: [otherAnswers(event, counts), hint].filter(Boolean).join(' · '),
   }
 }
 
 const hasRegistrations = (counts: EventPublicRegistrationCounts) => Object.values(counts).some(count => count > 0)
 
-function summaryTitle(event: SummaryEvent, counts: EventPublicRegistrationCounts, now: Date): string {
+function headline(event: SummaryEvent, counts: EventPublicRegistrationCounts, now: Date): RegistrationHeadline {
   const closed = isRegistrationLocked(event, now)
-  if (!hasRegistrations(counts)) return closed ? 'Keine Anmeldungen' : 'Noch keine Anmeldungen'
+  if (!hasRegistrations(counts)) return { count: null, title: closed ? 'Keine Anmeldungen' : 'Noch keine Anmeldungen' }
 
   const [comingStatus] = getDisplayedStatuses(event.type)
   const coming = counts[comingStatus] ?? 0
-  if (!coming) return closed ? 'Niemand war angemeldet' : 'Noch niemand angemeldet'
-  if (!closed) return `${coming} angemeldet`
-  return `${coming} ${coming === 1 ? 'war' : 'waren'} angemeldet`
+  if (!coming) return { count: null, title: closed ? 'Niemand war angemeldet' : 'Noch niemand angemeldet' }
+  if (!closed) return { count: coming, title: 'angemeldet' }
+  return { count: coming, title: `${coming === 1 ? 'war' : 'waren'} angemeldet` }
 }
 
 /**

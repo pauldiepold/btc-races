@@ -19,7 +19,7 @@ describe('commentPreview', () => {
     expect(preview([comment(2), pinned, comment(ME), newest])).toMatchObject({
       pinned,
       latest: { comment: newest, author: 'Alex Beispiel' },
-      label: 'Alle 4 Kommentare',
+      count: 4,
     })
   })
 
@@ -28,7 +28,7 @@ describe('commentPreview', () => {
     expect(preview([comment(3), comment(2, { pinnedAt, ...gone }), newest, comment(3, gone)])).toMatchObject({
       pinned: null,
       latest: { comment: newest },
-      label: 'Alle 2 Kommentare',
+      count: 2,
     })
   })
 
@@ -44,15 +44,11 @@ describe('commentPreview', () => {
 
   it('shows a comment only once if the newest is also the pinned one', () => {
     const pinned = comment(2, { pinnedAt })
-    expect(preview([comment(3), pinned])).toMatchObject({ pinned, latest: null, label: 'Alle 2 Kommentare' })
+    expect(preview([comment(3), pinned])).toMatchObject({ pinned, latest: null, count: 2 })
   })
 
-  it('uses the singular for a single comment', () => {
-    expect(preview([comment(2)]).label).toBe('1 Kommentar')
-  })
-
-  it('invites to write the first comment if there is none', () => {
-    const empty = { pinned: null, latest: null, label: 'Ersten Kommentar schreiben' }
+  it('is empty if there is no comment left', () => {
+    const empty = { pinned: null, latest: null, count: 0 }
     expect(preview([])).toEqual(empty)
     expect(preview([comment(2, gone)])).toEqual(empty)
   })

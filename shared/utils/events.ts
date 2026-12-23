@@ -38,7 +38,8 @@ export function formatEventDays(event: EventDays): string | null {
   return formatEventPeriod(event) ?? formatEventDate(event.date)
 }
 
-function formatDuration(minutes: number): string {
+/** „1 Std. 30 Min.“ */
+export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const min = minutes % 60
   return [h && `${h} Std.`, min && `${min} Min.`].filter(Boolean).join(' ')
@@ -48,6 +49,11 @@ function endTime(startTime: string, duration: number): string {
   const [h, m] = startTime.split(':').map(Number)
   const total = h! * 60 + m! + duration
   return [Math.floor(total / 60) % 24, total % 60].map(n => String(n).padStart(2, '0')).join(':')
+}
+
+/** „17:30 Uhr“, mit bekannter Dauer „17:30–19:05 Uhr“. */
+export function formatEventTime(startTime: string, duration: number | null): string {
+  return `${startTime}${duration ? `–${endTime(startTime, duration)}` : ''} Uhr`
 }
 
 /** Tag mit Start- und Endzeit; ohne Startzeit steht dort die Dauer, falls bekannt. Mehrtägig nur der Zeitraum. */
@@ -60,7 +66,7 @@ export function formatEventSchedule(event: EventDays & {
   const day = formatEventDay(event.date)
   if (!day) return null
   const { startTime, duration } = event
-  if (startTime) return `${day}, ${startTime}${duration ? `–${endTime(startTime, duration)}` : ''} Uhr`
+  if (startTime) return `${day}, ${formatEventTime(startTime, duration)}`
   return duration ? `${day}, Dauer ${formatDuration(duration)}` : day
 }
 

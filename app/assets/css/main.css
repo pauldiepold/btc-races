@@ -301,6 +301,19 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* ------------------------------------------------------------------ */
+/* Leise Schrift auf farbiger oder grauer Fläche                        */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* `text-muted` hat dort im hellen Modus weniger als 4,5:1 Kontrast */
+  --surface-text-muted: var(--color-zinc-600);
+}
+
+.dark {
+  --surface-text-muted: var(--color-zinc-400);
+}
+
+/* ------------------------------------------------------------------ */
 /* Chat                                                                 */
 /* ------------------------------------------------------------------ */
 

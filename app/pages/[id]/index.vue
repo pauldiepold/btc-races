@@ -44,6 +44,9 @@ defineOgImage('Default', { title: 'Berlin Track Club' }, [
   { key: 'whatsapp', width: 600, height: 600 },
 ])
 
+// Datumsblatt und Fristen stimmen auch, wenn die Seite über Mitternacht offen bleibt.
+const today = useToday()
+
 // `idle`: Mit Startwert beginnt das Laden erst beim Einhängen der Seite.
 const isLoading = computed(() => !event.value && (status.value === 'pending' || status.value === 'idle'))
 // Bei 404 geht es zurück zur Eventliste.
@@ -51,7 +54,7 @@ const loadFailed = computed(() => !event.value && !!error.value && error.value.s
 
 // Kein Platzhalter für die Leiste, wenn schon die Eventliste weiß, dass keine kommt.
 const showBar = computed(() =>
-  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value))),
+  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value, today.value))),
 )
 const hasRegistrationSheet = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasWishDisciplines,
@@ -160,16 +163,26 @@ function shareEvent() {
         <EventTitleBlock
           ref="titleBlock"
           :event="basics"
+          :today="today"
         />
-        <EventInfo :event="basics" />
+        <EventInfo
+          :event="basics"
+          :today="today"
+        />
       </template>
       <div
         v-else-if="isLoading"
-        class="space-y-2.5 px-4 pt-2"
+        class="px-4 pt-2"
       >
-        <USkeleton class="h-5 w-40" />
-        <USkeleton class="h-8 w-3/4" />
-        <USkeleton class="h-5 w-56" />
+        <USkeleton class="h-[22px] w-40" />
+        <USkeleton class="mt-2.5 h-[35px] w-3/4" />
+        <div class="mt-4 flex items-center gap-3.5">
+          <USkeleton class="h-[61px] w-15 shrink-0" />
+          <div class="space-y-2">
+            <USkeleton class="h-5 w-32" />
+            <USkeleton class="h-4 w-40" />
+          </div>
+        </div>
       </div>
 
       <EventDetailSkeleton
@@ -197,7 +210,7 @@ function shareEvent() {
         <section
           v-if="ladvTodoCount"
           aria-label="LADV-Todos"
-          class="mt-[18px] border-t border-default"
+          class="mt-5 border-t border-accented"
         >
           <AppListRow
             icon="i-ph-list-checks"
@@ -210,7 +223,8 @@ function shareEvent() {
         <EventRegistrationsRow
           ref="registrationsRow"
           :event="event"
-          :class="ladvTodoCount ? '' : 'mt-[18px]'"
+          :today="today"
+          :class="ladvTodoCount ? '' : 'mt-5'"
           @open="openRegistrations({ todosOnly: false })"
         />
 
@@ -231,7 +245,7 @@ function shareEvent() {
 
         <EventDetails
           :event="event"
-          class="pt-7"
+          class="pt-7.5"
         />
       </template>
 
@@ -239,6 +253,7 @@ function shareEvent() {
         v-if="showBar"
         ref="registrationBar"
         :event="event ?? null"
+        :today="today"
         :reload="reload"
         @action="registrationOpen = true"
       />
@@ -255,6 +270,7 @@ function shareEvent() {
         v-model:open="registrationsOpen"
         v-model:todos-only="ladvTodosOnly"
         :event="privateDetail"
+        :today="today"
         :reload="reload"
         :return-focus="registrationsReturnFocus"
       />

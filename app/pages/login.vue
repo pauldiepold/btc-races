@@ -163,7 +163,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           <Transition name="loading-msg">
             <p
               v-if="turnstileState === 'pending' && !loading"
-              class="text-xs text-zinc-500 text-center"
+              class="text-xs text-muted text-center"
             >
               🛡️ Cloudflare prüft kurz
             </p>
@@ -186,7 +186,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           >
             <span
               :key="loadingMessageIndex"
-              class="text-sm text-zinc-400"
+              class="text-sm text-muted"
             >
               {{ loadingMessages[loadingMessageIndex] }}
             </span>

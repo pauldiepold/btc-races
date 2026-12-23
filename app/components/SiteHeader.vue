@@ -9,8 +9,6 @@ const desktopNavItems = computed(() =>
     to: i.to,
     icon: i.icon,
     active: currentTab.value === i.tab,
-    // Gelb ist auf Weiß nicht lesbar.
-    ...(currentTab.value === i.tab && { class: 'text-(--accent-text)', ui: { linkLeadingIcon: 'text-(--accent-text)' } }),
   })),
 )
 </script>

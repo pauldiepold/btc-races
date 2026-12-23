@@ -171,7 +171,7 @@ function fullName(user: UserState): string {
     <!-- Fehler-Summary -->
     <div
       v-if="errors.length && !isProcessing"
-      class="mb-6 p-4 rounded-[--ui-radius] bg-error/10 border border-error/30"
+      class="mb-6 p-4 rounded-sm bg-error/10 border border-error/30"
     >
       <p class="text-sm font-medium text-error mb-2">
         {{ errors.length }} Fehler:
@@ -189,7 +189,7 @@ function fullName(user: UserState): string {
     <!-- Liste -->
     <div
       v-if="userStates.length"
-      class="rounded-[--ui-radius] border border-default overflow-hidden"
+      class="rounded-md border border-default overflow-hidden"
     >
       <table class="w-full text-sm">
         <thead>

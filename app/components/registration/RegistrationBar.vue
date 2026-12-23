@@ -2,7 +2,7 @@
 import type { EventResponse } from '~~/shared/types/events'
 import { createAnswerSaver } from '~~/shared/utils/answer-saver'
 import { isEventPublicDetail } from '~~/shared/utils/events'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
+import { isCommitment, type RegistrationStatus } from '~~/shared/utils/registration'
 import { registrationBarState, type RegistrationBarAction } from '~~/shared/utils/registration-bar'
 import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
@@ -59,6 +59,27 @@ const saver = createAnswerSaver<RegistrationStatus>({
 })
 watch(() => props.event, saver.release)
 
+function choose(status: RegistrationStatus) {
+  if (isCommitment(answer.value ?? ownRegistration.value?.status ?? null, status)) glow()
+  saver.choose(status)
+}
+
+// ─── Aufleuchten ──────────────────────────────────────────────────────────────
+const glowLayer = useTemplateRef<HTMLElement>('glowLayer')
+
+/**
+ * Die Leiste leuchtet nach einer eigenen Zusage kurz gelb auf. Nur vom Auslöser aufrufen,
+ * nie beim Wechsel des Status: Der ändert sich auch beim Laden und nach einem Fehler.
+ */
+function glow({ delay = 0 } = {}) {
+  if (prefersReducedMotion()) return
+  glowLayer.value?.animate([
+    { opacity: 0, easing: 'ease-out' },
+    { opacity: 0.4, offset: 0.18, easing: 'ease-out' },
+    { opacity: 0 },
+  ], { duration: 750, delay })
+}
+
 // ─── Zustand ──────────────────────────────────────────────────────────────────
 const state = computed(() => registrationBarState({
   event: props.event,
@@ -79,6 +100,7 @@ const loginTo = useLoginLink()
 const actionButton = useTemplateRef('actionButton')
 const bar = useTemplateRef<HTMLElement>('bar')
 defineExpose({
+  glow,
   focusTarget: () => (actionButton.value?.$el as HTMLElement | undefined) ?? bar.value,
 })
 
@@ -132,7 +154,7 @@ const STATUS_LOOK = {
         ref="bar"
         tabindex="-1"
         aria-label="Deine Anmeldung"
-        class="pointer-events-auto w-full max-w-(--app-column-width) outline-none"
+        class="pointer-events-auto relative w-full max-w-(--app-column-width) outline-none"
       >
         <!-- Direkte Antwort -->
         <div
@@ -155,7 +177,7 @@ const STATUS_LOOK = {
               state.question ? 'basis-0' : 'basis-auto',
               option.selected ? REGISTRATION_STATUS_CLASSES[option.status] : 'bg-(--floating-control) text-default',
             ]"
-            @click="saver.choose(option.status)"
+            @click="choose(option.status)"
           >
             <UIcon
               v-if="option.selected && ANSWER_LOOK[option.status]"
@@ -233,6 +255,12 @@ const STATUS_LOOK = {
             @click="emit('action')"
           />
         </div>
+
+        <span
+          ref="glowLayer"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-full bg-primary opacity-0"
+        />
       </section>
     </AppFloating>
   </template>

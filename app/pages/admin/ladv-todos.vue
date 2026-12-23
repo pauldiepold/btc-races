@@ -119,7 +119,7 @@ function deadlineRelative(deadline: string | null): string | null {
     <!-- Tabelle -->
     <div
       v-else
-      class="rounded-sm border border-default overflow-hidden overflow-x-auto"
+      class="rounded-md border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>

@@ -57,6 +57,7 @@ defineExpose({
 
       <AppEmptyState
         v-else-if="events"
+        accent
         icon="i-ph-calendar-x"
         :title="filtered || pastSearch ? `${emptyText} gefunden` : emptyText"
       >

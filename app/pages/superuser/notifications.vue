@@ -218,7 +218,7 @@ function toggleExpand(id: number) {
 
     <!-- Statistiken -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-      <div class="rounded-sm border border-default p-4">
+      <div class="rounded-md border border-default p-4">
         <p class="text-xs text-muted">
           Gesamt
         </p>
@@ -226,7 +226,7 @@ function toggleExpand(id: number) {
           {{ data?.stats.total ?? 0 }}
         </p>
       </div>
-      <div class="rounded-sm border border-default p-4">
+      <div class="rounded-md border border-default p-4">
         <p class="text-xs text-muted">
           Ausstehend
         </p>
@@ -234,7 +234,7 @@ function toggleExpand(id: number) {
           {{ (data?.stats.pending ?? 0) + (data?.stats.processing ?? 0) }}
         </p>
       </div>
-      <div class="rounded-sm border border-default p-4">
+      <div class="rounded-md border border-default p-4">
         <p class="text-xs text-muted">
           Erledigt
         </p>
@@ -242,7 +242,7 @@ function toggleExpand(id: number) {
           {{ data?.stats.done ?? 0 }}
         </p>
       </div>
-      <div class="rounded-sm border border-default p-4">
+      <div class="rounded-md border border-default p-4">
         <p class="text-xs text-muted">
           Fehlgeschlagen
         </p>
@@ -310,26 +310,18 @@ function toggleExpand(id: number) {
     </div>
 
     <!-- Leer -->
-    <div
+    <AppEmptyState
       v-else-if="!data?.items.length"
-      class="text-center py-20 text-muted space-y-3"
-    >
-      <UIcon
-        name="i-ph-tray"
-        class="size-12 mx-auto opacity-60"
-      />
-      <p class="font-medium text-highlighted">
-        Keine Notifications
-      </p>
-      <p class="text-sm">
-        Es wurden noch keine Jobs erstellt, die zu den Filtern passen.
-      </p>
-    </div>
+      icon="i-ph-tray"
+      title="Keine Notifications"
+      description="Es wurden noch keine Jobs erstellt, die zu den Filtern passen."
+      accent
+    />
 
     <!-- Liste -->
     <div
       v-else
-      class="rounded-sm border border-default overflow-hidden overflow-x-auto"
+      class="rounded-md border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>

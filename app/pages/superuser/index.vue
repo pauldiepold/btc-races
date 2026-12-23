@@ -148,7 +148,7 @@ async function runBackfillEventThreads() {
     <!-- DB-Seed -->
     <div
       v-if="!isLive"
-      class="rounded-sm border border-error/40 p-6 space-y-5"
+      class="rounded-md border border-error/40 p-6 space-y-5"
     >
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
@@ -196,7 +196,7 @@ async function runBackfillEventThreads() {
     <!-- Go-Live-Seed -->
     <div
       v-if="!isLive"
-      class="rounded-sm border border-warning/40 p-6 space-y-5 mt-6"
+      class="rounded-md border border-warning/40 p-6 space-y-5 mt-6"
     >
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
@@ -242,7 +242,7 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Push-Test -->
-    <div class="rounded-sm border border-error/40 p-6 space-y-5 mt-6">
+    <div class="rounded-md border border-error/40 p-6 space-y-5 mt-6">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Push-Test an alle
@@ -272,7 +272,7 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Event-Threads Backfill -->
-    <div class="rounded-sm border border-default p-6 space-y-5 mt-6">
+    <div class="rounded-md border border-default p-6 space-y-5 mt-6">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Kommentare für Events anlegen

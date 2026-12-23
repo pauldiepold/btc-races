@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   externalReportingHint,
   isAttending,
+  isCommitment,
   ladvReportLabel,
   registrationHint,
   registrationIssue,
@@ -23,6 +24,24 @@ describe('isAttending', () => {
 
   it.each(['maybe', 'no', 'canceled'] as const)('does not count %s', (status) => {
     expect(isAttending(status)).toBe(false)
+  })
+})
+
+describe('isCommitment', () => {
+  // `null`: keine Anmeldung
+  const uncommitted = [null, 'maybe', 'no', 'canceled'] as const
+  const committed = ['registered', 'yes'] as const
+  const all = [...uncommitted, ...committed]
+
+  it.each(uncommitted.flatMap(before => committed.map(after => [before, after] as const)))('counts changing from %s to %s', (before, after) => {
+    expect(isCommitment(before, after)).toBe(true)
+  })
+
+  it.each([
+    ...all.flatMap(before => uncommitted.map(after => [before, after] as const)),
+    ...committed.flatMap(before => committed.map(after => [before, after] as const)),
+  ])('does not count changing from %s to %s', (before, after) => {
+    expect(isCommitment(before, after)).toBe(false)
   })
 })
 

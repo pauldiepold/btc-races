@@ -70,7 +70,7 @@ async function runLadvSync() {
 <template>
   <div class="space-y-6">
     <!-- Campai-Sync -->
-    <div class="rounded-[--ui-radius] border border-default p-6 space-y-5">
+    <div class="rounded-md border border-default p-6 space-y-5">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Campai-Sync
@@ -90,7 +90,7 @@ async function runLadvSync() {
       <!-- Ergebnis -->
       <div
         v-if="syncResult"
-        class="rounded-[--ui-radius] bg-success/10 border border-success/20 p-4 space-y-3"
+        class="rounded-sm bg-success/10 border border-success/20 p-4 space-y-3"
       >
         <div class="flex items-center gap-2 text-sm font-medium text-success">
           <UIcon
@@ -150,7 +150,7 @@ async function runLadvSync() {
     </div>
 
     <!-- LADV-Events-Sync -->
-    <div class="rounded-[--ui-radius] border border-default p-6 space-y-5">
+    <div class="rounded-md border border-default p-6 space-y-5">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           LADV-Events-Sync
@@ -170,7 +170,7 @@ async function runLadvSync() {
       <!-- Ergebnis -->
       <div
         v-if="ladvSyncResult"
-        class="rounded-[--ui-radius] bg-success/10 border border-success/20 p-4 space-y-3"
+        class="rounded-sm bg-success/10 border border-success/20 p-4 space-y-3"
       >
         <div class="flex items-center gap-2 text-sm font-medium text-success">
           <UIcon

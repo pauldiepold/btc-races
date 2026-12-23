@@ -22,7 +22,7 @@ export function useChatEnd(root: Readonly<Ref<HTMLElement | null>>) {
    * bei reduzierter Bewegung.
    */
   async function scrollToEnd(behavior: 'instant' | 'smooth' = 'instant') {
-    const smooth = behavior === 'smooth' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const smooth = behavior === 'smooth' && !prefersReducedMotion()
     // Nicht ans Seitenende: Am Desktop folgt darunter noch der Footer.
     root.value?.scrollIntoView({ block: 'end', behavior: smooth ? 'smooth' : 'instant' })
     if (smooth && !updateAtEnd()) {

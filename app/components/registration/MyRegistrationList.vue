@@ -59,6 +59,7 @@ const SKELETON_ROWS = [
 
     <AppEmptyState
       v-else-if="registrations && category"
+      accent
       :icon="eventCategoryIcons[category]"
       :title="`${eventCategoryNouns[category].none} in deinen Anmeldungen`"
     >
@@ -72,6 +73,7 @@ const SKELETON_ROWS = [
 
     <AppEmptyState
       v-else-if="registrations"
+      accent
       icon="i-ph-calendar-blank"
       :title="timeRange === 'past' ? 'Noch keine vergangenen Anmeldungen' : 'Keine kommenden Anmeldungen'"
     >

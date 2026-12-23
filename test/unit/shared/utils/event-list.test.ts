@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventDayColumn, eventDeadlineNotice, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventDeadlineNotice, eventRowDetails, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 
 describe('shortEventLocation', () => {
@@ -149,5 +149,55 @@ describe('eventDeadlineNotice', () => {
     expect(notice({ registrationDeadline: null })).toBeNull()
     expect(notice({ type: 'training' })).toBeNull()
     expect(notice({ type: 'social' })).toBeNull()
+  })
+})
+
+describe('eventRowDetails', () => {
+  // 10:00 Berlin (CEST)
+  const now = new Date('2026-05-05T08:00:00Z')
+  const event = {
+    type: 'competition' as EventType,
+    date: '2026-06-20',
+    cancelledAt: null as Date | null,
+    registrationDeadline: null as string | null,
+    adminTodoCount: undefined as number | undefined,
+  }
+  const cancelledAt = new Date('2026-05-01T10:00:00Z')
+  const details = (overrides: Partial<typeof event>, classification: string[] = [], status: RegistrationStatus | null = null) =>
+    eventRowDetails({ ...event, ...overrides }, classification, status, now)
+  const texts = (...args: Parameters<typeof details>) => details(...args).map(detail => detail.text)
+
+  it.each(['training', 'social'] as const)('has nothing to add for a plain %s, even when answered', (type) => {
+    expect(details({ type }, [], 'yes')).toEqual([])
+  })
+
+  it.each(['competition', 'ladv', 'ladv_external'] as const)('names the category of a %s without classification', (type) => {
+    expect(texts({ type })).toEqual(['Wettkampf'])
+    expect(texts({ type }, ['Bahn', 'NDM', 'WRC'])).toEqual(['Bahn', 'NDM', 'WRC'])
+  })
+
+  it('lists classification, deadline and LADV todos in this order', () => {
+    expect(details({ registrationDeadline: '2026-05-07', adminTodoCount: 2 }, ['Bahn'])).toEqual([
+      { text: 'Bahn', tone: 'muted' },
+      { text: 'Meldeschluss in 2 Tagen', tone: 'warning' },
+      { text: '2 LADV-Todos', tone: 'strong' },
+    ])
+  })
+
+  it.each(['2026-05-28', '2026-05-04'])('warns only about a close deadline, not about %s', (registrationDeadline) => {
+    expect(details({ registrationDeadline }, ['Bahn'])[1]?.tone).toBe('muted')
+  })
+
+  it('starts with the cancellation and drops the deadline', () => {
+    expect(details({ cancelledAt, registrationDeadline: '2026-05-07', adminTodoCount: 1 })).toEqual([
+      { text: 'Abgesagt', tone: 'negative' },
+      { text: 'Wettkampf', tone: 'muted' },
+      { text: '1 LADV-Todo', tone: 'strong' },
+    ])
+    expect(texts({ type: 'training', cancelledAt })).toEqual(['Abgesagt'])
+  })
+
+  it('is silent without open LADV todos', () => {
+    expect(texts({ adminTodoCount: 0 }, ['Bahn'])).toEqual(['Bahn'])
   })
 })

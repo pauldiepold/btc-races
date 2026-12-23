@@ -88,3 +88,34 @@ export function eventDeadlineNotice(
   const when = urgency === 'soon' ? deadlineCountdown(deadline, now) : deadlineFormatter.format(atNoon(deadline))
   return { text: `Meldeschluss ${when}`, urgency }
 }
+
+export interface EventRowDetail {
+  text: string
+  tone: 'muted' | 'negative' | 'warning' | 'strong'
+}
+
+/** Angaben der dritten Zeile in ihrer Reihenfolge, ohne die Priorität. Leer, wenn nichts zutrifft. */
+export function eventRowDetails(
+  event: Parameters<typeof eventDeadlineNotice>[0] & { adminTodoCount?: number },
+  /** Strecke, Meisterschaft und WRC in Worten, soweit gesetzt. */
+  classification: readonly string[],
+  /** Eigener Status; `null` ohne Antwort und für Gäste. */
+  status: RegistrationStatus | null,
+  now: Date = new Date(),
+): EventRowDetail[] {
+  const details: EventRowDetail[] = []
+  if (event.cancelledAt) details.push({ text: 'Abgesagt', tone: 'negative' })
+
+  details.push(...classification.map(text => ({ text, tone: 'muted' as const })))
+  // Die Zeile hat kein Icon der Art, Wettkämpfe sollen trotzdem erkennbar sein.
+  if (!classification.length && eventTypeCapabilities[event.type].category === 'competition') {
+    details.push({ text: 'Wettkampf', tone: 'muted' })
+  }
+
+  const deadline = eventDeadlineNotice(event, status, now)
+  if (deadline) details.push({ text: deadline.text, tone: deadline.urgency === 'soon' ? 'warning' : 'muted' })
+
+  const todos = event.adminTodoCount ?? 0
+  if (todos) details.push({ text: todos === 1 ? '1 LADV-Todo' : `${todos} LADV-Todos`, tone: 'strong' })
+  return details
+}

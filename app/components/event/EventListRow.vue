@@ -1,26 +1,36 @@
 <script setup lang="ts">
 import type { EventListEntry } from '~~/shared/types/events'
-import { eventDayColumn, eventDeadlineNotice, shortEventLocation } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventRowDetails, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 /**
  * Event in der Liste. Die ganze Zeile ist ein Link, daher nur Fließelemente (`span`).
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
  * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useEventFilter`).
+ * Ändern sich Höhen, `EventListSkeleton` nachziehen.
  */
-const props = defineProps<{ event: EventListEntry, today: Date }>()
+const props = defineProps<{
+  event: EventListEntry
+  today: Date
+  /** Trennlinie zur nächsten Zeile, sie beginnt am Text. */
+  divider: boolean
+}>()
 
-const STATUS_BADGES: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
-  registered: { icon: 'i-ph-check-circle-fill', label: 'Angemeldet', class: REGISTRATION_STATUS_CLASSES.registered },
-  yes: { icon: 'i-ph-check-circle-fill', label: 'Dabei', class: REGISTRATION_STATUS_CLASSES.yes },
-  maybe: { icon: 'i-ph-question-fill', label: 'Vielleicht', class: REGISTRATION_STATUS_CLASSES.maybe },
-  canceled: { icon: 'i-ph-x-circle-fill', label: 'Abgemeldet', class: REGISTRATION_STATUS_CLASSES.canceled },
-  // Zurückhaltend: Das Event ist für einen erledigt.
-  no: { icon: 'i-ph-x-circle-fill', label: 'Nicht dabei', class: '' },
+const STATUS_ICONS: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
+  registered: { icon: 'i-ph-check-circle-fill', label: 'Angemeldet', class: 'text-(--status-positive)' },
+  yes: { icon: 'i-ph-check-circle-fill', label: 'Dabei', class: 'text-(--status-positive)' },
+  maybe: { icon: 'i-ph-question-fill', label: 'Vielleicht', class: 'text-muted' },
+  canceled: { icon: 'i-ph-x-circle-fill', label: 'Abgemeldet', class: 'text-muted' },
+  no: { icon: 'i-ph-x-circle-fill', label: 'Nicht dabei', class: 'text-muted' },
 }
-const CANCELLED_BADGE = { icon: 'i-ph-x-circle-fill', label: 'Abgesagt', class: REGISTRATION_STATUS_CLASSES.canceled }
+
+const DETAIL_CLASSES: Record<EventRowDetail['tone'], string> = {
+  muted: '',
+  negative: 'font-semibold text-(--status-negative)',
+  warning: 'font-semibold text-(--status-tentative)',
+  strong: 'font-semibold text-default',
+}
 
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
 const day = computed(() => eventDayColumn(props.event.date, props.today))
@@ -33,24 +43,20 @@ const classification = computed(() => {
     raceType && eventRaceTypeLabels[raceType],
     championshipType && championshipType !== 'none' && eventChampionshipLabels[championshipType],
     isWrc && 'WRC',
-  ].filter(Boolean).join(' · ')
+  ].filter(label => !!label) as string[]
 })
 
 const ownStatus = computed(() => 'ownRegistrationStatus' in props.event ? props.event.ownRegistrationStatus : null)
-const badge = computed(() => {
-  if (props.event.cancelledAt) return CANCELLED_BADGE
-  return ownStatus.value && STATUS_BADGES[ownStatus.value]
-})
-const deadline = computed(() => eventDeadlineNotice(props.event, ownStatus.value, props.today))
-const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
+const statusIcon = computed(() => !props.event.cancelledAt && ownStatus.value ? STATUS_ICONS[ownStatus.value] : null)
+const details = computed(() => eventRowDetails(props.event, classification.value, ownStatus.value, props.today))
 </script>
 
 <template>
   <NuxtLink
     :to="`/${event.id}`"
-    class="relative flex gap-3.5 py-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented lg:px-4"
+    class="relative flex gap-3.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented lg:px-4"
   >
-    <span class="w-[34px] shrink-0 text-center font-display">
+    <span class="w-[34px] shrink-0 pt-[13px] text-center font-display">
       <span
         class="block text-[13px] leading-[18px] font-medium"
         :class="day.isToday ? 'text-(--accent-text)' : 'text-muted'"
@@ -58,22 +64,37 @@ const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
       <span class="block text-2xl leading-7 font-bold tabular-nums">{{ day.day }}</span>
     </span>
 
-    <span class="min-w-0 flex-1 text-sm leading-5 text-muted">
-      <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold text-default">
-        <UIcon
-          :name="eventCategoryIcons[category]"
-          class="mt-0.5 size-[19px] shrink-0 text-muted"
-        />
+    <span
+      class="min-w-0 flex-1 py-[13px] text-sm leading-5 text-muted"
+      :class="{ 'border-b border-default': divider }"
+    >
+      <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold">
         <span class="sr-only">{{ `${eventCategoryLabels[category]}: ` }}</span>
-        <span class="min-w-0 flex-1 text-pretty wrap-break-word">{{ event.name }}</span>
-        <EventPriorityBadge :priority="event.priority" />
+        <span
+          class="min-w-0 flex-1 text-pretty wrap-break-word"
+          :class="event.cancelledAt ? 'line-through' : 'text-default'"
+        >{{ event.name }}</span>
+        <span
+          v-if="statusIcon"
+          role="img"
+          :aria-label="statusIcon.label"
+          :title="statusIcon.label"
+          class="mt-[1.5px] flex shrink-0"
+          :class="statusIcon.class"
+        >
+          <UIcon
+            :name="statusIcon.icon"
+            class="size-5"
+          />
+        </span>
       </span>
 
       <span class="mt-0.5 flex items-center gap-2.5">
         <span class="min-w-0 flex-1 truncate">
           <span
             v-if="event.startTime"
-            class="font-semibold text-default"
+            class="font-semibold"
+            :class="{ 'text-default': !event.cancelledAt }"
           >{{ event.startTime }}</span>
           <template v-if="event.startTime && location"> · </template>
           {{ location }}
@@ -92,41 +113,17 @@ const ladvTodoCount = computed(() => props.event.adminTodoCount ?? 0)
       </span>
 
       <span
-        v-if="classification || badge || deadline || ladvTodoCount"
-        class="mt-[7px] flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+        v-if="event.priority || details.length"
+        class="flex items-start gap-2"
+        :class="event.priority ? 'mt-1' : 'mt-0.5'"
       >
-        <span v-if="classification">{{ classification }}</span>
-        <span
-          v-if="badge"
-          class="inline-flex items-center gap-[5px] rounded-sm py-px font-semibold"
-          :class="[badge.class, badge.class ? 'pr-[7px] pl-[5px]' : '']"
-        >
-          <UIcon
-            :name="badge.icon"
-            class="size-4 shrink-0"
-          />
-          {{ badge.label }}
-        </span>
-        <span
-          v-if="deadline"
-          class="inline-flex items-center gap-[5px]"
-          :class="deadline.urgency === 'soon' ? 'font-semibold text-(--status-tentative)' : ''"
-        >
-          <UIcon
-            name="i-ph-hourglass-medium"
-            class="size-4 shrink-0"
-          />
-          {{ deadline.text }}
-        </span>
-        <span
-          v-if="ladvTodoCount"
-          class="inline-flex items-center gap-[5px] rounded-sm border border-(--status-tentative-border) pr-[7px] pl-[5px] font-semibold text-(--status-tentative)"
-        >
-          <UIcon
-            name="i-ph-clipboard-text"
-            class="size-4 shrink-0"
-          />
-          {{ ladvTodoCount === 1 ? '1 LADV-Todo' : `${ladvTodoCount} LADV-Todos` }}
+        <EventPriorityBadge :priority="event.priority" />
+        <!-- Umbruch nur zwischen den Angaben, der Punkt bleibt am Zeilenende. -->
+        <span class="min-w-0 flex-1">
+          <template
+            v-for="(detail, i) in details"
+            :key="i"
+          ><span class="whitespace-nowrap"><span :class="DETAIL_CLASSES[detail.tone]">{{ detail.text }}</span>{{ i < details.length - 1 ? ' ·' : '' }}</span>{{ ' ' }}</template>
         </span>
       </span>
     </span>

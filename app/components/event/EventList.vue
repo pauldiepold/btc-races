@@ -53,21 +53,21 @@ defineExpose({
           <h2
             :id="`${headingId}-${month.key}`"
             tabindex="-1"
-            class="sticky top-(--event-list-top) z-10 border-b border-default bg-default pt-2.5 pr-[max(1rem,env(safe-area-inset-right))] pb-1.5 pl-[max(1rem,env(safe-area-inset-left))] text-base leading-[22px] tracking-normal text-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:px-4"
+            class="sticky top-(--event-list-top) z-10 bg-default pt-3.5 pr-[max(1rem,env(safe-area-inset-right))] pb-0.5 pl-[max(1rem,env(safe-area-inset-left))] text-base leading-[22px] tracking-normal text-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:px-4"
           >
             {{ month.label }}
           </h2>
           <ul>
             <li
-              v-for="event in month.events"
+              v-for="(event, i) in month.events"
               :key="event.id"
-              class="border-b border-default"
             >
               <!-- `scroll-mt`: Mit Tastatur angesteuerte Zeilen bleiben nicht unter dem Monat liegen. -->
               <EventListRow
                 :event="event"
                 :today="today"
-                class="scroll-mt-[calc(var(--event-list-top)+39px)]"
+                :divider="i < month.events.length - 1"
+                class="scroll-mt-[calc(var(--event-list-top)+38px)]"
               />
             </li>
           </ul>

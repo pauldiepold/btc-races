@@ -2,10 +2,11 @@
 import type { EventListTimeRange, MyRegistration } from '~~/shared/types/events'
 import { categoryFilterQuery } from '~~/shared/utils/event-filter'
 import { groupEventsByMonth } from '~~/shared/utils/event-list'
+import { splitNextRegistration } from '~~/shared/utils/my-registrations'
 import type { EventCategory } from '~~/shared/utils/registration'
 
 /**
- * Eigene Anmeldungen nach Monaten, samt Platzhaltern, Ladefehler und leerer Liste. Die Seite
+ * Eigene Anmeldungen nach Monaten, kommend mit „Als Nächstes“ darüber, samt Platzhaltern, Ladefehler und leerer Liste. Die Seite
  * setzt `--event-list-top`, siehe `EventMonthSections`.
  */
 const props = defineProps<{
@@ -22,11 +23,15 @@ const props = defineProps<{
 
 defineEmits<{ retry: [] }>()
 
-const months = computed(() => groupEventsByMonth(props.registrations ?? [], ({ event }) => event.date))
+const split = computed(() => {
+  const registrations = props.registrations ?? []
+  return props.timeRange === 'upcoming' ? splitNextRegistration(registrations) : { next: null, rest: registrations }
+})
+const months = computed(() => groupEventsByMonth(split.value.rest, ({ event }) => event.date))
 
 const root = useTemplateRef<HTMLElement>('root')
 defineExpose({
-  /** Anfang der Liste: der erste Monat, ohne Anmeldungen der Link zu den Events. */
+  /** Anfang der Liste: „Als Nächstes“ oder der erste Monat, ohne Anmeldungen der Link zu den Events. */
   focusTarget: () => root.value?.querySelector<HTMLElement>('h2, a'),
 })
 
@@ -45,17 +50,26 @@ const SKELETON_ROWS = [
     ref="root"
     class="scroll-mt-(--event-list-top)"
   >
-    <EventMonthSections
-      v-if="registrations?.length"
-      v-slot="{ entry, divider }"
-      :months="months"
-    >
-      <RegistrationMyRegistrationRow
-        :registration="entry"
+    <template v-if="registrations?.length">
+      <RegistrationMyNextRegistration
+        v-if="split.next"
+        :registration="split.next"
         :today="today"
-        :divider="divider"
+        class="mb-3"
       />
-    </EventMonthSections>
+      <div>
+        <EventMonthSections
+          v-slot="{ entry, divider }"
+          :months="months"
+        >
+          <RegistrationMyRegistrationRow
+            :registration="entry"
+            :today="today"
+            :divider="divider"
+          />
+        </EventMonthSections>
+      </div>
+    </template>
 
     <AppEmptyState
       v-else-if="registrations && category"
@@ -99,10 +113,15 @@ const SKELETON_ROWS = [
       />
     </AppEmptyState>
 
-    <EventMonthSkeleton
-      v-else
-      label="Anmeldungen werden geladen"
-      :rows="SKELETON_ROWS"
-    />
+    <template v-else>
+      <RegistrationMyNextRegistrationSkeleton
+        v-if="timeRange === 'upcoming'"
+        class="mb-3"
+      />
+      <EventMonthSkeleton
+        label="Anmeldungen werden geladen"
+        :rows="SKELETON_ROWS"
+      />
+    </template>
   </div>
 </template>

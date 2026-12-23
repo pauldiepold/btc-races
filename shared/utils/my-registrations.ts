@@ -48,6 +48,18 @@ function compareNullsLast(a: string | null, b: string | null): number {
   return a < b ? -1 : 1
 }
 
+/**
+ * „Als Nächstes“: die erste Anmeldung der Liste, die ein Datum hat und stattfindet, und was
+ * danach in den Monaten bleibt. „Vielleicht“ zählt mit. Bewusst ohne Uhrzeit und ohne
+ * Sonderregel für laufende mehrtägige Events: Es gilt die Reihenfolge der Liste.
+ */
+export function splitNextRegistration<T extends Pick<MyRegistration, 'status'> & { event: Pick<MyRegistration['event'], 'date' | 'cancelledAt'> }>(
+  registrations: readonly T[],
+): { next: T | null, rest: T[] } {
+  const next = registrations.find(({ status, event }) => event.date && !event.cancelledAt && status !== 'canceled') ?? null
+  return { next, rest: registrations.filter(registration => registration !== next) }
+}
+
 type FilterableRegistration = { event: Pick<MyRegistration['event'], 'type'> }
 
 const categoryOf = ({ event }: FilterableRegistration) => eventTypeCapabilities[event.type].category

@@ -1,14 +1,14 @@
 import type { RoomSlug, ThreadLatestComment } from '../types/threads'
+import { atNoon, dayMonthLabel, weekdayLabel } from './calendar-day'
+import { commentAuthorLabel } from './comment-preview'
 import { berlinDay, daysUntilDeadline } from './deadlines'
 import { markdownToLine } from './markdown'
-import { roomTitle } from './rooms'
+import { isAnnouncementRoom, roomTitle } from './rooms'
 import { threadSearchExcerpt, type SearchableThread } from './thread-search'
 
 const TIME_ZONE = 'Europe/Berlin'
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE })
-const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: TIME_ZONE })
 const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: TIME_ZONE })
-const longDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: TIME_ZONE })
 
 /** Datum, in anderen Jahren als dem laufenden mit Jahr. `day` ist der Kalendertag, etwa „2026-05-08“. */
 function withYear(date: string, day: string, now: Date): string {
@@ -23,7 +23,7 @@ export function threadRowTime(at: Date | string, now: Date): string {
   // Auch unter 0: `now` darf älter sein als der neueste Kommentar.
   if (daysAgo <= 0) return timeFormat.format(date)
   if (daysAgo === 1) return 'Gestern'
-  if (daysAgo <= 6) return weekdayFormat.format(date).replace('.', '')
+  if (daysAgo <= 6) return weekdayLabel(date)
   return withYear(shortDateFormat.format(date), berlinDay(date), now)
 }
 
@@ -41,16 +41,13 @@ export function threadRowPreview(
 
   const { latestComment: comment } = thread
   if (!comment) return markdownToLine(thread.body ?? '')
-  const own = comment.userId !== null && comment.userId === ownUserId
-  return `${own ? 'Du' : comment.authorFirstName ?? 'Unbekannt'}: ${markdownToLine(comment.body)}`
+  return `${commentAuthorLabel(comment.userId, comment.authorFirstName, ownUserId)}: ${markdownToLine(comment.body)}`
 }
 
 /** Woher der Eintrag kommt: Raum, „Ankündigung“, „Event am 5. Mai“ oder „Event ohne Termin“. */
 export function threadRowOrigin(thread: { roomSlug: RoomSlug, event: { date: string | null } | null }, now: Date): string {
   const { roomSlug, event } = thread
-  if (!event) return roomSlug === 'announcements' ? 'Ankündigung' : roomTitle(roomSlug)
+  if (!event) return isAnnouncementRoom(roomSlug) ? 'Ankündigung' : roomTitle(roomSlug)
   if (!event.date) return 'Event ohne Termin'
-  // Mittags in UTC bleibt der Kalendertag in Berlin derselbe.
-  const date = longDateFormat.format(new Date(`${event.date.slice(0, 10)}T12:00:00Z`))
-  return `Event am ${withYear(date, event.date, now)}`
+  return `Event am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
 }

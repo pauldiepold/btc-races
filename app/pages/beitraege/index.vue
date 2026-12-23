@@ -88,6 +88,7 @@ await loaded
     <AppTopBar
       v-model:search="search"
       title="Beiträge"
+      line-on-scroll
       search-label="Beiträge suchen"
       search-placeholder="Beiträge suchen"
     >

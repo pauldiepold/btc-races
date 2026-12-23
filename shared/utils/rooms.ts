@@ -23,6 +23,11 @@ export const ROOMS: readonly Room[] = [
   { slug: 'social', title: 'Social', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
 ]
 
+/** Beiträge in diesem Raum sind Ankündigungen (Glossar). Event-Threads liegen nie darin. */
+export function isAnnouncementRoom(slug: RoomSlug): boolean {
+  return slug === 'announcements'
+}
+
 /** Liefert die Raum-Konfiguration zu einem Slug, oder `undefined` bei unbekanntem Slug. */
 export function getRoom(slug: string): Room | undefined {
   return ROOMS.find(room => room.slug === slug)

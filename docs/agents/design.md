@@ -9,14 +9,15 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion oder „hier bist du“.** Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion oder „hier bist du“.** Einzige Ausnahme ist der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats. Status hat eigene Farben und immer auch Icon oder Text.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
 ## Ecken und Farben
 
 - Ecken nur mit `rounded-sm` (Etiketten, Chatblasen), `rounded-md` (Buttons, Felder) oder `rounded-full`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
-- Keine festen Pixelwerte aus den Design-Specs, kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`.
+- Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
+- Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad, Zeilenhöhe und Innenabstand der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
 - Wer eine Datei ohnehin anfasst, ersetzt dort `rounded-[--ui-radius]` durch `rounded-sm`, bei Buttons und Feldern durch `rounded-md`.
 - Farben nur über Tokens. Gelb als Schrift, Icon oder Auswahl immer über `--accent-*`: `text-primary` ist auf Weiß nicht lesbar.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
@@ -27,7 +28,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
 | Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
-| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück |
+| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung |
@@ -38,7 +39,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
-| „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro` |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |

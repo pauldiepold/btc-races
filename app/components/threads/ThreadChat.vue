@@ -43,7 +43,7 @@ usePolledComments(() => props.thread.deletedAt ? null : props.thread.id, comment
 
 // ─── Start und Ende ───────────────────────────────────────────────────────────
 const root = useTemplateRef<HTMLElement>('root')
-const { atEnd, measure: isAtEnd, scrollToEnd } = useChatEnd(root)
+const { atEnd, updateAtEnd, scrollToEnd } = useChatEnd(root)
 
 onMounted(async () => {
   if (props.start !== 'end') return
@@ -59,7 +59,7 @@ onMounted(async () => {
   if (!props.stale) return
   // Was seit dem Stand aus dem Cache dazukam, gehört noch zum Öffnen: Wer am Ende steht, bleibt dort.
   const stop = watch(comments, async () => {
-    if (props.start !== 'end' || !isAtEnd()) return
+    if (props.start !== 'end' || !updateAtEnd()) return
     await nextTick()
     scrollToEnd()
   })
@@ -78,7 +78,7 @@ const showArrow = computed(() => !atEnd.value && !sentAway.value)
 watch(comments, async (after, before) => {
   if (!hasNewComment(before, after, controller.user.value?.id ?? null)) return
   await nextTick()
-  if (!isAtEnd()) hasUnseen.value = true
+  if (!updateAtEnd()) hasUnseen.value = true
 })
 // `sync`: Beim Öffnen folgt gleich im selben Tick der Sprung ans Ende.
 watch(atEnd, (reached) => {
@@ -117,7 +117,7 @@ const bottomOffset = computed(() => area.value ? `${area.value.bottom}px` : unde
 
 // Wer am Ende steht, wenn die Tastatur aufgeht, soll es auch danach sehen.
 watch(keyboardOpen, async (isOpen) => {
-  if (!isOpen || !isAtEnd()) return
+  if (!isOpen || !updateAtEnd()) return
   await nextTick()
   scrollToEnd()
 })

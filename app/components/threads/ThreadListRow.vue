@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ThreadListItem } from '~~/shared/types/threads'
+import { isAnnouncementRoom } from '~~/shared/utils/rooms'
 import { threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
 import { threadPath } from '~~/shared/utils/thread-reference'
 
@@ -20,7 +21,7 @@ const props = defineProps<{
 const { user } = useUserSession()
 
 const event = computed(() => props.thread.event)
-const isAnnouncement = computed(() => !event.value && props.thread.roomSlug === 'announcements')
+const isAnnouncement = computed(() => isAnnouncementRoom(props.thread.roomSlug))
 const preview = computed(() => threadRowPreview(props.thread, user.value?.id ?? null, props.search))
 const origin = computed(() => threadRowOrigin(props.thread, props.today))
 const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.today))

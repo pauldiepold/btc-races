@@ -101,7 +101,7 @@ export function listCommentAuthors(db: AppDb, threadId: number): Promise<AuthorR
   return db.select(authorColumns).from(users).where(inArray(users.id, authorIds))
 }
 
-/** Setzt den denormalisierten Sort-Key `lastActivityAt` eines Threads. */
+/** Setzt `lastActivityAt` eines Threads. Die Liste leitet die letzte Aktivität beim Lesen ab und nutzt die Spalte nicht. */
 export async function touchThreadActivity(db: AppDb, threadId: number, at: Date): Promise<void> {
   await db
     .update(schema.threads)

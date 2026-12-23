@@ -24,8 +24,8 @@ export type EnsureEventThreadResult = {
  * auch bei parallelen Erst-Aufrufen: existiert der Thread schon, wird seine ID
  * zurückgegeben.
  *
- * Event-Threads haben keinen Titel/Body (Titel = Event-Name, abgeleitet); der
- * Sort-Key `lastActivityAt` startet auf dem Event-Erstelldatum.
+ * Event-Threads haben keinen Titel/Body (Titel = Event-Name, abgeleitet);
+ * `lastActivityAt` startet auf dem Event-Erstelldatum.
  */
 export async function ensureEventThread(
   input: EnsureEventThreadInput,

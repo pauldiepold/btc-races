@@ -26,14 +26,15 @@ export function commentPreview<T extends PreviewComment>({ comments, ownUserId }
 
   return {
     pinned,
-    latest: newest && newest !== pinned ? { comment: newest, author: authorOf(newest, ownUserId) } : null,
+    latest: newest && newest !== pinned ? { comment: newest, author: commentAuthorLabel(newest.userId, newest.authorName, ownUserId) } : null,
     label: chatLabel(countComments(comments)),
   }
 }
 
-function authorOf(comment: PreviewComment, ownUserId: number | null): string {
-  if (comment.userId !== null && comment.userId === ownUserId) return 'Du'
-  return comment.authorName ?? 'Unbekannt'
+/** Autor vor einer Vorschau: „Du“, der Name in der Form des Aufrufers oder „Unbekannt“. */
+export function commentAuthorLabel(userId: number | null, name: string | null, ownUserId: number | null): string {
+  if (userId !== null && userId === ownUserId) return 'Du'
+  return name ?? 'Unbekannt'
 }
 
 function chatLabel(count: number): string {

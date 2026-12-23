@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { commentCursor, hasNewComment, mergeComments } from '../../../../shared/utils/comment-polling'
+import { commentCursor, hasNewComment, mergeComments } from '~~/shared/utils/comment-polling'
 
 describe('commentCursor', () => {
   it('returns the latest updatedAt of the comments', () => {

@@ -1,3 +1,4 @@
+import { atNoon, dayMonthLabel, weekdayLabel } from './calendar-day'
 import { daysUntilDeadline, deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from './deadlines'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
@@ -10,9 +11,6 @@ export interface EventMonth<T> {
 }
 
 const monthFormatter = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
-
-/** Mittags in UTC: So bleibt der Kalendertag in jeder Zeitzone des Geräts derselbe. */
-const atNoon = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`)
 
 /** Monatsabschnitte in der Reihenfolge der Events, „Termin offen“ immer zuletzt. */
 export function groupEventsByMonth<T extends { date: string | null }>(events: readonly T[]): EventMonth<T>[] {
@@ -36,8 +34,6 @@ export function groupEventsByMonth<T extends { date: string | null }>(events: re
   return open.events.length ? [...months.values(), open] : [...months.values()]
 }
 
-const weekdayFormatter = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' })
-
 /** Datumsspalte einer Zeile: „Sa“ und „16“, heute „Heute“, ohne Datum nur „–“. */
 export function eventDayColumn(date: string | null, now: Date = new Date()): {
   weekday: string | null
@@ -47,7 +43,7 @@ export function eventDayColumn(date: string | null, now: Date = new Date()): {
   if (!date) return { weekday: null, day: '–', isToday: false }
   const isToday = daysUntilDeadline(date, now) === 0
   return {
-    weekday: isToday ? 'Heute' : weekdayFormatter.format(atNoon(date)).replace('.', ''),
+    weekday: isToday ? 'Heute' : weekdayLabel(atNoon(date)),
     day: String(Number(date.slice(8, 10))),
     isToday,
   }
@@ -58,8 +54,6 @@ export function shortEventLocation(location: string | null): string | null {
   const [first, second] = location?.split('·').map(part => part.trim()) ?? []
   return second || first || null
 }
-
-const deadlineFormatter = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 
 /**
  * Meldeschluss in der Zeile, solange noch eine Antwort aussteht: keine oder „Vielleicht“,
@@ -85,7 +79,7 @@ export function eventDeadlineNotice(
   const urgency = deadlineUrgency(deadline, now)
   if (urgency === 'none') return null
   if (urgency === 'expired') return { text: 'Meldefrist abgelaufen', urgency }
-  const when = urgency === 'soon' ? deadlineCountdown(deadline, now) : deadlineFormatter.format(atNoon(deadline))
+  const when = urgency === 'soon' ? deadlineCountdown(deadline, now) : dayMonthLabel(atNoon(deadline))
   return { text: `Meldeschluss ${when}`, urgency }
 }
 

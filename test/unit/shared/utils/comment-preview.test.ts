@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commentPreview } from '~~/shared/utils/comment-preview'
+import { commentAuthorLabel, commentPreview } from '~~/shared/utils/comment-preview'
 
 const ME = 1
 
@@ -55,5 +55,16 @@ describe('commentPreview', () => {
     const empty = { pinned: null, latest: null, label: 'Ersten Kommentar schreiben' }
     expect(preview([])).toEqual(empty)
     expect(preview([comment(2, gone)])).toEqual(empty)
+  })
+})
+
+describe('commentAuthorLabel', () => {
+  it.each([
+    ['another member', 2, 'Robin', ME, 'Robin'],
+    ['the member', ME, 'Mira', ME, 'Du'],
+    ['someone who no longer exists', null, null, ME, 'Unbekannt'],
+    ['someone who no longer exists, without a session', null, null, null, 'Unbekannt'],
+  ])('names %s', (_, userId, name, ownUserId, expected) => {
+    expect(commentAuthorLabel(userId, name, ownUserId)).toBe(expected)
   })
 })

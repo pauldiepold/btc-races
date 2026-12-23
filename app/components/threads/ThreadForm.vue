@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { RoomSlug } from '~~/shared/types/threads'
-import { isAnnouncementRoom, type Room } from '~~/shared/utils/rooms'
+import { isAnnouncementRoom, roomTitle, type Room } from '~~/shared/utils/rooms'
 import { THREAD_TITLE_MAX_LENGTH, threadFormAction } from '~~/shared/utils/thread-form'
 
 /** Raum, Titel und Text eines Beitrags mit festem Hauptbutton. */
 const props = defineProps<{
-  /** Räume zur Auswahl. */
-  rooms: readonly Room[]
+  /** Räume zur Auswahl, nur beim Schreiben. */
+  rooms?: readonly Room[]
+  /** Gespeicherter Stand beim Bearbeiten. Der Raum steht dann fest. */
+  saved?: { title: string, body: string }
   /**
    * Speichert und führt weiter. `false`, wenn das nicht geklappt hat: Dann bleibt alles stehen,
    * und der Button ist wieder frei. Den Fehler meldet der Aufrufer.
@@ -21,7 +23,7 @@ const body = defineModel<string>('body', { required: true })
 const id = useId()
 const bodyField = useTemplateRef('bodyField')
 
-const action = computed(() => threadFormAction({ roomSlug: roomSlug.value, title: title.value, body: body.value }))
+const action = computed(() => threadFormAction({ roomSlug: roomSlug.value, title: title.value, body: body.value }, props.saved))
 const isAnnouncement = computed(() => !!roomSlug.value && isAnnouncementRoom(roomSlug.value))
 
 // Bei Erfolg bleibt der Button gesperrt, bis die nächste Seite da ist. Ein zweiter Tipp
@@ -47,7 +49,22 @@ function onTitleEnter(event: KeyboardEvent) {
 <template>
   <AppFormPage>
     <div class="flex flex-col gap-5">
+      <div v-if="saved && roomSlug">
+        <p class="mb-2 text-sm font-semibold text-muted">
+          Raum
+        </p>
+        <p class="font-semibold">
+          {{ roomTitle(roomSlug) }}
+        </p>
+        <p
+          v-if="isAnnouncement"
+          class="mt-2.5 text-sm text-muted"
+        >
+          Mitglieder werden nicht erneut benachrichtigt.
+        </p>
+      </div>
       <div
+        v-else
         role="group"
         :aria-labelledby="`${id}-room`"
       >

@@ -4,22 +4,11 @@ import { ROOMS } from './rooms'
 import { canCreateThread } from '~~/shared/utils/thread-rules'
 
 // Dieselben Regeln nutzt die Oberfläche.
-export { canCreateThread, canDeleteThread } from '~~/shared/utils/thread-rules'
+export { canCreateThread, canDeleteThread, canEditThread } from '~~/shared/utils/thread-rules'
 
 /** Darf der Aktor in mindestens einem Raum anlegen? Steuert die „Neuer Beitrag"-Sichtbarkeit. */
 export function canCreateInAnyRoom(actor: ThreadActor): boolean {
   return ROOMS.some(room => canCreateThread(actor, room))
-}
-
-/**
- * Darf der Aktor diesen Beitrag editieren? Nur Beiträge (`eventId === null`),
- * nicht soft-gelöscht, Autor oder Admin. Event-Threads haben keinen editierbaren
- * Titel/Body und sind ausgenommen.
- */
-export function canEditThread(actor: ThreadActor, thread: Thread): boolean {
-  if (thread.eventId !== null) return false
-  if (thread.deletedAt !== null) return false
-  return actor.kind === 'admin' || thread.createdBy === actor.userId
 }
 
 /**

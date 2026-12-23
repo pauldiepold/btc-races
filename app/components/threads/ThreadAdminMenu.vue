@@ -2,7 +2,7 @@
 import type { Thread } from '~~/shared/types/threads'
 import { isSamePath } from '~~/shared/utils/back-link'
 import { threadDeleteWarning, threadMenuItems, type ThreadMenuItem } from '~~/shared/utils/thread-menu'
-import { threadPath } from '~~/shared/utils/thread-reference'
+import { editThreadPath, threadPath } from '~~/shared/utils/thread-reference'
 
 /** „⋯“ in der Kopfleiste eines Beitrags mit dem Verwalten-Menü und der Rückfrage zum Löschen. */
 const props = defineProps<{
@@ -82,6 +82,14 @@ async function confirmDelete() {
   >
     <!-- Zeilen über die volle Breite, der Innenabstand des Sheets gilt hier nicht -->
     <div class="-mx-4 divide-y divide-default border-t border-default">
+      <AppListRow
+        v-if="has('edit')"
+        class="min-h-14"
+        icon="i-ph-pencil-simple"
+        title="Beitrag bearbeiten"
+        :to="editThreadPath(thread.id)"
+        @click="menuOpen = false"
+      />
       <AppListRow
         v-if="has('delete')"
         class="min-h-14"

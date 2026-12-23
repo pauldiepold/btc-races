@@ -126,7 +126,7 @@ export async function touchThreadActivity(db: AppDb, threadId: number, at: Date)
     .where(eq(schema.threads.id, threadId))
 }
 
-/** Setzt Titel und Body eines Threads. `lastActivityAt` bleibt unberührt. */
+/** Setzt Titel und Body eines Threads und merkt sich den Zeitpunkt in `editedAt`. `lastActivityAt` bleibt unberührt. */
 export async function updateThreadContent(
   db: AppDb,
   threadId: number,
@@ -134,7 +134,7 @@ export async function updateThreadContent(
 ): Promise<void> {
   await db
     .update(schema.threads)
-    .set({ title: content.title, body: content.body })
+    .set({ title: content.title, body: content.body, editedAt: new Date() })
     .where(eq(schema.threads.id, threadId))
 }
 

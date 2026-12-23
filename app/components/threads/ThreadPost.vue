@@ -66,7 +66,7 @@ const isAnnouncement = computed(() => isAnnouncementRoom(props.post.roomSlug))
             >Admin</span>
           </p>
           <p class="text-sm text-muted">
-            {{ postTimeLabel(post.createdAt, new Date()) }}
+            {{ postTimeLabel(post.createdAt, new Date()) }}{{ post.editedAt ? ' · bearbeitet' : '' }}
           </p>
         </div>
       </div>

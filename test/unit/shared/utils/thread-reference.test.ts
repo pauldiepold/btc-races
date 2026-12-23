@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { legacyEventCommentsPath, threadPath, isEventThread } from '~~/shared/utils/thread-reference'
+import { editThreadPath, legacyEventCommentsPath, threadPath, isEventThread } from '~~/shared/utils/thread-reference'
 
 describe('threadPath', () => {
   it('links event threads to the comments page of the event', () => {
@@ -8,6 +8,12 @@ describe('threadPath', () => {
 
   it('links posts to their own detail page', () => {
     expect(threadPath({ id: 7, event: null })).toBe('/beitraege/7')
+  })
+})
+
+describe('editThreadPath', () => {
+  it('leads to the edit page of a Beitrag', () => {
+    expect(editThreadPath(7)).toBe('/beitraege/7/bearbeiten')
   })
 })
 

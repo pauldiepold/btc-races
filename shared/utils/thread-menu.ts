@@ -1,6 +1,6 @@
-import { actorKind, canDeleteThread, type UserRole } from './thread-rules'
+import { actorKind, canDeleteThread, canEditThread, type UserRole } from './thread-rules'
 
-export type ThreadMenuItem = 'delete'
+export type ThreadMenuItem = 'edit' | 'delete'
 
 /** Einträge von „⋯“ am Beitrag in Anzeige-Reihenfolge. Leer heißt: kein „⋯“. */
 export function threadMenuItems(
@@ -9,7 +9,10 @@ export function threadMenuItems(
 ): ThreadMenuItem[] {
   if (!user) return []
   const actor = { kind: actorKind(user.role), userId: user.id }
-  return canDeleteThread(actor, thread) ? ['delete'] : []
+  const items: ThreadMenuItem[] = []
+  if (canEditThread(actor, thread)) items.push('edit')
+  if (canDeleteThread(actor, thread)) items.push('delete')
+  return items
 }
 
 /** Text der Rückfrage vor dem Löschen. `commentCount` ohne gelöschte. */

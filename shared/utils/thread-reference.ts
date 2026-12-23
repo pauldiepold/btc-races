@@ -1,4 +1,4 @@
-import { classifyPath, EVENT_COMMENTS_SEGMENT } from './route-class'
+import { classifyPath, EDIT_THREAD_SEGMENT, EVENT_COMMENTS_SEGMENT } from './route-class'
 
 /** Ein Event-Thread ist kein eigener Beitrag, sondern ein Verweis auf die Kommentare eines Events. */
 export function isEventThread(thread: { event: unknown | null }): boolean {
@@ -20,8 +20,13 @@ export function legacyEventCommentsPath({ pathname, hash }: { pathname: string, 
 }
 
 /** Ziel-Pfad eines Threads: Event-Threads → Kommentar-Seite des Events, Beiträge → Detailseite. */
-export function threadPath(thread: { id: number, event: { id: string } | null }): string {
+export function threadPath(thread: { id: number | string, event: { id: string } | null }): string {
   return thread.event
     ? eventCommentsPath(thread.event.id)
     : `/beitraege/${thread.id}`
+}
+
+/** Seite zum Bearbeiten eines Beitrags. */
+export function editThreadPath(id: number | string): string {
+  return `${threadPath({ id, event: null })}/${EDIT_THREAD_SEGMENT}`
 }

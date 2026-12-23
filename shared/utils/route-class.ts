@@ -21,6 +21,9 @@ export const PAST_EVENTS_PATH = '/events/vergangen'
 /** Seite zum Schreiben eines Beitrags. */
 export const WRITE_THREAD_PATH = '/beitraege/neu'
 
+/** Seite zum Bearbeiten unterhalb eines Beitrags (`/beitraege/:id/bearbeiten`). */
+export const EDIT_THREAD_SEGMENT = 'bearbeiten'
+
 export type ReservedSegment = (typeof RESERVED_SEGMENTS)[number]
 
 export type RouteClass

@@ -108,6 +108,7 @@ export const threads = sqliteTable('threads', {
   body: text(), // rohes Markdown; nur Beiträge; bei Event-Threads null
   eventId: integer({ mode: 'number' }).unique().references(() => events.id, { onDelete: 'cascade' }),
   lastActivityAt: integer({ mode: 'timestamp' }).notNull(), // wird noch gepflegt; die Liste leitet die Letzte Aktivität ab
+  editedAt: integer({ mode: 'timestamp' }), // Titel oder Body nach dem Anlegen geändert (≠ updatedAt); speist „bearbeitet“
   deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete (nur Beiträge)
   createdBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   ...timestamps(),

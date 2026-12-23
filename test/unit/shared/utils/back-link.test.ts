@@ -14,6 +14,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/abc123', 'Zurück zum Event'],
     ['/beitraege/42', 'Zurück zum Beitrag'],
     ['/beitraege/neu?raum=training', 'Neuer Beitrag'],
+    ['/beitraege/42/bearbeiten', 'Beitrag bearbeiten'],
     ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {
     expect(resolveBackLink({ previous, current: '/xyz789', fallback: eventFallback }))
@@ -108,6 +109,20 @@ describe('resolveBackLink – Neuer Beitrag', () => {
 
   it('Direkteinstieg → Liste', () => {
     expect(resolveBackLink({ previous: null, current, fallback: postFallback }))
+      .toEqual({ kind: 'fallback', to: '/beitraege', label: 'Beiträge' })
+  })
+})
+
+describe('resolveBackLink – Beitrag bearbeiten', () => {
+  const postLink = { to: '/beitraege/42', label: 'Zurück zum Beitrag' }
+
+  it('vom Beitrag kommend → dorthin zurück', () => {
+    expect(resolveBackLink({ previous: '/beitraege/42#neueste', current: '/beitraege/42/bearbeiten', fallback: postLink }))
+      .toEqual({ kind: 'history', label: 'Zurück zum Beitrag' })
+  })
+
+  it('Beitrag, erreicht aus dem eigenen Bearbeiten → Liste statt im Kreis', () => {
+    expect(resolveBackLink({ previous: '/beitraege/42/bearbeiten', current: '/beitraege/42', fallback: postFallback }))
       .toEqual({ kind: 'fallback', to: '/beitraege', label: 'Beiträge' })
   })
 })

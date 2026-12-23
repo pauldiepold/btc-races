@@ -6,16 +6,23 @@ const member = { id: 2, role: 'member' } as const
 const admin = { id: 3, role: 'admin' } as const
 const superuser = { id: 4, role: 'superuser' } as const
 
-const post = { createdBy: author.id, eventId: null, deletedAt: null }
+const post = { roomSlug: 'training', createdBy: author.id, eventId: null, deletedAt: null } as const
 
 describe('threadMenuItems', () => {
-  it('lets the author delete their own Beitrag', () => {
-    expect(threadMenuItems(post, author)).toEqual(['delete'])
+  it('lets the author edit and delete their own Beitrag', () => {
+    expect(threadMenuItems(post, author)).toEqual(['edit', 'delete'])
   })
 
-  it('lets admins and superusers delete a foreign Beitrag', () => {
+  it('lets admins and superusers only delete a foreign Beitrag', () => {
     expect(threadMenuItems(post, admin)).toEqual(['delete'])
     expect(threadMenuItems(post, superuser)).toEqual(['delete'])
+  })
+
+  it('lets admins and superusers also edit a foreign Ankündigung', () => {
+    const announcement = { ...post, roomSlug: 'announcements' } as const
+    expect(threadMenuItems(announcement, admin)).toEqual(['edit', 'delete'])
+    expect(threadMenuItems(announcement, superuser)).toEqual(['edit', 'delete'])
+    expect(threadMenuItems(announcement, member)).toEqual([])
   })
 
   it('offers nothing to other members and without a session', () => {

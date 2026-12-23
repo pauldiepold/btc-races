@@ -19,8 +19,8 @@ export type EditThreadDeps = {
 }
 
 /**
- * Editiert Titel und Body eines Beitrags. Nur Autor oder Admin; nicht bei
- * Event-Threads, nicht bei soft-gelöschten. Hebt `lastActivityAt` NICHT.
+ * Editiert Titel und Body eines Beitrags, Rechte siehe `canEditThread`. Hebt
+ * `lastActivityAt` NICHT. Ohne echte Änderung gilt der Beitrag nicht als bearbeitet.
  */
 export async function editThread(
   input: EditThreadInput,
@@ -40,6 +40,8 @@ export async function editThread(
   ) {
     throw new ThreadError('thread_too_long')
   }
+
+  if (input.title === thread.title && input.body === thread.body) return
 
   await updateThreadContent(deps.db, input.threadId, {
     title: input.title,

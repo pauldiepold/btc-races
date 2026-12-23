@@ -1,5 +1,6 @@
 import type { CommentWithAuthor, ThreadListItem, ThreadWithAuthor } from '~~/shared/types/threads'
 import { countComments } from '~~/shared/utils/comment-preview'
+import { editThreadPath, threadPath } from '~~/shared/utils/thread-reference'
 
 interface ThreadPostData {
   thread: ThreadWithAuthor
@@ -11,8 +12,9 @@ interface ThreadPostData {
  * Ein Beitrag samt Kommentaren für seine Seiten. Kommt man aus der Liste, ist `post` schon mit
  * deren Stand da, während `thread` und die Kommentare laden. Ein gelöschter Beitrag kommt ohne
  * Titel, Text und Kommentare an (`deletedAt`). Vor dem Rendern auf `loaded` warten.
+ * Mit `lazy: false` ist `thread` danach da, sofern das Laden nicht gescheitert ist.
  */
-export function useThreadPost(id: string) {
+export function useThreadPost(id: string, { lazy = true } = {}) {
   const nuxtApp = useNuxtApp()
   // useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter.
   const requestFetch = useRequestFetch()
@@ -33,8 +35,8 @@ export function useThreadPost(id: string) {
     : readCachedData<ThreadListItem[]>(nuxtApp, THREAD_LIST_KEY)?.find(item => !item.event && String(item.id) === id)
 
   const key = `thread-post-${id}`
-  const { fromCache, getCachedData, createReload } = useRouteCache<ThreadPostData>(key, [`/beitraege/${id}`])
-  const loaded = useAsyncData(key, load, { lazy: !returning, getCachedData })
+  const { fromCache, getCachedData, createReload } = useRouteCache<ThreadPostData>(key, [threadPath({ id, event: null }), editThreadPath(id)])
+  const loaded = useAsyncData(key, load, { lazy: lazy && !returning, getCachedData })
   const { data, error, status, refresh } = loaded
 
   const thread = computed(() => data.value?.thread ?? null)
@@ -49,5 +51,13 @@ export function useThreadPost(id: string) {
 
   const reload = createReload(load)
 
-  return { loaded, thread, post, comments, commentCount, error, status, refresh, reload, fromCache }
+  /** Nach dem Bearbeiten: Der neue Text steht sofort da, auch wenn das nächste Neuladen scheitert. */
+  function applyEdit(content: { title: string, body: string }) {
+    changeCachedData<ThreadPostData>(nuxtApp, key, current => ({
+      ...current,
+      thread: { ...current.thread, ...content, editedAt: new Date() },
+    }))
+  }
+
+  return { loaded, thread, post, comments, commentCount, error, status, refresh, reload, fromCache, applyEdit }
 }

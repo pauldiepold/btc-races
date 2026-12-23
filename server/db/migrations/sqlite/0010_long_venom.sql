@@ -1,0 +1,1 @@
+ALTER TABLE `threads` ADD `edited_at` integer;

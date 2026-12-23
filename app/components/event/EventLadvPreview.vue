@@ -44,7 +44,7 @@ const details = computed(() => event.value
       v-else
       role="status"
       aria-label="Ausschreibung wird geladen"
-      class="flex h-[93px] gap-3.5 pt-[13px] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
+      class="flex h-[99px] gap-3.5 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
     >
       <USkeleton class="h-11 w-[34px] shrink-0 rounded-sm" />
       <div class="min-w-0 flex-1 pt-1">

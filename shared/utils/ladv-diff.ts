@@ -83,11 +83,11 @@ export function ladvTodo(
   return null
 }
 
-export type LadvIndicator = 'none' | 'ok' | 'diff' | 'pending'
+/** LADV-Stand einer Anmeldung für Coaches. Was bei `todo` zu tun ist, zeigt erst die Coach-Ansicht. */
+export type LadvIndicator = 'none' | 'ok' | 'todo'
 
 export function getRegistrationLadvIndicator(reg: LadvRegistration): LadvIndicator {
-  const todo = ladvTodo(reg)
-  if (todo) return todo.type === 'register' ? 'diff' : 'pending'
+  if (ladvTodo(reg)) return 'todo'
 
   if (reg.ladvDisciplines !== null
     && diffLadvRegistration(reg.wishDisciplines, reg.ladvDisciplines).length === 0) {

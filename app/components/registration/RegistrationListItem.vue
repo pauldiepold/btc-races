@@ -2,7 +2,6 @@
 import type { RegistrationDetail } from '~~/shared/types/events'
 import { getRegistrationLadvIndicator } from '~~/shared/utils/ladv-diff'
 import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import { LADV_INDICATORS } from '~~/shared/utils/registration-ui'
 
 /** Eine Person im Anmeldungen-Sheet. Antippbar für Coaches und für die eigene Notiz. */
 const props = defineProps<{
@@ -26,9 +25,14 @@ const disciplines = computed(() => [...props.registration.wishDisciplines]
   .join(', ') || undefined,
 )
 
+const LADV_ICONS = {
+  ok: { icon: 'i-ph-check-circle-fill', label: 'In LADV erledigt', class: 'text-(--status-positive)' },
+  todo: { icon: 'i-ph-warning-circle-fill', label: 'LADV-Todo offen', class: 'text-(--status-tentative)' },
+}
+
 const ladv = computed(() => {
   const indicator = props.coach ? getRegistrationLadvIndicator(props.registration) : 'none'
-  return indicator === 'none' ? null : LADV_INDICATORS[indicator]
+  return indicator === 'none' ? null : LADV_ICONS[indicator]
 })
 
 const action = computed(() => props.coach || props.canEditNote
@@ -56,16 +60,20 @@ const action = computed(() => props.coach || props.canEditNote
     </template>
     <template
       v-if="ladv"
-      #badge
+      #trailing
     >
-      <UTooltip :text="ladv.tooltip">
-        <UBadge
-          :icon="ladv.icon"
-          :label="ladv.label"
-          :color="ladv.color"
-          variant="subtle"
-          size="sm"
-        />
+      <UTooltip :text="ladv.label">
+        <span
+          role="img"
+          :aria-label="ladv.label"
+          class="flex shrink-0"
+          :class="ladv.class"
+        >
+          <UIcon
+            :name="ladv.icon"
+            class="size-5"
+          />
+        </span>
       </UTooltip>
     </template>
     <span

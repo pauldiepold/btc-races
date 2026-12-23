@@ -18,6 +18,9 @@ export const EVENT_COMMENTS_SEGMENT = 'kommentare'
 /** Seite der vergangenen Events. */
 export const PAST_EVENTS_PATH = '/events/vergangen'
 
+/** Seite zum Schreiben eines Beitrags. */
+export const WRITE_THREAD_PATH = '/beitraege/neu'
+
 export type ReservedSegment = (typeof RESERVED_SEGMENTS)[number]
 
 export type RouteClass

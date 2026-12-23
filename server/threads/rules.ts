@@ -1,17 +1,10 @@
 import type { Comment, Thread } from '~~/shared/types/threads'
 import type { ThreadActor } from './actor'
-import { ROOMS, type Room } from './rooms'
+import { ROOMS } from './rooms'
+import { canCreateThread } from '~~/shared/utils/thread-rules'
 
-// Dieselbe Regel nutzt die Oberfläche.
-export { canDeleteThread } from '~~/shared/utils/thread-rules'
-
-/**
- * Darf der Aktor in diesem Raum einen Beitrag anlegen?
- * Ankündigungen nur Admin, die übrigen Räume jedes (aktive) Mitglied.
- */
-export function canCreateThread(actor: ThreadActor, room: Room): boolean {
-  return room.allowedCreatorRoles.includes(actor.kind)
-}
+// Dieselben Regeln nutzt die Oberfläche.
+export { canCreateThread, canDeleteThread } from '~~/shared/utils/thread-rules'
 
 /** Darf der Aktor in mindestens einem Raum anlegen? Steuert die „Neuer Beitrag"-Sichtbarkeit. */
 export function canCreateInAnyRoom(actor: ThreadActor): boolean {

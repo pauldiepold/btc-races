@@ -1,10 +1,23 @@
-/**
- * Rechte an Beiträgen, geteilt von Server (`server/threads/rules.ts`) und Oberfläche
- * (`thread-menu.ts`). Durchgesetzt werden sie auf dem Server.
- */
+import type { Room } from './rooms'
+
+// Rechte an Beiträgen, geteilt von Server (`server/threads/rules.ts`) und Oberfläche
+// (`thread-menu.ts`, `thread-form.ts`). Durchgesetzt werden sie auf dem Server.
+
+export type UserRole = 'member' | 'admin' | 'superuser'
+
+/** Admins und Superuser handeln als `admin`, wie auf dem Server (`actorFromSession`). */
+export function actorKind(role: UserRole): 'self' | 'admin' {
+  return role === 'member' ? 'self' : 'admin'
+}
+
 type Actor = { kind: 'self' | 'admin', userId: number }
 
 type Post = { createdBy: number | null, eventId: number | null, deletedAt: Date | string | null }
+
+/** Darf der Aktor in diesem Raum einen Beitrag anlegen? Ankündigungen nur Admins, die übrigen Räume jedes Mitglied. */
+export function canCreateThread(actor: Pick<Actor, 'kind'>, room: Room): boolean {
+  return room.allowedCreatorRoles.includes(actor.kind)
+}
 
 /**
  * Darf der Aktor diesen Beitrag (soft-)löschen? Nur Beiträge (`eventId === null`),

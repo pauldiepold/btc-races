@@ -17,11 +17,11 @@ defineProps<{
   room: RoomSlug | null
   /** Suchbegriff, für die Fundstelle in den Zeilen und die leere Liste. */
   search: string
-  /** Bei leerer Liste den Button „Ersten Beitrag schreiben“ zeigen. */
-  canCreate: boolean
+  /** Ziel von „Ersten Beitrag schreiben“ bei leerer Liste. `null`: ohne diesen Button. */
+  writePath: string | null
 }>()
 
-defineEmits<{ retry: [], create: [], resetFilter: [] }>()
+defineEmits<{ retry: [], resetFilter: [] }>()
 </script>
 
 <template>
@@ -60,10 +60,10 @@ defineEmits<{ retry: [], create: [], resetFilter: [] }>()
       :title="room ? `Noch keine Beiträge in „${roomTitle(room)}“` : 'Noch keine Beiträge'"
     >
       <UButton
-        v-if="canCreate"
+        v-if="writePath"
+        :to="writePath"
         label="Ersten Beitrag schreiben"
         class="h-11 px-4 text-base font-bold"
-        @click="$emit('create')"
       />
     </AppEmptyState>
 

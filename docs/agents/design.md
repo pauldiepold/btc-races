@@ -35,6 +35,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
+| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Vorbild `ThreadsThreadForm` |
+| Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
@@ -92,6 +94,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Felder vor dem Ausblenden `blur()`en. Safari meldet sonst kein `focusout`, und die Navigation bleibt weg.
 - iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
 - Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
+- Safari hält die Schreibmarke nur über der Tastatur, nicht über einem festen Fußbereich davor. `AppFormPage` setzt dessen Höhe als `scroll-padding-bottom`, `AppGrowingTextarea` scrollt danach selbst.
 - `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**
@@ -116,6 +119,8 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - h3 entfernt Umlaute aus `statusMessage`. Meldungen kommen aus `data.message`, für Anmeldungen über `registrationErrorMessage`.
 - Angeheftete Kommentare über `listComments` oder `listCommentsWithAuthors` lesen, nur dort gilt die Regel für den Altbestand.
 - Links zu Event-Kommentaren über `eventCommentsPath`, zu Beiträgen über `threadPath`, zum neuesten Kommentar eines Beitrags dazu `NEWEST_COMMENT_HASH`.
+
+- Wer nach dem Speichern weiterleitet, hält den Button gesperrt, bis die nächste Seite da ist. Sonst speichert ein zweiter Tipp noch einmal (Vorbild `ThreadsThreadForm`).
 
 **Prüfen**
 - Build und `pnpm typecheck` nacheinander: Beide schreiben den Datenbankpfad nach `node_modules/@nuxthub/db`.

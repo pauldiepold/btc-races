@@ -13,6 +13,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/profil', 'Profil'],
     ['/abc123', 'Zurück zum Event'],
     ['/beitraege/42', 'Zurück zum Beitrag'],
+    ['/beitraege/neu?raum=training', 'Neuer Beitrag'],
     ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {
     expect(resolveBackLink({ previous, current: '/xyz789', fallback: eventFallback }))
@@ -94,6 +95,20 @@ describe('resolveBackLink – Kommentar-Seite', () => {
   it('Event, erreicht aus den eigenen Kommentaren → eine Ebene höher statt im Kreis', () => {
     expect(resolveBackLink({ previous: '/xyz789/kommentare', current: '/xyz789', fallback: eventFallback }))
       .toEqual({ kind: 'fallback', to: '/', label: 'Events' })
+  })
+})
+
+describe('resolveBackLink – Neuer Beitrag', () => {
+  const current = '/beitraege/neu'
+
+  it('aus der gefilterten Liste kommend → dorthin zurück', () => {
+    expect(resolveBackLink({ previous: '/beitraege?raum=training', current, fallback: postFallback }))
+      .toEqual({ kind: 'history', label: 'Beiträge' })
+  })
+
+  it('Direkteinstieg → Liste', () => {
+    expect(resolveBackLink({ previous: null, current, fallback: postFallback }))
+      .toEqual({ kind: 'fallback', to: '/beitraege', label: 'Beiträge' })
   })
 })
 

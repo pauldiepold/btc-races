@@ -1,14 +1,14 @@
-import { canDeleteThread } from './thread-rules'
+import { actorKind, canDeleteThread, type UserRole } from './thread-rules'
 
 export type ThreadMenuItem = 'delete'
 
 /** Einträge von „⋯“ am Beitrag in Anzeige-Reihenfolge. Leer heißt: kein „⋯“. */
 export function threadMenuItems(
   thread: Parameters<typeof canDeleteThread>[1],
-  user: { id: number, role: 'member' | 'admin' | 'superuser' } | null | undefined,
+  user: { id: number, role: UserRole } | null | undefined,
 ): ThreadMenuItem[] {
   if (!user) return []
-  const actor = { kind: user.role === 'member' ? 'self' : 'admin', userId: user.id } as const
+  const actor = { kind: actorKind(user.role), userId: user.id }
   return canDeleteThread(actor, thread) ? ['delete'] : []
 }
 

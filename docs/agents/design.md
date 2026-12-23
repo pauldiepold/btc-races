@@ -1,6 +1,6 @@
 # Design und App-Bausteine
 
-Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-Detailseite (`app/pages/[id]/index.vue`) und für Listen `EventListPage`. Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
+Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-Detailseite (`app/pages/[id]/index.vue`), für Listen `EventListPage` und für Formulare auf eigener Seite `app/pages/beitraege/neu.vue`. Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
 
 ## Prinzipien
 
@@ -120,8 +120,10 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - h3 entfernt Umlaute aus `statusMessage`. Meldungen kommen aus `data.message`, für Anmeldungen über `registrationErrorMessage`.
 - Angeheftete Kommentare über `listComments` oder `listCommentsWithAuthors` lesen, nur dort gilt die Regel für den Altbestand.
 - Links zu Event-Kommentaren über `eventCommentsPath`, zu Beiträgen über `threadPath`, zum neuesten Kommentar eines Beitrags dazu `NEWEST_COMMENT_HASH`.
-
 - Wer nach dem Speichern weiterleitet, hält den Button gesperrt, bis die nächste Seite da ist. Sonst speichert ein zweiter Tipp noch einmal (Vorbild `ThreadsThreadForm`).
+
+**Texte**
+- „Thread“ ist ein interner Begriff. In der Oberfläche, in E-Mails und Pushes heißt es Beitrag, Event oder Kommentare (GLOSSARY.md).
 
 **Prüfen**
 - Build und `pnpm typecheck` nacheinander: Beide schreiben den Datenbankpfad nach `node_modules/@nuxthub/db`.

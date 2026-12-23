@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { editThreadPath, legacyEventCommentsPath, threadPath, isEventThread } from '~~/shared/utils/thread-reference'
+import { editThreadPath, legacyEventCommentsPath, threadPath } from '~~/shared/utils/thread-reference'
 
 describe('threadPath', () => {
   it('links event threads to the comments page of the event', () => {
@@ -28,12 +28,5 @@ describe('legacyEventCommentsPath', () => {
     expect(legacyEventCommentsPath({ pathname: '/abc123', hash: '#details' })).toBeNull()
     expect(legacyEventCommentsPath({ pathname: '/abc123/kommentare', hash: '#kommentare' })).toBeNull()
     expect(legacyEventCommentsPath({ pathname: '/beitraege', hash: '#kommentare' })).toBeNull()
-  })
-})
-
-describe('isEventThread', () => {
-  it('is true only for threads with an event', () => {
-    expect(isEventThread({ event: { id: 'abc123' } })).toBe(true)
-    expect(isEventThread({ event: null })).toBe(false)
   })
 })

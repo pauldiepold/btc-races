@@ -96,10 +96,10 @@ async function runBackfillEventThreads() {
   try {
     const res = await $fetch<BackfillResult>('/api/superuser/backfill-event-threads', { method: 'POST' })
     toast.add({
-      title: 'Event-Threads angelegt',
+      title: 'Kommentare für Events angelegt',
       description: res.created === 0
-        ? 'Alle Events hatten bereits einen Thread.'
-        : `${res.created} neue Event-Thread${res.created === 1 ? '' : 's'} angelegt.`,
+        ? 'Alle Events hatten bereits einen Kommentarbereich.'
+        : `${res.created} ${res.created === 1 ? 'neuer Kommentarbereich' : 'neue Kommentarbereiche'} angelegt.`,
       color: 'success',
     })
   }
@@ -275,10 +275,10 @@ async function runBackfillEventThreads() {
     <div class="rounded-[--ui-radius] border border-default p-6 space-y-5 mt-6">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
-          Event-Threads Backfill
+          Kommentare für Events anlegen
         </h2>
         <p class="text-sm text-muted mt-1">
-          Legt für alle Bestands-Events einen Event-Thread an, sofern noch keiner existiert. Idempotent — Wiederholung ist ungefährlich.
+          Legt für alle Bestands-Events einen Kommentarbereich an, sofern noch keiner existiert. Idempotent — Wiederholung ist ungefährlich.
         </p>
       </div>
 

@@ -71,7 +71,7 @@ const typeLabels: Record<NotificationType, string> = {
   reminder_event: 'Event in 2 Tagen',
   admin_late_registration: 'Späte LADV-Anmeldung',
   thread_announcement: 'Ankündigung',
-  thread_new_comment: 'Neuer Thread-Kommentar',
+  thread_new_comment: 'Neuer Kommentar',
 }
 
 const typeOptions = [

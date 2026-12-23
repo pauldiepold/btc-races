@@ -80,7 +80,7 @@ const styles = {
     <EmailButton
       v-if="threadLink"
       :href="threadLink"
-      text="Im Thread öffnen"
+      text="Kommentar ansehen"
     />
   </EmailLayout>
 </template>

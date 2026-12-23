@@ -116,6 +116,20 @@ describe('createComment — notification trigger', () => {
     expect(job!.payload.threadLink).toBe(`http://test.local/beitraege/${threadId}#neueste`)
   })
 
+  it('calls a post without a title „Beitrag“', async () => {
+    const author = await seedUser('autor')
+    const [thread] = await testDb.db.insert(testDb.schema.threads).values({
+      roomSlug: 'training',
+      lastActivityAt: new Date('2026-01-01'),
+      createdBy: author,
+    }).returning()
+
+    await createComment({ threadId: thread!.id, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadTitle).toBe('Beitrag')
+  })
+
   it('does not notify the triggering author', async () => {
     const author = await seedUser('autor')
     const threadId = await seedBeitrag({ createdBy: author })

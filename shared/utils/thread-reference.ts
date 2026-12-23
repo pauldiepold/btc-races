@@ -1,10 +1,5 @@
 import { classifyPath, EDIT_THREAD_SEGMENT, EVENT_COMMENTS_SEGMENT } from './route-class'
 
-/** Ein Event-Thread ist kein eigener Beitrag, sondern ein Verweis auf die Kommentare eines Events. */
-export function isEventThread(thread: { event: unknown | null }): boolean {
-  return thread.event !== null
-}
-
 /** Kommentar-Seite eines Events (ADR 0008). `eventId` ist die Sqid aus der URL. */
 export function eventCommentsPath(eventId: string): string {
   return `/${eventId}/${EVENT_COMMENTS_SEGMENT}`

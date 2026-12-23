@@ -74,7 +74,7 @@ async function deriveThreadTitle(db: AppDb, thread: ThreadRow): Promise<string> 
     })
     if (event?.name) return event.name
   }
-  return 'Thread'
+  return thread.eventId != null ? 'Event' : 'Beitrag'
 }
 
 async function buildThreadLink(thread: ThreadRow): Promise<string> {

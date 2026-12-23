@@ -29,7 +29,7 @@ async function onSend() {
 </script>
 
 <template>
-  <div class="flex items-end gap-2 rounded-[--ui-radius] border border-default bg-elevated p-2">
+  <div class="flex items-end gap-2 rounded-md border border-default bg-elevated p-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-1 has-[textarea:focus-visible]:outline-primary">
     <UTextarea
       v-model="draft"
       :rows="1"

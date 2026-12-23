@@ -38,7 +38,7 @@ function onClick(event: MouseEvent) {
       :for="id"
       class="mb-2 block truncate text-sm font-semibold text-muted"
     >{{ label }}</label>
-    <div class="group relative h-12 rounded-md ring ring-(--field-border) ring-inset has-focus-visible:ring-2 has-focus-visible:ring-primary">
+    <div class="group relative h-12 rounded-md ring ring-(--field-border) ring-inset has-focus-visible:ring-2 has-focus-visible:ring-(--accent-text)">
       <span
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 flex items-center px-3 pointer-fine:group-focus-within:invisible"

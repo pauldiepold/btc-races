@@ -276,7 +276,7 @@ async function openDetail(member: MemberAdminOverviewItem) {
     <!-- Tabelle -->
     <div
       v-else
-      class="rounded-[--ui-radius] border border-default overflow-hidden overflow-x-auto"
+      class="rounded-md border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>
@@ -525,7 +525,7 @@ async function openDetail(member: MemberAdminOverviewItem) {
             </p>
             <div
               v-else
-              class="rounded-[--ui-radius] border border-default divide-y divide-default"
+              class="rounded-md border border-default divide-y divide-default"
             >
               <div
                 v-for="r in registrations"

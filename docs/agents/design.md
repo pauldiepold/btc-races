@@ -9,17 +9,18 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion oder „hier bist du“.** Einzige Ausnahme ist der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats. Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion oder „hier bist du“.** Einzige Ausnahme ist der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
 ## Ecken und Farben
 
-- Ecken nur mit `rounded-sm` (Etiketten, Chatblasen), `rounded-md` (Buttons, Felder) oder `rounded-full`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
+- Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen, Chatblasen), `rounded-md` (Buttons, Felder, Karten) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
 - Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
 - Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad, Zeilenhöhe und Innenabstand der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
-- Wer eine Datei ohnehin anfasst, ersetzt dort `rounded-[--ui-radius]` durch `rounded-sm`, bei Buttons und Feldern durch `rounded-md`.
-- Farben nur über Tokens. Gelb als Schrift, Icon oder Auswahl immer über `--accent-*`: `text-primary` ist auf Weiß nicht lesbar.
+- Farben nur über Tokens. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`.
+- Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
+- Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
 ## Welcher Baustein wofür

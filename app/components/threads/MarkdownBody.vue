@@ -42,7 +42,7 @@ const html = computed(() => renderMarkdown(props.source))
 .md-body :deep(code) {
   font-size: 0.85em;
   padding: 0.1rem 0.3rem;
-  border-radius: 0.25rem;
+  border-radius: var(--ui-radius);
   background: var(--ui-bg-accented);
 }
 .md-body :deep(pre) {

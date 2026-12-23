@@ -21,7 +21,7 @@ onMounted(() => {
   >
     <div
       v-if="visible"
-      class="border-b border-yellow-500/30 bg-yellow-500/10"
+      class="border-b border-primary/30 bg-primary/10"
     >
       <UContainer class="flex items-center gap-3 py-2">
         <UIcon

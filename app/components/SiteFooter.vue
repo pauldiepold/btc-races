@@ -5,7 +5,7 @@ onMounted(() => initPush())
 </script>
 
 <template>
-  <UFooter class="mb-4 border-t border-yellow-500/30">
+  <UFooter class="mb-4 border-t border-primary/30">
     <template #left>
       <div class="flex items-center gap-2">
         <UButton

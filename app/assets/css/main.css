@@ -41,14 +41,23 @@ h1, h2, h3, h4, .font-display {
   --color-on-primary: #09090b;
 }
 
+/* `text-primary` und `outline-primary` in der lesbaren Akzentfarbe, auch in Nuxt UI.
+   Flächen, Rahmen und Ringe (`bg-`, `border-`, `ring-primary`) bleiben gelb. */
+@theme inline {
+  --text-color-primary: var(--accent-text);
+  --outline-color-primary: var(--accent-text);
+}
+
 /* ------------------------------------------------------------------ */
 /* Design tokens — Light mode (default)                                */
 /* ------------------------------------------------------------------ */
 
 :root {
-  --ui-radius: 0.15rem;
+  /* Einziger Wert für die Ecken der App: `rounded-sm`, `-md` und `-lg` leiten sich daraus ab. */
+  --ui-radius: 0.25rem;
 
   --ui-primary: var(--ui-color-primary-500);
+  --ui-warning: var(--status-tentative);
 
   --ui-bg: var(--color-white);
   --ui-bg-muted: var(--color-zinc-50);
@@ -75,6 +84,7 @@ h1, h2, h3, h4, .font-display {
 
 .dark {
   --ui-primary: var(--ui-color-primary-500);
+  --ui-warning: var(--status-tentative);
 
   --ui-bg: var(--color-zinc-950);
   --ui-bg-muted: var(--color-zinc-900);
@@ -100,6 +110,12 @@ h1, h2, h3, h4, .font-display {
 /* ------------------------------------------------------------------ */
 
 @layer base {
+  /* Ohne eigene Fokus-Klassen; Nuxt UI bekommt seinen Fokus in `app.config.ts` */
+  a:focus-visible,
+  button:focus-visible {
+    outline-color: var(--accent-text);
+  }
+
   /* Heading scale — konservativ, mobile-first */
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
@@ -261,9 +277,9 @@ h1, h2, h3, h4, .font-display {
   --status-positive-bg: #dcfce7;
   --status-positive-border: #86c99d;
 
-  /* Vielleicht; auch Warnfarbe für knappe Fristen */
-  --status-tentative: #92400e;
-  --status-tentative-bg: #fef3c7;
+  /* Vielleicht und Warnung, auch `warning` von Nuxt UI */
+  --status-tentative: #c2410c;
+  --status-tentative-bg: #ffedd5;
 
   /* Abgemeldet, Nein, abgesagt */
   --status-negative: #b91c1c;
@@ -276,8 +292,8 @@ h1, h2, h3, h4, .font-display {
   --status-positive-bg: #12291b;
   --status-positive-border: #24583a;
 
-  --status-tentative: #fbbf24;
-  --status-tentative-bg: #33260a;
+  --status-tentative: #fb923c;
+  --status-tentative-bg: #3a1c08;
 
   --status-negative: #f87171;
   --status-negative-bg: #311517;

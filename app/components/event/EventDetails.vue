@@ -124,7 +124,7 @@ function toggle(discipline: string) {
           <button
             type="button"
             :aria-expanded="isOpen(group.discipline)"
-            class="w-full flex items-center justify-between gap-3 min-h-12 py-3 text-left hover:bg-accented/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="w-full flex items-center justify-between gap-3 min-h-12 py-3 text-left hover:bg-accented/50 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             @click="toggle(group.discipline)"
           >
             <span class="text-base font-medium text-highlighted">{{ group.label }}</span>

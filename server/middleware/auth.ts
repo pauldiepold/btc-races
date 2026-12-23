@@ -1,3 +1,6 @@
+import { db } from 'hub:db'
+import { hasAppAccess } from '~~/server/members/session-access'
+
 export default defineEventHandler(async (event) => {
   const path = getRequestURL(event).pathname
 
@@ -17,12 +20,19 @@ export default defineEventHandler(async (event) => {
     = method === 'GET'
       && (path === '/api/events' || /^\/api\/events\/[^/]+$/.test(path))
 
-  if (isPublicEventsRoute) {
+  if (!path.startsWith('/api/')) {
     return
   }
 
-  // Alle anderen /api/-Routen erfordern eine Session
-  if (path.startsWith('/api/')) {
+  // Die Session überlebt das Ende der Mitgliedschaft. Nach `clearUserSession` sehen
+  // auch die Handler dieses Requests keine Session mehr.
+  const { user } = await getUserSession(event)
+  if (user && !await hasAppAccess(db, user.id)) {
+    await clearUserSession(event)
+  }
+
+  // Ohne Session geht es dort als Gast weiter, alle anderen /api/-Routen antworten mit 401
+  if (!isPublicEventsRoute) {
     await requireUserSession(event)
   }
 })

@@ -44,6 +44,7 @@ defineEmits<{ retry: [], resetFilter: [] }>()
 
     <AppEmptyState
       v-else-if="threads && search.trim()"
+      accent
       icon="i-ph-magnifying-glass"
       title="Keine Beiträge gefunden"
     >
@@ -56,6 +57,7 @@ defineEmits<{ retry: [], resetFilter: [] }>()
 
     <AppEmptyState
       v-else-if="threads"
+      accent
       icon="i-ph-chats-circle"
       :title="room ? `Noch keine Beiträge in „${roomTitle(room)}“` : 'Noch keine Beiträge'"
     >

@@ -14,6 +14,11 @@ export function isAttending(status: RegistrationStatus): boolean {
   return status === 'registered' || status === 'yes'
 }
 
+/** Ist dieser Wechsel des Status eine Zusage? `null`: keine Anmeldung. */
+export function isCommitment(before: RegistrationStatus | null, after: RegistrationStatus | null): boolean {
+  return after !== null && isAttending(after) && !(before !== null && isAttending(before))
+}
+
 /** Wen Nachrichten zu Änderung, Absage und Wiederaufnahme eines Events erreichen. */
 export const NOTIFIED_STATUSES: readonly RegistrationStatus[] = ['registered', 'yes', 'maybe']
 

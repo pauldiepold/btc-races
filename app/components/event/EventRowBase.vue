@@ -65,10 +65,13 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
   >
     <span class="w-[34px] shrink-0 pt-[13px] text-center font-display">
       <span
-        class="block text-[13px] leading-[18px] font-medium"
+        class="-mx-1.5 block text-[13px] leading-[18px] font-medium"
         :class="day.isToday ? 'text-(--accent-text)' : 'text-muted'"
       >{{ day.weekday }}</span>
-      <span class="block text-2xl leading-7 font-bold tabular-nums">{{ day.day }}</span>
+      <span
+        class="block text-2xl font-bold tabular-nums"
+        :class="day.isToday ? 'mt-0.5 rounded-md bg-primary leading-8 text-on-primary' : 'leading-7'"
+      >{{ day.day }}</span>
       <span
         v-if="showMonth && event.date"
         class="block text-[13px] leading-[18px] font-medium text-muted"

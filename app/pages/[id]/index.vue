@@ -92,6 +92,9 @@ const registrationOpen = ref(false)
 const registrationsOpen = ref(false)
 const ladvTodosOnly = ref(false)
 
+/** So lange verdeckt das schließende Anmelde-Sheet die Leiste noch. */
+const SHEET_CLOSING_MS = 250
+
 const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
   ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
   : 0,
@@ -242,6 +245,7 @@ function shareEvent() {
         :event="privateDetail"
         :reload="reload"
         :return-focus="() => registrationBar?.focusTarget()"
+        @committed="registrationBar?.glow({ delay: SHEET_CLOSING_MS })"
       />
       <RegistrationListSheet
         v-if="privateDetail"

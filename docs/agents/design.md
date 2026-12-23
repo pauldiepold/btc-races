@@ -9,7 +9,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion oder „hier bist du“.** Einzige Ausnahme ist der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo und an leeren Listen. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Animationen antworten auf einen Tipp:** Sie laufen einmal, nie beim Laden oder dauerhaft, und verzögern weder Navigation noch Speichern. Möglichst nur `transform` und `opacity`. Bei „Bewegung reduzieren“ entfallen sie.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
@@ -30,11 +30,11 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
 | Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
-| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
+| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, mobil mit Logo davor, kein Zurück. „Erstellen“ als `AppTopBarButton` mit `primary`: gelb, mobil als Kreis. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab |
-| Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
+| Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot. Leere Liste und keine Treffer mit `accent` (Icon auf zartgelber Fläche), bei Fehlern `role="alert"` und grau |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
@@ -113,7 +113,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `--ui-header-height` enthält den oberen sicheren Rand. Was unter der Kopfleiste klebt, nutzt `--app-top-bar-bottom`.
 - Leere Felder vom Typ `date` und `time` haben in Safari weder Höhe noch Platzhalter, und iOS öffnet die Auswahl nur beim Tipp auf das echte Feld. `AppDateField` und `AppDateRow` legen es deshalb durchsichtig über den eigenen Text.
 - Raleway setzt Ziffern mit Unterlängen. Layout `subpage` und `AppSheet` haben `lining-nums`, anderes braucht es selbst.
-- „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, dort vorher `matchMedia` fragen (Vorbild `MobileNavBar`).
+- „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, dort vorher `matchMedia` fragen (Vorbilder `MobileNavBar` und `glow` in `RegistrationBar`).
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
 - `theme-color` folgt in `app.vue` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.

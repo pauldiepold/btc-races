@@ -4,6 +4,7 @@ import type { EventDetail } from '~~/shared/types/events'
 import { disciplineOptions, previousSelection } from '~~/shared/utils/discipline-selection'
 import { getLadvRemovals } from '~~/shared/utils/ladv-diff'
 import {
+  isCommitment,
   isDeadlineLocked,
   ladvReportLabel,
   registrationHint,
@@ -22,6 +23,11 @@ const props = defineProps<{
   reload: () => Promise<boolean>
   /** Siehe `AppSheet`: Nach dem Speichern steht in der Anmelde-Leiste ein anderer Button. */
   returnFocus: () => HTMLElement | null | undefined
+}>()
+
+const emit = defineEmits<{
+  /** Das Mitglied hat zugesagt, und die Seite zeigt es schon. Das Sheet schließt gerade. */
+  committed: []
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -131,6 +137,7 @@ async function run(kind: 'save' | 'unregister', action: () => Promise<void>) {
 }
 
 async function register() {
+  const before = registration.value?.status ?? null
   try {
     await $fetch(`/api/events/${props.event.id}/registrations`, {
       method: 'POST',
@@ -149,6 +156,7 @@ async function register() {
     }
   }
   await finish('Du bist angemeldet')
+  if (isCommitment(before, registration.value?.status ?? null)) emit('committed')
 }
 
 const hasChanges = () => Object.keys(changedInputs(saved.value, inputs.value)).length > 0

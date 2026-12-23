@@ -3,8 +3,8 @@
  * Kopfleiste für Unterseiten: Zurück, Titel, Aktionen (Slot `actions`).
  * Mobil klebt sie oben, am Desktop ist sie eine Zeile unter der Kopfnavigation. Ohne
  * großen Titel auf der Seite ist ihr Titel die Überschrift; dann klebt sie auch dort.
- * Ohne `backLabel` ist sie der Kopf einer Hauptseite: großer Titel, kein Zurück, am
- * Desktop scrollt sie mit.
+ * Ohne `backLabel` ist sie der Kopf einer Hauptseite: großer Titel, mobil mit Logo
+ * davor, kein Zurück, am Desktop scrollt sie mit.
  * Mit `largeTitle` sieht eine Unterseite mobil aus wie sonst und am Desktop wie eine
  * Hauptseite: Zurück über dem großen Titel, beides scrollt mit.
  * Mit `v-model:search` hat sie mobil ein Suchfeld, das Titel und Aktionen ersetzt. Am
@@ -140,9 +140,15 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
         ? 'pl-[max(1rem,env(safe-area-inset-left))] lg:gap-1.5 lg:px-4'
         : ['gap-1 pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-1.5', largeTitle ? 'lg:flex-col lg:items-start lg:gap-3.5' : '']"
     >
+      <UIcon
+        v-if="isMainPage"
+        name="i-btc-logo"
+        aria-hidden="true"
+        class="mr-2 -ml-1 size-9 shrink-0 text-yellow-500 lg:hidden"
+      />
       <h1
         v-if="isMainPage"
-        class="min-w-0 flex-1 truncate text-[28px] leading-[1.15] tracking-[-0.025em] text-default lg:text-[30px]"
+        class="min-w-0 flex-1 truncate text-2xl leading-[1.15] tracking-[-0.025em] text-default lg:text-[30px]"
       >
         {{ title }}
       </h1>

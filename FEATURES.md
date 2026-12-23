@@ -20,7 +20,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Hauptnavigation
 
 - Mobil (eingeloggt): schwebende Pille Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317
-- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzen Startseite und Beiträge-Liste (Kopfleiste mit großem Titel, ohne Zurück), vergangene Events, Event-Detailseite, Kommentar-Seite sowie Beitrag, Schreiben und Bearbeiten. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359
+- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzen Startseite und Beiträge-Liste (Kopfleiste mit großem Titel, ohne Zurück), vergangene Events, Event-Detailseite, Kommentar-Seite, Beitrag, Schreiben und Bearbeiten sowie Meine und vergangene Anmeldungen, Profil und Benachrichtigungen. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359, #365
 - Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein, auch im Querformat — #317, #328
 - Farben und Bewegung app-weit: dunkle Schrift auf allen gelben Buttons (zentral in `app.config.ts`), Gelb als Schrift und Auswahl über `--accent-*`, auch in der Desktop-Navigation und am Login-Button, eigene Chat-Blase als Token `--own-bubble-bg`, keine Animationen bei reduzierter Bewegung — #328, #335, #343
 - Regeln für Seiten und Bausteine: [`docs/agents/design.md`](./docs/agents/design.md) — #328
@@ -94,7 +94,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Anmeldungen-Sheet (`RegistrationListSheet`): Reiter je Status mit Anzahl, Filter nach Disziplin und Altersklasse ab zwei verschiedenen Werten, eigene Zeile oben als „Du“, Notizen bei allen Event-Typen (`registrationListView` in `shared/utils/registration-list.ts`) — #323
 - Eigene Notiz bei Training, Social und Wettkämpfen zum Selbstmelden: über die eigene Zeile im Anmeldungen-Sheet hinzufügen und ändern, solange die Anmelde-Sperre nicht gilt (`RegistrationNoteSheet`) — #323
 - LADV-Anmeldung und -Abmeldung über interne Proxy-Endpunkte
-- Eigene Anmeldungen unter `/anmeldungen` einsehen
+- „Meine Anmeldungen“ (`/anmeldungen`): nur Kommendes nach Monaten, das nächste Event zuerst, in Zeilen wie in der Event-Liste. Dazu eigene Disziplinen, LADV-Meldestatus und bei „Vielleicht“ der Meldeschluss; Zusagen haben kein Icon. „Nicht dabei“ fehlt, „Abgemeldet“ steht nur da, solange die Abmeldung bei LADV offen ist, abgesagte Events bleiben (`selectMyRegistrations`, `ladvReportStatus`, `myRegistrationDetails` in `shared/utils/my-registrations.ts`) — #366, #367
+- „Vergangene Anmeldungen“ (`/anmeldungen/vergangen`) auf eigener Seite, das Neueste zuerst, ohne abgesagte Events und „Vielleicht“. Beide Seiten teilen sich eine Antwort der API und bleiben wie die Event-Liste im Speicher (`useMyRegistrations`, `RegistrationMyRegistrationListPage`) — #367, #369
+- Art-Filter auf beiden Seiten, sobald es zwei Arten gibt, je Seite getrennt und im selben Adressformat wie auf der Startseite (`useCategoryFilter`) — #368
 - Admin-Proxy-Anmeldung: Admins können über das Verwalten-Menü der Event-Detailseite Mitglieder anmelden, auch nach der Meldefrist und bei vergangenen, nicht aber bei abgesagten Events — als Sheet (`RegistrationMemberSheet`) in zwei Schritten: Mitgliedersuche (bereits Angemeldete und bei LADV Mitglieder ohne Startpass gesperrt), dann typ-spezifisches Formular mit der gemeinsamen Disziplinauswahl; „Zurück“ führt zur Suche. Reaktiviert abgemeldete Anmeldungen, bei LADV optional sofortiger LADV-Stand und Links zur LADV-Meldung — #118, #325
 
 ---
@@ -123,6 +125,13 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Seed-Endpunkt (`POST /api/superuser/seed`) für Entwicklungs- und Preview-Daten
 - Superuser-Seite (`/superuser`) mit Seed-Trigger und Push-Test-Trigger
+
+---
+
+## Profil
+
+- Profil (`/profil`) als Zeilen: Avatar, Name, E-Mail und Sparten, Admins und Superuser mit gelbem Ring und Rolle. Darunter Benachrichtigungen samt Zustand von Push auf diesem Gerät, Darstellung, App installieren (nicht in der installierten App), Verwaltung je Rolle, Campai-Raum für Fragen und Ausloggen; mobil dazu Website, Instagram und GitHub — #370
+- Darstellung „System“, „Hell“ oder „Dunkel“ (Voreinstellung), dieselbe Auswahl in Profil und Benutzermenü (`AppColorModeSelect`) — #370
 
 ---
 
@@ -178,4 +187,4 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage. Er und der Hinweis auf der Startseite erscheinen auch auf iPhone und iPad ohne installierte App, andere Browser ohne Push sehen keinen (`needsPushNotice`) — #371
 - Auf der Startseite steht der Hinweis mobil stattdessen als erste Zeile der Eventliste (`PushNotice`, am Desktop bleibt der Banner). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts — #341
 - Push-Dialog (`PushModal.vue`) als `AppSheet`, Zurück schließt ihn. Drei Fälle: „Push aktivieren“ mit den Themen, „Erst die App installieren“ mit dem Weg zur Anleitung und „Push erlauben“ mit den Schritten für das eigene Gerät (`shared/utils/push-dialog.ts`). Lehnt man die Frage des Browsers ab, wechselt er zu „Push erlauben“, bei einem Fehler bleibt er mit Meldung offen — #346, #371
-- Test-Push-Endpoint `POST /api/superuser/test-push` (sendet an alle Geräte des Superusers)
+- Test-Push-Endpoint `POST /api/superuser/test-push` (Superuser-Seite, mit Rückfrage; sendet an alle Mitglieder mit verbundenem Gerät)

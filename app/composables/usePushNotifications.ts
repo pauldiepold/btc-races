@@ -274,7 +274,6 @@ export function usePushNotifications() {
 
   return {
     state,
-    isSupported: readonly(isSupported),
     isGranted,
     isDenied,
     isSubscribed: readonly(isSubscribed),
@@ -282,9 +281,7 @@ export function usePushNotifications() {
     device,
     needsInstallFirst,
     needsNotice,
-    bannerDismissed: readonly(bannerDismissed),
     isStateKnown: readonly(isStateKnown),
-    serverSyncStatus: readonly(serverSyncStatus),
     isPushChannelAvailable,
     init,
     subscribe,

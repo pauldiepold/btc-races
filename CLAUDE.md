@@ -36,7 +36,7 @@ pnpm db:migrate       # Migrationen lokal anwenden
 
 ### Verzeichnisstruktur
 - `app/` — Frontend (pages, components, middleware, emails, assets)
-  - `components/` — nach Domäne sortiert, nicht nach Seite: `event/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
+  - `components/` — nach Domäne sortiert, nicht nach Seite: `event/`, `notification/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
   - `layouts/` — `default` („Standard“), `subpage` („Unterseite“ mit `AppTopBar` statt Header/Footer/Push-Banner auf dem Handy), `admin`
 - `server/` — Backend (api-routes, db-schema, tasks, email-service, external APIs)
 - `shared/` — Typen, die server- und clientseitig geteilt werden

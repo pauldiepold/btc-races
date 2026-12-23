@@ -31,7 +31,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
-| Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung |
+| Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab |
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
@@ -42,14 +42,17 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Eingabe als Entwurf auf dem Gerät | `useFormDraft` mit eigenem Schlüssel und eigenen `DraftRules`, dazu `AppDraftNotice` über den Feldern. Vorbilder `useEventDraft` mit `event-draft.ts` (nur geänderte Felder, auf den aktuellen Stand gelegt) und `useThreadDraft` mit `thread-draft.ts` (ganzer Text, mit Hinweis auf fremde Änderungen). Eine neue Art in `DRAFT_KINDS` eintragen. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
-| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
-| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
-| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum nehmen `useToday` direkt (`EventForm`, LADV-Import). Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts`. Nur nach Art: `useCategoryFilter` |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList`, `useMyRegistrations` oder `useThreadList` (alle `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum nehmen `useToday` direkt (`EventForm`, LADV-Import). Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
-| Event als Zeile zeigen | `EventRowBase` (Vorbild `EventListRow`); ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
+| Event als Zeile zeigen | `EventRowBase` (Vorbilder `EventListRow` und `MyRegistrationRow`), nach Monaten in `EventMonthSections`, Platzhalter `EventMonthSkeleton`; ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
+| Darstellung wählen | `AppColorModeSelect` |
+| Push auf diesem Gerät | `usePushNotifications`: `state` nennt den Zustand, vor `isStateKnown` ist nichts bekannt. `subscribe` und `unsubscribe` zeigen keine Meldungen, das macht der Aufrufer. Alles, was auf den Service Worker wartet, mit `withTimeout` begrenzen |
+| Push erklären oder erlauben | `PushModal`, wählt den Fall für das Gerät selbst. Nicht in etwas einhängen, das nach dem Aktivieren verschwindet |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
 | Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`) |
@@ -132,6 +135,14 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Angeheftete Kommentare über `listComments` oder `listCommentsWithAuthors` lesen, nur dort gilt die Regel für den Altbestand.
 - Links zu Event-Kommentaren über `eventCommentsPath`, zu Beiträgen über `postPath`, zu beidem über `threadPath`, zum neuesten Kommentar eines Beitrags dazu `NEWEST_COMMENT_HASH`.
 - Wer nach dem Speichern weiterleitet, hält den Button gesperrt, bis die nächste Seite da ist. Sonst speichert ein zweiter Tipp noch einmal (Vorbild `ThreadsThreadForm`).
+
+**Push und Benachrichtigungen**
+- Eine neue Art von Benachrichtigung braucht einen Platz in genau einem Thema (`notification-topics.ts`), dort stehen auch alle Texte. Ein Test prüft das.
+- Safari ohne installierte App meldet Push als nicht unterstützt: `needsInstallFirst` immer vor der Unterstützung prüfen. Ein iPad meldet sich als Mac, deshalb `device` nehmen, nicht den User-Agent.
+- `Notification.requestPermission()` zuerst und noch im Tipp aufrufen. Nur so ist „abgelehnt“ von „geschlossen“ zu unterscheiden.
+
+**Icons**
+- Namen in `.vue`-Dateien schreiben, nicht in `.ts`: Nur dort findet sie der Scan für das Client-Bundle, sonst lädt das Icon erst nach.
 
 **Texte**
 - „Thread“ ist ein interner Begriff. In der Oberfläche, in E-Mails und Pushes heißt es Beitrag, Event oder Kommentare (GLOSSARY.md).

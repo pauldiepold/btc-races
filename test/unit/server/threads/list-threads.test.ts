@@ -52,6 +52,7 @@ async function seedEvent(opts: {
   name?: string
   type?: 'training' | 'competition' | 'ladv' | 'ladv_external' | 'social'
   date?: string | null
+  endDate?: string | null
   location?: string | null
   cancelledAt?: Date
 } = {}): Promise<number> {
@@ -59,6 +60,7 @@ async function seedEvent(opts: {
     name: opts.name ?? 'Test-Event',
     type: opts.type ?? 'training',
     date: opts.date ?? '2026-06-01',
+    endDate: opts.endDate ?? null,
     location: opts.location ?? null,
     cancelledAt: opts.cancelledAt,
   }).returning()
@@ -141,6 +143,7 @@ describe('listThreads', () => {
       name: 'BBM 5000m',
       type: 'competition',
       date: '2026-06-15',
+      endDate: '2026-06-17',
       location: 'Mommsenstadion',
     })
     await seedComment(await seedEventThread({ eventId, roomSlug: 'races' }), { createdAt: new Date('2026-03-01') })
@@ -154,6 +157,7 @@ describe('listThreads', () => {
       name: 'BBM 5000m',
       type: 'competition',
       date: '2026-06-15',
+      endDate: '2026-06-17',
       location: 'Mommsenstadion',
       cancelled: false,
     })

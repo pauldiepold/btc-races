@@ -1,4 +1,5 @@
-import { isEventPast } from '~~/shared/utils/deadlines'
+import { isDayPast } from '~~/shared/utils/deadlines'
+import { isLastDayAfterFirst } from '~~/shared/utils/event-days'
 import { isSameDaySchedule } from '~~/shared/utils/event-times'
 import type { EventType } from '~~/shared/utils/registration'
 import { ensureEventThread } from '~~/server/threads'
@@ -13,6 +14,8 @@ export type CreateManualEventInput = {
   type: EventType
   name: string
   date: string
+  /** Letzter Tag eines mehrtägigen Events. Es hat dann keine Uhrzeiten. */
+  endDate?: string | null
   startTime?: string | null
   duration?: number | null
   location?: string | null
@@ -44,13 +47,18 @@ export async function createManualEvent(
     throw new EventError('priority_not_allowed')
   }
 
-  if (isEventPast(input.date, now)) throw new EventError('date_in_past')
+  if (isDayPast(input.date, now)) throw new EventError('date_in_past')
+  if (input.endDate) {
+    if (!isLastDayAfterFirst(input.date, input.endDate)) throw new EventError('invalid_last_day')
+    if (input.startTime || input.duration) throw new EventError('last_day_with_times')
+  }
   if (!isSameDaySchedule(input.startTime ?? null, input.duration ?? null)) throw new EventError('invalid_times')
 
   const values: EventInsert = {
     type: input.type,
     name: input.name,
     date: input.date,
+    endDate: input.endDate ?? null,
     startTime: input.startTime ?? null,
     duration: input.duration ?? null,
     location: input.location ?? null,

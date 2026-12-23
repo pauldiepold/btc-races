@@ -63,6 +63,7 @@ export const events = sqliteTable('events', {
   date: text(), // YYYY-MM-DD (kein Timezone-Overhead, LADV liefert immer Berliner Mitternacht)
   startTime: text(), // HH:MM, optional
   duration: integer(), // Minuten, optional
+  endDate: text(), // YYYY-MM-DD, letzter Tag eines mehrtägigen Events; dann ohne startTime und duration
   location: text(),
   description: text(),
   registrationDeadline: text(), // YYYY-MM-DD
@@ -77,7 +78,7 @@ export const events = sqliteTable('events', {
   priority: text().$type<'A' | 'B' | 'C'>(),
 
   // LADV-spezifische Felder
-  ladvId: integer(),
+  ladvId: integer().unique(),
   ladvData: text({ mode: 'json' }),
   ladvLastSync: integer({ mode: 'timestamp' }),
 

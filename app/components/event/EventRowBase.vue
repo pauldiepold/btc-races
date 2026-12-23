@@ -2,12 +2,12 @@
 import { NuxtLink } from '#components'
 import type { EventBasics } from '~~/shared/types/events'
 import { atNoon, shortMonthLabel } from '~~/shared/utils/calendar-day'
-import { eventDayColumn, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 
 /**
- * Zeile eines Events mit Datumsspalte, Name, Status-Icon, Startzeit, Ort und Angaben. Was darin
+ * Zeile eines Events mit Datumsspalte (erster Tag), Name, Status-Icon, Startzeit oder Zeitraum, Ort und Angaben. Was darin
  * steht, bestimmt die Zeile der jeweiligen Liste (Vorbild `EventListRow`). Mit `id` ist die
  * ganze Zeile ein Link, sonst reine Anzeige (`EventLadvPreview`). Daher nur Fließelemente (`span`), auch in den Slots.
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
@@ -15,7 +15,7 @@ import type { RegistrationStatus } from '~~/shared/utils/registration'
  * Ändern sich Höhen, `EventMonthSkeleton` nachziehen.
  */
 const props = defineProps<{
-  event: Pick<EventBasics, 'type' | 'name' | 'date' | 'startTime' | 'location' | 'cancelledAt'> & { id?: string }
+  event: Pick<EventBasics, 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'location' | 'cancelledAt'> & { id?: string }
   today: Date
   /** Status als Icon, `null` ohne. Bei abgesagten Events entfällt es immer. */
   status: RegistrationStatus | null
@@ -28,7 +28,7 @@ const props = defineProps<{
 }>()
 
 defineSlots<{
-  /** Rechts neben Startzeit und Ort */
+  /** Rechts neben Startzeit oder Zeitraum und Ort */
   aside?: () => unknown
   /** Etikett vor den Angaben. Nur übergeben, wenn es eins gibt: Es macht die dritte Zeile höher. */
   badge?: () => unknown
@@ -51,6 +51,7 @@ const DETAIL_CLASSES: Record<EventRowDetail['tone'], string> = {
 
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
 const day = computed(() => eventDayColumn(props.event.date, props.today))
+const when = computed(() => eventRowWhen(props.event))
 const location = computed(() => shortEventLocation(props.event.location))
 const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STATUS_ICONS[props.status] : null)
 </script>
@@ -100,16 +101,16 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
       </span>
 
       <span
-        v-if="event.startTime || location || $slots.aside"
+        v-if="when || location || $slots.aside"
         class="mt-0.5 flex items-center gap-2.5"
       >
         <span class="min-w-0 flex-1 truncate">
           <span
-            v-if="event.startTime"
+            v-if="when"
             class="font-semibold"
             :class="{ 'text-default': !event.cancelledAt }"
-          >{{ event.startTime }}</span>
-          <template v-if="event.startTime && location"> · </template>
+          >{{ when }}</span>
+          <template v-if="when && location"> · </template>
           {{ location }}
         </span>
         <slot name="aside" />

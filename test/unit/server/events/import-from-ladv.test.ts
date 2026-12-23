@@ -202,6 +202,21 @@ describe('importEventFromLadv — Dedup', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
   })
+
+  it('creates one event when two people import the same competition at once, the other one learns its id', async () => {
+    const actors = [adminActor(await seedUser()), adminActor(await seedUser())]
+
+    const results = await Promise.allSettled(actors.map(actor =>
+      importEventFromLadv({ eventType: 'ladv', ladvId: 555, ladvData: makeLadvData() }, actor, { db, now: NOW })))
+
+    const [event, ...others] = await testDb.db.query.events.findMany()
+    expect(others).toEqual([])
+    expect(results.find(({ status }) => status === 'fulfilled')).toMatchObject({ value: { id: event!.id } })
+    expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
+      reason: { code: 'ladv_id_already_imported', data: { existingEventId: event!.id } },
+    })
+    expect(await loadNotificationJobs(testDb)).toHaveLength(1)
+  })
 })
 
 describe('importEventFromLadv — rejected competitions', () => {

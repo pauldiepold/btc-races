@@ -2,7 +2,7 @@ import type { schema } from 'hub:db'
 import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreField } from '~~/shared/utils/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
 import { recipients } from './recipients'
-import { isEventPast } from '~~/shared/utils/deadlines'
+import { isDayPast } from '~~/shared/utils/deadlines'
 import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 const CORE_FIELD_LABEL: Record<EventCoreField, string> = {
@@ -28,7 +28,7 @@ export async function notifyEventChanged(
   db?: NotifyDb,
 ): Promise<void> {
   if (eventAfter.cancelledAt != null) return
-  if (isEventPast(eventAfter.date)) return
+  if (isDayPast(eventAfter.date)) return
 
   const fieldChanges = diffEventCoreFields(
     toEventCoreSnapshot(eventBefore),

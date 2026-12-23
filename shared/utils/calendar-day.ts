@@ -4,6 +4,7 @@ const TIME_ZONE = 'Europe/Berlin'
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: TIME_ZONE })
 const dayMonthFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: TIME_ZONE })
 const shortMonthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: TIME_ZONE })
+const shortDayMonthFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: TIME_ZONE })
 const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE })
 
@@ -25,6 +26,11 @@ export function dayMonthLabel(at: Date): string {
   return dayMonthFormat.format(at)
 }
 
+/** „28. Apr.“, in Berliner Zeit. */
+export function shortDayMonthLabel(at: Date): string {
+  return shortDayMonthFormat.format(at)
+}
+
 /** „Mai“, „Dez“, in Berliner Zeit. */
 export function shortMonthLabel(at: Date): string {
   return shortMonthFormat.format(at).replace('.', '')
@@ -33,6 +39,17 @@ export function shortMonthLabel(at: Date): string {
 /** „14. Apr. 2026“, in Berliner Zeit. */
 export function shortDateLabel(at: Date): string {
   return shortDateFormat.format(at)
+}
+
+/**
+ * Zeitraum aus zwei Kalendertagen: „1.–5. Mai“, „30. Apr. – 3. Mai“. Mit `year` steht das Jahr am
+ * letzten Tag, über den Jahreswechsel an beiden. Von Hand, weil `formatRange` je Browser andere
+ * Leerzeichen setzt als der Server.
+ */
+export function dayRangeLabel(first: string, last: string, { year = false } = {}): string {
+  const label = (day: string, withYear: boolean) => (withYear ? shortDateLabel : shortDayMonthLabel)(atNoon(day))
+  if (first.slice(0, 7) === last.slice(0, 7)) return `${Number(first.slice(8, 10))}.–${label(last, year)}`
+  return `${label(first, year && first.slice(0, 4) !== last.slice(0, 4))} – ${label(last, year)}`
 }
 
 /** „08:15“, in Berliner Zeit. */

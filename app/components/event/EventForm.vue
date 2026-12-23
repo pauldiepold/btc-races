@@ -2,11 +2,23 @@
 import type { EventDetail } from '~~/shared/types/events'
 import { atNoon, shortDateLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
 import { berlinDay } from '~~/shared/utils/deadlines'
-import { completeLink, eventFormAction, eventFormTexts, hasOwnLink, isDeadlineAfterEvent, type EventFormValues } from '~~/shared/utils/event-form'
+import { moveFirstDay, type EventDayInputs } from '~~/shared/utils/event-days'
+import {
+  completeLink,
+  emptyEventForm,
+  eventFormAction,
+  eventFormTexts,
+  eventFormValues,
+  hasOwnLink,
+  isDeadlineAfterEvent,
+  switchMultiDay,
+  type EventFormValues,
+} from '~~/shared/utils/event-form'
 import { moveStart, type EventTimes } from '~~/shared/utils/event-times'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { detectLadvDiff } from '~~/shared/utils/ladv'
 import type { EventType } from '~~/shared/utils/registration'
+import { addDaysToIsoDate } from '~~/shared/utils/reminder-dates'
 
 /** Felder eines Events mit festem Hauptbutton. Laden, Senden und Weiterleiten macht die Seite. */
 const props = defineProps<{
@@ -54,10 +66,28 @@ const minDate = computed(() => {
   return saved && saved < now ? saved : now
 })
 
-const dateLabel = computed(() => values.value.date ? `Datum · ${weekdayLabel(atNoon(values.value.date))}` : 'Datum')
+/** Frühester letzter Tag in der Auswahl: nach dem ersten und nicht vergangen. Auch hier bleibt der gespeicherte wählbar. */
+const minEndDate = computed(() => {
+  const now = berlinDay(today.value)
+  const { date } = values.value
+  const earliest = date >= now ? addDaysToIsoDate(date, 1) : now
+  const saved = props.event?.endDate
+  return saved && saved < earliest ? saved : earliest
+})
 
-// Beim Tippen und Drehen kommen Zwischenwerte an. Das Ende wandert deshalb von dem Stand aus mit,
-// den die Zeiten beim Betreten des Felds hatten.
+const withWeekday = (label: string, date: string) => date ? `${label} · ${weekdayLabel(atNoon(date))}` : label
+
+// Beim Tippen und Drehen kommen Zwischenwerte an. Ende und letzter Tag wandern deshalb von dem Stand
+// aus mit, den die Angaben beim Betreten des Felds hatten.
+let daysBefore: EventDayInputs | null = null
+const firstDay = computed({
+  get: () => values.value.date,
+  set: date => Object.assign(values.value, moveFirstDay(daysBefore ?? values.value, date)),
+})
+function rememberDays() {
+  daysBefore = { date: values.value.date, endDate: values.value.endDate }
+}
+
 let timesBefore: EventTimes | null = null
 const startTime = computed({
   get: () => values.value.startTime,
@@ -66,6 +96,17 @@ const startTime = computed({
 function rememberTimes() {
   timesBefore = { startTime: values.value.startTime, endTime: values.value.endTime }
 }
+
+// Wer versehentlich umschaltet, bekommt seine Eingaben zurück.
+let beforeSwitch = props.event ? eventFormValues(props.event) : emptyEventForm()
+const multiDay = computed({
+  get: () => values.value.multiDay,
+  set: (isMultiDay) => {
+    const switched = switchMultiDay(values.value, isMultiDay, beforeSwitch)
+    beforeSwitch = { ...values.value }
+    Object.assign(values.value, switched)
+  },
+})
 
 /** Wo die Eingaben gerade von LADV abweichen, der Wert aus LADV. */
 const ladvDiff = computed(() => props.event?.ladvData ? detectLadvDiff(values.value, props.event.ladvData) : {})
@@ -178,11 +219,37 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
       </div>
 
       <div>
-        <div class="grid grid-cols-[1.55fr_1fr_1fr] gap-2">
+        <div
+          v-if="multiDay"
+          class="grid grid-cols-2 gap-2"
+        >
+          <AppDateField
+            v-model="firstDay"
+            type="date"
+            :label="withWeekday('Von', values.date)"
+            placeholder="Wählen"
+            :min="minDate"
+            :disabled="locked"
+            @focus="rememberDays"
+            @blur="daysBefore = null"
+          />
+          <AppDateField
+            v-model="values.endDate"
+            type="date"
+            :label="withWeekday('Bis', values.endDate)"
+            placeholder="Wählen"
+            :min="minEndDate"
+            :disabled="locked"
+          />
+        </div>
+        <div
+          v-else
+          class="grid grid-cols-[1.55fr_1fr_1fr] gap-2"
+        >
           <AppDateField
             v-model="values.date"
             type="date"
-            :label="dateLabel"
+            :label="withWeekday('Datum', values.date)"
             placeholder="Wählen"
             :min="minDate"
             :disabled="locked"
@@ -209,16 +276,20 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
           field="Datum"
           :value="shortDateLabel(atNoon(ladvDiff.date))"
           :disabled="locked"
-          :class="ladvDiff.startTime ? '' : '-mb-2'"
-          @apply="applyLadv({ date: ladvDiff.date })"
+          @apply="applyLadv(moveFirstDay(values, ladvDiff.date))"
         />
         <EventLadvHint
-          v-if="ladvDiff.startTime"
+          v-if="ladvDiff.startTime && !multiDay"
           field="Start"
           :value="`${ladvDiff.startTime} Uhr`"
           :disabled="locked"
-          class="-mb-2"
           @apply="applyLadv(moveStart(values, ladvDiff.startTime))"
+        />
+        <AppSwitchRow
+          v-model="multiDay"
+          label="Mehrtägig"
+          :disabled="locked"
+          class="mt-2 -mb-2"
         />
       </div>
 

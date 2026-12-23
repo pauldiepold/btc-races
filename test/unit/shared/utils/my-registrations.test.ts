@@ -17,6 +17,7 @@ interface Options {
   type?: EventType
   status?: RegistrationStatus
   date?: string | null
+  endDate?: string | null
   startTime?: string | null
   cancelledAt?: Date | null
   registrationDeadline?: string | null
@@ -28,7 +29,7 @@ const registration = ({ type = 'training', status = 'yes', wish = [], ladv = nul
   status,
   wishDisciplines: wish,
   ladvDisciplines: ladv,
-  event: { type, date: '2026-05-16', startTime: null, cancelledAt: null, registrationDeadline: null, ...event },
+  event: { type, date: '2026-05-16', endDate: null, startTime: null, cancelledAt: null, registrationDeadline: null, ...event },
 })
 
 describe('selectMyRegistrations', () => {
@@ -72,6 +73,13 @@ describe('selectMyRegistrations', () => {
     expect(selectMyRegistrations(today, 'past', evening)).toHaveLength(0)
     expect(selectMyRegistrations(today, 'upcoming', afterMidnight)).toHaveLength(0)
     expect(selectMyRegistrations(today, 'past', afterMidnight)).toHaveLength(1)
+  })
+
+  it('counts a multi-day event as upcoming until its last day is over', () => {
+    expect(isListed('upcoming', { date: '2026-05-01', endDate: '2026-05-05' })).toBe(true)
+    expect(isListed('past', { date: '2026-05-01', endDate: '2026-05-05' })).toBe(false)
+    expect(isListed('upcoming', { date: '2026-05-01', endDate: past })).toBe(false)
+    expect(isListed('past', { date: '2026-05-01', endDate: past })).toBe(true)
   })
 
   it('counts events without a date as upcoming', () => {

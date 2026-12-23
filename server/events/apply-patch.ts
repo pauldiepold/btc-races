@@ -4,13 +4,16 @@ import { decideChangeNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
 import { canModifyEvent, canSetPriority } from './rules'
-import { isEventPast } from '~~/shared/utils/deadlines'
+import { isDayPast, isEventPast } from '~~/shared/utils/deadlines'
 import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
+import { isLastDayAfterFirst } from '~~/shared/utils/event-days'
 import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event-times'
 
 export type EventPatch = {
   name?: string
   date?: string | null
+  /** Letzter Tag eines mehrtägigen Events. Es hat keine Uhrzeiten; wer umschaltet, schickt sie als `null` mit. */
+  endDate?: string | null
   startTime?: string | null
   duration?: number | null
   /** Neues Ende als „HH:MM“ statt `duration`. Es gilt zum Start, der beim Speichern in der Datenbank steht. */
@@ -54,13 +57,14 @@ export async function applyEventPatch(
   }
 
   const patch = withDuration(dbEvent, input)
-  assertValidDate(dbEvent, patch, now)
+  assertValidDays(dbEvent, patch, now)
   assertValidTimes(dbEvent, patch)
 
   const updates: Partial<EventInsert> = { updatedAt: now }
 
   if (patch.name !== undefined) updates.name = patch.name
   if ('date' in patch) updates.date = patch.date ?? null
+  if ('endDate' in patch) updates.endDate = patch.endDate ?? null
   if ('startTime' in patch) updates.startTime = patch.startTime ?? null
   if ('duration' in patch) updates.duration = patch.duration ?? null
   if ('location' in patch) updates.location = patch.location ?? null
@@ -100,24 +104,33 @@ export async function applyEventPatch(
 
 function withDuration(dbEvent: EventRow, { endTime, ...patch }: EventPatch): Omit<EventPatch, 'endTime'> {
   if (endTime === undefined) return patch
-  const { startTime = dbEvent.startTime } = patch
+  const { startTime = dbEvent.startTime, endDate = dbEvent.endDate } = patch
+  if (endDate !== null) throw new EventError('last_day_with_times')
   const duration = durationBetween(startTime ?? '', endTime)
   if (duration === null) throw new EventError('invalid_times')
   return { ...patch, duration }
 }
 
-/** Geprüft wird nur ein geändertes Datum: Ein vergangenes Event lässt sich sonst nicht mehr korrigieren. */
-function assertValidDate(dbEvent: EventRow, patch: EventPatch, now: Date) {
-  if (patch.date === undefined) return
-  const savedDate = dbEvent.date?.slice(0, 10) ?? null
-  if (patch.date === savedDate) return
-  if (patch.date === null) throw new EventError('date_required')
-  if (isEventPast(patch.date, now)) throw new EventError('date_in_past')
+/**
+ * Geprüft wird nur, was sich ändert: Ein vergangenes Event lässt sich sonst nicht mehr korrigieren
+ * und ein laufendes nicht verlängern. Auch wer nur den ersten Tag eines laufenden übrig lässt, legt
+ * es in die Vergangenheit.
+ */
+function assertValidDays(dbEvent: EventRow, patch: EventPatch, now: Date) {
+  const saved = { date: dbEvent.date?.slice(0, 10) ?? null, endDate: dbEvent.endDate }
+  const { date = saved.date, endDate = saved.endDate } = patch
+  if (date === saved.date && endDate === saved.endDate) return
+  if (date === null && saved.date !== null) throw new EventError('date_required')
+  if (date !== saved.date && isDayPast(date, now)) throw new EventError('date_in_past')
+  if (endDate !== null && !isLastDayAfterFirst(date, endDate)) throw new EventError('invalid_last_day')
+  if (isEventPast({ date, endDate }, now)) throw new EventError('date_in_past')
 }
 
 /** Alte Dauern, die nicht zu einem Tag passen, bleiben gültig, bis jemand Start oder Dauer ändert. */
 function assertValidTimes(dbEvent: EventRow, patch: EventPatch) {
-  const { startTime = dbEvent.startTime, duration = dbEvent.duration } = patch
+  const { startTime = dbEvent.startTime, duration = dbEvent.duration, endDate = dbEvent.endDate } = patch
+  const isChanged = startTime !== dbEvent.startTime || duration !== dbEvent.duration || endDate !== dbEvent.endDate
+  if (isChanged && endDate !== null && (startTime !== null || duration !== null)) throw new EventError('last_day_with_times')
   if (startTime === dbEvent.startTime && duration === dbEvent.duration) return
   if (!isSameDaySchedule(startTime, duration)) throw new EventError('invalid_times')
 }

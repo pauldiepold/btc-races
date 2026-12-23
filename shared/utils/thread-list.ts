@@ -1,14 +1,11 @@
 import type { RoomSlug, ThreadLatestComment } from '../types/threads'
-import { atNoon, dayMonthLabel, timeLabel, weekdayLabel, withYear } from './calendar-day'
+import { atNoon, dayMonthLabel, dayRangeLabel, shortDayMonthLabel, timeLabel, weekdayLabel, withYear } from './calendar-day'
 import { commentAuthorLabel } from './comment-preview'
-import { berlinDay, daysUntilDeadline } from './deadlines'
+import { berlinDay, daysUntilDeadline, type EventDays } from './deadlines'
 import { markdownToLine } from './markdown'
 import { getEventTypeLabel, type EventType } from './registration'
 import { isAnnouncementRoom, roomTitle } from './rooms'
 import { threadSearchExcerpt, type SearchableThread } from './thread-search'
-
-const TIME_ZONE = 'Europe/Berlin'
-const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: TIME_ZONE })
 
 /** Letzte Aktivität in der Zeile, in Berliner Zeit: „08:15“, „Gestern“, „So“, „28. Apr.“ oder „12. Jan. 2025“. */
 export function threadRowTime(at: Date | string, now: Date): string {
@@ -18,7 +15,7 @@ export function threadRowTime(at: Date | string, now: Date): string {
   if (daysAgo <= 0) return timeLabel(date)
   if (daysAgo === 1) return 'Gestern'
   if (daysAgo <= 6) return weekdayLabel(date)
-  return withYear(shortDateFormat.format(date), berlinDay(date), now)
+  return withYear(shortDayMonthLabel(date), berlinDay(date), now)
 }
 
 /**
@@ -38,9 +35,9 @@ export function threadRowPreview(
   return `${commentAuthorLabel(comment.userId, comment.authorFirstName, ownUserId)}: ${markdownToLine(comment.body)}`
 }
 
-/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Training am 5. Mai“ oder „Wettkampf ohne Termin“. */
+/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Training am 5. Mai“, „Social-Event, 1.–5. Mai“ oder „Wettkampf ohne Termin“. */
 export function threadRowOrigin(
-  thread: { roomSlug: RoomSlug, event: { type: EventType, date: string | null } | null },
+  thread: { roomSlug: RoomSlug, event: EventDays & { type: EventType } | null },
   now: Date,
 ): string {
   const { roomSlug, event } = thread
@@ -48,5 +45,9 @@ export function threadRowOrigin(
   // Die allgemeine Bezeichnung für Social ist nur „Event“, hier soll die Art erkennbar sein.
   const label = event.type === 'social' ? 'Social-Event' : getEventTypeLabel(event.type)
   if (!event.date) return `${label} ohne Termin`
+  if (event.endDate) {
+    const isThisYear = event.date.slice(0, 4) === berlinDay(now).slice(0, 4)
+    return `${label}, ${dayRangeLabel(event.date, event.endDate, { year: !isThisYear })}`
+  }
   return `${label} am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
 }

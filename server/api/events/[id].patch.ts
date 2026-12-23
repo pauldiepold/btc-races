@@ -9,6 +9,7 @@ import { actorFromSession, applyEventPatch, withEventErrorMapping } from '~~/ser
 const patchEventSchema = z.object({
   name: z.string().min(1, 'Name ist erforderlich').optional(),
   date: z.string().date().optional().nullable(),
+  endDate: z.string().date().optional().nullable(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Ungültiges Format, erwartet HH:MM').optional().nullable(),
   duration: z.number().int().positive().optional().nullable(),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Ungültiges Format, erwartet HH:MM').optional(),

@@ -5,6 +5,8 @@ export type EventErrorCode
     | 'date_required'
     | 'date_in_past'
     | 'invalid_times'
+    | 'invalid_last_day'
+    | 'last_day_with_times'
     | 'ladv_id_already_imported'
     | 'ladv_cancelled'
 

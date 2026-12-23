@@ -1,5 +1,5 @@
-import { atNoon, dayMonthLabel, weekdayLabel } from './calendar-day'
-import { daysUntilDeadline, deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from './deadlines'
+import { atNoon, dayMonthLabel, dayRangeLabel, weekdayLabel } from './calendar-day'
+import { daysUntilDeadline, deadlineCountdown, deadlineUrgency, type DeadlineUrgency, type EventDays } from './deadlines'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 
@@ -53,6 +53,11 @@ export function eventDayColumn(date: string | null, now: Date = new Date()): {
   }
 }
 
+/** Vor dem Ort: Startzeit, bei einem mehrtägigen Event der Zeitraum („1.–5. Mai“). */
+export function eventRowWhen({ date, endDate, startTime }: EventDays & { startTime: string | null }): string | null {
+  return date && endDate ? dayRangeLabel(date, endDate) : startTime
+}
+
 /** Kurzform eines Orts: bei „Stadt · Sportstätte“ nur die Sportstätte. */
 export function shortEventLocation(location: string | null): string | null {
   const [first, second] = location?.split('·').map(part => part.trim()) ?? []
@@ -64,9 +69,8 @@ export function shortEventLocation(location: string | null): string | null {
  * bei Gästen immer. `null`, wenn nichts zu sagen ist.
  */
 export function eventDeadlineNotice(
-  event: {
+  event: EventDays & {
     type: EventType
-    date: string | null
     cancelledAt: Date | string | null
     registrationDeadline: string | null
   },

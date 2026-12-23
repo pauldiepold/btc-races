@@ -21,6 +21,8 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   date_in_past: 'Das Datum liegt in der Vergangenheit.',
   ladv_cancelled: 'Der Wettkampf ist in LADV abgesagt.',
   invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
+  invalid_last_day: 'Der letzte Tag muss nach dem ersten liegen.',
+  last_day_with_times: 'Ein mehrtägiges Event hat keine Uhrzeiten.',
 }
 
 /**

@@ -165,6 +165,29 @@ describe('createManualEvent — date', () => {
   })
 })
 
+describe('createManualEvent — several days', () => {
+  const create = async (values: { endDate?: string | null, startTime?: string, duration?: number }) => {
+    const ownerId = await seedUser()
+    const { id } = await createManualEvent({ type: 'social', name: 'Trainingslager', date: '2099-05-30', ...values }, selfActor(ownerId), { db })
+    return loadEvent(id)
+  }
+
+  it('saves the last day, without times', async () => {
+    expect(await create({ endDate: '2099-06-03' })).toMatchObject({ date: '2099-05-30', endDate: '2099-06-03', startTime: null, duration: null })
+    expect((await create({ endDate: null }))?.endDate).toBeNull()
+  })
+
+  it.each([
+    ['the last day is the first', { endDate: '2099-05-30' }, 'invalid_last_day'],
+    ['the last day is before the first', { endDate: '2099-05-29' }, 'invalid_last_day'],
+    ['it has a start time, too', { endDate: '2099-06-03', startTime: '10:00' }, 'last_day_with_times'],
+    ['it has a duration, too', { endDate: '2099-06-03', duration: 60 }, 'last_day_with_times'],
+  ])('creates nothing if %s', async (_, values, code) => {
+    await expect(create(values)).rejects.toMatchObject({ code })
+    expect(await testDb.db.query.events.findFirst()).toBeUndefined()
+  })
+})
+
 describe('createManualEvent — times', () => {
   const create = async (times: { startTime?: string, duration?: number }) => {
     const ownerId = await seedUser()

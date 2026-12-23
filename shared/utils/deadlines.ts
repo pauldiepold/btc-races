@@ -33,11 +33,24 @@ export function isWithinDeadlineWindow(
   return diffDays <= days
 }
 
-// Vergangenes Event (Glossar): das Datum liegt vor dem heutigen Kalendertag (Berliner Zeit).
-// Am Event-Tag selbst noch nicht vergangen, ohne Datum nie.
-export function isEventPast(date: string | null, now: Date = new Date()): boolean {
-  if (!date) return false
-  return date.slice(0, 10) < berlinDay(now)
+/** Liegt vor dem heutigen Kalendertag (Berliner Zeit). Ohne Tag nie. */
+export function isDayPast(day: string | null, now: Date = new Date()): boolean {
+  if (!day) return false
+  return day.slice(0, 10) < berlinDay(now)
+}
+
+/** Erster und letzter Tag eines Events. Ein eintägiges hat keinen letzten Tag. */
+export interface EventDays {
+  date: string | null
+  endDate: string | null
+}
+
+/**
+ * Vergangenes Event (Glossar): Sein letzter Tag ist vorbei, beim eintägigen der einzige. Ohne Datum
+ * nie. In Datenbank-Abfragen steht dafür `lastDayColumn` (`server/events/persistence.ts`).
+ */
+export function isEventPast({ date, endDate }: EventDays, now: Date = new Date()): boolean {
+  return isDayPast(endDate ?? date, now)
 }
 
 export type DeadlineUrgency = 'expired' | 'soon' | 'normal' | 'none'

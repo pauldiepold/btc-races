@@ -7,7 +7,7 @@ import type { LadvAusschreibung } from '~~/shared/types/ladv'
 import { berlinDay } from '~~/shared/utils/deadlines'
 import { getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import type { AppDb } from './persistence'
+import { lastDayColumn, type AppDb } from './persistence'
 
 /** Wer die Liste sieht; `null` ist ein Gast. */
 export type EventListViewer = { userId: number, role: 'member' | 'admin' | 'superuser' } | null
@@ -35,8 +35,8 @@ export async function listEvents(
 
   const conditions = [
     timeRange === 'past'
-      ? lt(schema.events.date, today)
-      : or(isNull(schema.events.date), gte(schema.events.date, today)),
+      ? lt(lastDayColumn, today)
+      : or(isNull(schema.events.date), gte(lastDayColumn, today)),
   ]
   // Gäste sehen nur öffentliche Event-Typen.
   if (!viewer) conditions.push(inArray(schema.events.type, getPublicEventTypes()))
@@ -46,6 +46,7 @@ export async function listEvents(
     type: schema.events.type,
     name: schema.events.name,
     date: schema.events.date,
+    endDate: schema.events.endDate,
     startTime: schema.events.startTime,
     duration: schema.events.duration,
     location: schema.events.location,

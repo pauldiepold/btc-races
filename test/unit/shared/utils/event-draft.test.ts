@@ -11,6 +11,8 @@ const saved: EventFormValues = {
   ...empty, name: 'Parklauf', date: '2026-05-14', startTime: '09:00', endTime: '12:00', location: 'Volkspark', raceType: 'road',
 }
 
+const camp: EventFormValues = { ...empty, name: 'Trainingslager', date: '2026-05-14', multiDay: true, endDate: '2026-05-18' }
+
 /** Formular, in das jemand ausgehend von `start` etwas eingegeben hat. */
 const typed = (start: EventFormValues, changes: Partial<EventFormValues>) =>
   ({ ...eventDraftRules.fresh(start), values: { ...start, ...changes } })
@@ -43,6 +45,17 @@ describe('what ends up in the draft', () => {
     expect(record(saved, { endTime: '11:00' })?.changes).toEqual({ endTime: '11:00' })
   })
 
+  it('holds the last day together with an own first day, but a new last day alone', () => {
+    expect(record(camp, { date: '2026-05-15' })?.changes).toEqual({ date: '2026-05-15', endDate: '2026-05-18' })
+    expect(record(camp, { endDate: '2026-05-20' })?.changes).toEqual({ endDate: '2026-05-20' })
+    expect(record(saved, { date: '2026-05-15' })?.changes).toEqual({ date: '2026-05-15' })
+  })
+
+  it('holds the switch to several days before a last day is chosen', () => {
+    expect(record(empty, { multiDay: true })?.changes).toEqual({ multiDay: true })
+    expect(record(saved, { multiDay: true, startTime: '', endTime: '' })?.changes).toEqual({ multiDay: true, startTime: '', endTime: '' })
+  })
+
   it('is not needed while nothing but white space changed', () => {
     expect(record(saved, {})).toBeNull()
     expect(record(saved, { name: 'Parklauf ' })).toBeNull()
@@ -61,8 +74,15 @@ describe('reading a draft', () => {
     expect(eventDraftRules.read(storage, key)).toEqual(draft)
   })
 
+  it('finds a draft with several days again', () => {
+    const storage = createStorage()
+    const draft = record(saved, { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' })!
+    writeDraft(storage, key, draft)
+    expect(eventDraftRules.read(storage, key)).toEqual(draft)
+  })
+
   it('leaves out what the form does not understand', () => {
-    const changes = { name: 'Lauf', date: 'morgen', raceType: 'mond', priority: 5, letzterTag: '2026-05-20' }
+    const changes = { name: 'Lauf', date: 'morgen', multiDay: 'ja', endDate: 'bald', raceType: 'mond', priority: 5, letzterTag: '2026-05-20' }
     expect(read({ savedAt, changes })).toEqual({ savedAt, changes: { name: 'Lauf' } })
   })
 
@@ -108,6 +128,24 @@ describe('resuming a draft', () => {
     expect(form.shownAt).toBeNull()
   })
 
+  it('switches to several days, whatever times others have set', () => {
+    const draft = record(saved, { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' })!
+    expect(resume(draft.changes, { ...saved, startTime: '10:00', endTime: '13:00' }).values)
+      .toEqual({ ...saved, multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' })
+  })
+
+  it('reads a draft from before there were several days, and drops its times if the event has some by now', () => {
+    const old = { name: 'Parklauf Süd', startTime: '08:00', endTime: '11:00' }
+    expect(resume(old, saved).values).toEqual({ ...saved, ...old })
+    expect(resume(old, camp).values).toEqual({ ...camp, name: 'Parklauf Süd' })
+  })
+
+  it('drops an own last day if the event has just one day by now', () => {
+    const form = resume({ endDate: '2026-05-20' }, saved)
+    expect(form.values).toEqual(saved)
+    expect(form.shownAt).toBeNull()
+  })
+
   it('shows no draft if the event says the same by now', () => {
     expect(resume({ location: 'Potsdam' }, { ...saved, location: 'Potsdam' }).shownAt).toBeNull()
   })
@@ -119,7 +157,7 @@ describe('resuming a draft', () => {
 
   it('keeps an old duration the form cannot show', () => {
     const event: EditableEvent = {
-      type: 'training', name: 'Trainingslager', date: '2026-05-14', startTime: '18:00', duration: 48 * 60, location: null, description: null,
+      type: 'training', name: 'Trainingslager', date: '2026-05-14', endDate: null, startTime: '18:00', duration: 48 * 60, location: null, description: null,
       registrationDeadline: null, announcementLink: null, raceType: null, championshipType: null, priority: null, cancelledAt: null,
     }
     const current = { ...empty, name: 'Trainingslager', date: '2026-05-14', startTime: '18:00' }

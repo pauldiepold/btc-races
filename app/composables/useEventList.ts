@@ -36,7 +36,7 @@ export function useEventList(timeRange: EventListTimeRange) {
   const today = useToday()
   // Was seit dem Laden vergangen ist, fällt sofort weg, auch wenn das Neuladen nach Mitternacht scheitert.
   const events = computed<EventListEntry[] | undefined>(() => timeRange === 'upcoming'
-    ? data.value?.filter((event: EventListEntry) => !isEventPast(event.date, today.value))
+    ? data.value?.filter((event: EventListEntry) => !isEventPast(event, today.value))
     : data.value)
 
   watch([eventChanges, today], update)

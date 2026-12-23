@@ -1,4 +1,6 @@
 import type { EventPublicDetail, EventResponse } from '../types/events'
+import { dayRangeLabel } from './calendar-day'
+import type { EventDays } from './deadlines'
 import { getEventTypeLabel } from './registration'
 
 const OG_EXCERPT_MAX = 160
@@ -21,6 +23,11 @@ export function formatEventDay(value: Date | string | null | undefined): string 
     .replace('.,', ',')
 }
 
+/** Zeitraum eines mehrtägigen Events mit Jahr: „1.–5. Mai 2026“. `null` beim eintägigen und ohne Datum. */
+export function formatEventPeriod({ date, endDate }: EventDays): string | null {
+  return date && endDate ? dayRangeLabel(date, endDate, { year: true }) : null
+}
+
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const min = minutes % 60
@@ -33,12 +40,13 @@ function endTime(startTime: string, duration: number): string {
   return [Math.floor(total / 60) % 24, total % 60].map(n => String(n).padStart(2, '0')).join(':')
 }
 
-/** Tag mit Start- und Endzeit; ohne Startzeit steht dort die Dauer, falls bekannt. */
-export function formatEventSchedule(event: {
-  date: string | null
+/** Tag mit Start- und Endzeit; ohne Startzeit steht dort die Dauer, falls bekannt. Mehrtägig nur der Zeitraum. */
+export function formatEventSchedule(event: EventDays & {
   startTime: string | null
   duration: number | null
 }): string | null {
+  const period = formatEventPeriod(event)
+  if (period) return period
   const day = formatEventDay(event.date)
   if (!day) return null
   const { startTime, duration } = event
@@ -63,7 +71,7 @@ export function generateEventOgDescription(event: EventResponse | undefined): st
 
   const parts: string[] = []
 
-  const dateStr = formatEventDate(event.date)
+  const dateStr = formatEventPeriod(event) ?? formatEventDate(event.date)
   if (dateStr) parts.push(dateStr)
 
   if (event.location) parts.push(event.location)

@@ -100,7 +100,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
 - Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
 - Safari hält die Schreibmarke nur über der Tastatur, nicht über einem festen Fußbereich davor. `AppFormPage` setzt dessen Höhe als `scroll-padding-bottom`, `AppGrowingTextarea` scrollt danach selbst.
-- Felder für Datum und Uhrzeit melden beim Tippen und Drehen Zwischenwerte, auch leere. Was davon abhängt, vom Stand beim Betreten des Felds aus rechnen (Vorbild Start und Ende in `EventForm`).
+- Felder für Datum und Uhrzeit melden beim Tippen und Drehen Zwischenwerte, auch leere. Was davon abhängt, vom Stand beim Betreten des Felds aus rechnen (Vorbild Start und Ende, Von und Bis in `EventForm`).
 - `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**

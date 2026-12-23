@@ -1,11 +1,14 @@
-import { emptyEventForm, followEvent, type EventFormValues, type ManualEventType } from './event-form'
+import { emptyEventForm, followEvent, withOneSchedule, type EventFormValues, type ManualEventType } from './event-form'
 import { draftStorageKey, readStoredDraft, type DraftRules, type DraftState } from './form-draft'
 
 /** Entwurf auf dem Gerät (Glossar). */
 export interface EventDraft {
   /** Zeitpunkt der letzten Eingabe (ISO). */
   savedAt: string
-  /** Nur, was vom gespeicherten Event bzw. vom leeren Formular abweicht. Ein neuer Start steht immer mit dem Ende da. */
+  /**
+   * Nur, was vom gespeicherten Event bzw. vom leeren Formular abweicht. Ein neuer Start steht immer
+   * mit dem Ende da, ein neuer erster Tag mit dem letzten, wenn es einen gibt.
+   */
   changes: Partial<EventFormValues>
 }
 
@@ -23,6 +26,8 @@ const isOneOf = (...options: unknown[]) => (value: unknown) => options.includes(
 const FIELD_CHECKS: Record<keyof EventFormValues, (value: unknown) => boolean> = {
   name: isText,
   date: isDay,
+  multiDay: isOneOf(true, false),
+  endDate: isDay,
   startTime: isTime,
   endTime: isTime,
   location: isText,
@@ -41,12 +46,14 @@ function pick(values: Partial<EventFormValues>, isPicked: (field: keyof EventFor
 }
 
 const isTimeField = (field: keyof EventFormValues) => field === 'startTime' || field === 'endTime'
-const trimmed = (value: string | null) => value?.trim() ?? null
+const trimmed = (value: EventFormValues[keyof EventFormValues]) => typeof value === 'string' ? value.trim() : value
 
 /** Leerraum am Rand zählt nicht, er wird beim Speichern abgeschnitten. */
 function changedValues(values: EventFormValues, saved: EventFormValues): Partial<EventFormValues> {
   const isChanged = (field: keyof EventFormValues) => trimmed(values[field]) !== trimmed(saved[field])
-  return pick(values, field => isChanged(field) || (field === 'endTime' && isChanged('startTime')))
+  return pick(values, field => isChanged(field)
+    || (field === 'endTime' && isChanged('startTime'))
+    || (field === 'endDate' && values.multiDay && isChanged('date')))
 }
 
 const isSame = (values: EventFormValues, saved: EventFormValues) => !Object.keys(changedValues(values, saved)).length
@@ -74,10 +81,8 @@ export const eventDraftRules: DraftRules<EventFormValues, EventFormValues, Event
   follow: ({ values, base, shownAt }, saved) =>
     withDraftTime(base ? followEvent(values, base, saved) : { ...saved }, saved, shownAt),
   read,
-  resume: (_, { changes, savedAt }, saved) => {
-    const values = { ...saved, ...changes }
-    return withDraftTime({ ...values, endTime: values.startTime && values.endTime }, saved, savedAt)
-  },
+  resume: (_, { changes, savedAt }, saved) =>
+    withDraftTime(withOneSchedule({ ...saved, ...changes }), saved, savedAt),
   record: (form, saved, now) => ({
     form,
     draft: isSame(form.values, saved) ? null : { savedAt: now.toISOString(), changes: changedValues(form.values, saved) },

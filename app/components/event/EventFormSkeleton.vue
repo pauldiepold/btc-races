@@ -53,6 +53,13 @@ const fields = [
             class="w-full"
             :class="field"
           />
+          <div
+            v-if="name === 'date'"
+            class="mt-2 -mb-2 flex h-11 items-center justify-between"
+          >
+            <USkeleton class="h-3 w-20" />
+            <USkeleton class="h-7 w-12 rounded-full" />
+          </div>
         </div>
       </template>
     </div>

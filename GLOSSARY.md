@@ -88,7 +88,7 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (`requireSuperuser`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
-**Mehrtägiges Event** — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
+**Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
 
 **Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Ein Event lässt sich nicht in die Vergangenheit legen, weder beim Erstellen noch beim Verschieben.
 

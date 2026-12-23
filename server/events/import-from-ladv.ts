@@ -1,11 +1,11 @@
 import type { LadvPreview, NormalizedLadvData } from '~~/shared/types/ladv'
-import { isEventPast } from '~~/shared/utils/deadlines'
+import { isDayPast } from '~~/shared/utils/deadlines'
 import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
 import { EventError } from './errors'
 import { decideCreateNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
-import { findByLadvId, insertEvent, type AppDb, type EventInsert } from './persistence'
+import { findByLadvId, insertLadvEvent, type AppDb, type EventInsert } from './persistence'
 
 export type ImportEventFromLadvInput = {
   eventType: 'ladv' | 'ladv_external'
@@ -30,15 +30,12 @@ export async function importEventFromLadv(
   const { db, now = new Date() } = deps
   const { eventType, ladvId, ladvData } = input
 
-  const existing = await findByLadvId(db, ladvId)
-  if (existing) {
-    throw new EventError('ladv_id_already_imported', undefined, { existingEventId: existing.id })
-  }
+  await assertNotImported(db, ladvId)
 
   if (ladvData.ladv_data.abgesagt) throw new EventError('ladv_cancelled')
-  if (isEventPast(ladvData.date, now)) throw new EventError('date_in_past')
+  if (isDayPast(ladvData.date, now)) throw new EventError('date_in_past')
 
-  const values: EventInsert = {
+  const values = {
     type: eventType,
     name: ladvData.name,
     date: ladvData.date,
@@ -51,9 +48,14 @@ export async function importEventFromLadv(
     ladvData: ladvData.ladv_data,
     ladvLastSync: now,
     createdBy: actor.userId,
-  }
+  } satisfies EventInsert
 
-  const dbEvent = await insertEvent(db, values)
+  const dbEvent = await insertLadvEvent(db, values)
+  // Jemand anderes war im selben Moment schneller.
+  if (!dbEvent) {
+    await assertNotImported(db, ladvId)
+    throw new Error(`Event zur LADV-Ausschreibung ${ladvId} wurde weder angelegt noch gefunden`)
+  }
 
   await ensureEventThread({ eventId: dbEvent.id }, { db })
 
@@ -66,6 +68,11 @@ export async function importEventFromLadv(
   })
 
   return { id: dbEvent.id }
+}
+
+async function assertNotImported(db: AppDb, ladvId: number): Promise<void> {
+  const existing = await findByLadvId(db, ladvId)
+  if (existing) throw new EventError('ladv_id_already_imported', undefined, { existingEventId: existing.id })
 }
 
 /** Wie `LadvPreview`, mit der Id aus der Datenbank. */

@@ -1,5 +1,5 @@
 import type { LadvPreview } from '../types/ladv'
-import { isEventPast } from './deadlines'
+import { isDayPast } from './deadlines'
 import { parseLadvLink } from './ladv'
 
 /** Meldeweg eines Wettkampfs aus LADV, zugleich sein Event-Typ. */
@@ -52,7 +52,7 @@ export function ladvImportState({ link, lookup, eventType }: LadvImportInput, no
   const { existingEventId, isCancelled, date } = lookup.preview
   if (existingEventId) return { ...base, label: 'Zum Wettkampf', action: 'open', notifies: false }
   if (isCancelled) return { ...base, label: 'In LADV abgesagt', notifies: false }
-  if (isEventPast(date, now)) return { ...base, label: 'Wettkampf ist vorbei', notifies: false }
+  if (isDayPast(date, now)) return { ...base, label: 'Wettkampf ist vorbei', notifies: false }
   if (!eventType) return { ...base, label: 'Meldeweg fehlt', asksEventType: true }
   return { ...base, label: 'Wettkampf erstellen', action: 'create', asksEventType: true }
 }

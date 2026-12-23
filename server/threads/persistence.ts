@@ -238,7 +238,7 @@ export type ThreadListRow = {
   latestComment: { body: string, createdAt: Date, userId: number | null } | null
   latestCommentAuthor: { firstName: string | null, lastName: string | null } | null
   commentCount: number
-  event: { id: number, name: string, type: EventType, date: string | null, location: string | null, cancelledAt: Date | null } | null
+  event: { id: number, name: string, type: EventType, date: string | null, endDate: string | null, location: string | null, cancelledAt: Date | null } | null
 }
 
 /**
@@ -273,6 +273,7 @@ export async function listThreadRows(db: AppDb): Promise<ThreadListRow[]> {
         name: events.name,
         type: events.type,
         date: events.date,
+        endDate: events.endDate,
         location: events.location,
         cancelledAt: events.cancelledAt,
       },

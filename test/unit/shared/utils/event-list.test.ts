@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventDayColumn, eventDeadlineNotice, eventRowDetails, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
+import { eventDayColumn, eventDeadlineNotice, eventRowDetails, eventRowWhen, groupEventsByMonth, shortEventLocation } from '~~/shared/utils/event-list'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 
 describe('shortEventLocation', () => {
@@ -95,6 +95,14 @@ describe('eventDayColumn', () => {
 
   it('shows a dash without a date', () => {
     expect(eventDayColumn(null, now)).toEqual({ weekday: null, day: '–', isToday: false })
+  })
+})
+
+describe('eventRowWhen', () => {
+  it('is the start time, for several days the period', () => {
+    expect(eventRowWhen({ date: '2026-05-01', endDate: null, startTime: '18:30' })).toBe('18:30')
+    expect(eventRowWhen({ date: '2026-05-01', endDate: '2026-05-05', startTime: null })).toBe('1.–5. Mai')
+    expect(eventRowWhen({ date: '2026-05-01', endDate: null, startTime: null })).toBeNull()
   })
 })
 

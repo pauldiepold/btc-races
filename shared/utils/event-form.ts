@@ -1,6 +1,7 @@
 import type { EventDetail, RegistrationDetail } from '../types/events'
-import { isEventPast } from './deadlines'
+import { isDayPast } from './deadlines'
 import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fields'
+import { isLastDayAfterFirst, type EventDayInputs } from './event-days'
 import { durationBetween, endFromDuration, type EventTimes } from './event-times'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { firstQueryValue, type QueryValue } from './filter-query'
@@ -9,10 +10,13 @@ import { NOTIFIED_STATUSES, type EventCategory, type EventType } from './registr
 /** Typen, die man von Hand anlegt. */
 export type ManualEventType = Extract<EventType, 'competition' | 'training' | 'social'>
 
-/** Eingaben im Event-Formular. Leere Felder sind '', nicht gewählte Möglichkeiten `null`. */
-export interface EventFormValues extends EventTimes {
+/**
+ * Eingaben im Event-Formular. Leere Felder sind '', nicht gewählte Möglichkeiten `null`. Mit
+ * `multiDay` sind die Uhrzeiten leer, sonst der letzte Tag.
+ */
+export interface EventFormValues extends EventDayInputs, EventTimes {
   name: string
-  date: string
+  multiDay: boolean
   location: string
   registrationDeadline: string
   raceType: 'track' | 'road' | 'trail' | null
@@ -25,7 +29,7 @@ export interface EventFormValues extends EventTimes {
 /** Was das Formular vom gespeicherten Event braucht. */
 export type EditableEvent = Pick<
   EventDetail,
-  | 'type' | 'name' | 'date' | 'startTime' | 'duration' | 'location' | 'description' | 'registrationDeadline'
+  | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'description' | 'registrationDeadline'
   | 'announcementLink' | 'raceType' | 'championshipType' | 'priority' | 'cancelledAt'
 >
 
@@ -33,6 +37,8 @@ export function emptyEventForm(): EventFormValues {
   return {
     name: '',
     date: '',
+    multiDay: false,
+    endDate: '',
     startTime: '',
     endTime: '',
     location: '',
@@ -50,9 +56,11 @@ export function emptyEventForm(): EventFormValues {
  * zeigt es nicht: Das Ende ist dann leer.
  */
 export function eventFormValues(event: EditableEvent): EventFormValues {
-  return {
+  return withOneSchedule({
     name: event.name,
     date: event.date?.slice(0, 10) ?? '',
+    multiDay: !!event.endDate,
+    endDate: event.endDate ?? '',
     startTime: event.startTime ?? '',
     endTime: endFromDuration(event.startTime, event.duration) ?? '',
     location: event.location ?? '',
@@ -63,7 +71,25 @@ export function eventFormValues(event: EditableEvent): EventFormValues {
     priority: event.priority,
     description: event.description ?? '',
     announcementLink: event.announcementLink ?? '',
-  }
+  })
+}
+
+/** Uhrzeiten oder letzter Tag, nie beides: Was zur anderen Seite von `multiDay` gehört, entfällt, ebenso ein Ende ohne Start. */
+export function withOneSchedule(values: EventFormValues): EventFormValues {
+  if (values.multiDay) return { ...values, startTime: '', endTime: '' }
+  return { ...values, endDate: '', endTime: values.startTime && values.endTime }
+}
+
+/** Schaltet zwischen Uhrzeiten und letztem Tag um. `before` ist, was vor dem letzten Umschalten dastand: Das kommt zurück. */
+export function switchMultiDay(values: EventFormValues, multiDay: boolean, before: EventFormValues = values): EventFormValues {
+  const { startTime, endTime, endDate } = before
+  return withOneSchedule({
+    ...values,
+    multiDay,
+    startTime,
+    endTime,
+    endDate: isLastDayAfterFirst(values.date, endDate) ? endDate : '',
+  })
 }
 
 /** Typ aus `type` in der Adresse. Fehlt er oder ist er unbekannt, gilt Training. */
@@ -157,17 +183,30 @@ export function eventFormAction(
 
 /** Was schon so gespeichert ist, darf bleiben: ein vergangenes oder fehlendes Datum, ein alter Link. */
 function formProblem(values: EventFormValues, type: EventType, now: Date, saved?: EventFormValues): string | null {
-  const { name, date, startTime, endTime, announcementLink } = values
+  const { name, startTime, endTime, announcementLink } = values
   if (!name.trim()) return 'Name fehlt'
-  if (date !== saved?.date) {
-    if (!date) return 'Datum fehlt'
-    if (isEventPast(date, now)) return 'Datum liegt zurück'
-  }
+  const dayProblem = daysProblem(values, now, saved)
+  if (dayProblem) return dayProblem
   // „HH:MM“ lässt sich als Text vergleichen.
   if (startTime && endTime && endTime < startTime) return 'Ende liegt vor dem Start'
   const hasNewLink = hasOwnLink(type) && announcementLink.trim() && announcementLink !== saved?.announcementLink
   if (hasNewLink && !completeLink(announcementLink)) return 'Link stimmt nicht'
   return null
+}
+
+/** Letzter Tag, beim eintägigen Event der einzige. */
+const lastDay = ({ date, endDate }: EventDayInputs) => endDate || date
+
+function daysProblem(values: EventFormValues, now: Date, saved?: EventFormValues): string | null {
+  const { date, endDate, multiDay } = values
+  const firstDay = multiDay ? 'Erster Tag' : 'Datum'
+  if (!date && (multiDay || date !== saved?.date)) return `${firstDay} fehlt`
+  if (date !== saved?.date && isDayPast(date, now)) return `${firstDay} liegt zurück`
+  if (multiDay && !endDate) return 'Letzter Tag fehlt'
+  if (multiDay && !isLastDayAfterFirst(date, endDate)) return 'Letzter Tag liegt zu früh'
+  // Auch wer von einem laufenden Event nur den ersten Tag übrig lässt, legt es in die Vergangenheit.
+  const isMoved = !!saved && lastDay(values) !== lastDay(saved)
+  return isMoved && isDayPast(lastDay(values), now) ? `${multiDay ? 'Letzter Tag' : 'Datum'} liegt zurück` : null
 }
 
 /** Bei LADV-Events kommt der Link aus der Ausschreibung. */
@@ -176,8 +215,8 @@ export function hasOwnLink(type: EventType): boolean {
 }
 
 /** Der Meldeschluss liegt nach dem Wettkampf. Darauf weist das Formular nur hin. */
-export function isDeadlineAfterEvent({ date, registrationDeadline }: EventFormValues): boolean {
-  return !!date && !!registrationDeadline && registrationDeadline > date
+export function isDeadlineAfterEvent({ registrationDeadline, ...days }: EventFormValues): boolean {
+  return !!lastDay(days) && registrationDeadline > lastDay(days)
 }
 
 /** Angaben für den Server. Leeres als `null`, sonst nur, was der Typ kennt und die Person setzen darf. */
@@ -185,6 +224,7 @@ function eventFields(values: EventFormValues, type: EventType, { canSetPriority 
   return {
     name: values.name.trim(),
     date: values.date || null,
+    endDate: values.endDate || null,
     startTime: values.startTime || null,
     duration: durationBetween(values.startTime, values.endTime),
     location: values.location.trim() || null,
@@ -217,8 +257,8 @@ export function eventPatch(values: EventFormValues, event: EditableEvent, option
   const saved = eventFormValues(event)
   const before = {
     ...eventFields(saved, event.type, options),
-    // Eine Dauer, die das Formular nicht zeigen kann, geht erst mit einer neuen Uhrzeit verloren.
-    ...(!isSameTimes(values, saved) && { duration: event.duration }),
+    // Eine Dauer, die das Formular nicht zeigen kann, geht erst mit einer neuen Uhrzeit oder einem letzten Tag verloren.
+    ...(!isSameSchedule(values, saved) && { duration: event.duration }),
   }
   const after = eventFields(values, event.type, options)
   const changed = Object.entries(after).filter(([field, value]) => value !== before[field as keyof typeof before])
@@ -228,20 +268,25 @@ export function eventPatch(values: EventFormValues, event: EditableEvent, option
   return { ...others, endTime: values.endTime }
 }
 
-function isSameTimes(a: EventTimes, b: EventTimes): boolean {
-  return a.startTime === b.startTime && a.endTime === b.endTime
+function isSameSchedule(a: EventFormValues, b: EventFormValues): boolean {
+  return a.multiDay === b.multiDay && a.startTime === b.startTime && a.endTime === b.endTime
 }
 
 /**
  * Formular, nachdem das Event neu geladen ist: Die eigenen Änderungen gegenüber `before` bleiben,
- * alles andere folgt dem neuen Stand `after`. Ein eigener Start behält das Ende, das dabeistand.
- * Ein eigenes Ende allein folgt dem neuen Start, ohne Start entfällt es.
+ * alles andere folgt dem neuen Stand `after`. Ein eigener Start behält das Ende, das dabeistand,
+ * ein eigener erster Tag den letzten. Ein eigenes Ende allein folgt dem neuen Start, ohne Start
+ * entfällt es. Ob das Event mehrtägig ist, entscheidet, wer es umgeschaltet hat: Eigene Uhrzeiten
+ * oder ein eigener letzter Tag, die dazu nicht mehr passen, entfallen.
  */
 export function followEvent(values: EventFormValues, before: EventFormValues, after: EventFormValues): EventFormValues {
   const changed = Object.entries(values).filter(([field, value]) => value !== before[field as keyof EventFormValues])
-  const followed: EventFormValues = { ...after, ...Object.fromEntries(changed) }
-  if (values.startTime !== before.startTime) return { ...followed, endTime: values.endTime }
-  return { ...followed, endTime: followed.startTime && followed.endTime }
+  return withOneSchedule({
+    ...after,
+    ...Object.fromEntries(changed),
+    ...(values.startTime !== before.startTime && { endTime: values.endTime }),
+    ...(values.multiDay && values.date !== before.date && { endDate: values.endDate }),
+  })
 }
 
 /** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt. */
@@ -250,7 +295,7 @@ export function notifiedCount(
   event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status'>[] },
   now: Date,
 ): number {
-  if (event.cancelledAt || isEventPast(values.date, now)) return 0
+  if (event.cancelledAt || isDayPast(values.date, now)) return 0
   if (!diffEventCoreFields(toEventCoreSnapshot(event), toEventCoreSnapshot(values)).length) return 0
   return event.registrations.filter(({ status }) => NOTIFIED_STATUSES.includes(status)).length
 }

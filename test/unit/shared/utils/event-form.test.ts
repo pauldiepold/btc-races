@@ -12,6 +12,7 @@ import {
   isDeadlineAfterEvent,
   notifiedCount,
   notifiedLabel,
+  switchMultiDay,
   type EditableEvent,
   type EventFormValues,
 } from '~~/shared/utils/event-form'
@@ -28,6 +29,7 @@ function event(changes: Partial<EditableEvent> = {}): EditableEvent {
     type: 'competition',
     name: 'Parklauf Nord',
     date: '2026-05-14',
+    endDate: null,
     startTime: '09:00',
     duration: 180,
     location: 'Volkspark Nord',
@@ -40,6 +42,11 @@ function event(changes: Partial<EditableEvent> = {}): EditableEvent {
     cancelledAt: null,
     ...changes,
   }
+}
+
+/** Mehrtägiges Event, am 10. Mai (`now`) läuft es. */
+function camp(changes: Partial<EditableEvent> = {}): EditableEvent {
+  return event({ type: 'social', date: '2026-05-08', endDate: '2026-05-12', startTime: null, duration: null, ...changes })
 }
 
 /** Formular zu einem Event, in dem jemand etwas geändert hat. */
@@ -102,6 +109,73 @@ describe('eventFormAction', () => {
   })
 })
 
+describe('eventFormAction for several days', () => {
+  const action = (changes: Partial<EventFormValues>) =>
+    eventFormAction(values({ multiDay: true, endDate: '2026-05-18', ...changes }), 'social', now)
+
+  it('is ready with a last day after the first', () => {
+    expect(action({})).toEqual({ label: 'Social-Event erstellen', disabled: false })
+    expect(action({ endDate: '2026-05-15' }).disabled).toBe(false)
+    expect(action({ date: '2026-12-30', endDate: '2027-01-02' }).disabled).toBe(false)
+  })
+
+  it.each([
+    ['Erster Tag fehlt', { date: '', endDate: '' }],
+    ['Erster Tag liegt zurück', { date: '2026-05-09' }],
+    ['Letzter Tag fehlt', { endDate: '' }],
+    ['Letzter Tag liegt zu früh', { endDate: '2026-05-14' }],
+    ['Letzter Tag liegt zu früh', { endDate: '2026-05-13' }],
+  ])('is locked and says why: %s', (label, changes) => {
+    expect(action(changes)).toEqual({ label, disabled: true })
+  })
+
+  const edit = (saved: EditableEvent, changes: Partial<EventFormValues>) =>
+    eventFormAction(edited(saved, changes), saved.type, now, { event: saved, canSetPriority: true })
+  const ready = { label: 'Änderungen speichern', disabled: false }
+
+  it('allows correcting and extending a running event', () => {
+    expect(edit(camp(), { name: 'Lager' })).toEqual(ready)
+    expect(edit(camp(), { endDate: '2026-05-14' })).toEqual(ready)
+    expect(edit(camp(), { endDate: '2026-05-10' })).toEqual(ready)
+    expect(edit(camp(), {}).disabled).toBe(true)
+  })
+
+  it('does not move the last day into the past', () => {
+    expect(edit(camp(), { endDate: '2026-05-09' })).toEqual({ label: 'Letzter Tag liegt zurück', disabled: true })
+    expect(edit(camp(), { multiDay: false, endDate: '' })).toEqual({ label: 'Datum liegt zurück', disabled: true })
+    expect(edit(camp(), { multiDay: false, endDate: '', date: '2026-05-10' })).toEqual(ready)
+  })
+
+  it('allows correcting a past event as long as its days stay the same', () => {
+    const past = camp({ date: '2026-05-01', endDate: '2026-05-05' })
+    expect(edit(past, { name: 'Lager' })).toEqual(ready)
+    expect(edit(past, { endDate: '2026-05-06' })).toEqual({ label: 'Letzter Tag liegt zurück', disabled: true })
+  })
+
+  it('asks for the first day of an event that had no date', () => {
+    expect(edit(event({ date: null }), { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' }))
+      .toEqual({ label: 'Erster Tag fehlt', disabled: true })
+  })
+})
+
+describe('switchMultiDay', () => {
+  it('replaces the times by an empty last day', () => {
+    expect(switchMultiDay(values({ startTime: '18:30', endTime: '20:00' }), true))
+      .toEqual(values({ multiDay: true, startTime: '', endTime: '', endDate: '' }))
+  })
+
+  it('brings back what was there before', () => {
+    const single = values({ startTime: '18:30', endTime: '20:00' })
+    const multi = values({ multiDay: true, endDate: '2026-05-18' })
+    expect(switchMultiDay(multi, false, single)).toEqual(single)
+    expect(switchMultiDay(single, true, multi)).toEqual(multi)
+  })
+
+  it('forgets a last day that no longer fits the first', () => {
+    expect(switchMultiDay(values({ date: '2026-05-20' }), true, values({ multiDay: true, endDate: '2026-05-18' })).endDate).toBe('')
+  })
+})
+
 describe('eventFormAction when editing', () => {
   function action(saved: EditableEvent, changes: Partial<EventFormValues>) {
     return eventFormAction(edited(saved, changes), saved.type, now, { event: saved, canSetPriority: true })
@@ -151,6 +225,8 @@ describe('eventFormValues', () => {
     expect(eventFormValues(event())).toEqual({
       name: 'Parklauf Nord',
       date: '2026-05-14',
+      multiDay: false,
+      endDate: '',
       startTime: '09:00',
       endTime: '12:00',
       location: 'Volkspark Nord',
@@ -161,6 +237,10 @@ describe('eventFormValues', () => {
       description: 'Startunterlagen ab 8 Uhr.',
       announcementLink: 'https://example.org/parklauf',
     })
+  })
+
+  it('shows first and last day of a multi-day event', () => {
+    expect(eventFormValues(camp())).toMatchObject({ date: '2026-05-08', multiDay: true, endDate: '2026-05-12', startTime: '', endTime: '' })
   })
 
   it('leaves out what is not there', () => {
@@ -224,6 +304,18 @@ describe('eventPatch', () => {
     expect(patch(saved, { startTime: '17:00', endTime: '19:00' })).toEqual({ startTime: '17:00', duration: 120 })
   })
 
+  it('replaces the times by a last day and the other way round', () => {
+    expect(patch(event(), { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' }))
+      .toEqual({ endDate: '2026-05-18', startTime: null, duration: null })
+    expect(patch(camp(), { multiDay: false, endDate: '', date: '2026-05-14', startTime: '10:00', endTime: '11:00' }))
+      .toEqual({ endDate: null, date: '2026-05-14', startTime: '10:00', duration: 60 })
+  })
+
+  it('drops an old duration the form does not show when the event gets a last day', () => {
+    expect(patch(event({ startTime: null, duration: 90 }), { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' }))
+      .toEqual({ endDate: '2026-05-18', duration: null })
+  })
+
   it('treats both ways of saving “no championship” alike', () => {
     expect(patch(event({ championshipType: 'none' }), {})).toEqual({})
     expect(patch(event({ championshipType: null }), {})).toEqual({})
@@ -259,6 +351,33 @@ describe('followEvent', () => {
     const before = event()
     const after = event(others)
     expect(followEvent(edited(before, own), eventFormValues(before), eventFormValues(after))).toMatchObject(expected)
+  })
+})
+
+describe('followEvent with several days', () => {
+  const follow = (before: EditableEvent, own: Partial<EventFormValues>, after: EditableEvent) =>
+    followEvent(edited(before, own), eventFormValues(before), eventFormValues(after))
+  const switchedOn = { multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' }
+
+  it('takes over a new last day and keeps an own one', () => {
+    expect(follow(camp(), { name: 'Lager' }, camp({ endDate: '2026-05-15' }))).toMatchObject({ name: 'Lager', endDate: '2026-05-15' })
+    expect(follow(camp(), { endDate: '2026-05-20' }, camp({ endDate: '2026-05-15' }))).toMatchObject({ endDate: '2026-05-20' })
+  })
+
+  it('keeps the last day that stood next to an own first day', () => {
+    expect(follow(camp(), { date: '2026-05-10' }, camp({ endDate: '2026-05-20' }))).toMatchObject({ date: '2026-05-10', endDate: '2026-05-12' })
+  })
+
+  it('keeps an own switch without the times others have set', () => {
+    expect(follow(event(), switchedOn, event({ startTime: '10:00' }))).toMatchObject(switchedOn)
+    expect(follow(camp(), { multiDay: false, endDate: '', startTime: '10:00' }, camp({ endDate: '2026-05-20' })))
+      .toMatchObject({ multiDay: false, endDate: '', startTime: '10:00' })
+  })
+
+  it('follows a switch of others and drops own input that has no place anymore', () => {
+    const nowCamp = camp({ date: '2026-05-14', endDate: '2026-05-18' })
+    expect(follow(event(), { startTime: '08:00', endTime: '10:00' }, nowCamp)).toMatchObject(switchedOn)
+    expect(follow(camp(), { endDate: '2026-05-20' }, event())).toMatchObject({ multiDay: false, endDate: '', startTime: '09:00', endTime: '12:00' })
   })
 })
 
@@ -330,6 +449,12 @@ describe('isDeadlineAfterEvent', () => {
     expect(isDeadlineAfterEvent(values({ registrationDeadline: '' }))).toBe(false)
     expect(isDeadlineAfterEvent(values({ date: '', registrationDeadline: '2026-05-15' }))).toBe(false)
   })
+
+  it('compares with the last day', () => {
+    const several = { multiDay: true, endDate: '2026-05-16' }
+    expect(isDeadlineAfterEvent(values({ ...several, registrationDeadline: '2026-05-16' }))).toBe(false)
+    expect(isDeadlineAfterEvent(values({ ...several, registrationDeadline: '2026-05-17' }))).toBe(true)
+  })
 })
 
 describe('createEventBody', () => {
@@ -348,6 +473,7 @@ describe('createEventBody', () => {
   const common = {
     name: 'Parklauf Nord',
     date: '2026-05-14',
+    endDate: null,
     startTime: '09:00',
     duration: 180,
     location: 'Volkspark Nord',
@@ -374,11 +500,17 @@ describe('createEventBody', () => {
     expect(createEventBody(full, 'training', { canSetPriority: true })).toEqual({ type: 'training', ...common })
   })
 
+  it('sends the last day instead of times', () => {
+    expect(createEventBody(values({ multiDay: true, endDate: '2026-05-18' }), 'social', { canSetPriority: false }))
+      .toMatchObject({ date: '2026-05-14', endDate: '2026-05-18', startTime: null, duration: null })
+  })
+
   it('sends null for empty fields and no duration when the end equals the start', () => {
     expect(createEventBody(values({ startTime: '18:30', endTime: '18:30' }), 'social', { canSetPriority: false })).toEqual({
       type: 'social',
       name: 'Bahntraining',
       date: '2026-05-14',
+      endDate: null,
       startTime: '18:30',
       duration: null,
       location: null,

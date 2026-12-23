@@ -12,6 +12,8 @@ const props = defineProps<{
 const event = computed(() => props.preview && {
   ...props.preview,
   type: 'ladv' as const,
+  // LADV nennt nur einen Tag.
+  endDate: null,
   // Wann abgesagt wurde, sagt LADV nicht. Die Zeile zeigt nur, dass es so ist.
   cancelledAt: props.preview.isCancelled ? props.today : null,
 })

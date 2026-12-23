@@ -8,6 +8,7 @@ function baseEventFields() {
     type: 'competition' as const,
     name: 'Test Event',
     date: '2025-06-15',
+    endDate: null as string | null,
     startTime: null as string | null,
     duration: null as number | null,
     location: 'Berlin',
@@ -60,6 +61,11 @@ describe('generateEventOgDescription', () => {
     expect(generateEventOgDescription(e)).toMatch(/15\.06\.2025/)
     expect(generateEventOgDescription(e)).toContain('Berlin')
     expect(generateEventOgDescription(e)).toContain('Kurzer Teaser')
+  })
+
+  it('names the period of a multi-day event', () => {
+    const e = { ...baseEventFields(), date: '2025-06-15', endDate: '2025-06-18', ladvData: null, registrationCounts: {} } as EventPublicDetail
+    expect(generateEventOgDescription(e)).toBe('15.–18. Juni 2025 · Berlin')
   })
 
   it('uses combined location string as-is (sportstaette is already merged at import)', () => {
@@ -133,7 +139,7 @@ describe('formatEventDay', () => {
 })
 
 describe('formatEventSchedule', () => {
-  const day = { date: '2026-05-16', startTime: null, duration: null }
+  const day = { date: '2026-05-16', endDate: null, startTime: null, duration: null }
 
   it('shows only the day without a start time', () => {
     expect(formatEventSchedule(day)).toBe('Sa, 16. Mai 2026')
@@ -157,7 +163,12 @@ describe('formatEventSchedule', () => {
     expect(formatEventSchedule({ ...day, duration: 45 })).toBe('Sa, 16. Mai 2026, Dauer 45 Min.')
   })
 
+  it('shows the period of a multi-day event', () => {
+    expect(formatEventSchedule({ ...day, endDate: '2026-05-20' })).toBe('16.–20. Mai 2026')
+    expect(formatEventSchedule({ ...day, date: '2026-12-30', endDate: '2027-01-02' })).toBe('30. Dez. 2026 – 2. Jan. 2027')
+  })
+
   it('is empty without a date', () => {
-    expect(formatEventSchedule({ date: null, startTime: '17:30', duration: 60 })).toBeNull()
+    expect(formatEventSchedule({ date: null, endDate: null, startTime: '17:30', duration: 60 })).toBeNull()
   })
 })

@@ -8,7 +8,7 @@ import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
 import { isAttending, isRegistrationLocked, type EventType } from './registration'
 
 type SelectableRegistration = Pick<MyRegistration, 'status' | 'wishDisciplines' | 'ladvDisciplines'> & {
-  event: Pick<MyRegistration['event'], 'date' | 'startTime' | 'cancelledAt'>
+  event: Pick<MyRegistration['event'], 'date' | 'endDate' | 'startTime' | 'cancelledAt'>
 }
 
 /**
@@ -24,7 +24,7 @@ export function selectMyRegistrations<T extends SelectableRegistration>(
 ): T[] {
   const past = timeRange === 'past'
   return registrations
-    .filter(registration => isEventPast(registration.event.date, now) === past
+    .filter(registration => isEventPast(registration.event, now) === past
       && (past ? hasTakenPart(registration) : isUpcomingListed(registration)))
     .sort(({ event: a }, { event: b }) =>
       (past ? -1 : 1) * compareNullsLast(a.date, b.date) || compareNullsLast(a.startTime, b.startTime))
@@ -73,7 +73,7 @@ export type LadvReportStatus = 'not-reported' | 'reported' | 'change-pending' | 
 
 export function ladvReportStatus(
   registration: Pick<MyRegistration, 'status' | 'wishDisciplines' | 'ladvDisciplines'> & {
-    event: Pick<MyRegistration['event'], 'type' | 'date' | 'cancelledAt'>
+    event: Pick<MyRegistration['event'], 'type' | 'date' | 'endDate' | 'cancelledAt'>
   },
   now: Date = new Date(),
 ): LadvReportStatus | null {
@@ -97,7 +97,7 @@ const LADV_REPORT_TEXTS: Record<LadvReportStatus, string> = {
 /** Angaben der dritten Zeile einer eigenen Anmeldung in ihrer Reihenfolge. Leer, wenn nichts zutrifft. */
 export function myRegistrationDetails(
   registration: Pick<MyRegistration, 'status' | 'wishDisciplines' | 'ladvDisciplines'> & {
-    event: Pick<MyRegistration['event'], 'type' | 'date' | 'cancelledAt' | 'registrationDeadline'>
+    event: Pick<MyRegistration['event'], 'type' | 'date' | 'endDate' | 'cancelledAt' | 'registrationDeadline'>
   },
   now: Date = new Date(),
 ): EventRowDetail[] {

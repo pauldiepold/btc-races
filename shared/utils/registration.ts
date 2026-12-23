@@ -1,5 +1,5 @@
 import type { RegistrationDisciplinePair } from '../types/db'
-import { isDeadlineExpired, isEventPast } from './deadlines'
+import { isDeadlineExpired, isEventPast, type EventDays } from './deadlines'
 import { selectionIssue } from './discipline-selection'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { ladvAgeClassLabel } from './ladv-labels'
@@ -24,10 +24,10 @@ export const REGISTRATION_LOCK_MESSAGES = {
 
 /** Anmelde-Sperre (Glossar) aus Sicht des Mitglieds: abgesagtes oder vergangenes Event. */
 export function isRegistrationLocked(
-  event: { date: string | null, cancelledAt: Date | string | null },
+  event: EventDays & { cancelledAt: Date | string | null },
   now: Date = new Date(),
 ): boolean {
-  return !!event.cancelledAt || isEventPast(event.date, now)
+  return !!event.cancelledAt || isEventPast(event, now)
 }
 
 type RegistrationDeadline = { type: EventType, registrationDeadline: string | null }

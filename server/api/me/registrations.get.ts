@@ -1,5 +1,5 @@
 import { db, schema } from 'hub:db'
-import { desc, eq, sql } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { MyRegistration } from '~~/shared/types/events'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 
@@ -18,6 +18,8 @@ export default defineEventHandler(async (event) => {
       eventId: schema.events.id,
       eventName: schema.events.name,
       eventDate: schema.events.date,
+      eventStartTime: schema.events.startTime,
+      eventLocation: schema.events.location,
       eventType: schema.events.type,
       eventCancelledAt: schema.events.cancelledAt,
       eventRegistrationDeadline: schema.events.registrationDeadline,
@@ -25,10 +27,8 @@ export default defineEventHandler(async (event) => {
     .from(schema.registrations)
     .innerJoin(schema.events, eq(schema.registrations.eventId, schema.events.id))
     .where(eq(schema.registrations.userId, userId))
-    .orderBy(
-      sql`CASE WHEN ${schema.events.date} IS NULL THEN 1 ELSE 0 END`,
-      desc(schema.events.date),
-    )
+    // Auswahl und Reihenfolge legt `selectMyRegistrations` im Browser fest, hier nur die bei gleicher Startzeit.
+    .orderBy(asc(schema.events.id))
 
   return regs.map((r): MyRegistration => ({
     id: r.id,
@@ -41,6 +41,8 @@ export default defineEventHandler(async (event) => {
       id: encodeEventId(r.eventId),
       name: r.eventName,
       date: r.eventDate,
+      startTime: r.eventStartTime,
+      location: r.eventLocation,
       type: r.eventType,
       cancelledAt: r.eventCancelledAt,
       registrationDeadline: r.eventRegistrationDeadline,

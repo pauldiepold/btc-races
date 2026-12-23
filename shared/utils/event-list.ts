@@ -95,6 +95,23 @@ export function eventDeadlineNotice(
 export interface EventRowDetail {
   text: string
   tone: 'muted' | 'negative' | 'warning' | 'strong'
+  /** Haken davor */
+  check?: boolean
+  /** Darf an Leerzeichen umbrechen (Aufzählung), sonst bleibt die Angabe zusammen. */
+  breakable?: boolean
+}
+
+export const CANCELLED_DETAIL: EventRowDetail = { text: 'Abgesagt', tone: 'negative' }
+
+/** Die Zeile hat kein Icon der Art. Wettkämpfe sollen trotzdem erkennbar sein, wenn sonst nichts darauf hinweist. */
+export function competitionDetails(type: EventType): EventRowDetail[] {
+  return eventTypeCapabilities[type].category === 'competition' ? [{ text: 'Wettkampf', tone: 'muted' }] : []
+}
+
+/** `eventDeadlineNotice` als Angabe, leer ohne Hinweis. */
+export function deadlineDetails(...args: Parameters<typeof eventDeadlineNotice>): EventRowDetail[] {
+  const deadline = eventDeadlineNotice(...args)
+  return deadline ? [{ text: deadline.text, tone: deadline.urgency === 'soon' ? 'warning' : 'muted' }] : []
 }
 
 /** Angaben der dritten Zeile in ihrer Reihenfolge, ohne die Priorität. Leer, wenn nichts zutrifft. */
@@ -106,17 +123,13 @@ export function eventRowDetails(
   status: RegistrationStatus | null,
   now: Date = new Date(),
 ): EventRowDetail[] {
-  const details: EventRowDetail[] = []
-  if (event.cancelledAt) details.push({ text: 'Abgesagt', tone: 'negative' })
-
-  details.push(...classification.map(text => ({ text, tone: 'muted' as const })))
-  // Die Zeile hat kein Icon der Art, Wettkämpfe sollen trotzdem erkennbar sein.
-  if (!classification.length && eventTypeCapabilities[event.type].category === 'competition') {
-    details.push({ text: 'Wettkampf', tone: 'muted' })
-  }
-
-  const deadline = eventDeadlineNotice(event, status, now)
-  if (deadline) details.push({ text: deadline.text, tone: deadline.urgency === 'soon' ? 'warning' : 'muted' })
+  const details: EventRowDetail[] = [
+    ...(event.cancelledAt ? [CANCELLED_DETAIL] : []),
+    ...(classification.length
+      ? classification.map(text => ({ text, tone: 'muted' as const }))
+      : competitionDetails(event.type)),
+    ...deadlineDetails(event, status, now),
+  ]
 
   const todos = event.adminTodoCount ?? 0
   if (todos) details.push({ text: todos === 1 ? '1 LADV-Todo' : `${todos} LADV-Todos`, tone: 'strong' })

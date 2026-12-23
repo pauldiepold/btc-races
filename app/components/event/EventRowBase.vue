@@ -111,12 +111,16 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
         :class="$slots.badge ? 'mt-1' : 'mt-0.5'"
       >
         <slot name="badge" />
-        <!-- Umbruch nur zwischen den Angaben, der Punkt bleibt am Zeilenende. -->
-        <span class="min-w-0 flex-1">
+        <!-- Umbruch nur zwischen den Angaben und in Aufzählungen, der Punkt bleibt am Zeilenende. -->
+        <span class="min-w-0 flex-1 wrap-break-word">
           <template
             v-for="(detail, i) in details"
             :key="i"
-          ><span class="whitespace-nowrap"><span :class="DETAIL_CLASSES[detail.tone]">{{ detail.text }}</span>{{ i < details.length - 1 ? ' ·' : '' }}</span>{{ ' ' }}</template>
+          ><span :class="{ 'whitespace-nowrap': !detail.breakable }"><UIcon
+            v-if="detail.check"
+            name="i-ph-check"
+            class="mr-1 size-[15px] align-[-2px]"
+          /><span :class="DETAIL_CLASSES[detail.tone]">{{ detail.text }}</span>{{ i < details.length - 1 ? '\u00A0·' : '' }}</span>{{ ' ' }}</template>
         </span>
       </span>
     </span>

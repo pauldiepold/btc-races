@@ -105,6 +105,8 @@ export type MyRegistration = {
     id: string // Sqid — wird für URL-Navigation genutzt
     name: string
     date: string | null
+    startTime: string | null
+    location: string | null
     type: EventType
     cancelledAt: Date | null
     registrationDeadline: string | null

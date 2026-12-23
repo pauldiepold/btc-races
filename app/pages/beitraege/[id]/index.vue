@@ -79,6 +79,11 @@ onBeforeUnmount(() => navigator.serviceWorker?.removeEventListener('message', on
           v-if="thread && state === 'chat'"
           :thread-id="thread.id"
         />
+        <ThreadsThreadAdminMenu
+          v-if="thread && state === 'chat'"
+          :thread="thread"
+          :comment-count="commentCount"
+        />
       </template>
     </AppTopBar>
 

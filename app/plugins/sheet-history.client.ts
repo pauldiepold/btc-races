@@ -146,6 +146,15 @@ export default defineNuxtPlugin({
             dismissHandlers.delete(id)
             dispatch({ type: 'close', id })
           },
+          /**
+           * Zurück zur vorigen Seite, auch bei offenem Sheet. `router.back()` schlösse dann nur
+           * das Sheet. Nur aufrufen, wenn es in der App eine vorige Seite gibt.
+           */
+          leavePage() {
+            const leave = () => history.go(-state.depth - 1)
+            if (state.traversing) traversalWaiters.push(leave)
+            else leave()
+          },
         },
       },
     }

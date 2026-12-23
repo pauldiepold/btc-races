@@ -83,6 +83,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 **Sheets und Verlauf**
 - `AppSheet` hängt selbst am Verlauf. `useSheetHistory` zusätzlich nur für einen zweiten Schritt im selben Sheet (Vorbild `RegistrationMemberSheet`). Dessen Zustand beim Öffnen synchron zurücksetzen (`flush: 'sync'`), sonst stimmt die Reihenfolge der Einträge nicht.
 - `plugins/sheet-history.client.ts` muss vor dem Router-Plugin laufen (`order`), sonst verlässt Zurück die Seite.
+- Bei offenem Sheet schließt `router.back()` nur das Sheet. Soll es samt Seite zurückgehen (Beitrag gelöscht), `$sheetHistory.leavePage()` nehmen. `navigateTo` räumt die Einträge selbst weg.
 - Öffnet ein Sheet aus einem anderen, das dabei schließt, braucht es `returnFocus`. Als Ziel nie einen inaktiven Reiter nehmen: `UTabs` wechselt sonst dorthin.
 - Sheets je Person mit `:key` einhängen und erst nach `nextTick` öffnen (Vorbild `openCoach`), sonst schließt ein noch laufendes Speichern die nächste Ansicht.
 - Beim Schließen eines Sheets stellt der Browser sonst den Scroll-Stand von vor dem Öffnen her. `sheet-history.client.ts` setzt deshalb `history.scrollRestoration` auf `manual` und erst zwei Frames nach `popstate` zurück. Der Wert gilt je Verlaufseintrag.

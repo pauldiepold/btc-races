@@ -2,6 +2,9 @@ import type { Comment, Thread } from '~~/shared/types/threads'
 import type { ThreadActor } from './actor'
 import { ROOMS, type Room } from './rooms'
 
+// Dieselbe Regel nutzt die Oberfläche.
+export { canDeleteThread } from '~~/shared/utils/thread-rules'
+
 /**
  * Darf der Aktor in diesem Raum einen Beitrag anlegen?
  * Ankündigungen nur Admin, die übrigen Räume jedes (aktive) Mitglied.
@@ -21,16 +24,6 @@ export function canCreateInAnyRoom(actor: ThreadActor): boolean {
  * Titel/Body und sind ausgenommen.
  */
 export function canEditThread(actor: ThreadActor, thread: Thread): boolean {
-  if (thread.eventId !== null) return false
-  if (thread.deletedAt !== null) return false
-  return actor.kind === 'admin' || thread.createdBy === actor.userId
-}
-
-/**
- * Darf der Aktor diesen Beitrag (soft-)löschen? Identische Bedingungen wie
- * `canEditThread`: nur Beiträge, nicht bereits gelöscht, Autor oder Admin.
- */
-export function canDeleteThread(actor: ThreadActor, thread: Thread): boolean {
   if (thread.eventId !== null) return false
   if (thread.deletedAt !== null) return false
   return actor.kind === 'admin' || thread.createdBy === actor.userId

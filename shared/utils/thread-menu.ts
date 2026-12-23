@@ -1,0 +1,21 @@
+import { canDeleteThread } from './thread-rules'
+
+export type ThreadMenuItem = 'delete'
+
+/** Einträge von „⋯“ am Beitrag in Anzeige-Reihenfolge. Leer heißt: kein „⋯“. */
+export function threadMenuItems(
+  thread: Parameters<typeof canDeleteThread>[1],
+  user: { id: number, role: 'member' | 'admin' | 'superuser' } | null | undefined,
+): ThreadMenuItem[] {
+  if (!user) return []
+  const actor = { kind: user.role === 'member' ? 'self' : 'admin', userId: user.id } as const
+  return canDeleteThread(actor, thread) ? ['delete'] : []
+}
+
+/** Text der Rückfrage vor dem Löschen. `commentCount` ohne gelöschte. */
+export function threadDeleteWarning(commentCount: number): string {
+  const affected = commentCount === 0
+    ? 'Der Beitrag ist'
+    : `Der Beitrag und ${commentCount === 1 ? 'sein Kommentar' : `seine ${commentCount} Kommentare`} sind`
+  return `${affected} danach für niemanden mehr sichtbar. Das lässt sich nicht zurücknehmen.`
+}

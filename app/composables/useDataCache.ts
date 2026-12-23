@@ -9,6 +9,17 @@ export function readCachedData<T>(app: NuxtApp, key: string): T | undefined {
   return (app._asyncData[key]?.data.value ?? app.payload.data[key]) as T | undefined
 }
 
+/** Ändert den letzten Stand, falls es einen gibt. Eine noch laufende Antwort macht das nicht rückgängig. */
+export function changeCachedData<T>(app: NuxtApp, key: string, change: (data: T) => T) {
+  const data = readCachedData<T>(app, key)
+  if (data === undefined || data === null) return
+  loaders.get(key)?.discard()
+  const changed = change(data)
+  const entry = app._asyncData[key]
+  if (entry) entry.data.value = changed
+  else app.payload.data[key] = changed
+}
+
 /** Räumt Daten weg. Eine noch laufende Antwort darf danach keinen neueren Stand ersetzen. */
 export function dropCachedData(key: string) {
   loaders.get(key)?.discard()

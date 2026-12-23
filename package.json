@@ -21,10 +21,10 @@
     "db:remote:migrate:prod": "bash scripts/confirm-remote-db.sh btc-races-prod 'Migrationen anwenden' && wrangler d1 migrations apply btc-races-prod --remote",
     "db:remote:migrate:preview": "bash scripts/confirm-remote-db.sh btc-races-preview 'Migrationen anwenden' && wrangler d1 migrations apply btc-races-preview --remote --env preview",
     "db:mirror:preview": "bash scripts/confirm-remote-db.sh btc-races-preview 'Komplett ersetzen durch Prod-Stand' && bash scripts/mirror-prod-to-preview.sh",
-    "seed:prod": "curl -s -X POST https://events.berlin-track-club.de/api/cron/seed -H \"Authorization: Bearer $NUXT_CRON_TOKEN\"",
-    "seed:preview": "curl -s -X POST https://develop.btc-races.pages.dev/api/cron/seed -H \"Authorization: Bearer $NUXT_CRON_TOKEN\"",
-    "sync:members:preview": "curl -s -X POST https://develop.btc-races.pages.dev/api/cron/sync-members -H \"Authorization: Bearer $NUXT_CRON_TOKEN\"",
-    "sync:members:prod": "curl -s -X POST https://btc-races.pages.dev/api/cron/sync-members -H \"Authorization: Bearer $NUXT_CRON_TOKEN\"",
+    "seed:prod": "bash scripts/remote-cron-request.sh btc-races-prod 'Datenbank leeren und Testdaten anlegen' https://events.berlin-track-club.de/api/cron/seed",
+    "seed:preview": "bash scripts/remote-cron-request.sh btc-races-preview 'Datenbank leeren und Testdaten anlegen' https://develop.btc-races.pages.dev/api/cron/seed",
+    "sync:members:preview": "bash scripts/remote-cron-request.sh btc-races-preview 'Mitglieder aus Campai abgleichen' https://develop.btc-races.pages.dev/api/cron/sync-members",
+    "sync:members:prod": "bash scripts/remote-cron-request.sh btc-races-prod 'Mitglieder aus Campai abgleichen' https://btc-races.pages.dev/api/cron/sync-members",
     "db:login": "wrangler login --no-browser"
   },
   "dependencies": {

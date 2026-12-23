@@ -64,9 +64,13 @@ export type User = typeof schema.users.$inferSelect
 
 ## Remote-Datenbanken & Produktion — nur der User
 
-**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:prod`, `wrangler d1 migrations apply|execute|import` mit `--remote` sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:*`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
 
-Die `db:remote:migrate:*`- und `db:mirror:preview`-Scripts verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:*` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+
+**Cloudflare-CLI `cf`:** Arbeitet **ohne** `--remote` direkt auf den Remote-Ressourcen, nur `--local` bleibt lokal. Agenten nutzen `cf` im ganzen Account nur lesend. Für dieses Projekt bleibt Wrangler das Tool, `cf migrate` erst mit #289.
+
+**Anmeldung:** Lokal per `pnpm db:login`. `CLOUDFLARE_API_TOKEN` und `NUXT_CRON_TOKEN` nicht in der Shell exportieren; der API-Token liegt nur als GitHub-Secret.
 
 **Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Steht im Text ein Kommando wie `pnpm db:remote:migrate:prod`, läuft es dann tatsächlich. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
 

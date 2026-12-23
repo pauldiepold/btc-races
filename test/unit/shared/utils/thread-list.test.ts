@@ -115,11 +115,20 @@ describe('threadRowOrigin', () => {
   })
 
   it.each([
-    ['2026-05-05', 'Event am 5. Mai'],
-    ['2026-09-16', 'Event am 16. September'],
-    ['2025-06-06', 'Event am 6. Juni 2025'],
-    [null, 'Event ohne Termin'],
+    ['2026-05-05', 'Training am 5. Mai'],
+    ['2026-09-16', 'Training am 16. September'],
+    ['2025-06-06', 'Training am 6. Juni 2025'],
+    [null, 'Training ohne Termin'],
   ])('names the date of an event: %s', (date, expected) => {
-    expect(threadRowOrigin({ roomSlug: 'training', event: { date } }, now)).toBe(expected)
+    expect(threadRowOrigin({ roomSlug: 'training', event: { type: 'training', date } }, now)).toBe(expected)
+  })
+
+  it.each([
+    ['ladv', 'Wettkampf am 5. Mai'],
+    ['ladv_external', 'Wettkampf am 5. Mai'],
+    ['competition', 'Wettkampf am 5. Mai'],
+    ['social', 'Social-Event am 5. Mai'],
+  ] as const)('names the kind of an event: %s', (type, expected) => {
+    expect(threadRowOrigin({ roomSlug: 'races', event: { type, date: '2026-05-05' } }, now)).toBe(expected)
   })
 })

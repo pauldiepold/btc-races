@@ -3,6 +3,7 @@ import { atNoon, dayMonthLabel, timeLabel, weekdayLabel, withYear } from './cale
 import { commentAuthorLabel } from './comment-preview'
 import { berlinDay, daysUntilDeadline } from './deadlines'
 import { markdownToLine } from './markdown'
+import { getEventTypeLabel, type EventType } from './registration'
 import { isAnnouncementRoom, roomTitle } from './rooms'
 import { threadSearchExcerpt, type SearchableThread } from './thread-search'
 
@@ -37,10 +38,15 @@ export function threadRowPreview(
   return `${commentAuthorLabel(comment.userId, comment.authorFirstName, ownUserId)}: ${markdownToLine(comment.body)}`
 }
 
-/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Event am 5. Mai“ oder „Event ohne Termin“. */
-export function threadRowOrigin(thread: { roomSlug: RoomSlug, event: { date: string | null } | null }, now: Date): string {
+/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Training am 5. Mai“ oder „Wettkampf ohne Termin“. */
+export function threadRowOrigin(
+  thread: { roomSlug: RoomSlug, event: { type: EventType, date: string | null } | null },
+  now: Date,
+): string {
   const { roomSlug, event } = thread
   if (!event) return isAnnouncementRoom(roomSlug) ? 'Ankündigung' : roomTitle(roomSlug)
-  if (!event.date) return 'Event ohne Termin'
-  return `Event am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
+  // Die allgemeine Bezeichnung für Social ist nur „Event“, hier soll die Art erkennbar sein.
+  const label = event.type === 'social' ? 'Social-Event' : getEventTypeLabel(event.type)
+  if (!event.date) return `${label} ohne Termin`
+  return `${label} am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
 }

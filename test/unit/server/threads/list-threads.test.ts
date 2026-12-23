@@ -152,6 +152,7 @@ describe('listThreads', () => {
     expect(threads[0]!.event).toEqual({
       id: encodeEventId(eventId),
       name: 'BBM 5000m',
+      type: 'competition',
       date: '2026-06-15',
       location: 'Mommsenstadion',
       cancelled: false,

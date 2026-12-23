@@ -53,7 +53,7 @@ export type {
 } from './create-thread'
 
 export { listThreads } from './list-threads'
-export type { ListThreadsFilter, ListThreadsDeps } from './list-threads'
+export type { ListThreadsDeps } from './list-threads'
 
 export { getThread } from './get-thread'
 export type { GetThreadInput, GetThreadDeps } from './get-thread'

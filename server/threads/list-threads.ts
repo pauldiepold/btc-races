@@ -1,27 +1,20 @@
-import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
+import type { ThreadListItem } from '~~/shared/types/threads'
 import { encodeEventId } from '~~/server/utils/sqids'
 import { authorAvatarUrl, authorName } from './author'
 import { listThreadRows, type AppDb } from './persistence'
-
-export type ListThreadsFilter = {
-  roomSlug?: RoomSlug
-}
 
 export type ListThreadsDeps = {
   db: AppDb
 }
 
 /**
- * Liefert die Beiträge eines Raums (oder aller Räume), neueste Letzte Aktivität zuerst.
+ * Liefert die Beiträge aller Räume, neueste Letzte Aktivität zuerst.
  * Sie wird aus den sichtbaren Kommentaren abgeleitet, nicht aus der gespeicherten Spalte:
  * Ein gelöschter Kommentar hält seinen Thread nicht oben. Gelöschte Beiträge und
- * Event-Threads ohne sichtbare Kommentare fehlen.
+ * Event-Threads ohne sichtbare Kommentare fehlen. Den Raum filtert der Browser.
  */
-export async function listThreads(
-  filter: ListThreadsFilter,
-  deps: ListThreadsDeps,
-): Promise<ThreadListItem[]> {
-  const rows = await listThreadRows(deps.db, filter)
+export async function listThreads({ db }: ListThreadsDeps): Promise<ThreadListItem[]> {
+  const rows = await listThreadRows(db)
   return rows.map(({ thread, author, latestComment, latestCommentAuthor, commentCount, event }) => ({
     ...thread,
     lastActivityAt: latestComment?.createdAt ?? thread.createdAt,

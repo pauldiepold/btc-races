@@ -2,7 +2,6 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import type { RoomSlug } from '~~/shared/types/threads'
 
 export type AppDb = typeof hubDb
 
@@ -224,18 +223,13 @@ export type ThreadListRow = {
   event: { id: number, name: string, date: string | null, location: string | null, cancelledAt: Date | null } | null
 }
 
-export type ListThreadRowsOptions = {
-  roomSlug?: RoomSlug
-}
-
 /**
- * Nicht gelöschte Threads, Letzte Aktivität (Glossar) zuerst. Optional auf einen Raum
- * gefiltert. Liefert Beiträge und Event-Threads, letztere nur mit sichtbaren Kommentaren.
+ * Nicht gelöschte Threads, Letzte Aktivität (Glossar) zuerst: Beiträge und Event-Threads,
+ * letztere nur mit sichtbaren Kommentaren.
  * Alles in einer Abfrage: D1 erlaubt höchstens 100 Parameter, eine Liste von Thread-IDs
  * nachzureichen bräche ab 100 Threads.
  */
-export async function listThreadRows(db: AppDb, options: ListThreadRowsOptions = {}): Promise<ThreadListRow[]> {
-  const { roomSlug } = options
+export async function listThreadRows(db: AppDb): Promise<ThreadListRow[]> {
   const { threads, events, comments, users } = schema
   const latest = alias(comments, 'latest_comment')
   const latestAuthor = alias(users, 'latest_comment_author')
@@ -272,7 +266,6 @@ export async function listThreadRows(db: AppDb, options: ListThreadRowsOptions =
     .where(and(
       isNull(threads.deletedAt),
       or(isNull(threads.eventId), isNotNull(latest.id)),
-      roomSlug ? eq(threads.roomSlug, roomSlug) : undefined,
     ))
     .orderBy(desc(sql`coalesce(${latest.createdAt}, ${threads.createdAt})`), desc(threads.id))
 }

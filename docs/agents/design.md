@@ -36,8 +36,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Darunter liegt `useDataCache` |
-| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`; weitere Buttons in den Slot |
-| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbild `useEventFilter` mit `event-filter.ts` |
+| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
+| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
 | „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
@@ -74,7 +74,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
 - Wechselt die Session ohne Neuladen der App, leert `list-session.client.ts` alle Listen aus `useCachedList`.
 - Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
-- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate.
+- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`.
 
 ## Stolperfallen
 

@@ -100,25 +100,16 @@ describe('listThreads', () => {
     await seedThread({ title: 'neuer', createdAt: new Date('2026-05-01') })
     await seedThread({ title: 'mittel', createdAt: new Date('2026-03-01') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads.map(t => t.title)).toEqual(['neuer', 'mittel', 'älter'])
   })
 
-  it('filters to a single room when a room slug is given', async () => {
-    await seedThread({ roomSlug: 'training', title: 'Training-Thread', createdAt: new Date('2026-01-01') })
-    await seedThread({ roomSlug: 'social', title: 'Social-Thread', createdAt: new Date('2026-01-02') })
-
-    const threads = await listThreads({ roomSlug: 'social' }, { db })
-
-    expect(threads.map(t => t.title)).toEqual(['Social-Thread'])
-  })
-
-  it('returns threads from every room when no filter is given', async () => {
+  it('returns threads from every room', async () => {
     await seedThread({ roomSlug: 'training', createdAt: new Date('2026-01-01') })
     await seedThread({ roomSlug: 'races', createdAt: new Date('2026-01-02') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads).toHaveLength(2)
   })
@@ -129,7 +120,7 @@ describe('listThreads', () => {
     await seedComment(rege)
     await seedComment(rege)
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     const counts = Object.fromEntries(threads.map(t => [t.title, t.commentCount]))
     expect(counts).toEqual({ rege: 2, still: 0 })
@@ -140,7 +131,7 @@ describe('listThreads', () => {
     await seedComment(threadId)
     await testDb.db.insert(testDb.schema.comments).values({ threadId, body: 'weg', deletedAt: new Date() })
 
-    const [thread] = await listThreads({}, { db })
+    const [thread] = await listThreads({ db })
 
     expect(thread?.commentCount).toBe(1)
   })
@@ -154,7 +145,7 @@ describe('listThreads', () => {
     })
     await seedComment(await seedEventThread({ eventId, roomSlug: 'races' }), { createdAt: new Date('2026-03-01') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads).toHaveLength(1)
     // Event-Links laufen über die Sqid (`/:sqid`), nicht über die numerische ID.
@@ -170,7 +161,7 @@ describe('listThreads', () => {
   it('sets event to null on regular post threads', async () => {
     await seedThread({ title: 'Beitrag', createdAt: new Date('2026-01-01') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads[0]!.event).toBeNull()
   })
@@ -181,27 +172,16 @@ describe('listThreads', () => {
     await seedComment(await seedEventThread({ eventId }), { createdAt: new Date('2026-04-01') })
     await seedThread({ title: 'neuer', createdAt: new Date('2026-02-01') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads.map(t => t.event?.name ?? t.title)).toEqual(['Event A', 'neuer', 'älter'])
-  })
-
-  it('filters event threads by room slug', async () => {
-    const trainingEvent = await seedEvent({ type: 'training', name: 'Bahntraining' })
-    const racesEvent = await seedEvent({ type: 'competition', name: 'BBM' })
-    await seedComment(await seedEventThread({ eventId: trainingEvent, roomSlug: 'training' }), { createdAt: new Date('2026-01-01') })
-    await seedComment(await seedEventThread({ eventId: racesEvent, roomSlug: 'races' }), { createdAt: new Date('2026-01-02') })
-
-    const threads = await listThreads({ roomSlug: 'races' }, { db })
-
-    expect(threads.map(t => t.event?.name)).toEqual(['BBM'])
   })
 
   it('excludes soft-deleted threads', async () => {
     await seedThread({ title: 'sichtbar', createdAt: new Date('2026-01-01') })
     await seedThread({ title: 'gelöscht', createdAt: new Date('2026-02-01'), deletedAt: new Date() })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads.map(t => t.title)).toEqual(['sichtbar'])
   })
@@ -212,7 +192,7 @@ describe('listThreads', () => {
     await seedComment(old, { createdAt: new Date('2026-03-01') })
     await seedComment(old, { createdAt: new Date('2026-01-15') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads.map(t => [t.title, t.lastActivityAt])).toEqual([
       ['alt, aber rege', new Date('2026-03-01')],
@@ -226,7 +206,7 @@ describe('listThreads', () => {
     await seedComment(thread, { body: 'bleibt', createdAt: new Date('2026-01-10') })
     await seedComment(thread, { body: 'weg', createdAt: new Date('2026-03-01'), deletedAt: new Date('2026-03-02') })
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads.map(t => t.title)).toEqual(['anderer', 'rutscht zurück'])
     expect(threads[1]).toMatchObject({
@@ -241,7 +221,7 @@ describe('listThreads', () => {
     await seedComment(thread, { body: 'erster', createdAt: new Date('2026-01-02') })
     await seedComment(thread, { body: 'zweiter', userId, createdAt: new Date('2026-01-03') })
 
-    const [item] = await listThreads({}, { db })
+    const [item] = await listThreads({ db })
 
     expect(item!.latestComment).toEqual({
       body: 'zweiter',
@@ -256,51 +236,51 @@ describe('listThreads', () => {
     await seedComment(thread, { body: 'erster' })
     await seedComment(thread, { body: 'zweiter' })
 
-    expect((await listThreads({}, { db }))[0]!.latestComment?.body).toBe('zweiter')
+    expect((await listThreads({ db }))[0]!.latestComment?.body).toBe('zweiter')
   })
 
   it('keeps the comment of a member who no longer exists, without a name', async () => {
     await seedComment(await seedThread())
 
-    expect((await listThreads({}, { db }))[0]!.latestComment).toMatchObject({ userId: null, authorFirstName: null })
+    expect((await listThreads({ db }))[0]!.latestComment).toMatchObject({ userId: null, authorFirstName: null })
   })
 
   it('has no newest comment on a post without comments', async () => {
     await seedThread()
 
-    expect((await listThreads({}, { db }))[0]!.latestComment).toBeNull()
+    expect((await listThreads({ db }))[0]!.latestComment).toBeNull()
   })
 
   it('returns the author of a post with display name and avatar', async () => {
     const createdBy = await seedUser({ firstName: 'Kim', lastName: 'Moor', avatarSmall: 'base64' })
     await seedThread({ createdBy })
 
-    expect((await listThreads({}, { db }))[0]!.author).toEqual({ name: 'Kim M.', avatarUrl: `/api/avatar/${createdBy}` })
+    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Kim M.', avatarUrl: `/api/avatar/${createdBy}` })
   })
 
   it('has no avatar url for an author without a picture', async () => {
     await seedThread({ createdBy: await seedUser() })
 
-    expect((await listThreads({}, { db }))[0]!.author).toEqual({ name: 'Robin T.', avatarUrl: null })
+    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Robin T.', avatarUrl: null })
   })
 
   it('has no author when the member no longer exists', async () => {
     await seedThread()
 
-    expect((await listThreads({}, { db }))[0]!.author).toBeNull()
+    expect((await listThreads({ db }))[0]!.author).toBeNull()
   })
 
   it('does not name the creator of an event as author', async () => {
     const createdBy = await seedUser()
     await seedComment(await seedEventThread({ eventId: await seedEvent(), createdBy }))
 
-    expect((await listThreads({}, { db }))[0]!.author).toBeNull()
+    expect((await listThreads({ db }))[0]!.author).toBeNull()
   })
 
   it('marks cancelled events', async () => {
     await seedComment(await seedEventThread({ eventId: await seedEvent({ cancelledAt: new Date('2026-01-05') }) }))
 
-    expect((await listThreads({}, { db }))[0]!.event?.cancelled).toBe(true)
+    expect((await listThreads({ db }))[0]!.event?.cancelled).toBe(true)
   })
 
   it('leaves out event threads without a visible comment', async () => {
@@ -309,7 +289,7 @@ describe('listThreads', () => {
     await seedComment(onlyDeleted, { deletedAt: new Date('2026-01-03') })
     await seedComment(await seedEventThread({ eventId: await seedEvent({ name: 'rege' }) }))
 
-    expect((await listThreads({}, { db })).map(t => t.event?.name)).toEqual(['rege'])
+    expect((await listThreads({ db })).map(t => t.event?.name)).toEqual(['rege'])
   })
 
   it('returns more than 100 threads, each with its own author, count and newest comment', async () => {
@@ -319,7 +299,7 @@ describe('listThreads', () => {
       await seedComment(thread, { body: `Kommentar ${i}` })
     }
 
-    const threads = await listThreads({}, { db })
+    const threads = await listThreads({ db })
 
     expect(threads).toHaveLength(101)
     for (const thread of threads) {

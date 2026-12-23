@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import type { ThreadListItem } from '~~/shared/types/threads'
+import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
+import { roomTitle } from '~~/shared/utils/rooms'
 
-/** Beiträge und Event-Threads als Zeilen, samt Platzhaltern, Ladefehler und leerer Liste. */
+/**
+ * Beiträge und Event-Threads als Zeilen, samt Platzhaltern, Ladefehler und leerer Liste.
+ * Klebt etwas über ihr, setzt die Seite dessen Unterkante als `--thread-list-top`.
+ */
 defineProps<{
   /** `null`, solange keine Liste da ist. */
   threads: ThreadListItem[] | null
@@ -9,6 +13,8 @@ defineProps<{
   today: Date
   /** Laden fehlgeschlagen, zählt nur ohne Liste. */
   failed: boolean
+  /** Gewählter Raum, die leere Liste nennt ihn. */
+  room: RoomSlug | null
   /** Bei leerer Liste den Button „Ersten Beitrag schreiben“ zeigen. */
   canCreate: boolean
 }>()
@@ -17,7 +23,8 @@ defineEmits<{ retry: [], create: [] }>()
 </script>
 
 <template>
-  <div>
+  <div class="scroll-mt-(--thread-list-top)">
+    <!-- `scroll-mt` auch an den Zeilen: Mit Tastatur angesteuerte bleiben nicht unter dem Klebenden liegen. -->
     <ul v-if="threads?.length">
       <li
         v-for="(thread, i) in threads"
@@ -27,6 +34,7 @@ defineEmits<{ retry: [], create: [] }>()
           :thread="thread"
           :today="today"
           :divider="i < threads.length - 1"
+          class="scroll-mt-(--thread-list-top)"
         />
       </li>
     </ul>
@@ -34,7 +42,7 @@ defineEmits<{ retry: [], create: [] }>()
     <AppEmptyState
       v-else-if="threads"
       icon="i-ph-chats-circle"
-      title="Noch keine Beiträge"
+      :title="room ? `Noch keine Beiträge in „${roomTitle(room)}“` : 'Noch keine Beiträge'"
     >
       <UButton
         v-if="canCreate"

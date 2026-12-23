@@ -1,26 +1,29 @@
 <script setup lang="ts" generic="T extends string">
 /**
  * Filterleiste einer Liste: mobil schwebend über der Navigation, am Desktop eine Zeile mit
- * Suchfeld, die unter dem Header klebt. Muss dafür direkt in der Spalte der Liste liegen. Mobil
- * sitzt die Suche in der Kopfleiste, ohne Einträge fehlt die Leiste dort ganz. Den Leerraum am
- * Seitenende (mobil) und die Oberkante der Liste (Desktop) stellt die Seite ein.
+ * Suchfeld (`v-model:search`), die unter dem Header klebt. Muss dafür direkt in der Spalte der
+ * Liste liegen. Mobil sitzt die Suche in der Kopfleiste, ohne Einträge fehlt die Leiste dort
+ * ganz. Den Leerraum am Seitenende (mobil) und die Oberkante der Liste (Desktop) stellt die
+ * Seite ein.
  */
 defineProps<{
+  /** Suchbegriff, für `v-model:search`. Ohne Angabe gibt es kein Suchfeld. */
+  search?: string
   /** Höchstens einer ist gewählt. Mit `iconOnly` steht mobil nur das Icon da, `label` bleibt die Beschriftung. */
   options: readonly { value: T, label: string, icon?: string, iconOnly?: boolean }[]
   /** Name der Gruppe für Screenreader */
   optionsLabel: string
   selected: T | null
-  searchLabel: string
-  searchPlaceholder: string
+  /** Beschriftung des Suchfelds */
+  searchLabel?: string
+  searchPlaceholder?: string
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   /** Tipp auf einen Eintrag, auch auf den gewählten. */
-  toggle: [value: T]
+  'toggle': [value: T]
+  'update:search': [value: string]
 }>()
-
-const search = defineModel<string>('search', { required: true })
 
 defineSlots<{
   /** Weitere Buttons hinter den Einträgen */
@@ -30,7 +33,7 @@ defineSlots<{
 const searchField = useTemplateRef('searchField')
 
 function clearSearch() {
-  search.value = ''
+  emit('update:search', '')
   searchField.value?.inputRef?.focus()
 }
 
@@ -63,7 +66,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
               : 'text-default lg:border-accented lg:hover:bg-muted',
             iconOnly ? 'max-lg:w-14 max-lg:shrink-0' : 'flex-auto px-1.5',
           ]"
-          @click="$emit('toggle', value)"
+          @click="emit('toggle', value)"
         >
           <UIcon
             v-if="icon"
@@ -83,6 +86,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         <slot />
       </template>
       <UInput
+        v-if="search !== undefined"
         ref="searchField"
         :model-value="search"
         type="search"
@@ -91,7 +95,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
         :placeholder="searchPlaceholder"
         class="min-w-0 flex-1 max-lg:hidden"
         :ui="{ base: 'h-9 text-sm [&::-webkit-search-cancel-button]:hidden', leadingIcon: 'size-[18px] text-muted', trailing: 'pe-0' }"
-        @update:model-value="search = $event ?? ''"
+        @update:model-value="emit('update:search', $event ?? '')"
       >
         <template
           v-if="search"

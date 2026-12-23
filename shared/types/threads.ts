@@ -1,8 +1,8 @@
 import type { schema } from 'hub:db'
 
 /**
- * Kanonische Raum-Slugs — SSOT für den `roomSlug`-Typ. Reihenfolge = Tab-Reihenfolge
- * im UI. Die vollständige Raum-Konfiguration (Titel, Anlage-Rechte, mandatory)
+ * Kanonische Raum-Slugs — SSOT für den `roomSlug`-Typ. Reihenfolge wie im
+ * Raum-Filter. Die vollständige Raum-Konfiguration (Titel, Anlage-Rechte, mandatory)
  * liegt in `shared/utils/rooms.ts`.
  */
 export const ROOM_SLUGS = ['announcements', 'training', 'team', 'races', 'social'] as const

@@ -5,7 +5,7 @@ export type RoomCreatorRole = 'self' | 'admin'
 
 /**
  * Ein Raum gruppiert Threads. Statisch im Code definiert, ohne Admin-UI.
- * Geteilt zwischen Server (Autorität für Anlage-Rechte) und Client (Tabs, Labels, Vorauswahl).
+ * Geteilt zwischen Server (Autorität für Anlage-Rechte) und Client (Filter, Labels, Vorauswahl).
  */
 export type Room = {
   slug: RoomSlug
@@ -14,7 +14,7 @@ export type Room = {
   mandatory: boolean
 }
 
-/** Die fünf Vereinsräume. Reihenfolge = Tab-Reihenfolge im UI. */
+/** Die fünf Vereinsräume. Reihenfolge wie im Raum-Filter. */
 export const ROOMS: readonly Room[] = [
   { slug: 'announcements', title: 'Ankündigungen', allowedCreatorRoles: ['admin'], mandatory: true },
   { slug: 'training', title: 'Training', allowedCreatorRoles: ['self', 'admin'], mandatory: false },

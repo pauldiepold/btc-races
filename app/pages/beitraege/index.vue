@@ -3,6 +3,7 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { ROOM_SLUGS, type RoomSlug } from '~~/shared/types/threads'
 import { ROOMS } from '~~/shared/utils/rooms'
+import { filterThreads } from '~~/shared/utils/thread-filter'
 
 definePageMeta({ title: 'Beiträge', layout: 'subpage' })
 
@@ -19,11 +20,6 @@ const isAdmin = computed(() => {
 // Gemeinsame Raum-Konfiguration aus shared/utils/rooms.ts. Der Server prüft die
 // Anlage-Rechte erneut; die Filterung hier steuert nur Auswahl und Vorauswahl.
 
-const tabs = [
-  { value: 'all', label: 'Alle' },
-  ...ROOMS.map(r => ({ value: r.slug, label: r.title })),
-]
-
 const creatableRooms = computed(() =>
   ROOMS
     .filter(r => r.allowedCreatorRoles.includes(isAdmin.value ? 'admin' : 'self'))
@@ -31,15 +27,12 @@ const creatableRooms = computed(() =>
 )
 
 // ─── Liste ──────────────────────────────────────────────────────────────────
-const activeRoom = ref<string>('all')
-
 const { loaded, threads, today, status, refresh, update } = useThreadList()
-const visibleThreads = computed(() =>
-  threads.value?.filter(t => activeRoom.value === 'all' || t.roomSlug === activeRoom.value) ?? null,
-)
+const { filter, change: changeFilter } = useThreadFilter(useTemplateRef('list'))
+const visibleThreads = computed(() => threads.value ? filterThreads(threads.value, filter.value) : null)
 
 const canCreateHere = computed(() =>
-  activeRoom.value === 'all' || creatableRooms.value.some(r => r.value === activeRoom.value),
+  !filter.value.room || creatableRooms.value.some(r => r.value === filter.value.room),
 )
 
 // ─── Anlage ─────────────────────────────────────────────────────────────────
@@ -60,7 +53,7 @@ const state = reactive<{ roomSlug: RoomSlug, title: string, body: string }>({
 })
 
 function openCreate() {
-  const preselect = creatableRooms.value.find(r => r.value === activeRoom.value)
+  const preselect = creatableRooms.value.find(r => r.value === filter.value.room)
   state.roomSlug = preselect?.value ?? creatableRooms.value[0]?.value ?? 'training'
   state.title = ''
   state.body = ''
@@ -73,7 +66,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     await $fetch('/api/threads', { method: 'POST', body: event.data })
     toast.add({ title: 'Beitrag angelegt', color: 'success' })
     createOpen.value = false
-    activeRoom.value = event.data.roomSlug
+    changeFilter({ ...filter.value, room: event.data.roomSlug })
     await update()
   }
   catch (e: unknown) {
@@ -89,7 +82,8 @@ await loaded
 </script>
 
 <template>
-  <div>
+  <div class="[--thread-list-top:var(--app-top-bar-height)] lg:[--thread-list-top:calc(var(--ui-header-height)+3.75rem)]">
+    <!-- Über der Liste (`--thread-list-top`) kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile. -->
     <AppTopBar title="Beiträge">
       <template #actions>
         <AppTopBarButton
@@ -102,18 +96,18 @@ await loaded
       </template>
     </AppTopBar>
 
-    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
-      <UTabs
-        v-model="activeRoom"
-        :items="tabs"
-        :content="false"
-        color="primary"
-        class="px-4 pt-2 pb-1"
+    <!-- Leerraum am Seitenende, mobil für die Filterleiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) pb-14">
+      <ThreadsThreadFilterBar
+        :filter="filter"
+        @change="changeFilter"
       />
       <ThreadsThreadList
+        ref="list"
         :threads="visibleThreads"
         :today="today"
         :failed="status === 'error'"
+        :room="filter.room"
         :can-create="canCreateHere"
         @retry="refresh()"
         @create="openCreate"

@@ -28,7 +28,7 @@ const ROWS = [
       <!-- Zeilenhöhen 23, 21 und 18 px samt Abständen, wie in der echten Zeile -->
       <div
         class="min-w-0 flex-1 py-4"
-        :class="{ 'border-b border-default': i < ROWS.length - 1 }"
+        :class="{ 'border-b border-accented': i < ROWS.length - 1 }"
       >
         <div class="flex h-[23px] items-center">
           <USkeleton

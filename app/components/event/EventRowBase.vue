@@ -63,7 +63,7 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
     class="relative flex gap-3.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default lg:px-4"
     :class="{ 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented': event.id }"
   >
-    <span class="w-[34px] shrink-0 pt-[13px] text-center font-display">
+    <span class="w-[34px] shrink-0 pt-4 text-center font-display">
       <!-- „Heute“ ist 4 px niedriger, die gelbe Fläche 4 px höher: So bleibt jede Zeile gleich hoch. -->
       <span
         class="-mx-1.5 block text-[13px] font-medium"
@@ -80,8 +80,8 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
     </span>
 
     <span
-      class="min-w-0 flex-1 py-[13px] text-sm leading-5 text-muted"
-      :class="{ 'border-b border-default': divider }"
+      class="min-w-0 flex-1 py-4 text-sm leading-5 text-muted"
+      :class="{ 'border-b border-accented': divider }"
     >
       <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold">
         <span class="sr-only">{{ `${eventCategoryLabels[category]}: ` }}</span>

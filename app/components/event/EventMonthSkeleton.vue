@@ -29,15 +29,15 @@ defineProps<{
       v-for="(row, i) in rows"
       :key="i"
       class="flex gap-3.5 px-4"
-      :class="row.badge ? 'h-24' : row.details ? 'h-[94px]' : 'h-18'"
+      :class="row.badge ? 'h-[102px]' : row.details ? 'h-[100px]' : 'h-[78px]'"
     >
-      <div class="flex w-[34px] shrink-0 flex-col items-center gap-2 pt-4">
+      <div class="flex w-[34px] shrink-0 flex-col items-center gap-2 pt-[19px]">
         <USkeleton class="h-[11px] w-5 rounded-sm" />
         <USkeleton class="h-5 w-7 rounded-sm" />
       </div>
       <div
-        class="relative min-w-0 flex-1 pt-[17px]"
-        :class="{ 'border-b border-default': i < rows.length - 1 }"
+        class="relative min-w-0 flex-1 pt-5"
+        :class="{ 'border-b border-accented': i < rows.length - 1 }"
       >
         <USkeleton
           class="h-[15px] rounded-sm"
@@ -45,7 +45,7 @@ defineProps<{
         />
         <USkeleton
           v-if="row.status"
-          class="absolute top-[14.5px] right-0 size-5 rounded-full"
+          class="absolute top-[17.5px] right-0 size-5 rounded-full"
         />
         <USkeleton
           class="mt-2.5 h-3 rounded-sm"

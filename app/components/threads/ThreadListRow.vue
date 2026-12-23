@@ -47,7 +47,7 @@ const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.tod
 
     <span
       class="min-w-0 flex-1 py-4 text-muted"
-      :class="{ 'border-b border-default': divider }"
+      :class="{ 'border-b border-accented': divider }"
     >
       <span
         v-if="!event"

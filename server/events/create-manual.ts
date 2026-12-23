@@ -1,3 +1,5 @@
+import { isEventPast } from '~~/shared/utils/deadlines'
+import { isSameDaySchedule } from '~~/shared/utils/event-times'
 import type { EventType } from '~~/shared/utils/registration'
 import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
@@ -24,6 +26,7 @@ export type CreateManualEventInput = {
 
 export type CreateManualEventDeps = {
   db: AppDb
+  now?: Date
 }
 
 export type CreateManualEventResult = {
@@ -35,13 +38,15 @@ export async function createManualEvent(
   actor: EventActor,
   deps: CreateManualEventDeps,
 ): Promise<CreateManualEventResult> {
-  const { db } = deps
+  const { db, now = new Date() } = deps
 
   if (input.priority != null && !canSetPriority(actor, input.type)) {
     throw new EventError('priority_not_allowed')
   }
 
-  const now = new Date()
+  if (isEventPast(input.date, now)) throw new EventError('date_in_past')
+  if (!isSameDaySchedule(input.startTime ?? null, input.duration ?? null)) throw new EventError('invalid_times')
+
   const values: EventInsert = {
     type: input.type,
     name: input.name,

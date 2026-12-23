@@ -112,7 +112,7 @@ export function deadlineDetails(...args: Parameters<typeof eventDeadlineNotice>)
 /** Angaben der dritten Zeile in ihrer Reihenfolge, ohne die Priorität. Leer, wenn nichts zutrifft. */
 export function eventRowDetails(
   event: Parameters<typeof eventDeadlineNotice>[0] & { adminTodoCount?: number },
-  /** Strecke, Meisterschaft und WRC in Worten, soweit gesetzt. */
+  /** Untergrund, Meisterschaft und WRC in Worten, soweit gesetzt. */
   classification: readonly string[],
   /** Eigener Status; `null` ohne Antwort und für Gäste. */
   status: RegistrationStatus | null,

@@ -35,7 +35,9 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
-| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Vorbild `ThreadsThreadForm` |
+| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
+| Datum oder Uhrzeit eingeben | `AppDateField` als Feld, `AppDateRow` als Zeile mit Wert |
+| Einen von wenigen Werten wählen, ohne dass die Möglichkeiten Platz brauchen | `AppChoiceRow`: Zeile mit Wert, die Auswahl im Sheet; Einträge als `options`, der mit `null` heißt „nichts gewählt“ |
 | Eingabe als Entwurf auf dem Gerät | Vorbild `useThreadDraft` mit `thread-draft.ts`: erst nach dem Einhängen lesen, bei jeder Eingabe sofort schreiben. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
@@ -96,11 +98,13 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
 - Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
 - Safari hält die Schreibmarke nur über der Tastatur, nicht über einem festen Fußbereich davor. `AppFormPage` setzt dessen Höhe als `scroll-padding-bottom`, `AppGrowingTextarea` scrollt danach selbst.
+- Felder für Datum und Uhrzeit melden beim Tippen und Drehen Zwischenwerte, auch leere. Was davon abhängt, vom Stand beim Betreten des Felds aus rechnen (Vorbild Start und Ende in `EventForm`).
 - `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**
 - Die App nutzt den ganzen Bildschirm. Alles Fixierte oder Klebende hält `env(safe-area-inset-*)` selbst ein; `UContainer`, Kopfleisten, Sheets und Toasts tun das schon. Nicht doppelt setzen.
 - `--ui-header-height` enthält den oberen sicheren Rand. Was unter der Kopfleiste klebt, nutzt `--app-top-bar-bottom`.
+- Leere Felder vom Typ `date` und `time` haben in Safari weder Höhe noch Platzhalter, und iOS öffnet die Auswahl nur beim Tipp auf das echte Feld. `AppDateField` und `AppDateRow` legen es deshalb durchsichtig über den eigenen Text.
 - Raleway setzt Ziffern mit Unterlängen. Layout `subpage` und `AppSheet` haben `lining-nums`, anderes braucht es selbst.
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.

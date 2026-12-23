@@ -20,6 +20,13 @@ describe('fetchErrorMessage', () => {
       .toBe('Dieser Beitrag wurde gelöscht.')
   })
 
+  it('translates error codes of the events module', () => {
+    expect(fetchErrorMessage({ data: { message: 'date_in_past' } })).toBe('Das Datum liegt in der Vergangenheit.')
+    expect(fetchErrorMessage({ data: { message: 'invalid_times' } })).toBe('Das Ende muss am selben Tag nach dem Start liegen.')
+    expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Admins setzen.')
+    expect(fetchErrorMessage({ data: { message: 'event_not_found' } })).toBe('Dieses Event wurde nicht gefunden.')
+  })
+
   it('nutzt das Fallback, wenn keine Server-Meldung vorhanden ist (Netzwerkfehler)', () => {
     expect(fetchErrorMessage(new Error('fetch failed'))).toBe('Ein Fehler ist aufgetreten.')
     expect(fetchErrorMessage(null)).toBe('Ein Fehler ist aufgetreten.')

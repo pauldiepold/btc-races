@@ -5,7 +5,7 @@ describe('safeRedirectPath', () => {
   it.each([
     '/',
     '/events/vergangen',
-    '/?strecke=bahn&wrc=1&suche=stra%C3%9Fe+nord',
+    '/?untergrund=bahn&wrc=1&suche=stra%C3%9Fe+nord',
     '/abc123/kommentare?beitrag=4#k7',
   ])('keeps the path inside the app: %s', (path) => {
     expect(safeRedirectPath(path)).toBe(path)
@@ -39,8 +39,8 @@ describe('safeRedirectPath', () => {
 
 describe('loginPath', () => {
   it('leads back to the current page with its filters', () => {
-    expect(loginPath({ path: '/events/vergangen', fullPath: '/events/vergangen?strecke=bahn&suche=a%26b', query: { strecke: 'bahn', suche: 'a&b' } }))
-      .toBe('/login?redirect=%2Fevents%2Fvergangen%3Fstrecke%3Dbahn%26suche%3Da%2526b')
+    expect(loginPath({ path: '/events/vergangen', fullPath: '/events/vergangen?untergrund=bahn&suche=a%26b', query: { untergrund: 'bahn', suche: 'a&b' } }))
+      .toBe('/login?redirect=%2Fevents%2Fvergangen%3Funtergrund%3Dbahn%26suche%3Da%2526b')
   })
 
   it('keeps the destination on the pages of the login itself', () => {

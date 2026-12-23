@@ -4,6 +4,8 @@ const STATUS_BY_CODE: Record<EventErrorCode, number> = {
   event_not_found: 404,
   forbidden: 403,
   priority_not_allowed: 403,
+  date_in_past: 422,
+  invalid_times: 422,
   ladv_id_already_imported: 409,
 }
 

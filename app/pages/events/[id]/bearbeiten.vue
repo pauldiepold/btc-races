@@ -411,11 +411,11 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
         />
       </UFormField>
 
-      <!-- Rennart (Competition + LADV) -->
+      <!-- Untergrund (Competition + LADV) -->
       <UFormField
         v-if="hasCompetitionMetadata"
         name="raceType"
-        label="Rennart"
+        label="Untergrund"
       >
         <USelect
           v-model="state.raceType"

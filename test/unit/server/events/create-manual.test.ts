@@ -142,3 +142,46 @@ describe('createManualEvent — Priority-Gating', () => {
     expect((await loadEvent(id))?.priority).toBeNull()
   })
 })
+
+describe('createManualEvent — date', () => {
+  // 00:30 in Berlin on 1 June, still 31 May in UTC
+  const now = new Date('2026-05-31T22:30:00Z')
+
+  it('rejects yesterday in Berlin time, also for admins, and creates nothing', async () => {
+    const adminId = await seedUser({ role: 'admin' })
+
+    await expect(
+      createManualEvent({ type: 'training', name: 'T', date: '2026-05-31' }, adminActor(adminId), { db, now }),
+    ).rejects.toMatchObject({ code: 'date_in_past' })
+
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+    expect(await testDb.db.query.events.findFirst()).toBeUndefined()
+  })
+
+  it('accepts today', async () => {
+    const ownerId = await seedUser()
+    const { id } = await createManualEvent({ type: 'training', name: 'T', date: '2026-06-01' }, selfActor(ownerId), { db, now })
+    expect((await loadEvent(id))?.date).toBe('2026-06-01')
+  })
+})
+
+describe('createManualEvent — times', () => {
+  const create = async (times: { startTime?: string, duration?: number }) => {
+    const ownerId = await seedUser()
+    const { id } = await createManualEvent({ type: 'training', name: 'T', date: FUTURE_DATE, ...times }, selfActor(ownerId), { db })
+    return loadEvent(id)
+  }
+
+  it('accepts an end on the same day', async () => {
+    expect(await create({ startTime: '22:00', duration: 119 })).toMatchObject({ startTime: '22:00', duration: 119 })
+  })
+
+  it.each([
+    ['an end at midnight', { startTime: '22:00', duration: 120 }],
+    ['an end on the next day', { startTime: '22:00', duration: 150 }],
+    ['an end without a start', { duration: 90 }],
+    ['a start that is no time of day', { startTime: '25:00' }],
+  ])('rejects %s', async (_, times) => {
+    await expect(create(times)).rejects.toMatchObject({ code: 'invalid_times' })
+  })
+})

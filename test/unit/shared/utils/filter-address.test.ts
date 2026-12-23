@@ -136,12 +136,12 @@ describe('address of the filtered event list', () => {
   describe('with the filter sheet open', () => {
     it('is written once, after closing', () => {
       page.sheet(true)
-      page.choose('strecke=bahn')
-      page.choose('strecke=trail')
+      page.choose('untergrund=bahn')
+      page.choose('untergrund=trail')
       expect(page.writes).toEqual([])
       page.sheet(false)
       page.settle()
-      expect(page.writes).toEqual(['/?strecke=trail'])
+      expect(page.writes).toEqual(['/?untergrund=trail'])
     })
 
     it('is left alone when nothing was changed', () => {

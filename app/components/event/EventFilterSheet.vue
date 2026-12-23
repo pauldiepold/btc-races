@@ -33,7 +33,7 @@ function set(changes: Partial<CompetitionFilters>) {
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 
 const toggleGroups = computed(() => ([
-  { key: 'raceType', title: 'Strecke', options: toOptions(eventRaceTypeLabels) },
+  { key: 'raceType', title: 'Untergrund', options: toOptions(eventRaceTypeLabels) },
   { key: 'championshipType', title: 'Meisterschaft', options: toOptions(eventChampionshipLabels) },
   { key: 'priority', title: 'Priorität', options: ['A', 'B', 'C'].map(value => ({ value, label: value })) },
 ] as const).filter(group => available.value[group.key]))

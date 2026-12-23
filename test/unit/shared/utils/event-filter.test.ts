@@ -95,7 +95,7 @@ describe('eventFilterQuery', () => {
       category: 'competition', raceType: 'road', championshipType: 'ndm', priority: 'B',
       discipline: 'S10K', ageClass: 'W35', isWrc: true, search: 'Park & See',
     }))).toEqual({
-      art: 'wettkampf', strecke: 'strasse', meisterschaft: 'ndm', prioritaet: 'B',
+      art: 'wettkampf', untergrund: 'strasse', meisterschaft: 'ndm', prioritaet: 'B',
       disziplin: 'S10K', altersklasse: 'W35', wrc: '1', suche: 'Park & See',
     })
   })
@@ -122,22 +122,27 @@ describe('parseEventFilter', () => {
   it.each([
     { art: 'kegeln' },
     { art: 'constructor' },
-    { strecke: 'mond' },
+    { untergrund: 'mond' },
     { meisterschaft: 'none' },
     { prioritaet: 'D' },
     { disziplin: 'L801' },
     { disziplin: 'toString' },
     { altersklasse: 'M36' },
     { wrc: '0' },
-    { art: '', strecke: null, suche: null },
+    { art: '', untergrund: null, suche: null },
     { utm_source: 'mail' },
   ])('ignores unknown values: %o', (query) => {
     expect(parseEventFilter(query)).toEqual(filter())
   })
 
   it('keeps the known values next to unknown ones', () => {
-    expect(parseEventFilter({ art: 'wettkampf', strecke: 'mond', prioritaet: 'A' }))
+    expect(parseEventFilter({ art: 'wettkampf', untergrund: 'mond', prioritaet: 'A' }))
       .toEqual(filter({ category: 'competition', priority: 'A' }))
+  })
+
+  it('still reads the former name „strecke“ in old links', () => {
+    expect(parseEventFilter({ strecke: 'bahn' })).toEqual(filter({ category: 'competition', raceType: 'track' }))
+    expect(parseEventFilter({ strecke: 'bahn', untergrund: 'trail' }).raceType).toBe('trail')
   })
 
   it('takes the first of repeated values', () => {
@@ -146,12 +151,12 @@ describe('parseEventFilter', () => {
   })
 
   it.each(['training', 'social'] as const)('lets %s win over competition filters', (art) => {
-    expect(parseEventFilter({ art, strecke: 'bahn', wrc: '1', suche: 'park' }))
+    expect(parseEventFilter({ art, untergrund: 'bahn', wrc: '1', suche: 'park' }))
       .toEqual(filter({ category: art, search: 'park' }))
   })
 
   it('assumes „Wettkampf“ for competition filters without a category', () => {
-    expect(parseEventFilter({ strecke: 'trail' })).toEqual(filter({ category: 'competition', raceType: 'trail' }))
+    expect(parseEventFilter({ untergrund: 'trail' })).toEqual(filter({ category: 'competition', raceType: 'trail' }))
     expect(parseEventFilter({ art: 'kegeln', wrc: '1' })).toEqual(filter({ category: 'competition', isWrc: true }))
   })
 })
@@ -164,12 +169,12 @@ describe('event filter in the address of guests', () => {
   })
 
   it('keeps competition filters, whatever the category says', () => {
-    expect(parseEventFilter({ art: 'training', strecke: 'bahn' }, guest))
+    expect(parseEventFilter({ art: 'training', untergrund: 'bahn' }, guest))
       .toEqual(filter({ category: 'competition', raceType: 'track' }))
   })
 
   it('does not write a category', () => {
-    expect(eventFilterQuery(filter({ category: 'competition', raceType: 'track' }), guest)).toEqual({ strecke: 'bahn' })
+    expect(eventFilterQuery(filter({ category: 'competition', raceType: 'track' }), guest)).toEqual({ untergrund: 'bahn' })
     expect(eventFilterQuery(filter({ category: 'competition' }), guest)).toEqual({})
   })
 })
@@ -186,8 +191,8 @@ describe('category filter in the address, without other filters', () => {
   })
 
   it('drops search, competition filters and unknown categories', () => {
-    expect(parseCategoryFilter({ art: 'training', suche: 'park', strecke: 'bahn' })).toEqual({ category: 'training' })
-    expect(parseCategoryFilter({ strecke: 'bahn' })).toEqual({ category: null })
+    expect(parseCategoryFilter({ art: 'training', suche: 'park', untergrund: 'bahn' })).toEqual({ category: 'training' })
+    expect(parseCategoryFilter({ untergrund: 'bahn' })).toEqual({ category: null })
     expect(parseCategoryFilter({ art: 'kegeln' })).toEqual({ category: null })
   })
 })

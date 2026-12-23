@@ -58,7 +58,7 @@ await loaded
 
     <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
     <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
-      <PushStatusBox class="px-4 pt-4" />
+      <PushDeviceRow />
 
       <template v-if="groups">
         <section

@@ -1,7 +1,14 @@
 import { needsAppInstalled } from '~~/shared/utils/push-dialog'
 import { needsPushNotice } from '~~/shared/utils/push-notice'
+import { devicePushState } from '~~/shared/utils/push-state'
+import { withTimeout } from '~~/shared/utils/with-timeout'
 
 const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
+
+/** So lange darf der Service Worker für eine Auskunft brauchen, sonst gilt Push als aus. */
+const READ_TIMEOUT_MS = 3_000
+/** Frist je Schritt beim Ein- und Ausschalten. Der Service Worker wird dabei vielleicht erst installiert. */
+const CHANGE_TIMEOUT_MS = 10_000
 
 const isSupported = ref(false)
 const permission = ref<NotificationPermission>('default')
@@ -16,6 +23,8 @@ const isStateKnown = ref(false)
 /** idle = kein lokalen Sub / noch nicht re-synct; pending = Reconcile läuft; synced = POST ok; failed = Reconcile gescheitert */
 type PushServerSyncStatus = 'idle' | 'pending' | 'synced' | 'failed'
 const serverSyncStatus = ref<PushServerSyncStatus>('idle')
+/** Push wird gerade ein- oder ausgeschaltet. */
+const switching = ref(false)
 
 /** `dismissed`: Die Frage des Browsers wurde ohne Antwort geschlossen. Das ist kein Fehler. */
 export type PushSubscribeResult = 'subscribed' | 'denied' | 'dismissed' | 'failed'
@@ -39,14 +48,28 @@ function arrayBufferToBase64(buffer: ArrayBuffer | null): string {
 }
 
 async function getCurrentSubscription(): Promise<PushSubscription | null> {
-  if (!('serviceWorker' in navigator)) return null
   const reg = await navigator.serviceWorker.ready
   return reg.pushManager.getSubscription()
+}
+
+async function subscribeBrowser(publicKey: string): Promise<PushSubscription> {
+  const reg = await navigator.serviceWorker.ready
+  return await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(publicKey),
+  })
+}
+
+function setBannerDismissed(dismissed: boolean) {
+  if (dismissed) localStorage.setItem(BANNER_DISMISSED_KEY, '1')
+  else localStorage.removeItem(BANNER_DISMISSED_KEY)
+  bannerDismissed.value = dismissed
 }
 
 async function postSubscriptionToServer(sub: PushSubscription) {
   await $fetch('/api/push/subscribe', {
     method: 'POST',
+    timeout: CHANGE_TIMEOUT_MS,
     body: {
       endpoint: sub.endpoint,
       keys: {
@@ -68,22 +91,23 @@ async function postSubscriptionWithRetry(sub: PushSubscription) {
   }
 }
 
-async function refreshState() {
-  if (!isSupported.value) {
-    isStateKnown.value = true
-    return
-  }
-  permission.value = Notification.permission
-  const sub = await getCurrentSubscription()
-  isSubscribed.value = !!sub
-  if (!sub) {
-    serverSyncStatus.value = 'idle'
+/** Liest den Zustand vom Browser. Antwortet der Service Worker nicht, gilt Push als aus. */
+async function refreshState(): Promise<PushSubscription | null> {
+  let sub: PushSubscription | null = null
+  if (isSupported.value) {
+    permission.value = Notification.permission
+    sub = await withTimeout(getCurrentSubscription(), READ_TIMEOUT_MS, 'push state').catch((err) => {
+      console.error('[push] Zustand nicht lesbar', err)
+      return null
+    })
+    isSubscribed.value = !!sub
+    if (!sub) serverSyncStatus.value = 'idle'
   }
   isStateKnown.value = true
+  return sub
 }
 
 export function usePushNotifications() {
-  const toast = import.meta.client ? useToast() : null
   const { loggedIn } = useUserSession()
 
   const isGranted = computed(() => permission.value === 'granted')
@@ -91,35 +115,35 @@ export function usePushNotifications() {
   const device = computed(() => ({ platform: platform.value, installed: isInstalledPwa.value }))
   const needsInstallFirst = computed(() => needsAppInstalled(device.value))
 
+  const state = computed(() => devicePushState({
+    known: isStateKnown.value,
+    needsInstall: needsInstallFirst.value,
+    supported: isSupported.value,
+    denied: isDenied.value,
+    busy: switching.value || serverSyncStatus.value === 'pending',
+    granted: isGranted.value,
+    subscribed: isSubscribed.value,
+    serverMissing: serverSyncStatus.value === 'failed',
+  }))
+
   /** Ob ein Hinweis auf Push nötig ist, für den Banner wie für die Zeile in der Liste. */
   const needsNotice = computed(() => needsPushNotice({
     loggedIn: loggedIn.value,
     supported: isSupported.value,
     needsInstall: needsInstallFirst.value,
-    subscribed: isSubscribed.value,
+    // Kennt der Server das Gerät nicht, ist das Aktivieren noch nicht geschafft.
+    subscribed: isSubscribed.value && serverSyncStatus.value !== 'failed',
     dismissed: bannerDismissed.value,
   }))
 
   /**
-   * Stellt die aktuelle Browser-`PushSubscription` in D1 wieder her.
-   * Nur aufrufen, wenn lokal sinnvoll (Support, Session, iOS-PWA, lokaler Sub).
+   * Stellt die aktuelle Browser-`PushSubscription` in D1 wieder her, falls es eine gibt.
+   * Danach sagt `state`, ob es geklappt hat.
    */
   async function reconcileWithServer() {
-    if (!import.meta.client || !isSupported.value) return
-    if (!loggedIn.value) return
-    if (needsInstallFirst.value) return
-
-    if (!isSubscribed.value) {
-      serverSyncStatus.value = 'idle'
-      return
-    }
-
-    const sub = await getCurrentSubscription()
-    if (!sub) {
-      isSubscribed.value = false
-      serverSyncStatus.value = 'idle'
-      return
-    }
+    if (switching.value || serverSyncStatus.value === 'pending') return
+    const sub = await refreshState()
+    if (!sub || !loggedIn.value || needsInstallFirst.value || switching.value) return
 
     serverSyncStatus.value = 'pending'
     try {
@@ -129,6 +153,15 @@ export function usePushNotifications() {
     catch {
       serverSyncStatus.value = 'failed'
     }
+  }
+
+  /** Zurück in der App, etwa aus den Einstellungen: Dort kann sich alles geändert haben. */
+  async function onVisibilityChange() {
+    if (document.visibilityState !== 'visible') return
+    if (switching.value || serverSyncStatus.value === 'pending') return
+    const subscribedBefore = isSubscribed.value
+    const sub = await refreshState()
+    if (sub && (!subscribedBefore || serverSyncStatus.value === 'failed')) await reconcileWithServer()
   }
 
   async function init(options?: { reconcile?: boolean }) {
@@ -148,18 +181,24 @@ export function usePushNotifications() {
       isInstalledPwa.value = standalone
 
       bannerDismissed.value = localStorage.getItem(BANNER_DISMISSED_KEY) === '1'
+
+      // Der Zustand gilt für die ganze App, der Listener bleibt deshalb.
+      document.addEventListener('visibilitychange', onVisibilityChange)
     }
 
-    await refreshState()
-
-    if (options?.reconcile) {
-      await reconcileWithServer()
-    }
+    // Das Ein- oder Ausschalten liest den Zustand am Ende selbst.
+    if (switching.value) return
+    if (options?.reconcile) await reconcileWithServer()
+    else await refreshState()
   }
 
-  /** Fragt bei Bedarf den Browser und verbindet das Gerät. Meldungen zeigt der Aufrufer. */
+  /**
+   * Fragt bei Bedarf den Browser und verbindet das Gerät. Der Hinweis auf Push gilt danach
+   * nicht mehr als geschlossen. Meldungen zeigt der Aufrufer.
+   */
   async function subscribe(): Promise<PushSubscribeResult> {
     if (!isSupported.value) return 'failed'
+    switching.value = true
     try {
       // Zuerst fragen, noch im Tipp selbst: Nur so ist „abgelehnt“ von „geschlossen“ zu
       // unterscheiden, `pushManager.subscribe()` wirft bei beidem denselben Fehler.
@@ -167,57 +206,60 @@ export function usePushNotifications() {
       if (permission.value === 'denied') return 'denied'
       if (permission.value === 'default') return 'dismissed'
 
-      const { publicKey } = await $fetch<{ publicKey: string }>('/api/push/vapid-public-key')
+      const { publicKey } = await $fetch<{ publicKey: string }>('/api/push/vapid-public-key', { timeout: CHANGE_TIMEOUT_MS })
       if (!publicKey) throw new Error('Kein VAPID-Public-Key konfiguriert')
 
-      const reg = await navigator.serviceWorker.ready
-      const existing = await reg.pushManager.getSubscription()
-      const sub = existing ?? await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      })
-
+      const sub = await withTimeout(subscribeBrowser(publicKey), CHANGE_TIMEOUT_MS, 'push subscribe')
       await postSubscriptionWithRetry(sub)
 
       isSubscribed.value = true
       serverSyncStatus.value = 'synced'
+      setBannerDismissed(false)
       return 'subscribed'
     }
     catch (err) {
       console.error('[push] Aktivierung fehlgeschlagen', err)
-      permission.value = Notification.permission
-      serverSyncStatus.value = 'failed'
-      return permission.value === 'denied' ? 'denied' : 'failed'
+      // Vielleicht ist der Browser schon angemeldet und nur der Server weiß nichts davon.
+      if (await refreshState()) serverSyncStatus.value = 'failed'
+      return isDenied.value ? 'denied' : 'failed'
+    }
+    finally {
+      switching.value = false
     }
   }
 
+  /**
+   * Meldet nur dieses Gerät ab, die Themen bleiben. `false`, wenn es noch angemeldet sein
+   * kann. Meldungen zeigt der Aufrufer.
+   */
   async function unsubscribe(): Promise<boolean> {
+    if (!isSupported.value) return true
+    switching.value = true
     try {
-      const sub = await getCurrentSubscription()
-      if (!sub) {
-        isSubscribed.value = false
-        serverSyncStatus.value = 'idle'
-        return true
+      const sub = await withTimeout(getCurrentSubscription(), CHANGE_TIMEOUT_MS, 'push state')
+      if (sub) {
+        await withTimeout(sub.unsubscribe(), CHANGE_TIMEOUT_MS, 'push unsubscribe')
+        // Ab hier kommt nichts mehr an. Bleibt der Eintrag auf dem Server stehen, löscht ihn
+        // der nächste Versand.
+        await $fetch('/api/push/subscribe', { method: 'DELETE', body: { endpoint: sub.endpoint }, timeout: CHANGE_TIMEOUT_MS })
+          .catch(err => console.error('[push] Abmelden beim Server fehlgeschlagen', err))
       }
-      const endpoint = sub.endpoint
-      await sub.unsubscribe()
-      await $fetch('/api/push/subscribe', { method: 'DELETE', body: { endpoint } })
-      isSubscribed.value = false
-      serverSyncStatus.value = 'idle'
-      toast?.add({ title: 'Push-Benachrichtigungen deaktiviert', color: 'success' })
-      return true
+      await refreshState()
+      return !isSubscribed.value
     }
     catch (err) {
-      const message = err instanceof Error ? err.message : 'Unbekannter Fehler'
-      toast?.add({ title: 'Deaktivierung fehlgeschlagen', description: message, color: 'error' })
+      console.error('[push] Deaktivierung fehlgeschlagen', err)
+      await refreshState()
       return false
+    }
+    finally {
+      switching.value = false
     }
   }
 
+  /** Schließt den Hinweis auf Push auf diesem Gerät. */
   function dismissBanner() {
-    if (!import.meta.client) return
-    localStorage.setItem(BANNER_DISMISSED_KEY, '1')
-    bannerDismissed.value = true
+    if (import.meta.client) setBannerDismissed(true)
   }
 
   /** Nutzbar, wenn lokal alles grün aussieht, die Subscription aber auf dem Server fehlt oder das Reconcile fehlschlug. */
@@ -231,6 +273,7 @@ export function usePushNotifications() {
   )
 
   return {
+    state,
     isSupported: readonly(isSupported),
     isGranted,
     isDenied,

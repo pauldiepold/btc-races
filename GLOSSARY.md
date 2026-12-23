@@ -32,7 +32,7 @@ _Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Str
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `isPubliclyVisible` — sichtbar ohne Login.
-- `hasCompetitionMetadata` — `priority`, `raceType`, `championshipType` werden gepflegt.
+- `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
 - `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, N-01/N-02/N-03). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
 - `status` — Lifecycle: `initial`, `validInitial`, `validNext`.
@@ -90,7 +90,7 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
 
-**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Ein Event lässt sich nicht in die Vergangenheit legen, weder beim Erstellen noch beim Verschieben.
+**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Niemand kann ein Event in die Vergangenheit legen, weder beim Erstellen noch beim Import oder Verschieben; nur der LADV-Abgleich übernimmt auch ein vergangenes Datum.
 
 ## Aktor (Event)
 

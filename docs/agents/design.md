@@ -45,7 +45,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
-| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum nehmen `useToday` direkt (`EventForm`, LADV-Import). Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
 | Event als Zeile zeigen | `EventRowBase` (Vorbild `EventListRow`); ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
@@ -118,6 +118,10 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
 - Beim Bearbeiten nur das Geänderte senden (`eventPatch`). Kommt währenddessen ein neuerer Stand an, bleiben die eigenen Änderungen, alles andere folgt ihm (`followEvent`). Vorbild `app/pages/events/[id]/bearbeiten.vue`.
+- Ein neues Feld im Event-Formular braucht einen Eintrag in `eventFormValues` und `eventFields` (`event-form.ts`), in `FIELD_CHECKS` (`event-draft.ts`) und in den Schemas von `POST` und `PATCH /api/events`. Fehlt es im Schema, verwirft der Server es still.
+- Uhrzeiten und letzter Tag eines Events schließen sich aus. Werte im Formular deshalb nur über `withOneSchedule`, `moveStart`, `moveFirstDay` und `switchMultiDay` zusammensetzen.
+- Ob ein Event vergangen ist, sagt `isEventPast(event)` mit dem letzten Tag, in Abfragen `lastDayColumn`. `isDayPast` prüft nur einen einzelnen Tag, etwa eine Eingabe.
+- Die Zeile über dem Button (`notifiedCount`) und der Server (`notifyEventChanged`) entscheiden getrennt, wer benachrichtigt wird. Immer beide ändern.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.
 - Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`. Gilt das nur für manche Adressen, eine Funktion. Der Beitrag entscheidet mit `postStart`: `#neueste` nur beim ersten Öffnen, mit Zurück die alte Stelle, nach dem Speichern der Anfang.
 - Kopfleiste mit `titleElement` und darunter Klebendes: Am Desktop scrollt die Leiste weg, die Seite setzt dort `--app-top-bar-bottom` auf die Kopfnavigation (Vorbild Beitrag).

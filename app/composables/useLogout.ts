@@ -21,14 +21,25 @@ export function useLogout() {
     reloadNuxtApp({ path: '/', force: true })
   }
 
-  return ({ isCancelled, onEndSession }: { isCancelled: () => boolean, onEndSession: () => void }) => runLogout({
-    endPush: () => push.unsubscribe(),
-    isCancelled,
-    endSession: () => {
-      onEndSession()
-      return $fetch('/api/auth/logout', { method: 'POST', timeout: 10_000 })
-    },
-    clearDrafts: () => clearDrafts(localStorage),
-    reload,
-  })
+  return async ({ isCancelled, onEndSession }: { isCancelled: () => boolean, onEndSession: () => void }) => {
+    setLoggingOut(true)
+    let done = false
+    try {
+      done = await runLogout({
+        endPush: () => push.unsubscribe(),
+        isCancelled,
+        endSession: () => {
+          onEndSession()
+          return $fetch('/api/auth/logout', { method: 'POST', timeout: 10_000 })
+        },
+        clearDrafts: () => clearDrafts(localStorage),
+        reload,
+      })
+      return done
+    }
+    finally {
+      // Nach dem Ausloggen lädt die App neu, bis dahin bleibt es dabei.
+      if (!done) setLoggingOut(false)
+    }
+  }
 }

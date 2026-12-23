@@ -11,6 +11,7 @@ const props = defineProps<{
 
 const draft = ref('')
 const sending = ref(false)
+useUnsentText(() => draft.value.trim().length > 0)
 
 const canSend = computed(() => draft.value.trim().length > 0 && !sending.value && !props.disabled)
 

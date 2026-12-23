@@ -9,6 +9,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Magic-Link-Login (passwordless, E-Mail → Token mit 15 min TTL → Session-Cookie, single-use)
 - Session-Schutz: Seiten erfordern Login (Client- + Server-Middleware). Ausgenommen sind die Login-Seiten und öffentliche Seiten wie Eventlisten und Event-Seite
 - Login-Sperre für inaktive Mitglieder (`membershipStatus !== 'active'`) — kein Status-Leak nach außen — #33
+- Endet die Mitgliedschaft, endet auch eine laufende Session: Jeder API-Request prüft den aktuellen Status (`server/middleware/auth.ts`, `server/members/session-access.ts`). Event-Liste und Event-Seite zeigen dann die Gast-Ansicht, alles andere antwortet mit 401. Verliert eine offene App ihre Session, geht es zum Login und danach zurück auf die Seite, bei einem ungesendeten Kommentar erst über eine Meldung (`app/plugins/lost-session.client.ts`). Scheitert eine Abfrage an Campai, bricht der Mitglieder-Sync ab, statt Fehlende zu deaktivieren — #251
+- Rolle und Bereiche gelten nach dem aktuellen Stand der Datenbank, nicht nach dem beim Login: Dieselbe Abfrage je API-Request liest sie mit und schreibt die Session nur bei einer Änderung neu. Rechte ändern sich sofort, die Menüs spätestens nach dem Neuladen — #398
 - Login-Redirect-Flow: `?redirect=` Query-Parameter leitet nach Login auf Zielseite weiter, auch aus der Kopfnavigation und in der iPhone-App. Erlaubt sind nur Ziele in der App (`safeRedirectPath` in `shared/utils/login-redirect.ts`) — #33, #342
 - Fehlerfeedback beim Login: Inline-Alert statt Toast, inkl. 404 bei unbekannter E-Mail — #51
 - Ausloggen mit Rückfrage, gleich in Profil und Benutzermenü (`LogoutConfirm`, `useLogout`): meldet Push auf diesem Gerät still ab, beendet die Sitzung, löscht Entwürfe und lädt die App neu (`runLogout` in `shared/utils/logout.ts`). Hängt das Abmelden von Push, geht es nach 3 Sekunden weiter; „Eingeloggt bleiben“ und jedes andere Schließen brechen ab, solange die Sitzung noch nicht beendet wird; ohne Netz bleibt die Rückfrage mit einer Fehlermeldung offen und die Entwürfe bleiben — #375
@@ -173,8 +175,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Installierbare PWA via `@vite-pwa/nuxt` (Manifest, Service Worker, Icons) — Voraussetzung für Web Push auf iOS — #59
 - `injectManifest`-Strategie mit eigenem Service Worker (`app/service-worker/sw.ts`) — `push` + `notificationclick` + minimaler `precacheAndRoute` für Nuxt-Update-Manifest
-- PWA-Icons (192/512, maskable, Apple-Touch-Icon 180) in `public/icons/` bzw. `public/apple-touch-icon.png`
+- PWA-Icons (64/192/512, maskable 192/512, Apple-Touch-Icon 180) in `public/`
 - Statusleiste in der Farbe der Kopfleiste: `theme-color` folgt der Darstellung (`#ffffff` hell, `#09090b` dunkel), auch beim Umschalten und bei „System“. Manifest: Theme-Color `#09090b`, Background `#18181b`, Display `standalone` — #343
+- Jede Seite verlinkt das Manifest (`NuxtPwaManifest` in `app.vue`). Shortcuts: „Wettkämpfe“ (`/?art=wettkampf`) und „Meine Anmeldungen“ (`/anmeldungen`) — #345
 
 ---
 

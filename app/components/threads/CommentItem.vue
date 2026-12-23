@@ -44,6 +44,8 @@ const editDraft = ref('')
 watch(() => props.editing, (editing) => {
   if (editing) editDraft.value = comment.value.body
 }, { immediate: true })
+// Wird er währenddessen gelöscht, ist das Feld weg und mit ihm der Text.
+useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value !== comment.value.body)
 </script>
 
 <template>

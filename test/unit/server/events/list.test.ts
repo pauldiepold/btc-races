@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListTimeRange } from '~~/shared/types/events'
-import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
 let db: AppDb
@@ -214,6 +214,24 @@ describe('listEvents — LADV todos', () => {
     const [event] = await listEvents(db, { viewer: { userId: 999, role }, timeRange: 'past', now: NOW })
 
     expect(event!.adminTodoCount).toBe(2)
+  })
+
+  it('counts todos within the D1 parameter limit for more than 100 LADV events', async () => {
+    const userId = await seedUser()
+    const events = await testDb.db.insert(testDb.schema.events).values(
+      Array.from({ length: 205 }, (_, i) => ({ type: 'ladv' as const, name: `LADV ${i}`, date: '2026-07-01' })),
+    ).returning({ id: testDb.schema.events.id })
+    await testDb.db.insert(testDb.schema.registrations).values(
+      events.map(({ id }) => ({ eventId: id, userId, status: 'registered' as const, wishDisciplines: [pair] })),
+    )
+    testDb.queries.length = 0
+
+    const listed = await listEvents(db, { viewer: { userId: 999, role: 'admin' }, now: NOW })
+
+    const paramCounts = testDb.queries.map(q => q.params.length)
+    expect(Math.max(...paramCounts)).toBeLessThanOrEqual(D1_MAX_PARAMS)
+    expect(listed).toHaveLength(205)
+    expect(listed.every(e => e.adminTodoCount === 1)).toBe(true)
   })
 
   it('are not exposed to members', async () => {

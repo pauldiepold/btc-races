@@ -1,7 +1,13 @@
-import { db, schema } from 'hub:db'
-import { eq, and, isNotNull, notInArray } from 'drizzle-orm'
-import { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
+import type { db as hubDb } from 'hub:db'
+import { eq, inArray, isNotNull } from 'drizzle-orm'
+import * as schema from '~~/server/db/schema'
+import type { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
+import { chunk, IN_ARRAY_CHUNK_SIZE } from './chunk'
 import { resolveRole } from './sections'
+
+type AppDb = typeof hubDb
+
+export type ActiveMemberSource = Pick<CampaiContactsService, 'getActiveMembers'>
 
 export type SyncMembersResult = {
   result: string
@@ -14,32 +20,43 @@ export type SyncMembersResult = {
   }
 }
 
-export async function runSyncMembers(): Promise<SyncMembersResult> {
+export async function runSyncMembers(db: AppDb, source: ActiveMemberSource): Promise<SyncMembersResult> {
   console.log('🔄 Starting member sync from Campai...')
 
   const startTime = Date.now()
-  const service = new CampaiContactsService()
 
-  const activeMembers = await service.getActiveMembers()
+  const activeMembers = await source.getActiveMembers()
   console.log(`📥 Fetched ${activeMembers.length} active members from Campai`)
 
   const syncTimestamp = new Date()
-  const activeCampaiIds: string[] = []
+  const activeCampaiIds = new Set<string>()
   let created = 0
   let updated = 0
   let skipped = 0
 
   for (const contact of activeMembers) {
     const campaiId = contact._id
+    // Auch ohne E-Mail: Übersprungen heißt nicht ausgetreten.
+    activeCampaiIds.add(campaiId)
+
     const email = (contact.communication?.email || contact.personal.email)?.toLowerCase()
 
     if (!email) {
       console.warn(`⚠️  Skipping contact ${campaiId}: no email found`)
       skipped++
+      // Rechte dürfen nicht stehen bleiben: Bekannte Mitglieder behalten nur ihre bisherige E-Mail.
+      const known = await db.query.users.findFirst({
+        where: eq(schema.users.campaiId, campaiId),
+        columns: { id: true, email: true },
+      })
+      if (known) {
+        const sections = contact.membership.sections || []
+        await db.update(schema.users)
+          .set({ sections, role: resolveRole(known.email, sections), lastSyncedAt: syncTimestamp })
+          .where(eq(schema.users.id, known.id))
+      }
       continue
     }
-
-    activeCampaiIds.push(campaiId)
 
     const sections = contact.membership.sections || []
     const role = resolveRole(email, sections)
@@ -87,22 +104,29 @@ export async function runSyncMembers(): Promise<SyncMembersResult> {
   }
 
   let deactivatedCount = 0
-  if (activeCampaiIds.length > 0) {
-    const deactivated = await db
-      .update(schema.users)
-      .set({
-        membershipStatus: 'inactive',
-        lastSyncedAt: syncTimestamp,
-      })
-      .where(
-        and(
-          isNotNull(schema.users.campaiId),
-          notInArray(schema.users.campaiId, activeCampaiIds),
-        ),
-      )
-      .returning({ id: schema.users.id })
+  if (activeCampaiIds.size > 0) {
+    // Fehlende in JS bestimmen: Ein NOT IN über alle IDs sprengt das D1-Parameterlimit,
+    // in Blöcke geteilt träfe es jedes Mitglied.
+    const knownMembers = await db.query.users.findMany({
+      where: isNotNull(schema.users.campaiId),
+      columns: { id: true, campaiId: true },
+    })
+    const missingIds = knownMembers
+      .filter(member => !activeCampaiIds.has(member.campaiId!))
+      .map(member => member.id)
 
-    deactivatedCount = deactivated.length
+    // Auch schon Inaktive: `lastSyncedAt` hält fest, dass der Sync sie geprüft hat (`memberSyncState`).
+    for (const ids of chunk(missingIds, IN_ARRAY_CHUNK_SIZE)) {
+      await db
+        .update(schema.users)
+        .set({
+          membershipStatus: 'inactive',
+          lastSyncedAt: syncTimestamp,
+        })
+        .where(inArray(schema.users.id, ids))
+    }
+
+    deactivatedCount = missingIds.length
     console.log(`🔴 Deactivated ${deactivatedCount} inactive members`)
   }
 

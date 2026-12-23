@@ -173,7 +173,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Per-Endpoint-Zustellung mit automatischem Aufräumen abgelaufener Subscriptions (HTTP 410/404)
 - Composable `usePushNotifications` mit Support-/Permission-/Subscription-/iOS-/PWA-Detection und subscribe/unsubscribe — #61
 - Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`), Push-Toggles nur bei erfolgreichem Server-Sync — #109
-- Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage
+- Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage. Er und der Hinweis auf der Startseite erscheinen auch auf iPhone und iPad ohne installierte App, andere Browser ohne Push sehen keinen (`needsPushNotice`) — #371
 - Auf der Startseite steht der Hinweis mobil stattdessen als erste Zeile der Eventliste (`PushNotice`, am Desktop bleibt der Banner). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts — #341
-- Modal (`PushModal.vue`) mit drei Modi: iOS-Installationsanleitung, Browser-blockiert-Hinweis, Aktivierungs-Flow mit Kategorie-Übersicht
+- Push-Dialog (`PushModal.vue`) als `AppSheet`, Zurück schließt ihn. Drei Fälle: „Push aktivieren“ mit den Themen, „Erst die App installieren“ mit dem Weg zur Anleitung und „Push erlauben“ mit den Schritten für das eigene Gerät (`shared/utils/push-dialog.ts`). Lehnt man die Frage des Browsers ab, wechselt er zu „Push erlauben“, bei einem Fehler bleibt er mit Meldung offen — #346, #371
 - Test-Push-Endpoint `POST /api/superuser/test-push` (sendet an alle Geräte des Superusers)

@@ -1,3 +1,4 @@
+import { needsAppInstalled } from '~~/shared/utils/push-dialog'
 import { needsPushNotice } from '~~/shared/utils/push-notice'
 
 const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
@@ -5,7 +6,7 @@ const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
 const isSupported = ref(false)
 const permission = ref<NotificationPermission>('default')
 const isSubscribed = ref(false)
-const isIos = ref(false)
+const platform = ref<Platform>('desktop')
 const isInstalledPwa = ref(false)
 const bannerDismissed = ref(false)
 const initialized = ref(false)
@@ -15,6 +16,9 @@ const isStateKnown = ref(false)
 /** idle = kein lokalen Sub / noch nicht re-synct; pending = Reconcile läuft; synced = POST ok; failed = Reconcile gescheitert */
 type PushServerSyncStatus = 'idle' | 'pending' | 'synced' | 'failed'
 const serverSyncStatus = ref<PushServerSyncStatus>('idle')
+
+/** `dismissed`: Die Frage des Browsers wurde ohne Antwort geschlossen. Das ist kein Fehler. */
+export type PushSubscribeResult = 'subscribed' | 'denied' | 'dismissed' | 'failed'
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
@@ -84,12 +88,14 @@ export function usePushNotifications() {
 
   const isGranted = computed(() => permission.value === 'granted')
   const isDenied = computed(() => permission.value === 'denied')
-  const needsInstallFirst = computed(() => isIos.value && !isInstalledPwa.value)
+  const device = computed(() => ({ platform: platform.value, installed: isInstalledPwa.value }))
+  const needsInstallFirst = computed(() => needsAppInstalled(device.value))
 
   /** Ob ein Hinweis auf Push nötig ist, für den Banner wie für die Zeile in der Liste. */
   const needsNotice = computed(() => needsPushNotice({
     loggedIn: loggedIn.value,
     supported: isSupported.value,
+    needsInstall: needsInstallFirst.value,
     subscribed: isSubscribed.value,
     dismissed: bannerDismissed.value,
   }))
@@ -135,8 +141,7 @@ export function usePushNotifications() {
           && 'serviceWorker' in navigator
           && 'PushManager' in window
 
-      const ua = navigator.userAgent
-      isIos.value = /iphone|ipad|ipod/i.test(ua)
+      platform.value = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
 
       const standalone = window.matchMedia('(display-mode: standalone)').matches
         || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -152,9 +157,16 @@ export function usePushNotifications() {
     }
   }
 
-  async function subscribe(): Promise<boolean> {
-    if (!isSupported.value) return false
+  /** Fragt bei Bedarf den Browser und verbindet das Gerät. Meldungen zeigt der Aufrufer. */
+  async function subscribe(): Promise<PushSubscribeResult> {
+    if (!isSupported.value) return 'failed'
     try {
+      // Zuerst fragen, noch im Tipp selbst: Nur so ist „abgelehnt“ von „geschlossen“ zu
+      // unterscheiden, `pushManager.subscribe()` wirft bei beidem denselben Fehler.
+      permission.value = await Notification.requestPermission()
+      if (permission.value === 'denied') return 'denied'
+      if (permission.value === 'default') return 'dismissed'
+
       const { publicKey } = await $fetch<{ publicKey: string }>('/api/push/vapid-public-key')
       if (!publicKey) throw new Error('Kein VAPID-Public-Key konfiguriert')
 
@@ -167,20 +179,15 @@ export function usePushNotifications() {
 
       await postSubscriptionWithRetry(sub)
 
-      permission.value = Notification.permission
       isSubscribed.value = true
       serverSyncStatus.value = 'synced'
-      toast?.add({ title: 'Push-Benachrichtigungen aktiviert', color: 'success' })
-      return true
+      return 'subscribed'
     }
     catch (err) {
+      console.error('[push] Aktivierung fehlgeschlagen', err)
       permission.value = Notification.permission
       serverSyncStatus.value = 'failed'
-      if (permission.value !== 'denied') {
-        const message = err instanceof Error ? err.message : 'Unbekannter Fehler'
-        toast?.add({ title: 'Aktivierung fehlgeschlagen', description: message, color: 'error' })
-      }
-      return false
+      return permission.value === 'denied' ? 'denied' : 'failed'
     }
   }
 
@@ -228,8 +235,8 @@ export function usePushNotifications() {
     isGranted,
     isDenied,
     isSubscribed: readonly(isSubscribed),
-    isIos: readonly(isIos),
     isInstalledPwa: readonly(isInstalledPwa),
+    device,
     needsInstallFirst,
     needsNotice,
     bannerDismissed: readonly(bannerDismissed),

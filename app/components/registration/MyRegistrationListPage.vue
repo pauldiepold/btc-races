@@ -2,6 +2,7 @@
 import type { EventListTimeRange } from '~~/shared/types/events'
 import { toggleCategory } from '~~/shared/utils/event-filter'
 import { filterMyRegistrations, showsCategoryFilter } from '~~/shared/utils/my-registrations'
+import type { EventCategory } from '~~/shared/utils/registration'
 import { PAST_REGISTRATIONS_PATH } from '~~/shared/utils/route-class'
 
 /** Ganze Seite der eigenen Anmeldungen: Kopfleiste, Art-Filter und Liste. „Meine“ und „Vergangene Anmeldungen“ teilen sie sich. */
@@ -11,10 +12,17 @@ const isPast = props.timeRange === 'past'
 const back = useBackLink({ to: '/anmeldungen', label: 'Meine Anmeldungen' })
 
 const { loaded, registrations, today, status, refresh } = useMyRegistrations(props.timeRange)
-const { filter, change: changeFilter } = useCategoryFilter(useTemplateRef('list'))
+const list = useTemplateRef('list')
+const { filter, change: changeFilter } = useCategoryFilter(list)
 
 const visibleRegistrations = computed(() => registrations.value ? filterMyRegistrations(registrations.value, filter.value) : null)
 const filterShown = computed(() => showsCategoryFilter(registrations.value ?? null, filter.value))
+
+async function toggle(category: EventCategory) {
+  await changeFilter(toggleCategory(filter.value, category))
+  // Ohne Auswahl verschwindet die Leiste, wenn es nur eine Art gibt, und mit ihr der Fokus.
+  if (!filterShown.value) list.value?.focusTarget()?.focus({ preventScroll: true })
+}
 
 await loaded
 </script>
@@ -56,7 +64,7 @@ await loaded
         :options="eventCategoryOptions"
         options-label="Art"
         :selected="filter.category"
-        @toggle="changeFilter(toggleCategory(filter, $event))"
+        @toggle="toggle"
       />
       <RegistrationMyRegistrationList
         ref="list"

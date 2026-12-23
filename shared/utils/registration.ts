@@ -8,6 +8,11 @@ export type EventType = 'ladv' | 'ladv_external' | 'competition' | 'training' | 
 export type EventCategory = 'competition' | 'training' | 'social'
 export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | 'no'
 
+/** Fest dabei: angemeldet beim Wettkampf, „Ja“ bei Training und Social. */
+export function isAttending(status: RegistrationStatus): boolean {
+  return status === 'registered' || status === 'yes'
+}
+
 /** Meldungen der Anmelde-Sperre — Server wirft sie, die UI erkennt sie daran wieder. */
 export const REGISTRATION_LOCK_MESSAGES = {
   event_past: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',

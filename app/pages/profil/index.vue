@@ -23,6 +23,13 @@ const pushDescription = computed(() => {
 })
 
 const logout = useLogout()
+const managementId = useId()
+
+const FOOTER_LINKS = [
+  { 'to': SITE_LINKS.website, 'icon': 'i-ph-globe', 'aria-label': 'Website des Berlin Track Club' },
+  { 'to': SITE_LINKS.instagram, 'icon': 'i-ph-instagram-logo', 'aria-label': 'Instagram' },
+  { 'to': SITE_LINKS.github, 'icon': 'i-ph-github-logo', 'aria-label': 'GitHub' },
+]
 
 /** Trennlinie über jeder Zeile außer der ersten, sie beginnt am Text. */
 const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:before:top-0 *:not-first:before:right-4 *:not-first:before:left-13 *:not-first:before:h-px *:not-first:before:bg-(--ui-border)'
@@ -39,14 +46,14 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
     <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
       <section
         aria-label="Person"
-        class="flex items-center gap-4 px-4 pt-2.5 pb-[22px]"
+        class="flex items-center gap-4 px-4 pt-2.5 pb-5.5"
       >
         <!-- Der Name steht daneben. -->
         <UAvatar
           aria-hidden="true"
           :src="avatarUrl"
           :alt="fullName"
-          class="size-[72px] shrink-0 bg-accented text-2xl"
+          class="size-18 shrink-0 bg-accented text-2xl"
           :class="{ 'ring-2 ring-primary': isAdmin }"
           :ui="{ fallback: 'font-bold text-default' }"
         />
@@ -101,11 +108,11 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
 
       <section
         v-if="isAdmin"
-        aria-labelledby="profile-management"
-        class="mt-[26px]"
+        :aria-labelledby="managementId"
+        class="mt-6.5"
       >
         <h2
-          id="profile-management"
+          :id="managementId"
           class="px-4 pb-0.5 text-base leading-[22px] tracking-normal"
         >
           Verwaltung
@@ -131,7 +138,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
 
       <section
         aria-label="Hilfe und Ausloggen"
-        class="mt-[26px]"
+        class="mt-6.5"
         :class="rowsClass"
       >
         <AppListRow
@@ -152,37 +159,17 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
       </section>
 
       <!-- Mobil gibt es keinen Footer. -->
-      <footer class="mt-[30px] flex flex-col items-center text-sm text-muted lg:hidden">
+      <footer class="mt-7.5 flex flex-col items-center text-sm text-muted lg:hidden">
         <div class="flex gap-1.5">
           <UButton
-            :to="SITE_LINKS.website"
+            v-for="link in FOOTER_LINKS"
+            :key="link.to"
+            v-bind="link"
             target="_blank"
-            icon="i-ph-globe"
-            aria-label="Website des Berlin Track Club"
             color="neutral"
             variant="ghost"
             class="size-11 justify-center p-0 text-muted"
-            :ui="{ leadingIcon: 'size-[22px]' }"
-          />
-          <UButton
-            :to="SITE_LINKS.instagram"
-            target="_blank"
-            icon="i-ph-instagram-logo"
-            aria-label="Instagram"
-            color="neutral"
-            variant="ghost"
-            class="size-11 justify-center p-0 text-muted"
-            :ui="{ leadingIcon: 'size-[22px]' }"
-          />
-          <UButton
-            :to="SITE_LINKS.github"
-            target="_blank"
-            icon="i-ph-github-logo"
-            aria-label="GitHub"
-            color="neutral"
-            variant="ghost"
-            class="size-11 justify-center p-0 text-muted"
-            :ui="{ leadingIcon: 'size-[22px]' }"
+            :ui="{ leadingIcon: 'size-5.5' }"
           />
         </div>
         <p>© {{ new Date().getFullYear() }} · Paul Diepold</p>

@@ -184,7 +184,7 @@ async function save() {
         class="-mx-4 mt-2 divide-y divide-default border-t border-default"
       >
         <AppListRow
-          icon="i-ph-arrow-up-right"
+          icon="i-ph-clipboard-text"
           :title="isCanceled ? 'In LADV abmelden' : 'Zur LADV-Meldung'"
           :to="ladvMeldungLinks(registration.event.ladvId).entry"
           external

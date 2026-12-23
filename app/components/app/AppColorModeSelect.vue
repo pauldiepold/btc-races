@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { storageKey } from '#build/color-mode-options.mjs'
+
 /**
  * Auswahl der Darstellung: „System“, „Hell“ oder „Dunkel“.
  * Der Server kennt die Auswahl nicht, sie liegt im Browser. Bis zum Einhängen ist deshalb kein
@@ -21,6 +23,17 @@ onMounted(() => {
 })
 const isKnown = computed(() => mounted.value && !colorMode.unknown)
 
+function choose(preference: string) {
+  colorMode.preference = preference
+  // Auf Seiten mit fester Darstellung (`colorMode` in `definePageMeta`) speichert das Modul nicht.
+  try {
+    localStorage.setItem(storageKey, preference)
+  }
+  catch {
+    // Speicher gesperrt: Die Auswahl gilt bis zum Neuladen.
+  }
+}
+
 if (import.meta.server) {
   useHead({
     script: [{
@@ -36,14 +49,14 @@ if (import.meta.server) {
   <div
     role="radiogroup"
     aria-label="Darstellung"
-    class="flex shrink-0 rounded-md bg-accented p-[3px] dark:bg-muted"
+    class="flex shrink-0 rounded-md bg-accented p-0.75 dark:bg-muted"
     :class="{ 'is-unknown': !isKnown }"
   >
     <label
       v-for="option in OPTIONS"
       :key="option.value"
       :data-value="option.value"
-      class="option relative flex h-[38px] grow cursor-pointer items-center justify-center rounded-sm px-[9px] text-sm font-semibold text-muted transition-colors hover:text-default has-focus-visible:outline-2 has-focus-visible:outline-primary"
+      class="option relative flex h-9.5 grow cursor-pointer items-center justify-center rounded-sm px-2.25 text-sm font-semibold text-muted transition-colors hover:text-default has-focus-visible:outline-2 has-focus-visible:outline-primary"
     >
       <!-- `autocomplete`: Firefox stellt sonst beim Neuladen eine alte Auswahl her. -->
       <input
@@ -53,7 +66,7 @@ if (import.meta.server) {
         :name="name"
         :value="option.value"
         :checked="isKnown && colorMode.preference === option.value"
-        @change="colorMode.preference = option.value"
+        @change="choose(option.value)"
       >
       {{ option.label }}
     </label>
@@ -67,7 +80,7 @@ if (import.meta.server) {
 :root[data-color-preference='dark'] .is-unknown .option[data-value='dark'] {
   background-color: var(--ui-bg);
   color: var(--ui-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  box-shadow: var(--selected-shadow);
 }
 
 .dark .option:has(:checked),
@@ -75,6 +88,5 @@ if (import.meta.server) {
 .dark[data-color-preference='light'] .is-unknown .option[data-value='light'],
 .dark[data-color-preference='dark'] .is-unknown .option[data-value='dark'] {
   background-color: var(--ui-border-accented);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }
 </style>

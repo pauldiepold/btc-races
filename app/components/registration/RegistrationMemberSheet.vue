@@ -401,7 +401,7 @@ async function submit() {
           class="-mx-4 mt-4 divide-y divide-default border-t border-default"
         >
           <AppListRow
-            icon="i-ph-arrow-up-right"
+            icon="i-ph-clipboard-text"
             title="Zur LADV-Meldung"
             :to="ladvMeldungLinks(event.ladvId).entry"
             external

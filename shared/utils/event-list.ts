@@ -7,40 +7,35 @@ export interface EventMonth<T> {
   /** „2026-05“, ohne Datum „open“. */
   key: string
   label: string
-  events: T[]
+  entries: T[]
 }
 
 const monthFormatter = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
 
 /**
- * Monatsabschnitte in der Reihenfolge der Events, „Termin offen“ immer zuletzt. Für Einträge,
- * die ihr Event enthalten (Anmeldungen), nennt `dateOf` dessen Datum.
+ * Monatsabschnitte in der Reihenfolge der Einträge, „Termin offen“ immer zuletzt. Einträge sind
+ * Events oder enthalten eines (Anmeldungen), `dateOf` nennt dessen Datum.
  */
-export function groupEventsByMonth<T extends { date: string | null }>(events: readonly T[]): EventMonth<T>[]
-export function groupEventsByMonth<T>(events: readonly T[], dateOf: (event: T) => string | null): EventMonth<T>[]
-export function groupEventsByMonth<T>(
-  events: readonly T[],
-  dateOf = (event: T) => (event as { date: string | null }).date,
-): EventMonth<T>[] {
+export function groupEventsByMonth<T>(entries: readonly T[], dateOf: (entry: T) => string | null): EventMonth<T>[] {
   const months = new Map<string, EventMonth<T>>()
-  const open: EventMonth<T> = { key: 'open', label: 'Termin offen', events: [] }
+  const open: EventMonth<T> = { key: 'open', label: 'Termin offen', entries: [] }
 
-  for (const event of events) {
-    const date = dateOf(event)
+  for (const entry of entries) {
+    const date = dateOf(entry)
     if (!date) {
-      open.events.push(event)
+      open.entries.push(entry)
       continue
     }
     const key = date.slice(0, 7)
     let month = months.get(key)
     if (!month) {
-      month = { key, label: monthFormatter.format(atNoon(date)), events: [] }
+      month = { key, label: monthFormatter.format(atNoon(date)), entries: [] }
       months.set(key, month)
     }
-    month.events.push(event)
+    month.entries.push(entry)
   }
 
-  return open.events.length ? [...months.values(), open] : [...months.values()]
+  return open.entries.length ? [...months.values(), open] : [...months.values()]
 }
 
 /** Datumsspalte einer Zeile: „Sa“ und „16“, heute „Heute“, ohne Datum nur „–“. */

@@ -30,7 +30,7 @@ defineSlots<{
   notice?: () => unknown
 }>()
 
-const months = computed(() => groupEventsByMonth(props.events ?? []))
+const months = computed(() => groupEventsByMonth(props.events ?? [], event => event.date))
 
 const content = useTemplateRef<HTMLElement>('content')
 defineExpose({

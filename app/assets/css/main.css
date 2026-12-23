@@ -173,6 +173,15 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
+/* Gewähltes Feld einer Auswahl (`AppColorModeSelect`) */
+:root {
+  --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+}
+
+.dark {
+  --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+
 /* ------------------------------------------------------------------ */
 /* Schwebende Fläche                                                    */
 /* ------------------------------------------------------------------ */

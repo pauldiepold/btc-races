@@ -24,6 +24,12 @@ defineEmits<{ retry: [] }>()
 
 const months = computed(() => groupEventsByMonth(props.registrations ?? [], ({ event }) => event.date))
 
+const root = useTemplateRef<HTMLElement>('root')
+defineExpose({
+  /** Anfang der Liste: der erste Monat, ohne Anmeldungen der Link zu den Events. */
+  focusTarget: () => root.value?.querySelector<HTMLElement>('h2, a'),
+})
+
 const SKELETON_ROWS = [
   { name: 'w-[53%]', place: 'w-[38%]' },
   { name: 'w-[47%]', place: 'w-[44%]', details: 'w-[31%]' },
@@ -35,7 +41,10 @@ const SKELETON_ROWS = [
 </script>
 
 <template>
-  <div class="scroll-mt-(--event-list-top)">
+  <div
+    ref="root"
+    class="scroll-mt-(--event-list-top)"
+  >
     <EventMonthSections
       v-if="registrations?.length"
       v-slot="{ entry, divider }"

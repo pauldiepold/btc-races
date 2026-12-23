@@ -3,9 +3,10 @@ import { categoryFilterQuery, parseCategoryFilter, type CategoryFilter } from '~
 
 /** Art-Filter einer Liste ohne weitere Filter und Suche, im Adressformat der Eventliste, siehe `useListFilter`. */
 export function useCategoryFilter(list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>) {
-  return useListFilter<CategoryFilter>(list, {
+  const { filter, change } = useListFilter<CategoryFilter>(list, {
     empty: { category: null },
     parse: parseCategoryFilter,
     toQuery: categoryFilterQuery,
   })
+  return { filter, change }
 }

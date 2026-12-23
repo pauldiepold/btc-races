@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MyRegistration } from '~~/shared/types/events'
 import { myRegistrationDetails } from '~~/shared/utils/my-registrations'
+import { isAttending } from '~~/shared/utils/registration'
 
 /** Eigene Anmeldung in der Liste, mit Disziplinen, LADV-Meldestatus und Meldeschluss. */
 const props = defineProps<{
@@ -13,7 +14,7 @@ const props = defineProps<{
 /** Wer hier steht, ist angemeldet. Nur Abweichungen bekommen ein Icon. */
 const status = computed(() => {
   const { status } = props.registration
-  return status === 'registered' || status === 'yes' ? null : status
+  return isAttending(status) ? null : status
 })
 const details = computed(() => myRegistrationDetails(props.registration, props.today))
 </script>

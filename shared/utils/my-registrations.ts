@@ -5,7 +5,7 @@ import type { CategoryFilter } from './event-filter'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { ladvTodo } from './ladv-diff'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
-import { isRegistrationLocked, type EventType } from './registration'
+import { isAttending, isRegistrationLocked, type EventType } from './registration'
 
 type SelectableRegistration = Pick<MyRegistration, 'status' | 'wishDisciplines' | 'ladvDisciplines'> & {
   event: Pick<MyRegistration['event'], 'date' | 'startTime' | 'cancelledAt'>
@@ -13,8 +13,9 @@ type SelectableRegistration = Pick<MyRegistration, 'status' | 'wishDisciplines' 
 
 /**
  * Eigene Anmeldungen für „Meine Anmeldungen“ (`upcoming`, das nächste Event zuerst) oder
- * „Vergangene Anmeldungen“ (`past`, das neueste zuerst). Absagen fehlen in beiden, außer eine
- * Abmeldung ist bei LADV noch offen.
+ * „Vergangene Anmeldungen“ (`past`, das neueste zuerst). Kommend fehlen „Nein“ und Abmeldungen,
+ * außer eine ist bei LADV noch offen; abgesagte Events bleiben. Vergangen zählt nur, wer fest
+ * dabei war und wessen Event stattfand.
  */
 export function selectMyRegistrations<T extends SelectableRegistration>(
   registrations: readonly T[],
@@ -30,7 +31,7 @@ export function selectMyRegistrations<T extends SelectableRegistration>(
 }
 
 function hasTakenPart({ status, event }: SelectableRegistration): boolean {
-  return !event.cancelledAt && (status === 'registered' || status === 'yes')
+  return !event.cancelledAt && isAttending(status)
 }
 
 function isUpcomingListed(registration: SelectableRegistration): boolean {

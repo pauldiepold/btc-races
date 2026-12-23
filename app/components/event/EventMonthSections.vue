@@ -32,13 +32,13 @@ const headingId = useId()
     <ul>
       <!-- `scroll-mt` an der Zeile: Mit Tastatur angesteuert bleibt sie nicht unter dem Monat liegen. -->
       <li
-        v-for="(entry, i) in month.events"
+        v-for="(entry, i) in month.entries"
         :key="entry.id"
         class="*:scroll-mt-[calc(var(--event-list-top)+38px)]"
       >
         <slot
           :entry="entry"
-          :divider="i < month.events.length - 1"
+          :divider="i < month.entries.length - 1"
         />
       </li>
     </ul>

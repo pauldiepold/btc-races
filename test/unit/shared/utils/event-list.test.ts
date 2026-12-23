@@ -24,7 +24,7 @@ describe('shortEventLocation', () => {
 describe('groupEventsByMonth', () => {
   const on = (...dates: (string | null)[]) => dates.map((date, id) => ({ id, date }))
   const summary = (events: { id: number, date: string | null }[]) =>
-    groupEventsByMonth(events).map(group => [group.label, group.events.map(e => e.id)])
+    groupEventsByMonth(events, event => event.date).map(group => [group.label, group.entries.map(e => e.id)])
 
   it('puts events of the same month into one section, in the given order', () => {
     expect(summary(on('2026-05-05', '2026-05-05', '2026-05-31', '2026-06-01'))).toEqual([
@@ -56,7 +56,7 @@ describe('groupEventsByMonth', () => {
   })
 
   it('has no sections without events', () => {
-    expect(groupEventsByMonth([])).toEqual([])
+    expect(summary([])).toEqual([])
   })
 
   it('groups entries that carry their event inside', () => {
@@ -66,7 +66,7 @@ describe('groupEventsByMonth', () => {
       { id: 9, event: { date: '2026-05-31' } },
     ]
     const sections = groupEventsByMonth(registrations, registration => registration.event.date)
-    expect(sections.map(({ label, events }) => [label, events.map(({ id }) => id)])).toEqual([
+    expect(sections.map(({ label, entries }) => [label, entries.map(({ id }) => id)])).toEqual([
       ['Mai 2026', [7, 9]],
       ['Termin offen', [8]],
     ])

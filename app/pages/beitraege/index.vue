@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import { ROOM_SLUGS, type RoomSlug, type ThreadListItem } from '~~/shared/types/threads'
+import { ROOM_SLUGS, type RoomSlug } from '~~/shared/types/threads'
 import { ROOMS } from '~~/shared/utils/rooms'
 
 definePageMeta({ title: 'Beiträge', layout: 'subpage' })
@@ -33,16 +33,10 @@ const creatableRooms = computed(() =>
 // ─── Liste ──────────────────────────────────────────────────────────────────
 const activeRoom = ref<string>('all')
 
-// Mit Zurück wieder hier: auf die Liste warten, sonst stimmt die Scroll-Position nicht.
-const returning = import.meta.client && !!window.history.state?.forward
-
-const { data: threads, status, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
-  query: computed(() => ({
-    room: activeRoom.value === 'all' ? undefined : activeRoom.value,
-  })),
-  lazy: !returning,
-})
-const today = useToday()
+const { loaded, threads, today, status, refresh, update } = useThreadList()
+const visibleThreads = computed(() =>
+  threads.value?.filter(t => activeRoom.value === 'all' || t.roomSlug === activeRoom.value) ?? null,
+)
 
 const canCreateHere = computed(() =>
   activeRoom.value === 'all' || creatableRooms.value.some(r => r.value === activeRoom.value),
@@ -80,7 +74,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     toast.add({ title: 'Beitrag angelegt', color: 'success' })
     createOpen.value = false
     activeRoom.value = event.data.roomSlug
-    await refresh()
+    await update()
   }
   catch (e: unknown) {
     const msg = fetchErrorMessage(e)
@@ -90,6 +84,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     submitting.value = false
   }
 }
+
+await loaded
 </script>
 
 <template>
@@ -115,7 +111,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         class="px-4 pt-2 pb-1"
       />
       <ThreadsThreadList
-        :threads="threads ?? null"
+        :threads="visibleThreads"
         :today="today"
         :failed="status === 'error'"
         :can-create="canCreateHere"

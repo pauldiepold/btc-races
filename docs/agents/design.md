@@ -35,7 +35,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
-| Daten über das Verlassen der Seite hinaus behalten | `useDataCache`; für Eventlisten `useEventList`, für ein Event `useEventCache` |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`; weitere Buttons in den Slot |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbild `useEventFilter` mit `event-filter.ts` |
 | „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
@@ -67,11 +67,12 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 
 ## Liste im Speicher
 
-- `useEventList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`).
+- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge).
+- Auf der Seite selbst mit `update` neu laden. `refresh` leert bei einem Fehler die Liste und ist nur für „Erneut versuchen“ ohne Liste.
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
-- Wechselt die Session ohne Neuladen der App, leert `event-list-session.client.ts` die Listen.
+- Wechselt die Session ohne Neuladen der App, leert `list-session.client.ts` alle Listen aus `useCachedList`.
 - Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
 - Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate.
 
@@ -100,7 +101,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Schrift auf Gelb kommt für `UButton` und `UCheckbox` aus `app.config.ts`, sonst `text-on-primary`.
 
 **Daten und Zurück**
-- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useEventList` die Daten vor.
+- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.
 - Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.

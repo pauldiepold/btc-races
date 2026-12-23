@@ -15,6 +15,10 @@ const html = computed(() => renderMarkdown(props.source))
 </template>
 
 <style scoped>
+/* Eingefügte Adressen sind oft breiter als die Blase. */
+.md-body {
+  overflow-wrap: anywhere;
+}
 .md-body :deep(p) {
   margin: 0.25rem 0;
 }
@@ -31,7 +35,7 @@ const html = computed(() => renderMarkdown(props.source))
   list-style: revert;
 }
 .md-body :deep(a) {
-  color: var(--ui-primary);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 .md-body :deep(code) {

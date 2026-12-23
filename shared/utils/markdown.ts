@@ -1,6 +1,10 @@
 import MarkdownIt from 'markdown-it'
 
-const md = new MarkdownIt({ html: false })
+const md = new MarkdownIt({ html: false, breaks: true, linkify: true })
+
+// Nur Adressen mit Protokoll werden Links, sonst wird aus „gemacht.Am Montag“ einer.
+md.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
+md.linkify.add('//', null)
 
 // Links immer sicher in neuem Tab öffnen.
 const defaultLinkOpen

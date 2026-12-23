@@ -45,6 +45,7 @@ const styles = {
     fontSize: '14px',
     lineHeight: '1.6',
     color: '#18181b',
+    wordBreak: 'break-word' as const,
   },
 }
 </script>

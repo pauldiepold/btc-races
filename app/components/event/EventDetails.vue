@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { EventResponse } from '~~/shared/types/events'
 import { competitionsByDiscipline } from '~~/shared/utils/discipline-selection'
+import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvAttachmentHref } from '~~/shared/utils/ladv'
 
 /** Abschnitt „Details“: alles aus der Ausschreibung und wer das Event angelegt hat. */
 const props = defineProps<{ event: EventResponse }>()
 
 const headingId = useId()
+
+interface Fact { label: string, value: string }
 
 const veranstalter = computed(() => props.event.ladvData?.veranstalter || null)
 const ausrichter = computed(() => {
@@ -31,9 +34,32 @@ const disciplineList = computed(() =>
   competitions.value.map(group => group.label.replaceAll(' ', '\u00A0')).join(', '),
 )
 
-const hasDetails = computed(() => !!(
-  competitions.value.length || veranstalter.value || ausrichter.value || beschreibung.value
-  || documents.value.length || link.value || createdBy.value
+// Wiederholt mit Absicht die Zeile über dem Titel, hier mit Label und ausgeschrieben.
+const isCompetition = computed(() => eventTypeCapabilities[props.event.type].category === 'competition')
+const competitionFacts = computed<Fact[]>(() => {
+  if (!isCompetition.value) return []
+  const { type, priority, raceType, championshipType } = props.event
+  return toFacts({
+    Priorität: priority,
+    Art: [eventCategoryLabels.competition, eventTypeCapabilities[type].hasLadvStandManagement && 'LADV'].filter(Boolean).join(' · '),
+    Untergrund: raceType && eventRaceTypeLabels[raceType],
+    Meisterschaft: championshipType && eventChampionshipNames[championshipType],
+  })
+})
+const isWrc = computed(() => isCompetition.value && !!props.event.isWrc)
+const peopleFacts = computed(() => toFacts({
+  'Veranstalter': veranstalter.value,
+  'Ausrichter': ausrichter.value,
+  'Erstellt von': createdBy.value,
+}))
+
+function toFacts(values: Record<string, string | null | undefined>): Fact[] {
+  return Object.entries(values).flatMap(([label, value]) => value ? [{ label, value }] : [])
+}
+
+const hasLinks = computed(() => !!(competitions.value.length || documents.value.length || link.value))
+const hasFacts = computed(() => !!(
+  beschreibung.value || competitionFacts.value.length || isWrc.value || peopleFacts.value.length
 ))
 
 // Sheet: alle Wettbewerbe mit Altersklassen
@@ -54,63 +80,92 @@ function toggle(discipline: string) {
 
 <template>
   <section
-    v-if="hasDetails"
+    v-if="hasLinks || hasFacts"
     :aria-labelledby="headingId"
   >
     <h2
       :id="headingId"
-      class="px-4 pb-2.5 leading-[1.35]"
+      class="px-4 pb-2 text-[22px] leading-[1.35] font-bold tracking-[-0.02em]"
     >
       Details
     </h2>
-    <div class="divide-y divide-default border-y border-default">
-      <AppListRow
-        v-if="competitions.length"
-        title="Alle Wettbewerbe"
-        :description="disciplineList"
-        @click="competitionsOpen = true"
-      />
-      <AppListRow
-        v-if="veranstalter"
-        label="Veranstalter"
-        :title="veranstalter"
-      />
-      <AppListRow
-        v-if="ausrichter"
-        label="Ausrichter"
-        :title="ausrichter"
-      />
-      <div
-        v-if="beschreibung"
-        class="px-4 py-3"
-      >
-        <p class="text-sm text-muted">
-          LADV-Beschreibung
-        </p>
-        <p class="text-pretty wrap-anywhere">
-          {{ beschreibung }}
-        </p>
-      </div>
-      <AppListRow
-        v-for="file in documents"
-        :key="file.url"
-        label="Dokument"
-        :title="file.name"
-        :to="ladvAttachmentHref(file.url)"
-        external
-      />
-      <AppListRow
-        v-if="link"
-        :title="link.title"
-        :to="link.to"
-        external
-      />
-      <AppListRow
-        v-if="createdBy"
-        label="Erstellt von"
-        :title="createdBy"
-      />
+    <AppListRow
+      v-if="competitions.length"
+      light
+      icon="i-ph-list-bullets"
+      title="Alle Wettbewerbe"
+      :description="disciplineList"
+      aria-haspopup="dialog"
+      @click="competitionsOpen = true"
+    />
+    <AppListRow
+      v-for="file in documents"
+      :key="file.url"
+      light
+      icon="i-ph-file-text"
+      :title="file.name"
+      :to="ladvAttachmentHref(file.url)"
+      external
+    />
+    <AppListRow
+      v-if="link"
+      light
+      icon="i-ph-link"
+      :title="link.title"
+      :to="link.to"
+      external
+    />
+
+    <div
+      v-if="hasLinks && hasFacts"
+      class="mx-4 my-2 border-t border-accented"
+    />
+
+    <div
+      v-if="beschreibung"
+      class="px-4 py-1.5 text-[15px] leading-[22px]"
+    >
+      <p class="text-muted">
+        LADV-Beschreibung
+      </p>
+      <p class="text-pretty wrap-anywhere">
+        {{ beschreibung }}
+      </p>
     </div>
+    <dl v-if="competitionFacts.length">
+      <div
+        v-for="fact in competitionFacts"
+        :key="fact.label"
+        class="flex gap-3 px-4 py-1.5 text-[15px] leading-[22px]"
+      >
+        <dt class="w-26 shrink-0 text-muted">
+          {{ fact.label }}
+        </dt>
+        <dd class="min-w-0 flex-1 wrap-anywhere">
+          {{ fact.value }}
+        </dd>
+      </div>
+    </dl>
+    <p
+      v-if="isWrc"
+      class="px-4 py-1.5 text-[15px] leading-[22px]"
+    >
+      World Rankings Competition (WRC)
+    </p>
+    <dl v-if="peopleFacts.length">
+      <div
+        v-for="fact in peopleFacts"
+        :key="fact.label"
+        class="flex gap-3 px-4 py-1.5 text-[15px] leading-[22px]"
+      >
+        <dt class="w-26 shrink-0 text-muted">
+          {{ fact.label }}
+        </dt>
+        <dd class="min-w-0 flex-1 wrap-anywhere">
+          {{ fact.value }}
+        </dd>
+      </div>
+    </dl>
 
     <AppSheet
       v-model:open="competitionsOpen"

@@ -6,13 +6,17 @@ import { NuxtLink } from '#components'
  * sonst reine Anzeige ohne Pfeil. Trennlinien setzt die Umgebung (`divide-y`).
  * Inhalt der Slots nur als Fließelemente (`span`), er liegt oft in einem Button.
  */
-const { chevron = true } = defineProps<{
+const { chevron = true, iconTone = 'muted' } = defineProps<{
   title: string
   /** Kleine Zeile über dem Titel. */
   label?: string
   /** Kleine Zeile unter dem Titel. */
   description?: string
   icon?: string
+  /** `accent`: Icon in der Akzentfarbe. */
+  iconTone?: 'muted' | 'accent'
+  /** Leichter, für Aufzählungen von Links: Titel in 500, kleinere Icons, weniger hoch. */
+  light?: boolean
   to?: string
   /** Öffnet `to` in einem neuen Tab, am Ende steht dann ein schräger Pfeil. */
   external?: boolean
@@ -26,6 +30,8 @@ const { chevron = true } = defineProps<{
 }>()
 
 defineSlots<{
+  /** Der Titel, wenn ein Teil davon anders aussieht. Vorgelesen wird, was hier steht. */
+  title?: () => unknown
   /** Vor dem Text statt des Icons, etwa ein Avatar. */
   leading?: () => unknown
   /** Neben dem Titel. */
@@ -46,10 +52,11 @@ defineSlots<{
     :type="!to && onClick ? 'button' : undefined"
     :disabled="!to && onClick && loading ? true : undefined"
     :aria-busy="loading || undefined"
-    class="relative flex min-h-13 w-full items-center gap-3 px-4 text-left"
+    class="relative flex w-full items-center gap-3 px-4 text-left"
     :class="[
       destructive ? 'text-error' : 'text-default',
-      label || description || $slots.leading ? 'py-3' : 'py-2',
+      light ? 'min-h-12' : 'min-h-13',
+      !light && (label || description || $slots.leading) ? 'py-3' : 'py-2',
       to || onClick ? 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented' : '',
     ]"
     @click="onClick?.($event)"
@@ -58,8 +65,8 @@ defineSlots<{
       <UIcon
         v-if="icon"
         :name="loading ? 'i-ph-circle-notch' : icon"
-        class="size-[22px] shrink-0"
-        :class="[destructive ? '' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
+        class="shrink-0"
+        :class="[light ? 'size-5' : 'size-[22px]', destructive ? '' : iconTone === 'accent' ? 'text-primary' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
       />
     </slot>
     <span class="min-w-0 flex-1 wrap-anywhere">
@@ -68,9 +75,8 @@ defineSlots<{
         class="block text-sm text-muted"
       >{{ label }}</span>
       <span
-        class="font-semibold"
-        :class="$slots.badge ? 'flex flex-wrap items-center gap-x-2' : 'block'"
-      >{{ title }}<slot name="badge" /></span>
+        :class="[light ? 'font-medium' : 'font-semibold', $slots.badge ? 'flex flex-wrap items-center gap-x-2' : 'block']"
+      ><slot name="title">{{ title }}</slot><slot name="badge" /></span>
       <span
         v-if="description"
         class="block text-sm text-muted"
@@ -85,7 +91,8 @@ defineSlots<{
     <UIcon
       v-if="chevron && (to || onClick)"
       :name="to && external ? 'i-ph-arrow-up-right' : 'i-ph-caret-right'"
-      class="size-[18px] shrink-0 text-muted"
+      class="shrink-0 text-muted"
+      :class="light ? 'size-4' : 'size-[18px]'"
     />
   </component>
 </template>

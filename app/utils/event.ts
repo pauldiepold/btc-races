@@ -48,6 +48,13 @@ export const eventChampionshipLabels: Record<string, string> = {
   dm: 'DM',
 }
 
+/** Ausgeschrieben, für die Angaben der Event-Seite. */
+export const eventChampionshipNames: Record<string, string> = {
+  bbm: 'Berlin-Brandenburgische Meisterschaft (BBM)',
+  ndm: 'Norddeutsche Meisterschaft (NDM)',
+  dm: 'Deutsche Meisterschaft (DM)',
+}
+
 /** Ein gesetzter weiterer Filter in Worten, verständlich auch ohne seine Überschrift. */
 export function competitionFilterLabel(filter: CompetitionFilters, key: keyof CompetitionFilters): string {
   switch (key) {

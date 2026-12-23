@@ -21,12 +21,24 @@ function person(firstName: string | null, status: RegistrationStatus = 'register
 const people = (count: number, status: RegistrationStatus) =>
   Array.from({ length: count }, (_, i) => person(`Person${i + 1}`, status))
 
+/** Zahl und Text, wie sie sich zusammen lesen. */
+const asLine = ({ count, title }: { count: number | null, title: string }) => count === null ? title : `${count} ${title}`
+
 function summary(event: Event, registrations: ReturnType<typeof person>[]) {
-  const { title, description } = registrationSummary({ event, registrations, ownUserId: ME, now })
-  return [title, description]
+  const result = registrationSummary({ event, registrations, ownUserId: ME, now })
+  return [asLine(result), result.description]
 }
 
 describe('registrationSummary', () => {
+  it('keeps the number of people coming apart from the text', () => {
+    const count = (event: Event, registrations: ReturnType<typeof person>[]) =>
+      registrationSummary({ event, registrations, ownUserId: ME, now })
+    expect(count(training, [...people(8, 'yes'), ...people(3, 'maybe')])).toMatchObject({ count: 8, title: 'angemeldet' })
+    expect(count({ ...training, ...past }, people(8, 'yes'))).toMatchObject({ count: 8, title: 'waren angemeldet' })
+    expect(count(training, people(3, 'maybe'))).toMatchObject({ count: null, title: 'Noch niemand angemeldet' })
+    expect(count(training, [])).toMatchObject({ count: null, title: 'Noch keine Anmeldungen' })
+  })
+
   describe('names', () => {
     it('names everyone as long as there are at most three people', () => {
       const [alex, kim, robin] = [person('Alex'), person('Kim'), person('Robin')]
@@ -123,8 +135,8 @@ describe('registrationSummary', () => {
 
 describe('guestRegistrationSummary', () => {
   const guest = (event: Event, counts: Partial<Record<RegistrationStatus, number>>) => {
-    const { title, description } = guestRegistrationSummary({ event, counts, now })
-    return [title, description]
+    const result = guestRegistrationSummary({ event, counts, now })
+    return [asLine(result), result.description]
   }
 
   it('shows the number and points to the login', () => {

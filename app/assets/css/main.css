@@ -242,7 +242,6 @@ h1, h2, h3, h4, .font-display {
   /* Vielleicht; auch Warnfarbe für knappe Fristen */
   --status-tentative: #92400e;
   --status-tentative-bg: #fef3c7;
-  --status-tentative-border: #e2c27a;
 
   /* Abgemeldet, Nein, abgesagt */
   --status-negative: #b91c1c;
@@ -257,7 +256,6 @@ h1, h2, h3, h4, .font-display {
 
   --status-tentative: #fbbf24;
   --status-tentative-bg: #33260a;
-  --status-tentative-border: #6b5215;
 
   --status-negative: #f87171;
   --status-negative-bg: #311517;

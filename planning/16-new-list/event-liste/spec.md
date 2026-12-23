@@ -4,6 +4,8 @@ Stand: 22. Dezember 2026
 
 Die Startseite wird eine kompakte Liste mit Monatsabschnitten, der Art-Filter schwebt über der Navigation, und vergangene Events bekommen eine eigene Seite. Die Spec gilt für Handys ab 360 px Breite und für den Desktop, jeweils dunkel und hell. Gezeichnet ist jeder Zustand: Bilder in `screens/`, dasselbe mit exakten Maßen und Farben als HTML in `event-liste.html`. Die Bilder zeigen Beispieldaten. Bei Widersprüchen gilt diese Spec.
 
+**Überholt:** „Zeile“, „Status und Meldeschluss in Zeile 3“ und die zugehörigen Maße ersetzt [`../liste-ruhiger/spec.md`](../liste-ruhiger/spec.md). Die Bilder hier zeigen noch die alte Zeile.
+
 ## 1. Entscheidungen
 
 Alle Punkte sind mit Paul abgestimmt.

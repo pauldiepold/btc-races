@@ -4,7 +4,8 @@ import { needsPushNotice } from '~~/shared/utils/push-notice'
 import { devicePushState } from '~~/shared/utils/push-state'
 import { withTimeout } from '~~/shared/utils/with-timeout'
 
-const BANNER_DISMISSED_KEY = 'push-banner-dismissed'
+/** Der Name stammt vom früheren Banner. Er bleibt, sonst käme der Hinweis bei allen wieder, die ihn geschlossen haben. */
+const NOTICE_DISMISSED_KEY = 'push-banner-dismissed'
 
 /** So lange darf der Service Worker für eine Auskunft brauchen, sonst gilt Push als aus. */
 const READ_TIMEOUT_MS = 3_000
@@ -16,7 +17,7 @@ const permission = ref<NotificationPermission>('default')
 const isSubscribed = ref(false)
 const platform = ref<Platform>('desktop')
 const isInstalledPwa = ref(false)
-const bannerDismissed = ref(false)
+const noticeDismissed = ref(false)
 const initialized = ref(false)
 /** `true`, sobald Support und Abo feststehen. Vorher sagt `isSubscribed` nichts. */
 const isStateKnown = ref(false)
@@ -61,10 +62,10 @@ async function subscribeBrowser(publicKey: string): Promise<PushSubscription> {
   })
 }
 
-function setBannerDismissed(dismissed: boolean) {
-  if (dismissed) localStorage.setItem(BANNER_DISMISSED_KEY, '1')
-  else localStorage.removeItem(BANNER_DISMISSED_KEY)
-  bannerDismissed.value = dismissed
+function setNoticeDismissed(dismissed: boolean) {
+  if (dismissed) localStorage.setItem(NOTICE_DISMISSED_KEY, '1')
+  else localStorage.removeItem(NOTICE_DISMISSED_KEY)
+  noticeDismissed.value = dismissed
 }
 
 async function postSubscriptionToServer(sub: PushSubscription) {
@@ -137,7 +138,7 @@ export function usePushNotifications() {
     supported: isSupported.value,
     needsInstall: needsInstallFirst.value,
     subscribed: isSubscribed.value,
-    dismissed: bannerDismissed.value,
+    dismissed: noticeDismissed.value,
   }))
 
   /**
@@ -184,7 +185,7 @@ export function usePushNotifications() {
         || (navigator as Navigator & { standalone?: boolean }).standalone === true
       isInstalledPwa.value = standalone
 
-      bannerDismissed.value = localStorage.getItem(BANNER_DISMISSED_KEY) === '1'
+      noticeDismissed.value = localStorage.getItem(NOTICE_DISMISSED_KEY) === '1'
 
       // Der Zustand gilt für die ganze App, der Listener bleibt deshalb.
       document.addEventListener('visibilitychange', onVisibilityChange)
@@ -215,10 +216,10 @@ export function usePushNotifications() {
       if (!publicKey) throw new Error('Kein VAPID-Public-Key konfiguriert')
 
       const sub = await withTimeout(subscribeBrowser(publicKey), CHANGE_TIMEOUT_MS, 'push subscribe', () => {
-        setBannerDismissed(false)
+        setNoticeDismissed(false)
         void reconcileWithServer()
       })
-      setBannerDismissed(false)
+      setNoticeDismissed(false)
       await postSubscriptionWithRetry(sub)
 
       isSubscribed.value = true
@@ -252,7 +253,7 @@ export function usePushNotifications() {
           .catch(err => console.error('[push] Abmelden beim Server fehlgeschlagen', err))
       }
       await refreshState()
-      if (dismissNotice && !isSubscribed.value) dismissBanner()
+      if (dismissNotice && !isSubscribed.value) closeNotice()
       return !isSubscribed.value
     }
 
@@ -273,8 +274,8 @@ export function usePushNotifications() {
   }
 
   /** Schließt den Hinweis auf Push auf diesem Gerät. */
-  function dismissBanner() {
-    if (import.meta.client) setBannerDismissed(true)
+  function closeNotice() {
+    if (import.meta.client) setNoticeDismissed(true)
   }
 
   /** Nutzbar, wenn lokal alles grün aussieht, die Subscription aber auf dem Server fehlt oder das Reconcile fehlschlug. */
@@ -299,7 +300,7 @@ export function usePushNotifications() {
     init,
     subscribe,
     unsubscribe,
-    dismissBanner,
+    closeNotice,
     reconcileWithServer,
   }
 }

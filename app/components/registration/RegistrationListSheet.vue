@@ -124,10 +124,13 @@ const coachReturnFocus = () => coachTrigger?.isConnected
 const todos = computed(() => ownFirst(props.event.registrations.filter(ladvTodo), ownUserId.value))
 const showTodos = computed(() => todosOnly.value && isCoachView.value)
 
-/** Wechselt die Ansicht im offenen Sheet. Der angetippte Button verschwindet dabei, der Fokus geht zum Gegenstück. */
+const sheet = useTemplateRef('sheet')
+
+/** Wechselt die Ansicht im offenen Sheet, sie beginnt oben. Der angetippte Button verschwindet dabei, der Fokus geht zum Gegenstück. */
 async function switchView(toTodos: boolean) {
   todosOnly.value = toTodos
   await nextTick()
+  sheet.value?.scrollToTop()
   const target = list.value?.querySelector<HTMLElement>(toTodos ? '[data-show-all]' : '[data-show-todos]')
     ?? list.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
   target?.focus({ preventScroll: true })
@@ -136,6 +139,7 @@ async function switchView(toTodos: boolean) {
 
 <template>
   <AppSheet
+    ref="sheet"
     v-model:open="open"
     title="Anmeldungen"
     :return-focus="returnFocus"

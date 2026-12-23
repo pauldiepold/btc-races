@@ -23,8 +23,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - Kleine graue Schrift auf farbiger oder grauer Fläche: `text-(--surface-text-muted)`. `text-muted` hat dort im hellen Modus zu wenig Kontrast.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
-- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
-- Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß sind nur „Kommentare“ und „Details“ auf der Event-Seite.
+- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. Admin- und Superuser-Seiten sind noch nicht umgestellt. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
+- Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß bleiben Titel, die einen ganzen Teil der Seite einleiten, etwa „Kommentare“ und „Details“ auf der Event-Seite.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
 ## Welcher Baustein wofür

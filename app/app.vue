@@ -28,11 +28,6 @@ useHead({
   },
 })
 
-// Der Hinweis auf Push steht nur in der Event-Liste, wenn die Antwort des Browsers beim Aufbau
-// schon da ist (`usePushNotice`). Deshalb fragt jede Seite, mit der die App startet.
-const { init: initPush } = usePushNotifications()
-onMounted(() => initPush())
-
 // `definePageMeta({ mobileNav: false })`: Seiten, die den unteren Rand selbst brauchen (Chat).
 const route = useRoute()
 const usesBottomEdge = computed(() => route.meta.mobileNav === false)

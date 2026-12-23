@@ -54,7 +54,7 @@ const details = computed(() => myRegistrationDetails(props.registration, props.t
             role="img"
             aria-label="Vielleicht"
             title="Vielleicht"
-            class="mt-[3px] flex shrink-0"
+            class="mt-0.75 flex shrink-0"
           >
             <UIcon
               name="i-ph-question-fill"

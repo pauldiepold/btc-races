@@ -36,7 +36,7 @@ const modalOpen = ref(false)
       aria-label="Hinweis schließen"
       class="-ml-2 h-11 w-10 shrink-0 justify-center p-0 text-muted"
       :ui="{ leadingIcon: 'size-[18px]' }"
-      @click="push.dismissBanner()"
+      @click="push.closeNotice()"
     />
   </div>
   <!-- Außerhalb der Zeile: Nach dem Aktivieren verschwindet sie, der Dialog schließt selbst. -->

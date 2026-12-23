@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { isAdminOrSuperuser } from '~~/server/utils/auth'
 import { encodeEventId } from '~~/server/utils/sqids'
@@ -93,7 +93,7 @@ export async function listEvents(
     .orderBy(...orderBy)
 
   const adminTodoCounts = viewer && isAdminOrSuperuser(viewer.role)
-    ? await countLadvTodos(db, events)
+    ? await countLadvTodos(db, and(...conditions))
     : new Map<number, number>()
 
   return events.map(({ ladvData, ...e }) => {
@@ -107,15 +107,15 @@ export async function listEvents(
   })
 }
 
-/** Offene LADV-Todos je Event. */
+/**
+ * Offene LADV-Todos je Event. Grenzt die Events über die Bedingung der Liste ein
+ * statt über ihre IDs: D1 erlaubt höchstens 100 Parameter je Abfrage.
+ */
 async function countLadvTodos(
   db: AppDb,
-  events: { id: number, type: EventListItem['type'] }[],
+  eventCondition: SQL | undefined,
 ): Promise<Map<number, number>> {
   const counts = new Map<number, number>()
-  const ladvTypes = getEventTypesWith('hasLadvStandManagement')
-  const ladvEventIds = events.filter(e => ladvTypes.includes(e.type)).map(e => e.id)
-  if (ladvEventIds.length === 0) return counts
 
   const registrations = await db
     .select({
@@ -125,8 +125,10 @@ async function countLadvTodos(
       ladvDisciplines: schema.registrations.ladvDisciplines,
     })
     .from(schema.registrations)
+    .innerJoin(schema.events, eq(schema.events.id, schema.registrations.eventId))
     .where(and(
-      inArray(schema.registrations.eventId, ladvEventIds),
+      eventCondition,
+      inArray(schema.events.type, getEventTypesWith('hasLadvStandManagement')),
       inArray(schema.registrations.status, ['registered', 'canceled']),
     ))
 

@@ -22,8 +22,8 @@ defineProps<{
     role="status"
     :aria-label="label"
   >
-    <div class="flex h-[38px] items-center px-4 pt-3">
-      <USkeleton class="h-3.5 w-23 rounded-sm" />
+    <div class="flex h-[34px] items-center px-4 pt-3.5">
+      <USkeleton class="h-3 w-20 rounded-sm" />
     </div>
     <div
       v-for="(row, i) in rows"

@@ -145,6 +145,12 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 
 Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
 
+## Versand
+
+**Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neues Event“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
+
+**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen.
+
 ## Benachrichtigungs-Einstellungen
 
 **Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.

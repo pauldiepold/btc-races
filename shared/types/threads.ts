@@ -1,4 +1,5 @@
 import type { schema } from 'hub:db'
+import type { EventType } from '../utils/registration'
 
 /**
  * Kanonische Raum-Slugs — SSOT für den `roomSlug`-Typ. Reihenfolge wie im
@@ -31,6 +32,7 @@ export type ThreadListEvent = {
   /** Sqid des Events (wie in `/api/events`), direkt als Route `/:id` nutzbar. */
   id: string
   name: string
+  type: EventType
   date: string | null
   location: string | null
   cancelled: boolean

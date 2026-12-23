@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, exists, gte, inArray, isNotNull, isNull, ne,
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
+import type { EventType } from '~~/shared/utils/registration'
 
 export type AppDb = typeof hubDb
 
@@ -237,7 +238,7 @@ export type ThreadListRow = {
   latestComment: { body: string, createdAt: Date, userId: number | null } | null
   latestCommentAuthor: { firstName: string | null, lastName: string | null } | null
   commentCount: number
-  event: { id: number, name: string, date: string | null, location: string | null, cancelledAt: Date | null } | null
+  event: { id: number, name: string, type: EventType, date: string | null, location: string | null, cancelledAt: Date | null } | null
 }
 
 /**
@@ -270,6 +271,7 @@ export async function listThreadRows(db: AppDb): Promise<ThreadListRow[]> {
       event: {
         id: events.id,
         name: events.name,
+        type: events.type,
         date: events.date,
         location: events.location,
         cancelledAt: events.cancelledAt,

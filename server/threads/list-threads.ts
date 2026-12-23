@@ -28,6 +28,7 @@ export async function listThreads({ db }: ListThreadsDeps): Promise<ThreadListIt
       // Nach außen nur die Sqid — Event-URLs sind `/:sqid`.
       id: encodeEventId(event.id),
       name: event.name,
+      type: event.type,
       date: event.date,
       location: event.location,
       cancelled: event.cancelledAt !== null,

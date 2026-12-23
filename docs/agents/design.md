@@ -31,6 +31,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung |
+| Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |

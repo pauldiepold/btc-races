@@ -1,6 +1,7 @@
 import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { countCommentsByThread, listThreadRows, type AppDb } from './persistence'
+import { authorAvatarUrl, authorName } from './author'
+import { listThreadRows, type AppDb } from './persistence'
 
 export type ListThreadsFilter = {
   roomSlug?: RoomSlug
@@ -11,19 +12,33 @@ export type ListThreadsDeps = {
 }
 
 /**
- * Liefert die Beiträge eines Raums (oder aller Räume) — neueste Aktivität zuerst,
- * soft-gelöschte ausgenommen, je mit Kommentaranzahl für die Listendarstellung.
+ * Liefert die Beiträge eines Raums (oder aller Räume), neueste Letzte Aktivität zuerst.
+ * Sie wird aus den sichtbaren Kommentaren abgeleitet, nicht aus der gespeicherten Spalte:
+ * Ein gelöschter Kommentar hält seinen Thread nicht oben. Gelöschte Beiträge und
+ * Event-Threads ohne sichtbare Kommentare fehlen.
  */
 export async function listThreads(
   filter: ListThreadsFilter,
   deps: ListThreadsDeps,
 ): Promise<ThreadListItem[]> {
   const rows = await listThreadRows(deps.db, filter)
-  const counts = await countCommentsByThread(deps.db, rows.map(row => row.id))
-  return rows.map(({ event, ...thread }) => ({
+  return rows.map(({ thread, author, latestComment, latestCommentAuthor, commentCount, event }) => ({
     ...thread,
-    // Nach außen nur die Sqid — Event-URLs sind `/:sqid`.
-    event: event ? { ...event, id: encodeEventId(event.id) } : null,
-    commentCount: counts.get(thread.id) ?? 0,
+    lastActivityAt: latestComment?.createdAt ?? thread.createdAt,
+    // Wer ein Event angelegt hat, ist nicht Autor seiner Kommentare.
+    author: author && !event ? { name: authorName(author), avatarUrl: authorAvatarUrl(author) } : null,
+    latestComment: latestComment && {
+      ...latestComment,
+      authorFirstName: latestCommentAuthor && (latestCommentAuthor.firstName || authorName(latestCommentAuthor)),
+    },
+    commentCount,
+    event: event && {
+      // Nach außen nur die Sqid — Event-URLs sind `/:sqid`.
+      id: encodeEventId(event.id),
+      name: event.name,
+      date: event.date,
+      location: event.location,
+      cancelled: event.cancelledAt !== null,
+    },
   }))
 }

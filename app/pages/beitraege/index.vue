@@ -4,7 +4,7 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 import { ROOM_SLUGS, type RoomSlug, type ThreadListItem } from '~~/shared/types/threads'
 import { ROOMS } from '~~/shared/utils/rooms'
 
-definePageMeta({ title: 'Beiträge' })
+definePageMeta({ title: 'Beiträge', layout: 'subpage' })
 
 useHead({ title: 'Beiträge | Berlin Track Club' })
 
@@ -30,17 +30,23 @@ const creatableRooms = computed(() =>
     .map(r => ({ value: r.slug, label: r.title })),
 )
 
-// Jedes Mitglied darf in mindestens einem Raum anlegen → Button immer sichtbar.
-const canCreate = computed(() => creatableRooms.value.length > 0)
-
 // ─── Liste ──────────────────────────────────────────────────────────────────
 const activeRoom = ref<string>('all')
 
-const { data: threads, status, error: listError, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
+// Mit Zurück wieder hier: auf die Liste warten, sonst stimmt die Scroll-Position nicht.
+const returning = import.meta.client && !!window.history.state?.forward
+
+const { data: threads, status, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
   query: computed(() => ({
     room: activeRoom.value === 'all' ? undefined : activeRoom.value,
   })),
+  lazy: !returning,
 })
+const today = useToday()
+
+const canCreateHere = computed(() =>
+  activeRoom.value === 'all' || creatableRooms.value.some(r => r.value === activeRoom.value),
+)
 
 // ─── Anlage ─────────────────────────────────────────────────────────────────
 const createOpen = ref(false)
@@ -87,78 +93,36 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <UContainer class="py-10 lg:py-14 max-w-3xl">
-    <div class="flex items-start justify-between gap-4 mb-8">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted">
-          Beiträge
-        </h1>
-        <p class="text-sm text-muted mt-1">
-          Vereinsinterne Diskussionen, gegliedert nach Räumen.
-        </p>
-      </div>
-      <UButton
-        v-if="canCreate"
-        icon="i-ph-plus-bold"
-        label="Neuer Beitrag"
+  <div>
+    <AppTopBar title="Beiträge">
+      <template #actions>
+        <AppTopBarButton
+          icon="i-ph-plus"
+          label="Neuer Beitrag"
+          aria-haspopup="dialog"
+          primary
+          @click="openCreate"
+        />
+      </template>
+    </AppTopBar>
+
+    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
+      <UTabs
+        v-model="activeRoom"
+        :items="tabs"
+        :content="false"
         color="primary"
-        @click="openCreate"
+        class="px-4 pt-2 pb-1"
+      />
+      <ThreadsThreadList
+        :threads="threads ?? null"
+        :today="today"
+        :failed="status === 'error'"
+        :can-create="canCreateHere"
+        @retry="refresh()"
+        @create="openCreate"
       />
     </div>
-
-    <UTabs
-      v-model="activeRoom"
-      :items="tabs"
-      :content="false"
-      color="primary"
-      class="mb-6"
-    />
-
-    <div
-      v-if="status === 'pending'"
-      class="space-y-3"
-    >
-      <USkeleton
-        v-for="n in 3"
-        :key="n"
-        class="h-20 w-full"
-      />
-    </div>
-
-    <UAlert
-      v-else-if="listError"
-      color="error"
-      variant="subtle"
-      icon="i-ph-warning-circle"
-      title="Beiträge konnten nicht geladen werden."
-      :description="fetchErrorMessage(listError)"
-      :actions="[{ label: 'Erneut versuchen', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
-    />
-
-    <div
-      v-else-if="!threads || threads.length === 0"
-      class="text-center py-16 text-muted"
-    >
-      <UIcon
-        name="i-ph-chats-circle"
-        class="size-10 mb-3 text-dimmed"
-      />
-      <p class="text-sm">
-        Noch keine Beiträge in diesem Raum.
-      </p>
-    </div>
-
-    <ul
-      v-else
-      class="space-y-3"
-    >
-      <li
-        v-for="thread in threads"
-        :key="thread.id"
-      >
-        <ThreadsThreadListEntry :thread="thread" />
-      </li>
-    </ul>
 
     <UModal
       v-model:open="createOpen"
@@ -239,5 +203,5 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </div>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>

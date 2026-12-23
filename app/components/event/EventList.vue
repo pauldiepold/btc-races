@@ -74,17 +74,11 @@ defineExpose({
         </section>
       </template>
 
-      <div
+      <AppEmptyState
         v-else-if="events"
-        class="flex flex-col items-center gap-3 px-8 py-18 text-center"
+        icon="i-ph-calendar-x"
+        :title="filtered || pastSearch ? `${emptyText} gefunden` : emptyText"
       >
-        <UIcon
-          name="i-ph-calendar-x"
-          class="size-10 text-muted"
-        />
-        <p class="font-semibold">
-          {{ filtered || pastSearch ? `${emptyText} gefunden` : emptyText }}
-        </p>
         <UButton
           v-if="pastSearch"
           :to="pastSearch"
@@ -99,31 +93,21 @@ defineExpose({
           class="h-11 bg-transparent px-4 text-base font-semibold"
           @click="$emit('resetFilter')"
         />
-      </div>
+      </AppEmptyState>
 
-      <div
+      <AppEmptyState
         v-else-if="failed"
         role="alert"
-        class="flex flex-col items-center gap-3 px-8 py-18 text-center"
+        icon="i-ph-wifi-slash"
+        title="Events konnten nicht geladen werden"
+        description="Prüfe deine Verbindung und versuche es noch einmal."
       >
-        <UIcon
-          name="i-ph-wifi-slash"
-          class="size-10 text-muted"
-        />
-        <div>
-          <p class="font-semibold">
-            Events konnten nicht geladen werden
-          </p>
-          <p class="mt-0.5 text-sm text-muted">
-            Prüfe deine Verbindung und versuche es noch einmal.
-          </p>
-        </div>
         <UButton
           label="Erneut versuchen"
           class="h-11 px-4 text-base font-bold"
           @click="$emit('retry')"
         />
-      </div>
+      </AppEmptyState>
 
       <EventListSkeleton v-else />
     </div>

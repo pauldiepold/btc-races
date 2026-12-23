@@ -33,11 +33,31 @@ export type ThreadListEvent = {
   name: string
   date: string | null
   location: string | null
+  cancelled: boolean
 }
 
-/** Thread mit Kommentaranzahl und (bei Event-Threads) Event-Metadaten. */
+/** Autor eines Beitrags. `name` ist die Anzeigeform „Robin T.“. */
+export type ThreadAuthor = {
+  name: string | null
+  avatarUrl: string | null
+}
+
+/** Neuester nicht gelöschter Kommentar eines Threads. */
+export type ThreadLatestComment = {
+  body: string
+  createdAt: Date
+  userId: number | null
+  /** `null` bei gelöschten Mitgliedern. */
+  authorFirstName: string | null
+}
+
+/** Eintrag der Beitrags-Liste. `lastActivityAt` ist hier abgeleitet, nicht die gespeicherte Spalte. */
 export type ThreadListItem = Thread & {
+  /** Ohne gelöschte. */
   commentCount: number
+  latestComment: ThreadLatestComment | null
+  /** `null` bei Event-Threads und gelöschten Mitgliedern. */
+  author: ThreadAuthor | null
   event: ThreadListEvent | null
 }
 

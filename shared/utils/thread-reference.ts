@@ -1,8 +1,5 @@
 import { classifyPath, EVENT_COMMENTS_SEGMENT } from './route-class'
 
-/** Label des Event-Verweises in Beitrags-Liste und Startseiten-Block. */
-export const EVENT_THREAD_LABEL = 'Kommentare zum Event'
-
 /** Ein Event-Thread ist kein eigener Beitrag, sondern ein Verweis auf die Kommentare eines Events. */
 export function isEventThread(thread: { event: unknown | null }): boolean {
   return thread.event !== null

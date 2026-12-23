@@ -35,7 +35,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
 | Daten über das Verlassen der Seite hinaus behalten | `useDataCache`; für Eventlisten `useEventList`, für ein Event `useEventCache` |
-| Filter in der Adresse | `useEventFilter` mit `event-filter.ts` und `filter-address.ts` |
+| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`; weitere Buttons in den Slot |
+| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbild `useEventFilter` mit `event-filter.ts` |
 | „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
@@ -59,9 +60,9 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 ## Filter in der Adresse
 
 - Der Filter gilt sofort, die Adresse zieht nach und ersetzt den Verlaufseintrag. Bei offenem Sheet wartet sie bis nach dem Schließen, sonst verschwindet sie mit dessen Eintrag. Beim Tippen wartet sie 300 ms.
-- Änderungen nur über `change` aus `useEventFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
+- Änderungen nur über `change` aus `useListFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
 - Verlässt man die Seite vorher, die Adresse mit `router.options.history.replace()` in `beforeResolve` nachholen. `router.replace` bräche den Seitenwechsel ab. Den Guard in `onMounted` anmelden, damit er nach dem von `sheet-history` läuft.
-- Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen (`parseEventFilter`).
+- Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen, das macht `parse` (Vorbild `parseEventFilter`).
 
 ## Liste im Speicher
 

@@ -1,9 +1,9 @@
 /**
- * Wann der Filter der Eventliste in die Adresse kommt. Der Filter gilt sofort, die Adresse
+ * Wann der Filter einer Liste in die Adresse kommt. Der Filter gilt sofort, die Adresse
  * zieht nach: beim Tippen einer Suche verzögert, bei offenem Filter-Sheet nach dem Schließen,
  * und nie, solange eine andere Navigation läuft, denn das Schreiben bräche sie ab.
  *
- * Adressen sind hier nur zum Vergleichen da. Router und Timer bindet `useEventFilter` an.
+ * Adressen sind hier nur zum Vergleichen da. Router und Timer bindet `useListFilter` an.
  */
 export interface FilterAddressState {
   /** Der Filter ist der Adresse voraus. */
@@ -23,7 +23,7 @@ export type FilterAddressEvent
     | { type: 'delay-over' }
     | { type: 'sheet', open: boolean }
     | { type: 'write-start', address: string }
-    /** `arrived`: Die Adresse steht jetzt da. Ein Tipp auf ein Event kann das Schreiben abbrechen. */
+    /** `arrived`: Die Adresse steht jetzt da. Ein Tipp auf eine Zeile kann das Schreiben abbrechen. */
     | { type: 'write-end', address: string, revision: number, arrived: boolean }
     | { type: 'navigation-start', address: string }
     | { type: 'navigation-end', address: string, outcome: FilterNavigationOutcome }
@@ -31,7 +31,7 @@ export type FilterAddressEvent
     | { type: 'leave' }
 
 /**
- * `here`: auf der Seite der Liste, auch ohne Ortswechsel (Tab „Events“). `elsewhere`: auf einer
+ * `here`: auf der Seite der Liste, auch ohne Ortswechsel (Tipp auf ihren Tab). `elsewhere`: auf einer
  * anderen. `superseded`: Eine neuere Navigation läuft schon und meldet sich selbst.
  */
 export type FilterNavigationOutcome = 'here' | 'elsewhere' | 'failed' | 'superseded'

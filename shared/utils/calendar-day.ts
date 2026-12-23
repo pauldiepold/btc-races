@@ -1,6 +1,9 @@
+import { berlinDay } from './deadlines'
+
 const TIME_ZONE = 'Europe/Berlin'
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: TIME_ZONE })
 const dayMonthFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: TIME_ZONE })
+const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE })
 
 /**
  * Zeitpunkt zu einem Kalendertag („2026-05-16“, was danach steht, entfällt). Mittags in UTC:
@@ -18,4 +21,15 @@ export function weekdayLabel(at: Date): string {
 /** „16. Mai“, in Berliner Zeit. */
 export function dayMonthLabel(at: Date): string {
   return dayMonthFormat.format(at)
+}
+
+/** „08:15“, in Berliner Zeit. */
+export function timeLabel(at: Date): string {
+  return timeFormat.format(at)
+}
+
+/** Datum, in anderen Jahren als dem laufenden mit Jahr. `day` ist der Kalendertag, etwa „2026-05-08“. */
+export function withYear(date: string, day: string, now: Date): string {
+  const year = day.slice(0, 4)
+  return year === berlinDay(now).slice(0, 4) ? date : `${date} ${year}`
 }

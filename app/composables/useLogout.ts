@@ -1,6 +1,9 @@
+import { clearDrafts } from '~~/shared/utils/thread-draft'
+
 export function useLogout() {
   return async function logout() {
     await $fetch('/api/auth/logout', { method: 'POST' })
+    clearDrafts(localStorage)
     // Der Browser kann diese Seite für „Zurück“ einfrieren, samt allem, was die alte Session
     // zeigte. Kommt sie wieder, lädt sie neu und bleibt bis dahin verborgen.
     window.addEventListener('pagehide', () => {

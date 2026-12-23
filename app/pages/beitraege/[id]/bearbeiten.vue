@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { isSamePath } from '~~/shared/utils/back-link'
-import type { ThreadFormValues } from '~~/shared/utils/thread-form'
 import { threadMenuItems } from '~~/shared/utils/thread-menu'
 import { threadPath } from '~~/shared/utils/thread-reference'
 
@@ -30,15 +29,6 @@ await loaded
 /** Gespeicherter Stand. `null`, solange der Beitrag fehlt. */
 const saved = computed(() => thread.value && { title: thread.value.title ?? '', body: thread.value.body ?? '' })
 
-const values = reactive<ThreadFormValues>({ roomSlug: null, title: '', body: '' })
-
-// Aus dem Speicher kann der Stand alt sein. Wer noch nichts geändert hat, bekommt den neuen.
-watch(saved, (current, previous) => {
-  if (!current) return
-  values.roomSlug = thread.value!.roomSlug
-  if (values.title === (previous?.title ?? '') && values.body === (previous?.body ?? '')) Object.assign(values, current)
-}, { immediate: true })
-
 /** Darf man hier nicht bearbeiten, zeigt die Beitragsseite, was los ist (gelöscht, unbekannt). */
 const blocked = computed(() => thread.value
   ? !threadMenuItems(thread.value, user.value).includes('edit')
@@ -48,6 +38,10 @@ const blocked = computed(() => thread.value
 if (blocked.value) await leaveForPost()
 watch(blocked, value => value && leaveForPost())
 
+const start = computed(() => saved.value && !blocked.value ? { roomSlug: thread.value!.roomSlug, ...saved.value } : null)
+const { values, notice, discard, send } = useThreadDraft(start, id)
+
+// Aus dem Speicher kann der Stand alt sein.
 onMounted(() => {
   if (fromCache) reload()
 })
@@ -67,7 +61,7 @@ onBeforeUnmount(() => {
 async function save(): Promise<boolean> {
   const content = { title: values.title.trim(), body: values.body.trim() }
   try {
-    await $fetch(`/api/threads/${id}`, { method: 'PATCH', body: content })
+    await send(() => $fetch(`/api/threads/${id}`, { method: 'PATCH', body: content }))
   }
   catch (err: unknown) {
     toast.add({
@@ -99,7 +93,9 @@ async function save(): Promise<boolean> {
       v-model:title="values.title"
       v-model:body="values.body"
       :saved="saved"
+      :draft="notice"
       :submit="save"
+      @discard="discard"
     />
     <AppEmptyState
       v-else-if="!blocked"

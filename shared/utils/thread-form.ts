@@ -14,14 +14,21 @@ export interface ThreadFormValues {
   body: string
 }
 
+/** Titel und Text eines Beitrags. */
+export type ThreadText = Pick<ThreadFormValues, 'title' | 'body'>
+
+/** Leerraum am Rand zählt nicht, der Server schneidet ihn ab. */
+export function isSameThreadText(a: ThreadText, b: ThreadText): boolean {
+  return a.title.trim() === b.title.trim() && a.body.trim() === b.body.trim()
+}
+
 /**
  * Hauptbutton beim Schreiben und Bearbeiten: Er sagt, was noch fehlt, der erste zutreffende Fall
- * gilt. `saved` ist beim Bearbeiten der gespeicherte Stand. Leerraum am Rand zählt nicht, der
- * Server schneidet ihn ab.
+ * gilt. `saved` ist beim Bearbeiten der gespeicherte Stand.
  */
 export function threadFormAction(
   values: ThreadFormValues,
-  saved?: { title: string, body: string },
+  saved?: ThreadText,
 ): { label: string, disabled: boolean } {
   const title = values.title.trim()
   const body = values.body.trim()
@@ -32,8 +39,7 @@ export function threadFormAction(
   if (!body) return { label: 'Text fehlt', disabled: true }
   if (excess > 0) return { label: `Text ist ${excess} Zeichen zu lang`, disabled: true }
   if (saved) {
-    const unchanged = title === saved.title.trim() && body === saved.body.trim()
-    return { label: 'Änderungen speichern', disabled: unchanged }
+    return { label: 'Änderungen speichern', disabled: isSameThreadText(values, saved) }
   }
   return { label: isAnnouncementRoom(values.roomSlug) ? 'An alle veröffentlichen' : 'Veröffentlichen', disabled: false }
 }

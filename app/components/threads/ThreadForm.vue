@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { RoomSlug } from '~~/shared/types/threads'
 import { isAnnouncementRoom, roomTitle, type Room } from '~~/shared/utils/rooms'
-import { THREAD_TITLE_MAX_LENGTH, threadFormAction } from '~~/shared/utils/thread-form'
+import { THREAD_TITLE_MAX_LENGTH, threadFormAction, type ThreadText } from '~~/shared/utils/thread-form'
 
 /** Raum, Titel und Text eines Beitrags mit festem Hauptbutton. */
 const props = defineProps<{
   /** Räume zur Auswahl, nur beim Schreiben. */
   rooms?: readonly Room[]
   /** Gespeicherter Stand beim Bearbeiten. Der Raum steht dann fest. */
-  saved?: { title: string, body: string }
+  saved?: ThreadText
+  /** Wiederhergestellter Entwurf. `isOutdated`: Der Beitrag wurde seitdem geändert. */
+  draft?: { label: string, isOutdated: boolean } | null
   /**
    * Speichert und führt weiter. `false`, wenn das nicht geklappt hat: Dann bleibt alles stehen,
    * und der Button ist wieder frei. Den Fehler meldet der Aufrufer.
@@ -16,12 +18,15 @@ const props = defineProps<{
   submit: () => Promise<boolean>
 }>()
 
+const emit = defineEmits<{ discard: [] }>()
+
 const roomSlug = defineModel<RoomSlug | null>('roomSlug', { required: true })
 const title = defineModel<string>('title', { required: true })
 const body = defineModel<string>('body', { required: true })
 
 const id = useId()
 const bodyField = useTemplateRef('bodyField')
+const fields = useTemplateRef<HTMLElement>('fields')
 
 const action = computed(() => threadFormAction({ roomSlug: roomSlug.value, title: title.value, body: body.value }, props.saved))
 const isAnnouncement = computed(() => !!roomSlug.value && isAnnouncementRoom(roomSlug.value))
@@ -38,6 +43,12 @@ async function send() {
   if (!await props.submit()) sending.value = false
 }
 
+function discard() {
+  // Der Button verschwindet. Der Fokus bleibt am Formular, ohne die Tastatur zu öffnen.
+  fields.value?.focus({ preventScroll: true })
+  emit('discard')
+}
+
 /** Enter im Titel führt zum Text. Auf dem Handy heißt die Taste „Weiter“. */
 function onTitleEnter(event: KeyboardEvent) {
   if (event.isComposing) return
@@ -48,7 +59,37 @@ function onTitleEnter(event: KeyboardEvent) {
 
 <template>
   <AppFormPage>
-    <div class="flex flex-col gap-5">
+    <div
+      ref="fields"
+      tabindex="-1"
+      class="flex flex-col gap-5 outline-none"
+    >
+      <div
+        v-if="draft"
+        class="-my-2 flex min-h-11 items-center justify-between gap-3 text-sm"
+      >
+        <div>
+          <p class="text-muted">
+            {{ draft.label }}
+          </p>
+          <p
+            v-if="draft.isOutdated"
+            role="status"
+            class="font-semibold text-(--status-tentative)"
+          >
+            Der Beitrag wurde inzwischen geändert
+          </p>
+        </div>
+        <UButton
+          label="Verwerfen"
+          aria-label="Entwurf verwerfen"
+          color="neutral"
+          variant="link"
+          :disabled="sending"
+          class="h-11 shrink-0 px-0 text-sm font-bold text-default"
+          @click="discard"
+        />
+      </div>
       <div v-if="saved && roomSlug">
         <p class="mb-2 text-sm font-semibold text-muted">
           Raum

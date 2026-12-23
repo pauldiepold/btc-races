@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { parseThreadFilter } from '~~/shared/utils/thread-filter'
-import { preselectedRoom, writableRooms, type ThreadFormValues } from '~~/shared/utils/thread-form'
+import { preselectedRoom, writableRooms } from '~~/shared/utils/thread-form'
 import { threadPath } from '~~/shared/utils/thread-reference'
 
 // Am unteren Rand sitzt der Hauptbutton.
@@ -15,7 +15,7 @@ const back = useBackLink({ to: '/beitraege', label: 'Beiträge' })
 
 const rooms = computed(() => writableRooms(user.value?.role))
 
-const values = reactive<ThreadFormValues>({
+const { values, notice, discard, send } = useThreadDraft({
   roomSlug: preselectedRoom(parseThreadFilter(route.query).room, user.value?.role),
   title: '',
   body: '',
@@ -29,7 +29,7 @@ onBeforeUnmount(() => {
 async function publish(): Promise<boolean> {
   let id: number
   try {
-    ({ id } = await $fetch('/api/threads', { method: 'POST', body: values }))
+    ({ id } = await send(() => $fetch('/api/threads', { method: 'POST', body: values })))
   }
   catch (err: unknown) {
     toast.add({
@@ -60,7 +60,9 @@ async function publish(): Promise<boolean> {
       v-model:title="values.title"
       v-model:body="values.body"
       :rooms="rooms"
+      :draft="notice"
       :submit="publish"
+      @discard="discard"
     />
   </div>
 </template>

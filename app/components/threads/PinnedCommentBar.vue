@@ -23,7 +23,7 @@ const byline = computed(() =>
   >
     <UIcon
       name="i-ph-push-pin-fill"
-      class="size-4 shrink-0 text-primary"
+      class="size-4 shrink-0 text-(--accent-text)"
     />
     <span class="sr-only">Angehefteter Kommentar:</span>
     <span class="min-w-0 flex-1 truncate text-sm">{{ line }}</span>

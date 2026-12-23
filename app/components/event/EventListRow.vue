@@ -7,7 +7,7 @@ import type { RegistrationStatus } from '~~/shared/utils/registration'
 /**
  * Event in der Liste. Die ganze Zeile ist ein Link, daher nur Fließelemente (`span`).
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
- * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useEventFilter`).
+ * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useListFilter`).
  * Ändern sich Höhen, `EventListSkeleton` nachziehen.
  */
 const props = defineProps<{

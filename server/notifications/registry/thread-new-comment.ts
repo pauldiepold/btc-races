@@ -5,8 +5,8 @@ export const threadNewComment = defineNotificationType({
   type: 'thread_new_comment',
   actor: 'required',
   meta: {
-    label: 'Neuer Kommentar in einem Thread',
-    description: 'Wenn in einem Beitrag oder Event-Thread, an dem du beteiligt bist, ein neuer Kommentar erscheint.',
+    label: 'Neuer Kommentar',
+    description: 'Wenn in einem Beitrag oder bei einem Event, an dem du beteiligt bist, ein neuer Kommentar erscheint.',
     adminOnly: false,
   },
   defaults: {

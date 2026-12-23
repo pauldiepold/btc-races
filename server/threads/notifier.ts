@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import { eventCommentsPath } from '~~/shared/utils/thread-reference'
+import { eventCommentsPath, NEWEST_COMMENT_HASH, postPath } from '~~/shared/utils/thread-reference'
 import { roomTitle } from './rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
@@ -74,7 +74,7 @@ async function deriveThreadTitle(db: AppDb, thread: ThreadRow): Promise<string> 
     })
     if (event?.name) return event.name
   }
-  return 'Thread'
+  return thread.eventId != null ? 'Event' : 'Beitrag'
 }
 
 async function buildThreadLink(thread: ThreadRow): Promise<string> {
@@ -83,5 +83,5 @@ async function buildThreadLink(thread: ThreadRow): Promise<string> {
     const { encodeEventId } = await import('~~/server/utils/sqids')
     return `${siteUrl}${eventCommentsPath(encodeEventId(thread.eventId))}`
   }
-  return `${siteUrl}/beitraege/${thread.id}`
+  return `${siteUrl}${postPath(thread.id)}${NEWEST_COMMENT_HASH}`
 }

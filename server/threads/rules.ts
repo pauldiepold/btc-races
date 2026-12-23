@@ -1,39 +1,14 @@
 import type { Comment, Thread } from '~~/shared/types/threads'
 import type { ThreadActor } from './actor'
-import { ROOMS, type Room } from './rooms'
+import { ROOMS } from './rooms'
+import { canCreateThread } from '~~/shared/utils/thread-rules'
 
-/**
- * Darf der Aktor in diesem Raum einen Beitrag anlegen?
- * Ankündigungen nur Admin, die übrigen Räume jedes (aktive) Mitglied.
- */
-export function canCreateThread(actor: ThreadActor, room: Room): boolean {
-  return room.allowedCreatorRoles.includes(actor.kind)
-}
+// Dieselben Regeln nutzt die Oberfläche.
+export { canCreateThread, canDeleteThread, canEditThread } from '~~/shared/utils/thread-rules'
 
 /** Darf der Aktor in mindestens einem Raum anlegen? Steuert die „Neuer Beitrag"-Sichtbarkeit. */
 export function canCreateInAnyRoom(actor: ThreadActor): boolean {
   return ROOMS.some(room => canCreateThread(actor, room))
-}
-
-/**
- * Darf der Aktor diesen Beitrag editieren? Nur Beiträge (`eventId === null`),
- * nicht soft-gelöscht, Autor oder Admin. Event-Threads haben keinen editierbaren
- * Titel/Body und sind ausgenommen.
- */
-export function canEditThread(actor: ThreadActor, thread: Thread): boolean {
-  if (thread.eventId !== null) return false
-  if (thread.deletedAt !== null) return false
-  return actor.kind === 'admin' || thread.createdBy === actor.userId
-}
-
-/**
- * Darf der Aktor diesen Beitrag (soft-)löschen? Identische Bedingungen wie
- * `canEditThread`: nur Beiträge, nicht bereits gelöscht, Autor oder Admin.
- */
-export function canDeleteThread(actor: ThreadActor, thread: Thread): boolean {
-  if (thread.eventId !== null) return false
-  if (thread.deletedAt !== null) return false
-  return actor.kind === 'admin' || thread.createdBy === actor.userId
 }
 
 /**

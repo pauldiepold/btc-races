@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { editThread, type AppDb, type ThreadActor } from '~~/server/threads'
+import { editThread, getThread, type AppDb, type ThreadActor } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
@@ -27,13 +27,14 @@ async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
 const PAST_ACTIVITY = new Date('2026-01-01')
 
 async function seedThread(opts: {
+  roomSlug?: 'training' | 'announcements'
   createdBy?: number
   eventId?: number | null
   deletedAt?: Date | null
   lastActivityAt?: Date
 } = {}): Promise<number> {
   const [row] = await testDb.db.insert(testDb.schema.threads).values({
-    roomSlug: 'training',
+    roomSlug: opts.roomSlug ?? 'training',
     title: 'Original-Titel',
     body: 'Original-Body',
     eventId: opts.eventId ?? null,
@@ -111,10 +112,43 @@ describe('editThread', () => {
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
-  it('lets an admin edit a foreign Beitrag', async () => {
+  it('marks the Beitrag as edited when title or body change', async () => {
+    const userId = await seedUser()
+    const original = { title: 'Original-Titel', body: 'Original-Body' }
+
+    for (const change of [{ title: 'Neuer Titel' }, { body: 'Neuer Body' }]) {
+      const threadId = await seedThread({ createdBy: userId })
+      expect((await getThread({ threadId }, { db })).editedAt).toBeNull()
+
+      await editThread({ threadId, ...original, ...change }, selfActor(userId), { db })
+
+      expect((await getThread({ threadId }, { db })).editedAt).toBeInstanceOf(Date)
+    }
+  })
+
+  it('does not mark the Beitrag as edited when nothing changes', async () => {
+    const userId = await seedUser()
+    const threadId = await seedThread({ createdBy: userId })
+
+    await editThread({ threadId, title: 'Original-Titel', body: 'Original-Body' }, selfActor(userId), { db })
+
+    expect((await getThread({ threadId }, { db })).editedAt).toBeNull()
+  })
+
+  it('forbids an admin from editing a foreign Beitrag', async () => {
     const author = await seedUser()
     const admin = await seedUser('admin')
     const threadId = await seedThread({ createdBy: author })
+
+    await expect(
+      editThread({ threadId, title: 'Mod-Edit', body: 'Body' }, adminActor(admin), { db }),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+  })
+
+  it('lets an admin edit the Ankündigung of another admin', async () => {
+    const author = await seedUser('admin')
+    const admin = await seedUser('admin')
+    const threadId = await seedThread({ createdBy: author, roomSlug: 'announcements' })
 
     await editThread(
       { threadId, title: 'Mod-Edit', body: 'Body' },

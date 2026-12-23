@@ -14,12 +14,13 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedThread(): Promise<number> {
+async function seedThread(deletedAt: Date | null = null): Promise<number> {
   const [row] = await testDb.db.insert(testDb.schema.threads).values({
     roomSlug: 'training',
     title: 'Titel',
     body: 'Body',
     lastActivityAt: new Date('2026-01-01'),
+    deletedAt,
   }).returning()
   return row.id
 }
@@ -107,5 +108,13 @@ describe('listComments', () => {
 
     expect(comment.body).toBe('')
     expect(comment.deletedAt).not.toBeNull()
+  })
+
+  it('returns no comments of a deleted post, not even as delta', async () => {
+    const threadId = await seedThread(new Date('2026-02-01'))
+    await seedComment({ threadId, body: 'Geheim', createdAt: new Date('2026-01-01') })
+
+    expect(await listComments({ threadId }, { db })).toEqual([])
+    expect(await listComments({ threadId, since: new Date('2025-12-01') }, { db })).toEqual([])
   })
 })

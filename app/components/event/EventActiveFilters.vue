@@ -31,7 +31,7 @@ function measure() {
   if (row.value) height.value = row.value.offsetHeight
 }
 
-// Gleich nach dem Rendern: `useEventFilter` richtet danach den Listenanfang aus.
+// Gleich nach dem Rendern: `useListFilter` richtet danach den Listenanfang aus.
 watch(active, measure, { flush: 'post' })
 
 let resizeObserver: ResizeObserver | undefined

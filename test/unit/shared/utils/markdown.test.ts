@@ -46,6 +46,31 @@ describe('renderMarkdown', () => {
   })
 })
 
+describe('renderMarkdown — line breaks and pasted addresses', () => {
+  it('shows a single line break as a new line', () => {
+    expect(renderMarkdown('Erst einlaufen\ndann Bahn')).toContain('Erst einlaufen<br>\ndann Bahn')
+  })
+
+  it('links a pasted address with protocol and opens it in a new tab', () => {
+    const html = renderMarkdown('Infos: https://example.com/lauf?x=1.')
+    expect(html).toContain('<a href="https://example.com/lauf?x=1" target="_blank" rel="noopener noreferrer">https://example.com/lauf?x=1</a>.')
+  })
+
+  it.each([
+    'gemacht.Am Montag',
+    'Infos auf berlin-track-club.de',
+    'Siehe www.example.com',
+    'Datei unter //example.com/a',
+    'Schreib an vorstand@example.com',
+  ])('leaves "%s" as plain text', (text) => {
+    expect(renderMarkdown(text)).not.toContain('<a ')
+  })
+
+  it('does not link a pasted javascript: address', () => {
+    expect(renderMarkdown('javascript:alert(1)')).not.toContain('<a ')
+  })
+})
+
 describe('renderMarkdown — XSS sanitization', () => {
   it('neutralizes a raw script tag', () => {
     const html = renderMarkdown('<script>alert(1)</script>')
@@ -93,6 +118,11 @@ describe('markdownToLine', () => {
 
   it('joins paragraphs, line breaks, headings and lists into one line', () => {
     expect(markdownToLine('# Plan\n\nErst\neinlaufen\n\n- 800 m\n- 1.500 m')).toBe('Plan Erst einlaufen 800 m 1.500 m')
+  })
+
+  it('shows pasted addresses as text on one line', () => {
+    expect(markdownToLine('Anmeldung:\nhttps://example.com/lauf\nbis Freitag'))
+      .toBe('Anmeldung: https://example.com/lauf bis Freitag')
   })
 
   it('keeps raw HTML and special characters as plain text', () => {

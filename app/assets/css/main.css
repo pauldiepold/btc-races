@@ -230,6 +230,19 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* ------------------------------------------------------------------ */
+/* Eingabefelder eines Formulars auf eigener Seite                      */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Kräftiger als andere Linien: Das Feld hebt sich sonst nicht von der Seite ab */
+  --field-border: var(--color-zinc-400);
+}
+
+.dark {
+  --field-border: var(--color-zinc-600);
+}
+
+/* ------------------------------------------------------------------ */
 /* Statusfarben                                                         */
 /* ------------------------------------------------------------------ */
 

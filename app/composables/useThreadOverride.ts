@@ -45,7 +45,7 @@ export function useThreadOverride(threadId: MaybeRefOrGetter<number | null>) {
         title: next === 'muted'
           ? 'Stummgeschaltet'
           : next === 'following'
-            ? 'Du folgst diesem Thread'
+            ? 'Du bekommst jeden neuen Kommentar'
             : 'Auto-Empfang aktiv',
         color: 'success',
       })

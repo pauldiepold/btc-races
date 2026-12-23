@@ -96,7 +96,7 @@ describe('deleteThread', () => {
 
     await deleteThread({ threadId: doomedId }, selfActor(userId), { db })
 
-    const titles = (await listThreads({}, { db })).map(t => t.title)
+    const titles = (await listThreads({ db })).map(t => t.title)
     expect(titles).toEqual(['sichtbar'])
     expect(titles).not.toContain('gelöscht')
     // Doomed thread row is still in the DB

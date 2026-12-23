@@ -17,7 +17,8 @@ export type ListCommentsDeps = {
  *
  * Soft-gelöschte Kommentare werden als Tombstone mit leerem Body ausgeliefert —
  * der Originaltext verlässt nie den Server, „gelöscht" ist endgültig. Die DB-Row
- * behält den Body (Audit/Historie), nur das Lesemodell redigiert ihn.
+ * behält den Body (Audit/Historie), nur das Lesemodell redigiert ihn. Von einem gelöschten
+ * Beitrag kommen gar keine Kommentare mehr.
  *
  * Höchstens ein Kommentar kommt als angeheftet zurück: Bei weiteren Pins aus dem
  * Altbestand werden `pinnedAt`/`pinnedBy` ausgeblendet. Das ist die eine Stelle,

@@ -5,12 +5,10 @@ import type { CommentSelectKind } from '~~/shared/utils/comment-actions'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
 
 // Chat-Strom: `comments` aufsteigend (älteste oben). Gruppen, Tages-Trenner und
-// Zeitzeilen kommen aus `buildCommentStream`. `listClass` steuert nur den Abstand
-// der Liste (z. B. `mt-6`).
+// Zeitzeilen kommen aus `buildCommentStream`.
 const props = defineProps<{
   comments: CommentWithAuthor[]
   controller: ThreadCommentsController
-  listClass?: string
 }>()
 
 const stream = computed(() =>
@@ -59,19 +57,7 @@ function onDelete(id: number) {
 </script>
 
 <template>
-  <div
-    v-if="comments.length === 0"
-    class="text-center py-10 text-muted"
-  >
-    <p class="text-sm">
-      Noch keine Kommentare — schreib den ersten.
-    </p>
-  </div>
-
-  <ul
-    v-else
-    :class="listClass"
-  >
+  <ul>
     <template
       v-for="item in stream"
       :key="item.type === 'day' ? `day-${item.key}` : item.comment.id"
@@ -81,11 +67,11 @@ function onDelete(id: number) {
         class="flex items-center gap-3 my-4 first:mt-0"
         role="separator"
       >
-        <span class="h-px flex-1 bg-default" />
+        <span class="h-px flex-1 bg-(--ui-border)" />
         <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">
           {{ item.label }}
         </span>
-        <span class="h-px flex-1 bg-default" />
+        <span class="h-px flex-1 bg-(--ui-border)" />
       </li>
       <ThreadsCommentItem
         v-else

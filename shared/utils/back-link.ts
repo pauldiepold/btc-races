@@ -1,4 +1,4 @@
-import { classifyPath, PAST_EVENTS_PATH } from './route-class'
+import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, WRITE_THREAD_PATH } from './route-class'
 
 export interface BackLinkTarget {
   to: string
@@ -27,7 +27,9 @@ function labelForPrevious(previous: string): string | null {
   if (isSamePath(previous, PAST_EVENTS_PATH)) return 'Vergangene Events'
   if (route.segment === 'beitraege') {
     if (route.depth === 1) return 'Beiträge'
+    if (isSamePath(previous, WRITE_THREAD_PATH)) return 'Neuer Beitrag'
     if (route.depth === 2) return 'Zurück zum Beitrag'
+    if (route.depth === 3 && pathOf(previous).endsWith(`/${EDIT_THREAD_SEGMENT}`)) return 'Beitrag bearbeiten'
   }
   if (route.depth === 1 && route.segment === 'anmeldungen') return 'Meine Anmeldungen'
   if (route.depth === 1 && route.segment === 'profil') return 'Profil'

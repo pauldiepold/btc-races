@@ -91,8 +91,14 @@ describe('canEditThread', () => {
     expect(canEditThread(selfActor(AUTHOR_ID), thread())).toBe(true)
   })
 
-  it('lets an admin edit a foreign Beitrag', () => {
-    expect(canEditThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(true)
+  it('forbids an admin from editing a foreign Beitrag', () => {
+    expect(canEditThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(false)
+  })
+
+  it('lets every admin edit an Ankündigung', () => {
+    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(true)
+    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: null }))).toBe(true)
+    expect(canEditThread(selfActor(OTHER_ID), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(false)
   })
 
   it('forbids a non-author non-admin from editing', () => {
@@ -104,7 +110,7 @@ describe('canEditThread', () => {
       canEditThread(selfActor(AUTHOR_ID), thread({ deletedAt: new Date() })),
     ).toBe(false)
     expect(
-      canEditThread(adminActor(), thread({ deletedAt: new Date() })),
+      canEditThread(adminActor(), thread({ roomSlug: 'announcements', deletedAt: new Date() })),
     ).toBe(false)
   })
 
@@ -112,7 +118,6 @@ describe('canEditThread', () => {
     expect(
       canEditThread(selfActor(AUTHOR_ID), thread({ eventId: 42 })),
     ).toBe(false)
-    expect(canEditThread(adminActor(), thread({ eventId: 42 }))).toBe(false)
   })
 })
 

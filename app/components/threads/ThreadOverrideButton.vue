@@ -72,7 +72,7 @@ async function choose(next: ThreadOverrideState) {
         >
           <UIcon
             name="i-ph-check-bold"
-            class="size-4 text-primary"
+            class="size-4 text-(--accent-text)"
           />
         </template>
       </AppListRow>

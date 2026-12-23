@@ -149,14 +149,20 @@ Auf iOS sind Web-Push-Benachrichtigungen nur in der installierten App möglich, 
 **Thread** — technischer Oberbegriff für die Einheit, an der ein **Kommentar**-Stream hängt; liegt in genau einem **Raum**. Zwei Arten, diskriminiert über `eventId`: **Event-Thread** und **Beitrag**.
 _Avoid_: „Thread" user-facing — dort heißt es **Beitrag** bzw. **Kommentare**.
 
-**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite.
+**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite. Bearbeiten darf ihn nur der Autor, löschen der Autor oder ein Admin; für eine **Ankündigung** gilt eine Ausnahme.
 _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
-**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag.
+**Ankündigung** — ein Beitrag im Raum **Ankündigungen**. Sie spricht für den Verein, nicht nur für ihren Autor: Deshalb darf jeder Admin sie bearbeiten, auch wenn ein anderer sie geschrieben hat.
 
-**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht"). Nur neue Kommentare heben die Sortier-Aktivität (`lastActivityAt`) des Threads — Edits und Löschungen nicht.
+**Entwurf** — ein angefangener, noch nicht veröffentlichter Beitrag oder eine noch nicht gespeicherte Änderung daran. Er liegt nur auf dem Gerät, auf dem er geschrieben wurde, und gehört dem Mitglied, das ihn schrieb.
 
-**Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige.
+**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag, und nur, solange er nicht gelöschte Kommentare hat.
+
+**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+
+**Letzte Aktivität** — Zeitpunkt des neuesten nicht gelöschten Kommentars eines Threads, ohne Kommentare der seiner Anlage. Bestimmt Reihenfolge und Zeitangabe in der Beitrags-Liste. Bearbeiten und Anheften ändern sie nicht; wird der neueste Kommentar gelöscht, fällt sie auf den davor zurück.
+
+**Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige. Ein Beitrag gilt ebenso als bearbeitet, wenn sein Titel oder Body nach dem Anlegen geändert wurde.
 _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` da.
 
 **Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).

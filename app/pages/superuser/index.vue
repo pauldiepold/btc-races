@@ -96,10 +96,10 @@ async function runBackfillEventThreads() {
   try {
     const res = await $fetch<BackfillResult>('/api/superuser/backfill-event-threads', { method: 'POST' })
     toast.add({
-      title: 'Event-Threads angelegt',
+      title: 'Kommentare für Events angelegt',
       description: res.created === 0
-        ? 'Alle Events hatten bereits einen Thread.'
-        : `${res.created} neue Event-Thread${res.created === 1 ? '' : 's'} angelegt.`,
+        ? 'Alle Events hatten bereits einen Kommentarbereich.'
+        : `${res.created} ${res.created === 1 ? 'neuer Kommentarbereich' : 'neue Kommentarbereiche'} angelegt.`,
       color: 'success',
     })
   }
@@ -148,7 +148,7 @@ async function runBackfillEventThreads() {
     <!-- DB-Seed -->
     <div
       v-if="!isLive"
-      class="rounded-[--ui-radius] border border-error/40 p-6 space-y-5"
+      class="rounded-sm border border-error/40 p-6 space-y-5"
     >
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
@@ -171,7 +171,7 @@ async function runBackfillEventThreads() {
       <!-- Ergebnis -->
       <div
         v-if="seedResult"
-        class="rounded-[--ui-radius] bg-success/10 border border-success/20 p-4"
+        class="rounded-sm bg-success/10 border border-success/20 p-4"
       >
         <div class="flex items-center gap-2 text-sm font-medium text-success">
           <UIcon
@@ -196,7 +196,7 @@ async function runBackfillEventThreads() {
     <!-- Go-Live-Seed -->
     <div
       v-if="!isLive"
-      class="rounded-[--ui-radius] border border-warning/40 p-6 space-y-5 mt-6"
+      class="rounded-sm border border-warning/40 p-6 space-y-5 mt-6"
     >
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
@@ -219,7 +219,7 @@ async function runBackfillEventThreads() {
       <!-- Ergebnis -->
       <div
         v-if="goliveResult"
-        class="rounded-[--ui-radius] bg-success/10 border border-success/20 p-4"
+        class="rounded-sm bg-success/10 border border-success/20 p-4"
       >
         <div class="flex items-center gap-2 text-sm font-medium text-success">
           <UIcon
@@ -242,7 +242,7 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Push-Test -->
-    <div class="rounded-[--ui-radius] border border-error/40 p-6 space-y-5 mt-6">
+    <div class="rounded-sm border border-error/40 p-6 space-y-5 mt-6">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Push-Test an alle
@@ -272,13 +272,13 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Event-Threads Backfill -->
-    <div class="rounded-[--ui-radius] border border-default p-6 space-y-5 mt-6">
+    <div class="rounded-sm border border-default p-6 space-y-5 mt-6">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
-          Event-Threads Backfill
+          Kommentare für Events anlegen
         </h2>
         <p class="text-sm text-muted mt-1">
-          Legt für alle Bestands-Events einen Event-Thread an, sofern noch keiner existiert. Idempotent — Wiederholung ist ungefährlich.
+          Legt für alle Bestands-Events einen Kommentarbereich an, sofern noch keiner existiert. Idempotent — Wiederholung ist ungefährlich.
         </p>
       </div>
 

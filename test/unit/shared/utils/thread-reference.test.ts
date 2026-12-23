@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { legacyEventCommentsPath, threadPath, isEventThread } from '~~/shared/utils/thread-reference'
+import { editThreadPath, legacyEventCommentsPath, NEWEST_COMMENT_HASH, postPath, postStart, threadPath } from '~~/shared/utils/thread-reference'
 
 describe('threadPath', () => {
   it('links event threads to the comments page of the event', () => {
@@ -8,6 +8,41 @@ describe('threadPath', () => {
 
   it('links posts to their own detail page', () => {
     expect(threadPath({ id: 7, event: null })).toBe('/beitraege/7')
+  })
+})
+
+describe('postPath', () => {
+  it('leads to a Beitrag by its id', () => {
+    expect(postPath(7)).toBe('/beitraege/7')
+    expect(postPath('7')).toBe('/beitraege/7')
+  })
+})
+
+describe('postStart', () => {
+  const opened = { hash: '', returning: false, saved: false }
+
+  it('opens a Beitrag at the beginning', () => {
+    expect(postStart(opened)).toBe('beginning')
+  })
+
+  it('opens at the newest comment when a notification leads there', () => {
+    expect(postStart({ ...opened, hash: NEWEST_COMMENT_HASH })).toBe('end')
+  })
+
+  it('returns to where the member left off, even if a notification led there first', () => {
+    expect(postStart({ ...opened, returning: true })).toBe('previous')
+    expect(postStart({ hash: NEWEST_COMMENT_HASH, returning: true, saved: false })).toBe('previous')
+  })
+
+  it('shows the new text after saving, wherever the member was before', () => {
+    expect(postStart({ hash: NEWEST_COMMENT_HASH, returning: true, saved: true })).toBe('beginning')
+    expect(postStart({ hash: '', returning: true, saved: true })).toBe('beginning')
+  })
+})
+
+describe('editThreadPath', () => {
+  it('leads to the edit page of a Beitrag', () => {
+    expect(editThreadPath(7)).toBe('/beitraege/7/bearbeiten')
   })
 })
 
@@ -22,12 +57,5 @@ describe('legacyEventCommentsPath', () => {
     expect(legacyEventCommentsPath({ pathname: '/abc123', hash: '#details' })).toBeNull()
     expect(legacyEventCommentsPath({ pathname: '/abc123/kommentare', hash: '#kommentare' })).toBeNull()
     expect(legacyEventCommentsPath({ pathname: '/beitraege', hash: '#kommentare' })).toBeNull()
-  })
-})
-
-describe('isEventThread', () => {
-  it('is true only for threads with an event', () => {
-    expect(isEventThread({ event: { id: 'abc123' } })).toBe(true)
-    expect(isEventThread({ event: null })).toBe(false)
   })
 })

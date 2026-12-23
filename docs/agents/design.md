@@ -1,6 +1,6 @@
 # Design und App-Bausteine
 
-Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-Detailseite (`app/pages/[id]/index.vue`) und für Listen `EventListPage`. Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
+Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-Detailseite (`app/pages/[id]/index.vue`), für Listen `EventListPage` und für Formulare auf eigener Seite `app/pages/beitraege/neu.vue`. Maße und Farben stehen im Code: Tokens in `app/assets/css/main.css`, Nuxt-UI-Anpassungen in `app/app.config.ts`.
 
 ## Prinzipien
 
@@ -9,14 +9,15 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion oder „hier bist du“.** Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion oder „hier bist du“.** Einzige Ausnahme ist der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats. Status hat eigene Farben und immer auch Icon oder Text.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
 ## Ecken und Farben
 
 - Ecken nur mit `rounded-sm` (Etiketten, Chatblasen), `rounded-md` (Buttons, Felder) oder `rounded-full`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
-- Keine festen Pixelwerte aus den Design-Specs, kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`.
+- Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
+- Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad, Zeilenhöhe und Innenabstand der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
 - Wer eine Datei ohnehin anfasst, ersetzt dort `rounded-[--ui-radius]` durch `rounded-sm`, bei Buttons und Feldern durch `rounded-md`.
 - Farben nur über Tokens. Gelb als Schrift, Icon oder Auswahl immer über `--accent-*`: `text-primary` ist auf Weiß nicht lesbar.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
@@ -27,16 +28,22 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
 | Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
-| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück |
+| Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, kein Zurück. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung |
+| Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
+| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Vorbild `ThreadsThreadForm` |
+| Eingabe als Entwurf auf dem Gerät | Vorbild `useThreadDraft` mit `thread-draft.ts`: erst nach dem Einhängen lesen, bei jeder Eingabe sofort schreiben. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
+| Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
-| Daten über das Verlassen der Seite hinaus behalten | `useDataCache`; für Eventlisten `useEventList`, für ein Event `useEventCache` |
-| Filter in der Adresse | `useEventFilter` mit `event-filter.ts` und `filter-address.ts` |
-| „Heute“ und Fristen in den Eventlisten, die über Mitternacht offen bleiben | `today` aus `useEventList` (`useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
+| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
@@ -59,25 +66,27 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 ## Filter in der Adresse
 
 - Der Filter gilt sofort, die Adresse zieht nach und ersetzt den Verlaufseintrag. Bei offenem Sheet wartet sie bis nach dem Schließen, sonst verschwindet sie mit dessen Eintrag. Beim Tippen wartet sie 300 ms.
-- Änderungen nur über `change` aus `useEventFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
+- Änderungen nur über `change` aus `useListFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
 - Verlässt man die Seite vorher, die Adresse mit `router.options.history.replace()` in `beforeResolve` nachholen. `router.replace` bräche den Seitenwechsel ab. Den Guard in `onMounted` anmelden, damit er nach dem von `sheet-history` läuft.
-- Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen (`parseEventFilter`).
+- Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen, das macht `parse` (Vorbild `parseEventFilter`).
 
 ## Liste im Speicher
 
-- `useEventList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`).
+- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge).
+- Auf der Seite selbst mit `update` neu laden. `refresh` leert bei einem Fehler die Liste und ist nur für „Erneut versuchen“ ohne Liste.
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
-- Wechselt die Session ohne Neuladen der App, leert `event-list-session.client.ts` die Listen.
+- Wechselt die Session ohne Neuladen der App, leert `list-session.client.ts` alle Listen aus `useCachedList`.
 - Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
-- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate.
+- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`.
 
 ## Stolperfallen
 
 **Sheets und Verlauf**
 - `AppSheet` hängt selbst am Verlauf. `useSheetHistory` zusätzlich nur für einen zweiten Schritt im selben Sheet (Vorbild `RegistrationMemberSheet`). Dessen Zustand beim Öffnen synchron zurücksetzen (`flush: 'sync'`), sonst stimmt die Reihenfolge der Einträge nicht.
 - `plugins/sheet-history.client.ts` muss vor dem Router-Plugin laufen (`order`), sonst verlässt Zurück die Seite.
+- Bei offenem Sheet schließt `router.back()` nur das Sheet. Soll es samt Seite zurückgehen (Beitrag gelöscht), `$sheetHistory.leavePage()` nehmen. `navigateTo` räumt die Einträge selbst weg.
 - Öffnet ein Sheet aus einem anderen, das dabei schließt, braucht es `returnFocus`. Als Ziel nie einen inaktiven Reiter nehmen: `UTabs` wechselt sonst dorthin.
 - Sheets je Person mit `:key` einhängen und erst nach `nextTick` öffnen (Vorbild `openCoach`), sonst schließt ein noch laufendes Speichern die nächste Ansicht.
 - Beim Schließen eines Sheets stellt der Browser sonst den Scroll-Stand von vor dem Öffnen her. `sheet-history.client.ts` setzt deshalb `history.scrollRestoration` auf `manual` und erst zwei Frames nach `popstate` zurück. Der Wert gilt je Verlaufseintrag.
@@ -86,6 +95,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Felder vor dem Ausblenden `blur()`en. Safari meldet sonst kein `focusout`, und die Navigation bleibt weg.
 - iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
 - Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
+- Safari hält die Schreibmarke nur über der Tastatur, nicht über einem festen Fußbereich davor. `AppFormPage` setzt dessen Höhe als `scroll-padding-bottom`, `AppGrowingTextarea` scrollt danach selbst.
 - `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**
@@ -98,16 +108,22 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Schrift auf Gelb kommt für `UButton` und `UCheckbox` aus `app.config.ts`, sonst `text-on-primary`.
 
 **Daten und Zurück**
-- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useEventList` die Daten vor.
+- Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.
 - Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.
-- Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`.
-- Ändert sich ein Teil der Event-Seite, `EventDetailSkeleton` nachziehen.
+- Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`. Gilt das nur für manche Adressen, eine Funktion. Der Beitrag entscheidet mit `postStart`: `#neueste` nur beim ersten Öffnen, mit Zurück die alte Stelle, nach dem Speichern der Anfang.
+- Kopfleiste mit `titleElement` und darunter Klebendes: Am Desktop scrollt die Leiste weg, die Seite setzt dort `--app-top-bar-bottom` auf die Kopfnavigation (Vorbild Beitrag).
+- `mobileNav: false` nur, solange die Eingabe da ist: `route.meta.mobileNav` nach dem Einhängen umstellen (Vorbild Beitrag, etwa bei „gelöscht“).
+- Ändert sich ein Teil der Event-Seite, `EventDetailSkeleton` nachziehen, beim Beitrag `ThreadPostSkeleton`.
 - `navigateTo` nach einem `await` in Fetch-Hooks hat auf dem Server keinen Nuxt-Kontext. Vorbild für 404: `useEventDetail`.
 - h3 entfernt Umlaute aus `statusMessage`. Meldungen kommen aus `data.message`, für Anmeldungen über `registrationErrorMessage`.
 - Angeheftete Kommentare über `listComments` oder `listCommentsWithAuthors` lesen, nur dort gilt die Regel für den Altbestand.
-- Links zu Event-Kommentaren über `eventCommentsPath`.
+- Links zu Event-Kommentaren über `eventCommentsPath`, zu Beiträgen über `postPath`, zu beidem über `threadPath`, zum neuesten Kommentar eines Beitrags dazu `NEWEST_COMMENT_HASH`.
+- Wer nach dem Speichern weiterleitet, hält den Button gesperrt, bis die nächste Seite da ist. Sonst speichert ein zweiter Tipp noch einmal (Vorbild `ThreadsThreadForm`).
+
+**Texte**
+- „Thread“ ist ein interner Begriff. In der Oberfläche, in E-Mails und Pushes heißt es Beitrag, Event oder Kommentare (GLOSSARY.md).
 
 **Prüfen**
 - Build und `pnpm typecheck` nacheinander: Beide schreiben den Datenbankpfad nach `node_modules/@nuxthub/db`.

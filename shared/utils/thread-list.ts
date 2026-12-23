@@ -1,0 +1,46 @@
+import type { RoomSlug, ThreadLatestComment } from '../types/threads'
+import { atNoon, dayMonthLabel, timeLabel, weekdayLabel, withYear } from './calendar-day'
+import { commentAuthorLabel } from './comment-preview'
+import { berlinDay, daysUntilDeadline } from './deadlines'
+import { markdownToLine } from './markdown'
+import { isAnnouncementRoom, roomTitle } from './rooms'
+import { threadSearchExcerpt, type SearchableThread } from './thread-search'
+
+const TIME_ZONE = 'Europe/Berlin'
+const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: TIME_ZONE })
+
+/** Letzte Aktivität in der Zeile, in Berliner Zeit: „08:15“, „Gestern“, „So“, „28. Apr.“ oder „12. Jan. 2025“. */
+export function threadRowTime(at: Date | string, now: Date): string {
+  const date = new Date(at)
+  const daysAgo = -daysUntilDeadline(date, now)!
+  // Auch unter 0: `now` darf älter sein als der neueste Kommentar.
+  if (daysAgo <= 0) return timeLabel(date)
+  if (daysAgo === 1) return 'Gestern'
+  if (daysAgo <= 6) return weekdayLabel(date)
+  return withYear(shortDateFormat.format(date), berlinDay(date), now)
+}
+
+/**
+ * Zeile 2: neuester Kommentar („Robin: …“, eigener „Du: …“), ohne Kommentare der Anfang des Texts.
+ * Steht ein Suchwort nur im Text, stattdessen die Fundstelle.
+ */
+export function threadRowPreview(
+  thread: SearchableThread & { latestComment: Pick<ThreadLatestComment, 'body' | 'userId' | 'authorFirstName'> | null },
+  ownUserId: number | null,
+  search: string,
+): string {
+  const excerpt = threadSearchExcerpt(thread, search)
+  if (excerpt !== null) return excerpt
+
+  const { latestComment: comment } = thread
+  if (!comment) return markdownToLine(thread.body ?? '')
+  return `${commentAuthorLabel(comment.userId, comment.authorFirstName, ownUserId)}: ${markdownToLine(comment.body)}`
+}
+
+/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Event am 5. Mai“ oder „Event ohne Termin“. */
+export function threadRowOrigin(thread: { roomSlug: RoomSlug, event: { date: string | null } | null }, now: Date): string {
+  const { roomSlug, event } = thread
+  if (!event) return isAnnouncementRoom(roomSlug) ? 'Ankündigung' : roomTitle(roomSlug)
+  if (!event.date) return 'Event ohne Termin'
+  return `Event am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
+}

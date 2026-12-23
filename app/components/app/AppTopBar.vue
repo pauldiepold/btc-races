@@ -28,6 +28,8 @@ const props = defineProps<{
   titleElement?: HTMLElement | null
   /** Unterseite mit großem Titel am Desktop, ohne `titleElement`. Aktionen zeigt sie nur mobil. */
   largeTitle?: boolean
+  /** Hauptseite ohne eigene Linie darunter: Die Leiste bekommt ihre mobil, sobald die Seite gescrollt ist. */
+  lineOnScroll?: boolean
   /** Beschriftung des Suchfelds */
   searchLabel?: string
   searchPlaceholder?: string
@@ -50,6 +52,18 @@ const scrolledPast = ref(false)
 const isMainPage = computed(() => props.backLabel === undefined)
 const isHeading = computed(() => !isMainPage.value && props.titleElement === undefined)
 const titleVisible = computed(() => isHeading.value || scrolledPast.value)
+
+const scrolled = ref(false)
+if (props.lineOnScroll) {
+  const update = () => {
+    scrolled.value = window.scrollY > 0
+  }
+  onMounted(() => {
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+  })
+  onBeforeUnmount(() => window.removeEventListener('scroll', update))
+}
 
 const backAriaLabel = computed(() =>
   props.backLabel?.startsWith('Zurück') ? props.backLabel : `Zurück: ${props.backLabel}`,
@@ -114,7 +128,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
     ref="bar"
     class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none"
     :class="[
-      titleVisible ? 'border-default' : 'border-transparent',
+      titleVisible || scrolled ? 'border-default' : 'border-transparent',
       isHeading && !largeTitle
         ? 'lg:top-(--ui-header-height) lg:h-13 lg:pt-0'
         : ['lg:static lg:h-auto lg:border-0', isMainPage || largeTitle ? 'lg:pt-12 lg:pb-2.5' : 'lg:pt-14 lg:pb-6'],

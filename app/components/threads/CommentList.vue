@@ -67,11 +67,11 @@ function onDelete(id: number) {
         class="flex items-center gap-3 my-4 first:mt-0"
         role="separator"
       >
-        <span class="h-px flex-1 bg-default" />
+        <span class="h-px flex-1 bg-(--ui-border)" />
         <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">
           {{ item.label }}
         </span>
-        <span class="h-px flex-1 bg-default" />
+        <span class="h-px flex-1 bg-(--ui-border)" />
       </li>
       <ThreadsCommentItem
         v-else

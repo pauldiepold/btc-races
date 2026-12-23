@@ -12,7 +12,8 @@ const textarea = () => field.value?.textareaRef ?? null
 
 defineExpose({ focus: () => textarea()?.focus() })
 
-const TEXT_CLASS = 'px-3 py-2.75 text-base/6 whitespace-pre-wrap wrap-anywhere'
+// Nuxt UI setzt ab `md` 14 px. Kopie und Feld brauchen dieselbe Schrift, und unter 16 px zoomt das iPad.
+const TEXT_CLASS = 'px-3 py-2.75 text-base/6 md:text-base/6 whitespace-pre-wrap wrap-anywhere'
 
 // ─── Schreibmarke ─────────────────────────────────────────────────────────────
 // Safari hält sie nur über der Tastatur, nicht über einem festen Fußbereich davor. Wie viel Platz

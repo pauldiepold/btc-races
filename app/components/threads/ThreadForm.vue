@@ -166,7 +166,7 @@ function onTitleEnter(event: KeyboardEvent) {
           autocomplete="off"
           enterkeyhint="next"
           class="w-full"
-          :ui="{ base: 'h-12 px-3 text-base ring-(--field-border)' }"
+          :ui="{ base: 'h-12 px-3 text-base md:text-base ring-(--field-border)' }"
           @keydown.enter="onTitleEnter"
         />
       </div>

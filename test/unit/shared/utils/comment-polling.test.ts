@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { commentCursor, mergeComments } from '../../../../shared/utils/comment-polling'
+import { commentCursor, hasNewComment, mergeComments } from '../../../../shared/utils/comment-polling'
 
 describe('commentCursor', () => {
   it('returns the latest updatedAt of the comments', () => {
@@ -69,5 +69,37 @@ describe('mergeComments', () => {
       { id: 2, createdAt: new Date('2026-05-30T10:05:00Z'), updatedAt: new Date('2026-05-30T10:05:00Z') },
     ]
     expect(mergeComments([], incoming).map(c => c.id)).toEqual([1, 2])
+  })
+})
+
+describe('hasNewComment', () => {
+  const OWN = 1
+  const OTHER = 2
+  const comment = (id: number, userId: number | null = OTHER, deletedAt: string | null = null) => ({ id, userId, deletedAt })
+
+  it('reports a comment someone else added', () => {
+    expect(hasNewComment([comment(1)], [comment(1), comment(2)], OWN)).toBe(true)
+  })
+
+  it('reports the first comment of a thread', () => {
+    expect(hasNewComment([], [comment(1)], OWN)).toBe(true)
+  })
+
+  it('ignores edits, pins and deletions of known comments', () => {
+    const before = [comment(1), comment(2)]
+    const after = [comment(1), comment(2, OTHER, '2026-05-30T10:20:00Z')]
+    expect(hasNewComment(before, after, OWN)).toBe(false)
+  })
+
+  it('ignores own comments, sending them leads to the end anyway', () => {
+    expect(hasNewComment([comment(1)], [comment(1), comment(2, OWN)], OWN)).toBe(false)
+  })
+
+  it('ignores a comment that was deleted before it arrived', () => {
+    expect(hasNewComment([comment(1)], [comment(1), comment(2, OTHER, '2026-05-30T10:20:00Z')], OWN)).toBe(false)
+  })
+
+  it('finds a foreign comment that arrives together with an own one', () => {
+    expect(hasNewComment([comment(1)], [comment(1), comment(2), comment(3, OWN)], OWN)).toBe(true)
   })
 })

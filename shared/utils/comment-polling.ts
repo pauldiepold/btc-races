@@ -29,3 +29,16 @@ export function commentCursor(comments: CommentLike[]): Date | undefined {
   }
   return latest
 }
+
+/**
+ * Ist zwischen zwei Ständen ein Kommentar von jemand anderem dazugekommen? Änderungen an
+ * bekannten Kommentaren zählen nicht, und eigene auch nicht: Sie führen ohnehin ans Ende.
+ */
+export function hasNewComment(
+  before: { id: number }[],
+  after: { id: number, userId: number | null, deletedAt: Date | string | null }[],
+  ownUserId: number | null,
+): boolean {
+  const known = new Set(before.map(c => c.id))
+  return after.some(c => !known.has(c.id) && !c.deletedAt && (c.userId === null || c.userId !== ownUserId))
+}

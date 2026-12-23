@@ -55,6 +55,7 @@ useHead({
         :thread="thread"
         :reload="reload"
         :stale="fromCache"
+        start="end"
         class="min-h-[calc(100dvh-var(--app-top-bar-bottom))]"
       />
       <div

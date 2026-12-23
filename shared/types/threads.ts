@@ -34,6 +34,7 @@ export type ThreadListEvent = {
   name: string
   type: EventType
   date: string | null
+  endDate: string | null
   location: string | null
   cancelled: boolean
 }

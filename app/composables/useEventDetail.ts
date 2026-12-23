@@ -1,13 +1,16 @@
 import type { EventResponse } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
+import { editEventPath, type EventFormPatch } from '~~/shared/utils/event-form'
+import { durationBetween } from '~~/shared/utils/event-times'
 
 /**
- * Das Event für seine Seiten (Detail, Kommentare). Gemeinsamer Cache: Beim Wechsel
+ * Das Event für seine Seiten (Detail, Kommentare, Bearbeiten). Gemeinsamer Cache: Beim Wechsel
  * zwischen ihnen ist es sofort da. Unbekannte Events führen mit einer Meldung zur Eventliste.
  * Vor dem Rendern auf `loaded` warten.
  */
 export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
-  const hydrating = useNuxtApp().isHydrating
+  const nuxtApp = useNuxtApp()
+  const hydrating = nuxtApp.isHydrating
   const toast = useToast()
   const router = useRouter()
   const requestEvent = useRequestEvent()
@@ -37,10 +40,19 @@ export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
     toast.add({ title: 'Event nicht gefunden', color: 'error' })
     // Steht das Event schon im Verlauf, führte Zurück sonst wieder darauf.
     const { path } = router.currentRoute.value
-    navigateTo('/', { replace: isSamePath(path, `/${id}`) || isSamePath(path, eventCommentsPath(id)) })
+    navigateTo('/', { replace: [`/${id}`, eventCommentsPath(id), editEventPath(id)].some(page => isSamePath(path, page)) })
   }
 
   const reload = createReload(() => $fetch<EventResponse>(`/api/events/${id}`))
 
-  return { loaded, event, status, error, refresh, reload, fromCache }
+  /** Nach dem Bearbeiten: Der neue Stand steht sofort da, auch wenn das nächste Neuladen scheitert. */
+  function applyEdit({ endTime, ...changes }: EventFormPatch) {
+    changeCachedData<EventResponse>(nuxtApp, key, current => ({
+      ...current,
+      ...changes,
+      ...(endTime && { duration: durationBetween(current.startTime ?? '', endTime) }),
+    }) as EventResponse)
+  }
+
+  return { loaded, event, status, error, refresh, reload, fromCache, applyEdit }
 }

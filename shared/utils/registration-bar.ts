@@ -1,5 +1,6 @@
 import type { RegistrationDisciplinePair } from '../types/db'
 import { daysUntilDeadline, deadlineCountdown, isDeadlineExpired } from './deadlines'
+import type { EventDays } from './event-days'
 import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
 import { isDeadlineLocked, isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
@@ -36,9 +37,8 @@ export type RegistrationBarState
 /** Zustand der Anmelde-Leiste. Der erste Treffer gilt, die Reihenfolge ist Teil der Regel. */
 export function registrationBarState({ event, registration, user, now = new Date() }: {
   /** `null`, solange das Event lädt. */
-  event: {
+  event: EventDays & {
     type: EventType
-    date: string | null
     cancelledAt: Date | string | null
     registrationDeadline: string | null
   } | null

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const registrationConfirmation = defineNotificationType({
   type: 'registration_confirmation',
@@ -14,13 +14,7 @@ export const registrationConfirmation = defineNotificationType({
     email: { default: true, mandatory: false },
     push: { default: true, mandatory: false },
   },
-  payload: z.object({
-    eventName: z.string(),
-    eventType: z.enum(EVENT_TYPES),
-    eventDate: z.string().optional(),
-    eventLocation: z.string().optional(),
-    registrationDeadline: z.string().optional(),
-    eventLink: z.string(),
+  payload: eventPayload.extend({
     disciplines: z.array(z.object({ label: z.string(), ladvPending: z.boolean() })),
   }),
   email: {
@@ -29,7 +23,7 @@ export const registrationConfirmation = defineNotificationType({
   },
   push: p => ({
     title: 'Anmeldebestätigung',
-    body: `Du bist für ${p.eventName} angemeldet.`,
+    body: `Du bist für ${eventNameWithPeriod(p)} angemeldet.`,
     url: p.eventLink,
   }),
 })

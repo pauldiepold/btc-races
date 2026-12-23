@@ -1,5 +1,5 @@
 import { encodeEventId } from '~~/server/utils/sqids'
-import { formatEventDate } from '~~/shared/utils/events'
+import { formatEventDate, formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
@@ -9,6 +9,7 @@ interface EventPayloadInput {
   name: string
   type: EventType
   date: string | null
+  endDate: string | null
   location: string | null
   registrationDeadline: string | null
 }
@@ -20,7 +21,9 @@ export function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string) {
   return {
     eventName: dbEvent.name,
     eventType: dbEvent.type,
-    eventDate: formatEventDate(dbEvent.date) ?? undefined,
+    eventDate: formatEventDays(dbEvent) ?? undefined,
+    // Nur beim mehrtägigen Event. Pushes nennen sonst kein Datum.
+    eventPeriod: formatEventPeriod(dbEvent) ?? undefined,
     eventLocation: dbEvent.location ?? undefined,
     registrationDeadline: formatEventDate(dbEvent.registrationDeadline) ?? undefined,
     eventLink: `${siteUrl}/${encodeEventId(dbEvent.id)}`,

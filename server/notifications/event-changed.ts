@@ -1,43 +1,52 @@
 import type { schema } from 'hub:db'
-import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreField } from '~~/shared/utils/diff-event-core-fields'
+import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/deadlines'
+import { formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
-const CORE_FIELD_LABEL: Record<EventCoreField, string> = {
-  date: 'Datum',
-  startTime: 'Uhrzeit',
-  location: 'Ort',
+type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
+
+/** Erster und letzter Tag stehen in der Nachricht zusammen, auch wenn sich beide ändern. */
+function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
+  const changes = new Map(diffEventCoreFields(before, after).map(change => [change.field, change]))
+  const startTime = changes.get('startTime')
+  const location = changes.get('location')
+  return [
+    ...(changes.has('date') || changes.has('endDate')
+      ? [{ field: 'date' as const, label: 'Datum', before: formatEventDays(before), after: formatEventDays(after) }]
+      : []),
+    ...(startTime ? [{ ...startTime, field: 'startTime' as const, label: 'Uhrzeit' }] : []),
+    ...(location ? [{ ...location, field: 'location' as const, label: 'Ort' }] : []),
+  ]
 }
-
-type EventBefore = Pick<typeof schema.events.$inferSelect, 'date' | 'startTime' | 'location'>
-type EventAfter = Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'date' | 'startTime' | 'location' | 'cancelledAt'>
 
 /**
  * Vergleicht Event-Kernfelder, prüft Guards (cancelled, past) und feuert
  * `event_changed`-Notifications an die angemeldeten Mitglieder. Inaktive
  * Mitglieder werden zentral im Worker ausgeschlossen (ADR-0003).
  *
+ * Das Formular kündigt die Nachricht mit `notifiedCount` an; beide müssen gleich entscheiden.
+ *
  * Wird vom `server/events/`-Modul (Patch, Sync) gerufen.
  */
 export async function notifyEventChanged(
-  eventBefore: EventBefore,
+  eventBefore: EventCoreSnapshot,
   eventAfter: EventAfter,
   actorUserId?: number,
   db?: NotifyDb,
+  now?: Date,
 ): Promise<void> {
   if (eventAfter.cancelledAt != null) return
-  if (isEventPast(eventAfter.date)) return
+  if (isEventPast(eventAfter, now)) return
 
-  const fieldChanges = diffEventCoreFields(
-    toEventCoreSnapshot(eventBefore),
-    toEventCoreSnapshot(eventAfter),
-  )
-  if (fieldChanges.length === 0) return
+  const changes = describeChanges(toEventCoreSnapshot(eventBefore), toEventCoreSnapshot(eventAfter))
+  if (changes.length === 0) return
 
   const eventRecipients = await recipients.registeredFor(
     eventAfter.id,
-    { statuses: ['registered', 'yes', 'maybe'] },
+    { statuses: NOTIFIED_STATUSES },
     db,
   )
   if (eventRecipients.length === 0) return
@@ -52,12 +61,8 @@ export async function notifyEventChanged(
       eventName: eventAfter.name,
       eventType: eventAfter.type,
       eventLink: `${siteUrl}/${encodeEventId(eventAfter.id)}`,
-      changes: fieldChanges.map(c => ({
-        field: c.field,
-        before: c.before,
-        after: c.after,
-        label: CORE_FIELD_LABEL[c.field],
-      })),
+      eventPeriod: formatEventPeriod(eventAfter) ?? undefined,
+      changes,
     },
     eventId: eventAfter.id,
   }, db)

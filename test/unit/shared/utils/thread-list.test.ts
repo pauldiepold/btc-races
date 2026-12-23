@@ -120,7 +120,16 @@ describe('threadRowOrigin', () => {
     ['2025-06-06', 'Training am 6. Juni 2025'],
     [null, 'Training ohne Termin'],
   ])('names the date of an event: %s', (date, expected) => {
-    expect(threadRowOrigin({ roomSlug: 'training', event: { type: 'training', date } }, now)).toBe(expected)
+    expect(threadRowOrigin({ roomSlug: 'training', event: { type: 'training', date, endDate: null } }, now)).toBe(expected)
+  })
+
+  it.each([
+    ['2026-05-01', '2026-05-05', 'Social-Event, 1.–5. Mai'],
+    ['2025-05-01', '2025-05-05', 'Social-Event, 1.–5. Mai 2025'],
+    ['2026-12-30', '2027-01-02', 'Social-Event, 30. Dez. 2026 – 2. Jan. 2027'],
+    ['2025-12-30', '2026-01-02', 'Social-Event, 30. Dez. 2025 – 2. Jan. 2026'],
+  ])('names the period of a multi-day event: %s to %s', (date, endDate, expected) => {
+    expect(threadRowOrigin({ roomSlug: 'races', event: { type: 'social', date, endDate } }, now)).toBe(expected)
   })
 
   it.each([
@@ -129,6 +138,6 @@ describe('threadRowOrigin', () => {
     ['competition', 'Wettkampf am 5. Mai'],
     ['social', 'Social-Event am 5. Mai'],
   ] as const)('names the kind of an event: %s', (type, expected) => {
-    expect(threadRowOrigin({ roomSlug: 'races', event: { type, date: '2026-05-05' } }, now)).toBe(expected)
+    expect(threadRowOrigin({ roomSlug: 'races', event: { type, date: '2026-05-05', endDate: null } }, now)).toBe(expected)
   })
 })

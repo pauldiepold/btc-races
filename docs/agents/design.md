@@ -35,15 +35,19 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot; bei Fehlern `role="alert"` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
-| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Vorbild `ThreadsThreadForm` |
-| Eingabe als Entwurf auf dem Gerät | Vorbild `useThreadDraft` mit `thread-draft.ts`: erst nach dem Einhängen lesen, bei jeder Eingabe sofort schreiben. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
+| Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
+| Datum oder Uhrzeit eingeben | `AppDateField` als Feld, `AppDateRow` als Zeile mit Wert |
+| Einen von wenigen Werten wählen, ohne dass die Möglichkeiten Platz brauchen | `AppChoiceRow`: Zeile mit Wert, die Auswahl im Sheet; Einträge als `options`, der mit `null` heißt „nichts gewählt“ |
+| Etwas ein- und ausschalten | `AppSwitchRow`: Die ganze Zeile schaltet um; zeigt sie mehr als den Namen des Schalters, kommt der Text in den Slot |
+| Eingabe als Entwurf auf dem Gerät | `useFormDraft` mit eigenem Schlüssel und eigenen `DraftRules`, dazu `AppDraftNotice` über den Feldern. Vorbilder `useEventDraft` mit `event-draft.ts` (nur geänderte Felder, auf den aktuellen Stand gelegt) und `useThreadDraft` mit `thread-draft.ts` (ganzer Text, mit Hinweis auf fremde Änderungen). Eine neue Art in `DRAFT_KINDS` eintragen. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
-| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
-| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum nehmen `useToday` direkt (`EventForm`, LADV-Import). Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
+| Event als Zeile zeigen | `EventRowBase` (Vorbild `EventListRow`); ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
@@ -96,11 +100,13 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - iOS öffnet die Tastatur nur, wenn das Feld noch im Tipp selbst den Fokus bekommt. Es muss also schon im Dokument stehen (Vorbild `openSearch` in `AppTopBar`).
 - Android lässt den Fokus im Feld, wenn man nur die Tastatur schließt. Das Feld gibt ihn dann selbst ab, sonst bleibt die Navigation weg.
 - Safari hält die Schreibmarke nur über der Tastatur, nicht über einem festen Fußbereich davor. `AppFormPage` setzt dessen Höhe als `scroll-padding-bottom`, `AppGrowingTextarea` scrollt danach selbst.
+- Felder für Datum und Uhrzeit melden beim Tippen und Drehen Zwischenwerte, auch leere. Was davon abhängt, vom Stand beim Betreten des Felds aus rechnen (Vorbild Start und Ende, Von und Bis in `EventForm`).
 - `useNavBarTracking` misst in `MobileNavBar`, für Gäste in `EventLoginBar`. Schwebt auf einer anderen Gast-Seite etwas über einem Eingabefeld, muss sie es selbst starten.
 
 **Ränder und Darstellung**
 - Die App nutzt den ganzen Bildschirm. Alles Fixierte oder Klebende hält `env(safe-area-inset-*)` selbst ein; `UContainer`, Kopfleisten, Sheets und Toasts tun das schon. Nicht doppelt setzen.
 - `--ui-header-height` enthält den oberen sicheren Rand. Was unter der Kopfleiste klebt, nutzt `--app-top-bar-bottom`.
+- Leere Felder vom Typ `date` und `time` haben in Safari weder Höhe noch Platzhalter, und iOS öffnet die Auswahl nur beim Tipp auf das echte Feld. `AppDateField` und `AppDateRow` legen es deshalb durchsichtig über den eigenen Text.
 - Raleway setzt Ziffern mit Unterlängen. Layout `subpage` und `AppSheet` haben `lining-nums`, anderes braucht es selbst.
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
@@ -111,6 +117,11 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.
 - Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
+- Beim Bearbeiten nur das Geänderte senden (`eventPatch`). Kommt währenddessen ein neuerer Stand an, bleiben die eigenen Änderungen, alles andere folgt ihm (`followEvent`). Vorbild `app/pages/events/[id]/bearbeiten.vue`.
+- Ein neues Feld im Event-Formular braucht einen Eintrag in `eventFormValues` und `eventFields` (`event-form.ts`), in `FIELD_CHECKS` (`event-draft.ts`) und in den Schemas von `POST` und `PATCH /api/events`. Fehlt es im Schema, verwirft der Server es still.
+- Uhrzeiten und letzter Tag eines Events schließen sich aus. Werte im Formular deshalb nur über `withChanges`, `moveStart`, `moveFirstDay` und `switchMultiDay` zusammensetzen.
+- Ob ein Event vergangen ist, sagt `isEventPast(event)` mit dem letzten Tag, in Abfragen `lastDayColumn`. `isDayPast` prüft nur einen einzelnen Tag, etwa eine Eingabe.
+- Die Zeile über dem Button (`notifiedCount`) und der Server (`notifyEventChanged`) entscheiden getrennt, wer benachrichtigt wird. Immer beide ändern.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.
 - Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`. Gilt das nur für manche Adressen, eine Funktion. Der Beitrag entscheidet mit `postStart`: `#neueste` nur beim ersten Öffnen, mit Zurück die alte Stelle, nach dem Speichern der Anfang.
 - Kopfleiste mit `titleElement` und darunter Klebendes: Am Desktop scrollt die Leiste weg, die Seite setzt dort `--app-top-bar-bottom` auf die Kopfnavigation (Vorbild Beitrag).

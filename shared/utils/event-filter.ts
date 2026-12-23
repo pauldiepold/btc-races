@@ -160,7 +160,8 @@ export function parseEventFilter(query: Record<string, QueryValue>, { guest = fa
 
   return withMatchingCategory({
     ...filter,
-    raceType: readQueryName(RACE_TYPES, query.strecke),
+    // „strecke“ hieß es bis #380, solche Links gibt es noch.
+    raceType: readQueryName(RACE_TYPES, query.untergrund) ?? readQueryName(RACE_TYPES, query.strecke),
     championshipType: readQueryName(CHAMPIONSHIP_TYPES, query.meisterschaft),
     priority: readQueryName(PRIORITIES, query.prioritaet),
     discipline: readCode(LADV_DISCIPLINE_LABELS, query.disziplin),
@@ -173,7 +174,7 @@ export function parseEventFilter(query: Record<string, QueryValue>, { guest = fa
 export function eventFilterQuery(filter: EventFilter, { guest = false }: AddressOptions = {}): Record<string, string> {
   const query = {
     ...(guest ? {} : categoryFilterQuery(filter)),
-    strecke: writeQueryName(RACE_TYPES, filter.raceType),
+    untergrund: writeQueryName(RACE_TYPES, filter.raceType),
     meisterschaft: writeQueryName(CHAMPIONSHIP_TYPES, filter.championshipType),
     prioritaet: writeQueryName(PRIORITIES, filter.priority),
     disziplin: filter.discipline,

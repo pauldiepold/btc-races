@@ -1,6 +1,5 @@
 import { ROOM_SLUGS } from '../types/threads'
-import { dayMonthLabel, timeLabel, withYear } from './calendar-day'
-import { berlinDay, daysUntilDeadline } from './deadlines'
+import { draftStorageKey, readStoredDraft, type DraftState } from './form-draft'
 import { isSameThreadText, preselectedRoom, type ThreadFormValues, type ThreadText } from './thread-form'
 import type { UserRole } from './thread-rules'
 
@@ -12,22 +11,9 @@ export interface ThreadDraft extends ThreadFormValues {
   base: ThreadText | null
 }
 
-const KEY_PREFIX = 'thread-draft:'
-
 /** Ablage je Mitglied, getrennt für „neu“ und je bearbeitetem Beitrag. */
 export function draftKey(userId: number, threadId?: string): string {
-  return `${KEY_PREFIX}${userId}:${threadId ?? 'new'}`
-}
-
-/** `false`, wenn das Gerät nichts mehr speichert (Speicher voll). */
-export function writeDraft(storage: Storage, key: string, draft: ThreadDraft): boolean {
-  try {
-    storage.setItem(key, JSON.stringify(draft))
-    return true
-  }
-  catch {
-    return false
-  }
+  return draftStorageKey('thread', userId, threadId ?? 'new')
 }
 
 function hasThreadText<T extends Partial<ThreadText>>(value: T | null): value is T & ThreadText {
@@ -36,33 +22,15 @@ function hasThreadText<T extends Partial<ThreadText>>(value: T | null): value is
 
 /** `null` ohne Entwurf und bei einem unlesbaren. Einen unbekannten Raum verwirft es, den Text nicht. */
 export function readDraft(storage: Storage, key: string): ThreadDraft | null {
-  let stored: Partial<ThreadDraft> | null
-  try {
-    stored = JSON.parse(storage.getItem(key) ?? 'null')
-  }
-  catch {
-    return null
-  }
-  if (!hasThreadText(stored) || Number.isNaN(Date.parse(stored.savedAt ?? ''))) return null
+  const stored = readStoredDraft<ThreadDraft>(storage, key)
+  if (!hasThreadText(stored)) return null
   if (stored.base && !hasThreadText(stored.base)) return null
   return {
-    savedAt: stored.savedAt!,
+    savedAt: stored.savedAt,
     roomSlug: ROOM_SLUGS.find(slug => slug === stored.roomSlug) ?? null,
     title: stored.title,
     body: stored.body,
     base: stored.base ?? null,
-  }
-}
-
-export function removeDraft(storage: Storage, key: string) {
-  storage.removeItem(key)
-}
-
-/** Alle Entwürfe auf dem Gerät, beim Ausloggen. */
-export function clearDrafts(storage: Storage) {
-  const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index))
-  for (const key of keys) {
-    if (key?.startsWith(KEY_PREFIX)) storage.removeItem(key)
   }
 }
 
@@ -86,14 +54,8 @@ export function isDraftOutdated(base: ThreadText | null, saved: ThreadText): boo
   return !!base && !isSameThreadText(base, saved)
 }
 
-/** Das Formular samt dem, was es über seinen Entwurf weiß. */
-export interface DraftForm {
-  values: ThreadFormValues
-  /** Stand, von dem die Eingabe ausging. `null`, solange der Beitrag noch nicht geladen ist. */
-  base: ThreadText | null
-  /** Zeitpunkt in der Zeile über den Feldern (ISO), `null` ohne diese Zeile. */
-  shownAt: string | null
-}
+/** `base` ist der Text, von dem die Eingabe ausging. */
+export type DraftForm = DraftState<ThreadFormValues, ThreadText>
 
 const textOf = ({ title, body }: ThreadText): ThreadText => ({ title, body })
 
@@ -128,38 +90,4 @@ export function recordInput(
   // Ein Raum allein ist noch kein Entwurf.
   if (isSameThreadText(form.values, saved)) return { form: { ...form, base: textOf(saved) }, draft: null }
   return { form, draft: { ...form.values, savedAt: now.toISOString(), base: isNew ? null : form.base } }
-}
-
-/**
- * Laufende Sendungen je Entwurf. Sie überdauern die Seite, von der sie ausgingen: Öffnet man das
- * Formular währenddessen wieder, darf derselbe Text nicht noch einmal hinausgehen.
- */
-export function createPendingSends() {
-  const outcomes = new Map<string, Promise<boolean>>()
-  return {
-    /** `true`, sobald die laufende Sendung geklappt hat, `false`, wenn nicht. `null`, wenn keine läuft. */
-    outcome: (key: string): Promise<boolean> | null => outcomes.get(key) ?? null,
-
-    async run<T>(key: string, request: () => Promise<T>): Promise<T> {
-      if (outcomes.has(key)) throw new Error('Dieser Entwurf wird schon gesendet')
-      const response = request()
-      outcomes.set(key, response.then(() => true, () => false))
-      try {
-        return await response
-      }
-      finally {
-        outcomes.delete(key)
-      }
-    },
-  }
-}
-
-/** „Entwurf von gestern, 21:14“, „Entwurf vom 5. Mai, 21:14“, in Berliner Zeit. */
-export function draftLabel(savedAt: string, now: Date): string {
-  const at = new Date(savedAt)
-  const daysAgo = -daysUntilDeadline(at, now)!
-  const day = daysAgo <= 0
-    ? 'von heute'
-    : daysAgo === 1 ? 'von gestern' : `vom ${withYear(dayMonthLabel(at), berlinDay(at), now)}`
-  return `Entwurf ${day}, ${timeLabel(at)}`
 }

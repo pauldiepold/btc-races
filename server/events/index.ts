@@ -15,6 +15,7 @@ export const withEventErrorMapping = makeDomainErrorMapping(
 export type { EventActor } from './actor'
 export { selfActor, adminActor, actorFromSession } from './actor'
 
+export { loadEventsForLadvSync } from './persistence'
 export type { AppDb, EventRow, EventInsert } from './persistence'
 
 export { canDeleteEvent, canModifyEvent, canSetPriority } from './rules'
@@ -45,11 +46,12 @@ export type {
   CreateManualEventResult,
 } from './create-manual'
 
-export { importEventFromLadv } from './import-from-ladv'
+export { importEventFromLadv, previewLadvImport } from './import-from-ladv'
 export type {
   ImportEventFromLadvInput,
   ImportEventFromLadvDeps,
   ImportEventFromLadvResult,
+  LadvImportPreview,
 } from './import-from-ladv'
 
 export { LADV_FIELD_RULES, mergeLadvSync } from './merge-ladv-sync'

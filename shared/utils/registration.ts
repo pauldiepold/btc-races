@@ -1,5 +1,6 @@
 import type { RegistrationDisciplinePair } from '../types/db'
 import { isDeadlineExpired, isEventPast } from './deadlines'
+import type { EventDays } from './event-days'
 import { selectionIssue } from './discipline-selection'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { ladvAgeClassLabel } from './ladv-labels'
@@ -13,6 +14,9 @@ export function isAttending(status: RegistrationStatus): boolean {
   return status === 'registered' || status === 'yes'
 }
 
+/** Wen Nachrichten zu Änderung, Absage und Wiederaufnahme eines Events erreichen. */
+export const NOTIFIED_STATUSES: readonly RegistrationStatus[] = ['registered', 'yes', 'maybe']
+
 /** Meldungen der Anmelde-Sperre — Server wirft sie, die UI erkennt sie daran wieder. */
 export const REGISTRATION_LOCK_MESSAGES = {
   event_past: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',
@@ -21,10 +25,10 @@ export const REGISTRATION_LOCK_MESSAGES = {
 
 /** Anmelde-Sperre (Glossar) aus Sicht des Mitglieds: abgesagtes oder vergangenes Event. */
 export function isRegistrationLocked(
-  event: { date: string | null, cancelledAt: Date | string | null },
+  event: EventDays & { cancelledAt: Date | string | null },
   now: Date = new Date(),
 ): boolean {
-  return !!event.cancelledAt || isEventPast(event.date, now)
+  return !!event.cancelledAt || isEventPast(event, now)
 }
 
 type RegistrationDeadline = { type: EventType, registrationDeadline: string | null }

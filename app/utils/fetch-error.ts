@@ -3,11 +3,11 @@ import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 
 /**
- * Domain-Fehlercodes des Threads-Moduls (siehe server/threads/errors.ts). Der
- * Server liefert den Code als `statusMessage`; hier wird er nutzerfreundlich
- * übersetzt.
+ * Domain-Fehlercodes des Threads- und des Events-Moduls (server/threads/errors.ts,
+ * server/events/errors.ts). Der Server liefert den Code als `statusMessage`; hier wird
+ * er nutzerfreundlich übersetzt.
  */
-const THREAD_ERROR_MESSAGES: Record<string, string> = {
+const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   forbidden: 'Dafür fehlt dir die Berechtigung.',
   room_not_found: 'Dieser Raum existiert nicht.',
   thread_not_found: 'Dieser Beitrag wurde nicht gefunden.',
@@ -16,6 +16,13 @@ const THREAD_ERROR_MESSAGES: Record<string, string> = {
   comment_too_long: 'Der Kommentar ist zu lang.',
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',
+  priority_not_allowed: 'Die Priorität können nur Admins setzen.',
+  date_required: 'Das Event braucht ein Datum.',
+  date_in_past: 'Das Datum liegt in der Vergangenheit.',
+  ladv_cancelled: 'Der Wettkampf ist in LADV abgesagt.',
+  invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
+  invalid_last_day: 'Der letzte Tag muss nach dem ersten liegen.',
+  last_day_with_times: 'Ein mehrtägiges Event hat keine Uhrzeiten.',
 }
 
 /**
@@ -28,7 +35,7 @@ export function fetchErrorMessage(err: unknown, fallback: string = DEFAULT_MESSA
   for (const candidate of [data?.message, data?.statusMessage]) {
     if (typeof candidate === 'string' && candidate.trim()) {
       const msg = candidate.trim()
-      return THREAD_ERROR_MESSAGES[msg] ?? msg
+      return DOMAIN_ERROR_MESSAGES[msg] ?? msg
     }
   }
   return fallback

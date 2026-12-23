@@ -1,4 +1,4 @@
-import { clearDrafts } from '~~/shared/utils/thread-draft'
+import { clearDrafts } from '~~/shared/utils/form-draft'
 
 export function useLogout() {
   return async function logout() {

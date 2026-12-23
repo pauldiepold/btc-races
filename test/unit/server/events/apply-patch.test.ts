@@ -4,6 +4,7 @@ import {
   applyEventPatch,
   type AppDb,
   type EventActor,
+  type EventPatch,
 } from '~~/server/events'
 import type { EventType } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
@@ -40,7 +41,9 @@ type SeedEventOpts = {
   type?: EventType
   createdBy: number
   date?: string | null
+  endDate?: string | null
   startTime?: string | null
+  duration?: number | null
   location?: string | null
   description?: string | null
   priority?: 'A' | 'B' | 'C' | null
@@ -51,8 +54,10 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
   const [event] = await testDb.db.insert(schema.events).values({
     type: opts.type ?? 'competition',
     name: 'Test-Event',
-    date: opts.date ?? FUTURE_DATE,
+    date: opts.date === undefined ? FUTURE_DATE : opts.date,
+    endDate: opts.endDate ?? null,
     startTime: opts.startTime ?? null,
+    duration: opts.duration ?? null,
     location: opts.location ?? null,
     description: opts.description ?? null,
     priority: opts.priority ?? null,
@@ -218,6 +223,222 @@ describe('applyEventPatch — Priority-Gating', () => {
     await applyEventPatch(eventId, { priority: null }, adminActor(adminId), { db })
 
     expect((await loadEvent(eventId))?.priority).toBeNull()
+  })
+})
+
+describe('applyEventPatch — date', () => {
+  // In Berlin ist schon der 11. Mai.
+  const now = new Date('2026-05-10T22:30:00Z')
+
+  async function patchDate(saved: string | null, patch: EventPatch) {
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: adminId, date: saved })
+    await applyEventPatch(eventId, patch, adminActor(adminId), { db, now })
+    return loadEvent(eventId)
+  }
+
+  it('rejects moving an event into the past, also for admins', async () => {
+    await expect(patchDate('2026-05-20', { date: '2026-05-10' })).rejects.toMatchObject({ code: 'date_in_past' })
+    await expect(patchDate('2026-05-01', { date: '2026-05-02' })).rejects.toMatchObject({ code: 'date_in_past' })
+    await expect(patchDate(null, { date: '2026-05-10' })).rejects.toMatchObject({ code: 'date_in_past' })
+  })
+
+  it('accepts today in Berlin time', async () => {
+    expect((await patchDate('2026-05-20', { date: '2026-05-11' }))?.date).toBe('2026-05-11')
+  })
+
+  it('corrects a past event as long as its date stays the same', async () => {
+    expect((await patchDate('2026-05-01', { name: 'Korrigiert' }))?.name).toBe('Korrigiert')
+    expect((await patchDate('2026-05-01', { name: 'Korrigiert', date: '2026-05-01' }))?.name).toBe('Korrigiert')
+  })
+
+  it('saves an event without a date but never removes one', async () => {
+    expect((await patchDate(null, { name: 'Termin offen', date: null }))?.name).toBe('Termin offen')
+    await expect(patchDate('2026-05-20', { date: null })).rejects.toMatchObject({ code: 'date_required' })
+  })
+})
+
+describe('applyEventPatch — times', () => {
+  async function patchTimes(saved: { startTime?: string | null, duration?: number | null }, patch: EventPatch) {
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+    await applyEventPatch(eventId, patch, selfActor(ownerId), { db })
+    return loadEvent(eventId)
+  }
+
+  it('changes start and duration', async () => {
+    expect(await patchTimes({ startTime: '18:30', duration: 90 }, { startTime: '17:00' }))
+      .toMatchObject({ startTime: '17:00', duration: 90 })
+    expect(await patchTimes({ startTime: '18:30', duration: 90 }, { duration: null }))
+      .toMatchObject({ startTime: '18:30', duration: null })
+  })
+
+  it('saves a new end as entered, even if someone has moved the start meanwhile', async () => {
+    expect(await patchTimes({ startTime: '17:30', duration: 120 }, { endTime: '20:00' }))
+      .toMatchObject({ startTime: '17:30', duration: 150 })
+  })
+
+  it.each([
+    ['the start is after the new end by now', { startTime: '20:30', duration: 30 }, { endTime: '20:00' }],
+    ['a new end has no start anymore', {}, { endTime: '20:00' }],
+    ['the end would be on the next day', { startTime: '18:30', duration: 90 }, { startTime: '23:00' }],
+    ['the duration goes past midnight', { startTime: '22:00' }, { duration: 150 }],
+    ['the start is removed but not the end', { startTime: '18:30', duration: 90 }, { startTime: null }],
+    ['the start is no time of day', {}, { startTime: '25:00' }],
+  ])('rejects the change when %s', async (_, saved, patch) => {
+    await expect(patchTimes(saved, patch)).rejects.toMatchObject({ code: 'invalid_times' })
+  })
+
+  it.each([
+    ['without a start', { startTime: null, duration: 90 }],
+    ['for several days', { startTime: '18:00', duration: 48 * 60 }],
+  ])('keeps an old duration %s when other fields change', async (_, saved) => {
+    expect(await patchTimes(saved, { name: 'Neuer Name' })).toMatchObject({ name: 'Neuer Name', ...saved })
+    expect(await patchTimes(saved, { name: 'Neuer Name', ...saved })).toMatchObject({ name: 'Neuer Name', ...saved })
+  })
+})
+
+describe('applyEventPatch — several days', () => {
+  // In Berlin ist schon der 3. Mai.
+  const now = new Date('2026-05-02T22:30:00Z')
+  const running = { date: '2026-05-01', endDate: '2026-05-05' }
+  const upcoming = { date: '2026-05-20', endDate: '2026-05-24' }
+  const past = { date: '2026-04-01', endDate: '2026-04-05' }
+
+  async function patchDays(saved: Omit<SeedEventOpts, 'createdBy'>, patch: EventPatch) {
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: adminId, ...saved })
+    await applyEventPatch(eventId, patch, adminActor(adminId), { db, now })
+    return loadEvent(eventId)
+  }
+
+  it('turns an event with times into a multi-day one and back', async () => {
+    const single = { date: '2026-05-20', startTime: '18:30', duration: 90 }
+    expect(await patchDays(single, { endDate: '2026-05-24', startTime: null, duration: null }))
+      .toMatchObject({ ...upcoming, startTime: null, duration: null })
+    expect(await patchDays(upcoming, { endDate: null, startTime: '18:30', duration: 90 })).toMatchObject({ ...single, endDate: null })
+  })
+
+  it('corrects and extends a running event', async () => {
+    expect(await patchDays(running, { name: 'Lager', date: '2026-05-01' })).toMatchObject({ name: 'Lager', ...running })
+    expect((await patchDays(running, { endDate: '2026-05-07' }))?.endDate).toBe('2026-05-07')
+    // Heute ist noch nicht vergangen.
+    expect((await patchDays(running, { endDate: '2026-05-03' }))?.endDate).toBe('2026-05-03')
+    expect((await patchDays({ date: '2026-05-02' }, { endDate: '2026-05-04' }))?.endDate).toBe('2026-05-04')
+  })
+
+  it('corrects a past event as long as its days stay the same', async () => {
+    expect((await patchDays(past, { name: 'Lager', ...past }))?.name).toBe('Lager')
+  })
+
+  it.each([
+    ['the last day', running, { endDate: '2026-05-02' }],
+    ['the last day of a past event', past, { endDate: '2026-04-06' }],
+    ['the first day', running, { date: '2026-05-02' }],
+    ['a running event by leaving only its first day', running, { endDate: null }],
+  ])('does not move into the past: %s', async (_, saved, patch) => {
+    await expect(patchDays(saved, patch)).rejects.toMatchObject({ code: 'date_in_past' })
+  })
+
+  it.each([
+    ['is the first', upcoming, { endDate: '2026-05-20' }],
+    ['is before the first', upcoming, { endDate: '2026-05-19' }],
+    ['is passed by the first', upcoming, { date: '2026-05-24' }],
+    ['has no first', { date: null }, { endDate: '2026-05-24' }],
+  ])('rejects a last day that %s', async (_, saved, patch) => {
+    await expect(patchDays(saved, patch)).rejects.toMatchObject({ code: 'invalid_last_day' })
+  })
+
+  it.each([
+    ['a last day for an event with a start', { date: '2026-05-20', startTime: '18:30' }, { endDate: '2026-05-24' }],
+    ['a last day together with a new end', { date: '2026-05-20', startTime: '18:30' }, { endDate: '2026-05-24', endTime: '20:00' }],
+    ['a last day for an event with an old duration', { date: '2026-05-20', duration: 90 }, { endDate: '2026-05-24' }],
+    ['a start for a multi-day event', upcoming, { startTime: '18:30' }],
+    ['a new end for a multi-day event', upcoming, { endTime: '20:00' }],
+  ])('rejects %s', async (_, saved, patch) => {
+    await expect(patchDays(saved, patch)).rejects.toMatchObject({ code: 'last_day_with_times' })
+  })
+})
+
+describe('applyEventPatch — notifications for several days', () => {
+  // In Berlin ist schon der 3. Mai.
+  const now = new Date('2026-05-02T22:30:00Z')
+  const running = { date: '2026-05-01', endDate: '2026-05-05' }
+
+  async function notified(saved: Omit<SeedEventOpts, 'createdBy'>, patch: EventPatch) {
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+    await seedRegisteredAttendee(eventId)
+    await applyEventPatch(eventId, patch, selfActor(ownerId), { db, now })
+    return (await loadNotificationJobs(testDb)).map(({ type, payload }) => ({ type, payload }))
+  }
+
+  it('names the new last day', async () => {
+    expect(await notified(running, { endDate: '2026-05-07' })).toEqual([{
+      type: 'event_changed',
+      payload: expect.objectContaining({
+        eventPeriod: '1.–7. Mai 2026',
+        changes: [{ field: 'date', label: 'Datum', before: '1.–5. Mai 2026', after: '1.–7. Mai 2026' }],
+      }),
+    }])
+  })
+
+  it('sends a single message with a single change when both days move', async () => {
+    const jobs = await notified({ date: '2026-05-20', endDate: '2026-05-24' }, { date: '2026-05-30', endDate: '2026-06-03' })
+    expect(jobs.map(j => j.payload.changes)).toEqual([
+      [{ field: 'date', label: 'Datum', before: '20.–24. Mai 2026', after: '30. Mai – 3. Juni 2026' }],
+    ])
+  })
+
+  it('names the day and the period when an event becomes a multi-day one', async () => {
+    const single = { date: '2026-05-20', startTime: '18:30' }
+    const [job] = await notified(single, { endDate: '2026-05-24', startTime: null })
+    expect(job!.payload.changes).toEqual([
+      { field: 'date', label: 'Datum', before: '20.05.2026', after: '20.–24. Mai 2026' },
+      { field: 'startTime', label: 'Uhrzeit', before: '18:30', after: null },
+    ])
+  })
+
+  it('still notifies on the last day but not after it', async () => {
+    expect(await notified({ ...running, endDate: '2026-05-03' }, { location: 'Potsdam' })).toHaveLength(1)
+    // Der Auftrag von oben bleibt der einzige.
+    expect(await notified({ ...running, endDate: '2026-05-02' }, { location: 'Potsdam' })).toHaveLength(1)
+  })
+})
+
+describe('applyEventPatch — two people at once', () => {
+  it('keeps both changes when they touch different fields', async () => {
+    const ownerId = await seedUser()
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin', description: 'alt' })
+
+    await applyEventPatch(eventId, { location: 'Potsdam' }, selfActor(ownerId), { db })
+    await applyEventPatch(eventId, { description: 'neu' }, adminActor(adminId), { db })
+
+    expect(await loadEvent(eventId)).toMatchObject({ location: 'Potsdam', description: 'neu' })
+  })
+
+  describe('one adds a last day, the other changes the times', () => {
+    const lastDay = { endDate: '2099-06-03' }
+
+    /** Beide lesen das Event, bevor einer schreibt. Gespeichert wird in der Reihenfolge der Änderungen. */
+    async function patchAtOnce(saved: Omit<SeedEventOpts, 'createdBy'>, ...patches: EventPatch[]) {
+      const ownerId = await seedUser()
+      const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+      await Promise.all(patches.map(patch => applyEventPatch(eventId, patch, selfActor(ownerId), { db })))
+      return loadEvent(eventId)
+    }
+
+    it('drops the last day when the times are saved last', async () => {
+      expect(await patchAtOnce({}, lastDay, { startTime: '18:30' })).toMatchObject({ endDate: null, startTime: '18:30' })
+      expect(await patchAtOnce({ startTime: '18:30' }, { ...lastDay, startTime: null }, { endTime: '20:00' }))
+        .toMatchObject({ endDate: null, duration: 90 })
+    })
+
+    it('drops the times when the last day is saved last', async () => {
+      expect(await patchAtOnce({}, { startTime: '18:30', duration: 90 }, lastDay))
+        .toMatchObject({ ...lastDay, startTime: null, duration: null })
+    })
   })
 })
 

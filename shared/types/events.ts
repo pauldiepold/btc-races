@@ -38,7 +38,7 @@ export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
 /** Was Eventliste und Detailseite gemeinsam haben; dient der Detailseite als Startwert. */
 export type EventBasics = Pick<
   EventDetail & EventListItem,
-  | 'id' | 'type' | 'name' | 'date' | 'startTime' | 'duration' | 'location' | 'description'
+  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'description'
   | 'registrationDeadline' | 'cancelledAt' | 'raceType' | 'championshipType' | 'isWrc' | 'priority'
 >
 
@@ -105,6 +105,7 @@ export type MyRegistration = {
     id: string // Sqid — wird für URL-Navigation genutzt
     name: string
     date: string | null
+    endDate: string | null
     startTime: string | null
     location: string | null
     type: EventType

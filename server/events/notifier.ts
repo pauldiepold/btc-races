@@ -1,11 +1,14 @@
 import type { EventNotificationDecision } from './notifications'
 import type { AppDb, EventRow } from './persistence'
+import type { EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 export type DispatchContext = {
   dbEvent: EventRow
-  eventBefore?: Pick<EventRow, 'date' | 'startTime' | 'location'>
+  eventBefore?: EventCoreSnapshot
   actorUserId?: number
   db: AppDb
+  now?: Date
 }
 
 export async function dispatchEventNotifications(
@@ -26,7 +29,7 @@ export async function dispatchEventNotifications(
         case 'event_changed': {
           if (!ctx.eventBefore) break
           const { notifyEventChanged } = await import('~~/server/notifications/event-changed')
-          await notifyEventChanged(ctx.eventBefore, ctx.dbEvent, ctx.actorUserId, ctx.db)
+          await notifyEventChanged(ctx.eventBefore, ctx.dbEvent, ctx.actorUserId, ctx.db, ctx.now)
           break
         }
 
@@ -47,7 +50,7 @@ export async function dispatchEventNotifications(
         case 'event_canceled': {
           const eventRecipients = await recipients.registeredFor(
             ctx.dbEvent.id,
-            { statuses: ['registered', 'yes', 'maybe'] },
+            { statuses: NOTIFIED_STATUSES },
             ctx.db,
           )
           if (eventRecipients.length === 0) break
@@ -70,7 +73,7 @@ export async function dispatchEventNotifications(
           }
           const eventRecipients = await recipients.registeredFor(
             ctx.dbEvent.id,
-            { statuses: ['registered', 'yes', 'maybe'] },
+            { statuses: NOTIFIED_STATUSES },
             ctx.db,
           )
           if (eventRecipients.length === 0) break

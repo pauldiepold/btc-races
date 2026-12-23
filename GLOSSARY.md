@@ -25,11 +25,14 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 **Event-Art** *(`EventCategory`)* — fasst Event-Typen für Anzeige und Filter zusammen. Drei Werte: **Wettkampf** (`ladv`, `ladv_external`, `competition`), **Training** (`training`), **Social** (`social`). Jeder Event-Typ gehört zu genau einer Art. In der UI kurz „Art“.
 _Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
 
+**Untergrund** *(`raceType`)* — worauf ein Wettkampf gelaufen wird: Bahn, Straße oder Trail.
+_Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Streckentyp“ (klingen nach Distanz, die gehört zur **Disziplin**).
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `isPubliclyVisible` — sichtbar ohne Login.
-- `hasCompetitionMetadata` — `priority`, `raceType`, `championshipType` werden gepflegt.
+- `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
 - `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, N-01/N-02/N-03). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
 - `status` — Lifecycle: `initial`, `validInitial`, `validNext`.
@@ -85,7 +88,9 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (`requireSuperuser`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
-**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit). Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert.
+**Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
+
+**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Niemand kann ein Event in die Vergangenheit legen, weder beim Erstellen noch beim Import oder Verschieben; nur der LADV-Sync übernimmt auch ein vergangenes Datum.
 
 ## Aktor (Event)
 
@@ -166,7 +171,7 @@ _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
 **Ankündigung** — ein Beitrag im Raum **Ankündigungen**. Sie spricht für den Verein, nicht nur für ihren Autor: Deshalb darf jeder Admin sie bearbeiten, auch wenn ein anderer sie geschrieben hat.
 
-**Entwurf** — ein angefangener, noch nicht veröffentlichter Beitrag oder eine noch nicht gespeicherte Änderung daran. Er liegt nur auf dem Gerät, auf dem er geschrieben wurde, und gehört dem Mitglied, das ihn schrieb.
+**Entwurf** — ein angefangener, noch nicht veröffentlichter Beitrag, ein noch nicht erstelltes Event oder eine noch nicht gespeicherte Änderung an einem von beiden. Er liegt nur auf dem Gerät, auf dem er geschrieben wurde, und gehört dem Mitglied, das ihn schrieb.
 
 **Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag, und nur, solange er nicht gelöschte Kommentare hat.
 

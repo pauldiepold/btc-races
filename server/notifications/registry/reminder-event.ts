@@ -1,6 +1,5 @@
-import { z } from 'zod'
-import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
@@ -14,21 +13,14 @@ export const reminderEvent = defineNotificationType({
     email: { default: true, mandatory: false },
     push: { default: true, mandatory: false },
   },
-  payload: z.object({
-    eventName: z.string(),
-    eventType: z.enum(EVENT_TYPES),
-    eventDate: z.string().optional(),
-    eventLocation: z.string().optional(),
-    registrationDeadline: z.string().optional(),
-    eventLink: z.string(),
-  }),
+  payload: eventPayload,
   email: {
     component: 'ReminderEventEmail',
     subject: p => `Erinnerung: ${p.eventName}`,
   },
   push: p => ({
     title: 'Erinnerung',
-    body: `${p.eventName} findet bald statt.`,
+    body: `${eventNameWithPeriod(p)} findet bald statt.`,
     url: p.eventLink,
   }),
 })

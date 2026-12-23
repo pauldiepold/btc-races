@@ -1,10 +1,11 @@
 import type { EventPublicRegistrationCounts } from '../types/events'
+import type { EventDays } from './event-days'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 import { ownFirst } from './registration-list'
 import { getDisplayedStatuses, REGISTRATION_STATUS_LABELS } from './registration-ui'
 
-type SummaryEvent = { type: EventType, date: string | null, cancelledAt: Date | string | null }
+type SummaryEvent = EventDays & { type: EventType, cancelledAt: Date | string | null }
 type Person = { userId: number, firstName: string | null, lastName: string | null, status: RegistrationStatus }
 
 /** So viele Personen stehen mit Avatar in der Zeile und werden höchstens beim Namen genannt. */

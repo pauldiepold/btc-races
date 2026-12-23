@@ -30,6 +30,7 @@ export async function listThreads({ db }: ListThreadsDeps): Promise<ThreadListIt
       name: event.name,
       type: event.type,
       date: event.date,
+      endDate: event.endDate,
       location: event.location,
       cancelled: event.cancelledAt !== null,
     },

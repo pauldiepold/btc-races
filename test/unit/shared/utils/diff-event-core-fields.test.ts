@@ -3,6 +3,7 @@ import { diffEventCoreFields, type EventCoreSnapshot } from '../../../../shared/
 
 const BASE_SNAPSHOT: EventCoreSnapshot = {
   date: '2026-05-12',
+  endDate: null,
   startTime: '18:30',
   location: 'Berlin',
 }
@@ -25,20 +26,23 @@ describe('diffEventCoreFields', () => {
     ])
   })
 
-  it('returns all three fields in stable order when all changed', () => {
+  it('returns all fields in stable order when all changed', () => {
     const before: EventCoreSnapshot = {
       date: '2026-05-12',
+      endDate: null,
       startTime: '18:30',
       location: 'Berlin',
     }
     const after: EventCoreSnapshot = {
       date: '2026-06-01',
+      endDate: '2026-06-03',
       startTime: '19:00',
       location: 'Potsdam',
     }
 
     expect(diffEventCoreFields(before, after)).toEqual([
       { field: 'date', before: '2026-05-12', after: '2026-06-01' },
+      { field: 'endDate', before: null, after: '2026-06-03' },
       { field: 'startTime', before: '18:30', after: '19:00' },
       { field: 'location', before: 'Berlin', after: 'Potsdam' },
     ])

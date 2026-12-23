@@ -69,6 +69,16 @@ describe('listEvents — time range', () => {
     await seedEvent({ name: 'bald', date: '2026-06-20' })
   })
 
+  it('keeps a multi-day event among the upcoming ones through its last day, sorted by its first', async () => {
+    await seedEvent({ name: 'letzter Tag heute', date: '2026-06-06', endDate: '2026-06-10' })
+    await seedEvent({ name: 'läuft', date: '2026-06-08', endDate: '2026-06-14' })
+    await seedEvent({ name: 'Lager bald', date: '2026-06-19', endDate: '2026-06-25' })
+    await seedEvent({ name: 'gestern vorbei', date: '2026-06-01', endDate: '2026-06-09' })
+
+    expect(await names(member())).toEqual(['letzter Tag heute', 'läuft', 'heute', 'Lager bald', 'bald', 'ohne Datum'])
+    expect(await names(member(), 'past')).toEqual(['gestern', 'gestern vorbei'])
+  })
+
   it('upcoming contains today and events without a date, the latter last', async () => {
     expect(await names(member())).toEqual(['heute', 'bald', 'ohne Datum'])
   })

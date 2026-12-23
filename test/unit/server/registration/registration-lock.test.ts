@@ -46,12 +46,14 @@ function todayPlus(days: number): string {
   return berlinDate.format(new Date(Date.now() + days * 86_400_000))
 }
 
-type EventState = { date: string | null, cancelled?: boolean }
+type EventState = { date: string | null, endDate?: string, cancelled?: boolean }
 
 const PAST: EventState = { date: todayPlus(-1) }
+const PAST_CAMP: EventState = { date: todayPlus(-5), endDate: todayPlus(-1) }
 const CANCELED: EventState = { date: todayPlus(30), cancelled: true }
 const UNLOCKED: [string, EventState][] = [
   ['today', { date: todayPlus(0) }],
+  ['on its last day', { date: todayPlus(-3), endDate: todayPlus(0) }],
   ['without a date', { date: null }],
 ]
 
@@ -63,6 +65,7 @@ async function seedEvent(state: EventState, deadline: string | null = null): Pro
     type: 'ladv',
     name: 'Test-Event',
     date: state.date,
+    endDate: state.endDate ?? null,
     registrationDeadline: deadline ?? (state === PAST || state === CANCELED ? todayPlus(-10) : todayPlus(5)),
     cancelledAt: state.cancelled ? new Date() : null,
     createdBy: adminId,
@@ -102,6 +105,10 @@ describe('registration lock — registerMember', () => {
     const eventId = await seedEvent(PAST)
 
     await expect(register(eventId, self())).rejects.toMatchObject({ code: 'event_past' })
+  })
+
+  it('rejects a member once the last day is over', async () => {
+    await expect(register(await seedEvent(PAST_CAMP), self())).rejects.toMatchObject({ code: 'event_past' })
   })
 
   it('rejects a member who reactivates on a past event', async () => {

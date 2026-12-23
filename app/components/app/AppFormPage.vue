@@ -2,7 +2,8 @@
 /**
  * Inhalt einer Unterseite mit fester Hauptaktion: Das Formular scrollt mit der Seite, der Slot
  * `footer` klebt am unteren Rand der Spalte und rückt mit der Bildschirmtastatur hoch. Buttons
- * darin sind mobil so breit wie die Spalte, am Desktop stehen sie rechts.
+ * darin sind mobil so breit wie die Spalte, am Desktop stehen sie rechts. Was über ihnen stehen soll
+ * (am Desktop links daneben), kommt in den Slot `notice`. Bei offener Tastatur fehlt es.
  *
  * Die Seite bringt die Kopfleiste (`AppTopBar`) mit und setzt `mobileNav: false` in ihren
  * Meta-Angaben. Mehrzeilige Felder mit `AppGrowingTextarea`.
@@ -47,6 +48,18 @@ onBeforeUnmount(() => {
       :class="area ? 'pb-3' : 'pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.25rem))]'"
       :style="{ bottom: bottomOffset }"
     >
+      <!-- Die Umgebung steht immer da, sonst lesen Screenreader eine neue Zeile nicht vor. -->
+      <div
+        class="contents"
+        aria-live="polite"
+      >
+        <div
+          v-if="$slots.notice && !area"
+          class="mb-1 lg:mr-auto lg:mb-0 lg:self-center"
+        >
+          <slot name="notice" />
+        </div>
+      </div>
       <slot name="footer" />
     </div>
   </div>

@@ -70,22 +70,32 @@ describe('isDeadlineExpired', () => {
 })
 
 describe('isEventPast', () => {
+  const on = (date: string | null, endDate: string | null = null) => ({ date, endDate })
+
   it('is false without a date', () => {
-    expect(isEventPast(null)).toBe(false)
+    expect(isEventPast(on(null))).toBe(false)
   })
 
   it('is false on the event day until midnight Berlin time', () => {
     // 23:30 Berlin am Event-Tag (CEST)
-    expect(isEventPast('2026-05-08', new Date('2026-05-08T21:30:00Z'))).toBe(false)
+    expect(isEventPast(on('2026-05-08'), new Date('2026-05-08T21:30:00Z'))).toBe(false)
   })
 
   it('is true from the following day in Berlin time, even if it is still the event day in UTC', () => {
     // 00:30 Berlin am Folgetag
-    expect(isEventPast('2026-05-08', new Date('2026-05-08T22:30:00Z'))).toBe(true)
+    expect(isEventPast(on('2026-05-08'), new Date('2026-05-08T22:30:00Z'))).toBe(true)
   })
 
   it('is false before the event day', () => {
-    expect(isEventPast('2026-05-08', new Date('2026-05-07T12:00:00Z'))).toBe(false)
+    expect(isEventPast(on('2026-05-08'), new Date('2026-05-07T12:00:00Z'))).toBe(false)
+  })
+
+  it('counts the last day of a multi-day event', () => {
+    const camp = on('2026-05-01', '2026-05-05')
+    expect(isEventPast(camp, new Date('2026-05-03T12:00:00Z'))).toBe(false)
+    // 23:30 und 00:30 Berlin
+    expect(isEventPast(camp, new Date('2026-05-05T21:30:00Z'))).toBe(false)
+    expect(isEventPast(camp, new Date('2026-05-05T22:30:00Z'))).toBe(true)
   })
 })
 

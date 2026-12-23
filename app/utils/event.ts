@@ -2,14 +2,6 @@ import type { CompetitionFilters } from '~~/shared/utils/event-filter'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import { EVENT_CATEGORIES, type EventCategory } from '~~/shared/utils/registration'
 
-export const eventTypeLabels: Record<string, string> = {
-  ladv: 'LADV',
-  ladv_external: 'Wettkampf',
-  competition: 'Wettkampf',
-  training: 'Training',
-  social: 'Social',
-}
-
 export const eventTypeIcons: Record<string, string> = {
   ladv: 'i-ph-trophy',
   ladv_external: 'i-ph-trophy',

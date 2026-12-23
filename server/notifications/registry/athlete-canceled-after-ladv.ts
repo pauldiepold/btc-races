@@ -6,8 +6,6 @@ export const athleteCanceledAfterLadv = defineNotificationType({
   type: 'athlete_canceled_after_ladv',
   actor: 'required',
   meta: {
-    label: 'Anmeldung storniert nach LADV-Meldung',
-    description: 'Wenn ein Mitglied seine Anmeldung storniert, nachdem der Coach bereits in LADV gemeldet hat.',
     adminOnly: true,
   },
   defaults: {

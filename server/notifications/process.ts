@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
+import { withTimeout } from '~~/shared/utils/with-timeout'
 import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
 import type { NotificationRecipient } from './recipients'
@@ -308,22 +309,6 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
 // ---------------------------------------------------------------------------
 // 4. Senden
 // ---------------------------------------------------------------------------
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`timeout: ${label} > ${ms}ms`)), ms)
-    promise.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (error) => {
-        clearTimeout(timer)
-        reject(error)
-      },
-    )
-  })
-}
 
 async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<ResolvedActor | undefined> {
   if (actorUserId == null) return undefined

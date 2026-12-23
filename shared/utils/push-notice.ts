@@ -2,10 +2,12 @@
 export function needsPushNotice(state: {
   loggedIn: boolean
   supported: boolean
+  /** iPhone oder iPad ohne installierte App: Der Browser kann kein Push, die App schon. */
+  needsInstall: boolean
   subscribed: boolean
   dismissed: boolean
 }): boolean {
-  return state.loggedIn && state.supported && !state.subscribed && !state.dismissed
+  return state.loggedIn && (state.supported || state.needsInstall) && !state.subscribed && !state.dismissed
 }
 
 /**

@@ -6,8 +6,6 @@ export const ladvCanceled = defineNotificationType({
   type: 'ladv_canceled',
   actor: 'required',
   meta: {
-    label: 'LADV-Abmeldung',
-    description: 'Wenn der Coach dich wieder aus LADV abgemeldet hat.',
     adminOnly: false,
   },
   defaults: {

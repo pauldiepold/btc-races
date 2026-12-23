@@ -14,15 +14,15 @@ const fullName = computed(() => [user.value?.firstName, user.value?.lastName].fi
 const avatarUrl = computed(() => user.value?.avatarUrl ? `${user.value.avatarUrl}?size=large` : undefined)
 const sections = computed(() => (user.value?.sections ?? []).join(' · '))
 
-const { isInstalledPwa, isStateKnown, isSubscribed, isGranted, init: initPush } = usePushNotifications()
+const { isInstalledPwa, isStateKnown, isPushOn, init: initPush } = usePushNotifications()
 onMounted(() => initPush())
 
 const pushDescription = computed(() => {
   if (!isStateKnown.value) return 'Push und E-Mail'
-  return `Push auf diesem Gerät ist ${isSubscribed.value && isGranted.value ? 'an' : 'aus'}`
+  return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
 })
 
-const logout = useLogout()
+const logoutOpen = ref(false)
 const managementId = useId()
 
 const FOOTER_LINKS = [
@@ -154,7 +154,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           title="Ausloggen"
           :chevron="false"
           class="min-h-14"
-          @click="logout()"
+          @click="logoutOpen = true"
         />
       </section>
 
@@ -175,5 +175,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
         <p>© {{ new Date().getFullYear() }} · Paul Diepold</p>
       </footer>
     </div>
+
+    <LogoutConfirm v-model:open="logoutOpen" />
   </div>
 </template>

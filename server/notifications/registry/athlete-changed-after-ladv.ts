@@ -6,8 +6,6 @@ export const athleteChangedAfterLadv = defineNotificationType({
   type: 'athlete_changed_after_ladv',
   actor: 'required',
   meta: {
-    label: 'Wunschstand geändert nach LADV-Meldung',
-    description: 'Wenn ein Mitglied seinen Wunschstand ändert, nachdem der Coach bereits in LADV gemeldet hat.',
     adminOnly: true,
   },
   defaults: {

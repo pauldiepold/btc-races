@@ -1,6 +1,7 @@
 import { db, schema } from 'hub:db'
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { connectDevice } from '~~/server/push/subscriptions'
 import { parseBody } from '~~/server/utils/parse-body'
 
 const subscribeSchema = z.object({
@@ -29,35 +30,8 @@ export default defineEventHandler(async (event) => {
   const userAgent = getRequestHeader(event, 'user-agent') ?? ''
   const deviceHint = deriveDeviceHint(userAgent)
 
-  // Upsert: bestehende Subscription aktualisieren oder neue anlegen
-  const existing = await db.select({ id: schema.pushSubscriptions.id })
-    .from(schema.pushSubscriptions)
-    .where(
-      and(
-        eq(schema.pushSubscriptions.userId, userId),
-        eq(schema.pushSubscriptions.endpoint, body.endpoint),
-      ),
-    )
-    .get()
-
-  if (existing) {
-    await db.update(schema.pushSubscriptions)
-      .set({
-        keysAuth: body.keys.auth,
-        keysP256dh: body.keys.p256dh,
-        deviceHint,
-      })
-      .where(eq(schema.pushSubscriptions.id, existing.id))
-  }
-  else {
-    await db.insert(schema.pushSubscriptions).values({
-      userId,
-      endpoint: body.endpoint,
-      keysAuth: body.keys.auth,
-      keysP256dh: body.keys.p256dh,
-      deviceHint,
-    })
-  }
+  // Auch der Abgleich beim Öffnen der App läuft hierüber.
+  await connectDevice(db, userId, { endpoint: body.endpoint, keys: body.keys, deviceHint })
 
   return { ok: true }
 })

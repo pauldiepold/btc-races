@@ -1,27 +1,16 @@
 import { eq } from 'drizzle-orm'
-import type { NotificationChannel, NotificationChannelDefaults, NotificationType } from '~~/shared/types/notifications'
+import type {
+  NotificationChannel,
+  NotificationChannelDefaults,
+  NotificationPreferenceChannelState,
+  NotificationPreferenceEntry,
+  NotificationPreferencesResponse,
+  NotificationType,
+} from '~~/shared/types/notifications'
 import { NOTIFICATION_TYPES, getNotificationDefinition } from './registry'
 
-export interface NotificationPreferenceChannelState {
-  enabled: boolean
-  mandatory: boolean
-}
-
-export interface NotificationPreferenceEntry {
-  type: NotificationType
-  label: string
-  description: string
-  adminOnly: boolean
-  email: NotificationPreferenceChannelState
-  push: NotificationPreferenceChannelState
-}
-
-export interface NotificationPreferencesResponse {
-  preferences: NotificationPreferenceEntry[]
-}
-
 /**
- * Lädt die User-Overrides und merged sie mit Defaults + Meta zu einer fertigen API-Response.
+ * Lädt die User-Overrides und merged sie mit den Defaults zu einer fertigen API-Response.
  * Admin-Only-Typen werden für nicht-Admins gefiltert.
  */
 export async function buildPreferencesResponse(
@@ -52,9 +41,6 @@ export async function buildPreferencesResponse(
       const def = getNotificationDefinition(type)
       return {
         type,
-        label: def.meta.label,
-        description: def.meta.description,
-        adminOnly: def.meta.adminOnly,
         email: resolveChannelState(type, 'email', def.defaults.email, overrideMap),
         push: resolveChannelState(type, 'push', def.defaults.push, overrideMap),
       }

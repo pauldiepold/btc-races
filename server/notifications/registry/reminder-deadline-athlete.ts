@@ -5,8 +5,6 @@ export const reminderDeadlineAthlete = defineNotificationType({
   type: 'reminder_deadline_athlete',
   actor: 'none',
   meta: {
-    label: 'Erinnerung: Meldefrist',
-    description: '5 Tage vor Ablauf der Meldefrist für Events, für die du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {

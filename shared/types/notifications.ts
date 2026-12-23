@@ -26,3 +26,19 @@ export interface NotificationChannelDefaults {
   default: boolean
   mandatory: boolean
 }
+
+export interface NotificationPreferenceChannelState {
+  enabled: boolean
+  /** Pflicht-Kanal: immer an, lässt sich nicht abschalten. */
+  mandatory: boolean
+}
+
+export interface NotificationPreferenceEntry {
+  type: NotificationType
+  email: NotificationPreferenceChannelState
+  push: NotificationPreferenceChannelState
+}
+
+export interface NotificationPreferencesResponse {
+  preferences: NotificationPreferenceEntry[]
+}

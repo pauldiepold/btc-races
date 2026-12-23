@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { needsPushNotice, reservesPushNotice } from '~~/shared/utils/push-notice'
 
-const without = { loggedIn: true, supported: true, subscribed: false, dismissed: false }
+const without = { loggedIn: true, supported: true, needsInstall: false, subscribed: false, dismissed: false }
 
 describe('needsPushNotice', () => {
   it('asks a member whose browser supports push and has no subscription', () => {
@@ -15,6 +15,22 @@ describe('needsPushNotice', () => {
     ['someone who dismissed the notice', { dismissed: true }],
   ])('stays silent for %s', (_, change) => {
     expect(needsPushNotice({ ...without, ...change })).toBe(false)
+  })
+})
+
+describe('needsPushNotice on an iPhone without the installed app', () => {
+  // Safari meldet Push dort als nicht unterstützt.
+  const iphone = { ...without, supported: false, needsInstall: true }
+
+  it('asks, so the member learns that the app comes first', () => {
+    expect(needsPushNotice(iphone)).toBe(true)
+  })
+
+  it.each([
+    ['a guest', { loggedIn: false }],
+    ['someone who dismissed the notice', { dismissed: true }],
+  ])('stays silent for %s', (_, change) => {
+    expect(needsPushNotice({ ...iphone, ...change })).toBe(false)
   })
 })
 

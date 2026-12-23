@@ -6,8 +6,6 @@ export const eventUncanceled = defineNotificationType({
   type: 'event_uncanceled',
   actor: 'required',
   meta: {
-    label: 'Event reaktiviert',
-    description: 'Wenn ein abgesagtes Event doch stattfindet und du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {

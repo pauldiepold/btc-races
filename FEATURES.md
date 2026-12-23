@@ -11,6 +11,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Login-Sperre für inaktive Mitglieder (`membershipStatus !== 'active'`) — kein Status-Leak nach außen — #33
 - Login-Redirect-Flow: `?redirect=` Query-Parameter leitet nach Login auf Zielseite weiter, auch aus der Kopfnavigation und in der iPhone-App. Erlaubt sind nur Ziele in der App (`safeRedirectPath` in `shared/utils/login-redirect.ts`) — #33, #342
 - Fehlerfeedback beim Login: Inline-Alert statt Toast, inkl. 404 bei unbekannter E-Mail — #51
+- Ausloggen mit Rückfrage, gleich in Profil und Benutzermenü (`LogoutConfirm`, `useLogout`): meldet Push auf diesem Gerät still ab, beendet die Sitzung, löscht Entwürfe und lädt die App neu (`runLogout` in `shared/utils/logout.ts`). Hängt das Abmelden von Push, geht es nach 3 Sekunden weiter; „Eingeloggt bleiben“ und jedes andere Schließen brechen ab, solange die Sitzung noch nicht beendet wird; ohne Netz bleibt die Rückfrage mit einer Fehlermeldung offen und die Entwürfe bleiben — #375
 - Bot-Schutz via Cloudflare Turnstile (client- + serverseitig verifiziert) — #51
 - Rate-Limiting: max. 10 Versuche pro IP / 5 Minuten (Fixed Window via KV) — #51
 
@@ -19,7 +20,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Hauptnavigation
 
 - Mobil (eingeloggt): schwebende Pille Events · Beiträge · Meine Anmeldungen · Profil; blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317
-- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzen Startseite und Beiträge-Liste (Kopfleiste mit großem Titel, ohne Zurück), vergangene Events, Event-Detailseite, Kommentar-Seite sowie Beitrag, Schreiben und Bearbeiten. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359
+- Layouts: „Standard“ (`default`) mit Logo-Header, Push-Banner, Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzen Startseite und Beiträge-Liste (Kopfleiste mit großem Titel, ohne Zurück), vergangene Events, Event-Detailseite, Kommentar-Seite, Beitrag, Schreiben und Bearbeiten sowie Meine und vergangene Anmeldungen, Profil und Benachrichtigungen. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359, #365
 - Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein, auch im Querformat — #317, #328
 - Farben und Bewegung app-weit: dunkle Schrift auf allen gelben Buttons (zentral in `app.config.ts`), Gelb als Schrift und Auswahl über `--accent-*`, auch in der Desktop-Navigation und am Login-Button, eigene Chat-Blase als Token `--own-bubble-bg`, keine Animationen bei reduzierter Bewegung — #328, #335, #343
 - Regeln für Seiten und Bausteine: [`docs/agents/design.md`](./docs/agents/design.md) — #328
@@ -93,7 +94,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Anmeldungen-Sheet (`RegistrationListSheet`): Reiter je Status mit Anzahl, Filter nach Disziplin und Altersklasse ab zwei verschiedenen Werten, eigene Zeile oben als „Du“, Notizen bei allen Event-Typen (`registrationListView` in `shared/utils/registration-list.ts`) — #323
 - Eigene Notiz bei Training, Social und Wettkämpfen zum Selbstmelden: über die eigene Zeile im Anmeldungen-Sheet hinzufügen und ändern, solange die Anmelde-Sperre nicht gilt (`RegistrationNoteSheet`) — #323
 - LADV-Anmeldung und -Abmeldung über interne Proxy-Endpunkte
-- Eigene Anmeldungen unter `/anmeldungen` einsehen
+- „Meine Anmeldungen“ (`/anmeldungen`): nur Kommendes nach Monaten, das nächste Event zuerst, in Zeilen wie in der Event-Liste. Dazu eigene Disziplinen, LADV-Meldestatus und bei „Vielleicht“ der Meldeschluss; Zusagen haben kein Icon. „Nicht dabei“ fehlt, „Abgemeldet“ steht nur da, solange die Abmeldung bei LADV offen ist, abgesagte Events bleiben (`selectMyRegistrations`, `ladvReportStatus`, `myRegistrationDetails` in `shared/utils/my-registrations.ts`) — #366, #367
+- „Vergangene Anmeldungen“ (`/anmeldungen/vergangen`) auf eigener Seite, das Neueste zuerst, ohne abgesagte Events und „Vielleicht“. Beide Seiten teilen sich eine Antwort der API und bleiben wie die Event-Liste im Speicher (`useMyRegistrations`, `RegistrationMyRegistrationListPage`) — #367, #369
+- Art-Filter auf beiden Seiten, sobald es zwei Arten gibt, je Seite getrennt und im selben Adressformat wie auf der Startseite (`useCategoryFilter`) — #368
 - Admin-Proxy-Anmeldung: Admins können über das Verwalten-Menü der Event-Detailseite Mitglieder anmelden, auch nach der Meldefrist und bei vergangenen, nicht aber bei abgesagten Events — als Sheet (`RegistrationMemberSheet`) in zwei Schritten: Mitgliedersuche (bereits Angemeldete und bei LADV Mitglieder ohne Startpass gesperrt), dann typ-spezifisches Formular mit der gemeinsamen Disziplinauswahl; „Zurück“ führt zur Suche. Reaktiviert abgemeldete Anmeldungen, bei LADV optional sofortiger LADV-Stand und Links zur LADV-Meldung — #118, #325
 
 ---
@@ -125,6 +128,13 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ---
 
+## Profil
+
+- Profil (`/profil`) als Zeilen: Avatar, Name, E-Mail und Sparten, Admins und Superuser mit gelbem Ring und Rolle. Darunter Benachrichtigungen samt Zustand von Push auf diesem Gerät, Darstellung, App installieren (nicht in der installierten App), Verwaltung je Rolle, Campai-Raum für Fragen und Ausloggen; mobil dazu Website, Instagram und GitHub — #370
+- Darstellung „System“, „Hell“ oder „Dunkel“ (Voreinstellung), dieselbe Auswahl in Profil und Benutzermenü (`AppColorModeSelect`) — #370
+
+---
+
 ## Benachrichtigungen
 
 - Zentrales Notification-System als Abstraktionsschicht zwischen Trigger und Zustellkanal — Epic #55
@@ -133,7 +143,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Preference-Resolution (mandatory > user override > default) und Per-Delivery-Logging beim Versand — #57
 - E-Mail-Templates für alle Notification-Typen in `app/emails/` — #58
 - Event-typ-abhängige Labels ("Wettkampf"/"Training"/"Event") in E-Mail-Bodies, -Subjects und Push-Titeln via `getEventTypeLabel` / `getNewEventLabel` aus `shared/utils/registration.ts` — #161, #165
-- Preferences-UI unter `/profil/benachrichtigungen` (E-Mail/Push-Toggles pro Kategorie, mandatory-Toggles disabled, zusammengehörige Typen in einer Gruppe) — #63, #140
+- Einstellungen unter `/profil/benachrichtigungen`: je Thema eine Zeile mit den aktiven Kanälen, die Schalter für Push und E-Mail liegen im Sheet und gelten sofort. Pflicht-Kanäle zeigen „Immer an“, Admins sehen zusätzlich „Für Admins“ samt „Späte Anmeldungen“. Zuordnung der Arten und alle Texte stehen in `shared/utils/notification-topics.ts`. Gespeichert wird je Schalter, bei einem Fehler springt nur er zurück (`useNotificationPreferences`) — #63, #140, #372
 - Trigger zentral in `server/notifications/triggers.ts` (alle als `triggerXxxNotification`) — Endpoints rufen synchron awaited auf, damit der Job-INSERT in Cloudflare Workers nicht durch Response-Termination verloren geht — #133
 - Verdrahtete Trigger in API-Handlern (legen jeweils einen Queue-Job an) — #64, #119, #129
   - N-01 LADV-Meldung bestätigt → Mitglied (mit lesbaren Disziplin-/AK-Labels)
@@ -169,11 +179,12 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Push Notifications
 
 - VAPID-basierter Push-Service via `@block65/webcrypto-web-push` (Cloudflare-Workers-kompatibel) — #60
-- Subscription-API: `POST /api/push/subscribe` (Upsert), `DELETE /api/push/subscribe`, `GET /api/push/vapid-public-key`
+- Subscription-API: `POST /api/push/subscribe` (Upsert), `DELETE /api/push/subscribe`, `GET /api/push/vapid-public-key`. Ein Gerät gehört höchstens einem Mitglied: Verbinden (auch beim Abgleich) entfernt die Einträge anderer für dasselbe Gerät, Abmelden nur den eigenen (`server/push/subscriptions.ts`) — #374
 - Per-Endpoint-Zustellung mit automatischem Aufräumen abgelaufener Subscriptions (HTTP 410/404)
 - Composable `usePushNotifications` mit Support-/Permission-/Subscription-/iOS-/PWA-Detection und subscribe/unsubscribe — #61
-- Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`), Push-Toggles nur bei erfolgreichem Server-Sync — #109
-- Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage
+- Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`) — #109. Push je Thema ist unabhängig davon einstellbar — #372
+- „Push auf diesem Gerät“ ganz oben auf `/profil/benachrichtigungen` (`PushDeviceRow.vue`): Schalter zum Ein- und Ausschalten, dazu je Zustand Text und nächster Schritt (`devicePushState` in `shared/utils/push-state.ts`). Der Zustand wird nach Fehlern und bei der Rückkehr in die App neu gelesen, antwortet der Service Worker nicht, gilt Push nach einer Frist als aus. Bewusstes Ausschalten schließt auch den Hinweis, Einschalten hebt das auf — #373
+- Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage. Er und der Hinweis auf der Startseite erscheinen auch auf iPhone und iPad ohne installierte App, andere Browser ohne Push sehen keinen (`needsPushNotice`) — #371
 - Auf der Startseite steht der Hinweis mobil stattdessen als erste Zeile der Eventliste (`PushNotice`, am Desktop bleibt der Banner). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts — #341
-- Modal (`PushModal.vue`) mit drei Modi: iOS-Installationsanleitung, Browser-blockiert-Hinweis, Aktivierungs-Flow mit Kategorie-Übersicht
-- Test-Push-Endpoint `POST /api/superuser/test-push` (sendet an alle Geräte des Superusers)
+- Push-Dialog (`PushModal.vue`) als `AppSheet`, Zurück schließt ihn. Drei Fälle: „Push aktivieren“ mit den Themen, „Erst die App installieren“ mit dem Weg zur Anleitung und „Push erlauben“ mit den Schritten für das eigene Gerät (`shared/utils/push-dialog.ts`). Lehnt man die Frage des Browsers ab, wechselt er zu „Push erlauben“, bei einem Fehler bleibt er mit Meldung offen — #346, #371
+- Test-Push-Endpoint `POST /api/superuser/test-push` (Superuser-Seite, mit Rückfrage; sendet an alle Mitglieder mit verbundenem Gerät)

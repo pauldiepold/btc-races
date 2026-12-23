@@ -5,8 +5,6 @@ export const adminChangedMemberRegistration = defineNotificationType({
   type: 'admin_changed_member_registration',
   actor: 'required',
   meta: {
-    label: 'Admin hat meine Anmeldung geändert',
-    description: 'Wenn ein Admin deine bestehende Anmeldung geändert hat.',
     adminOnly: false,
   },
   defaults: {

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const { needsNotice, init, dismissBanner } = usePushNotifications()
+const { needsNotice, needsInstallFirst, init, dismissBanner } = usePushNotifications()
+const route = useRoute()
+
+// Auf der Anleitung selbst führt der Hinweis nirgendwohin, solange die App noch fehlt.
+const visible = computed(() => needsNotice.value && !(needsInstallFirst.value && route.path === '/installieren'))
 
 const modalOpen = ref(false)
 
@@ -16,7 +20,7 @@ onMounted(() => {
     leave-to-class="opacity-0 -translate-y-2"
   >
     <div
-      v-if="needsNotice"
+      v-if="visible"
       class="border-b border-yellow-500/30 bg-yellow-500/10"
     >
       <UContainer class="flex items-center gap-3 py-2">
@@ -32,6 +36,7 @@ onMounted(() => {
           label="Aktivieren"
           color="primary"
           size="sm"
+          aria-haspopup="dialog"
           @click="modalOpen = true"
         />
         <UButton
@@ -43,7 +48,8 @@ onMounted(() => {
           @click="dismissBanner()"
         />
       </UContainer>
-      <PushModal v-model:open="modalOpen" />
     </div>
   </Transition>
+  <!-- Außerhalb des Banners: Nach dem Aktivieren verschwindet er, der Dialog schließt selbst. -->
+  <PushModal v-model:open="modalOpen" />
 </template>

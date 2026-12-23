@@ -5,7 +5,8 @@
  *
  * Nach `confirm` schließt der Aufrufer selbst, bei asynchronen Aktionen erst, wenn sie
  * fertig sind; so lange `loading` setzen. Abbrechen und Zurück schließen nur die
- * Rückfrage, eine laufende Aktion halten sie nicht an.
+ * Rückfrage, eine laufende Aktion halten sie nicht an. Kann der Aufrufer sie anhalten,
+ * achtet er selbst auf `open` und setzt `cancelDisabled`, sobald es dafür zu spät ist.
  */
 const {
   title,
@@ -14,6 +15,7 @@ const {
   cancelLabel = 'Abbrechen',
   destructive = false,
   loading = false,
+  cancelDisabled = false,
   returnFocus = undefined,
 } = defineProps<{
   title: string
@@ -23,6 +25,7 @@ const {
   /** Bestätigen in Rot statt in der Primärfarbe. */
   destructive?: boolean
   loading?: boolean
+  cancelDisabled?: boolean
   /** Siehe `AppSheet`. */
   returnFocus?: () => HTMLElement | null | undefined
 }>()
@@ -57,6 +60,7 @@ const open = defineModel<boolean>('open', { default: false })
       />
       <UButton
         :label="cancelLabel"
+        :disabled="cancelDisabled"
         color="neutral"
         variant="outline"
         block

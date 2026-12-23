@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Platform } from '~~/shared/types/platform'
+
 definePageMeta({
   title: 'App installieren',
   colorMode: 'dark',

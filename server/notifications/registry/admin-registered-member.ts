@@ -6,8 +6,6 @@ export const adminRegisteredMember = defineNotificationType({
   type: 'admin_registered_member',
   actor: 'required',
   meta: {
-    label: 'Admin hat mich angemeldet',
-    description: 'Wenn ein Admin dich für einen Wettkampf angemeldet hat.',
     adminOnly: false,
   },
   defaults: {

@@ -44,6 +44,9 @@ const usesBottomEdge = computed(() => route.meta.mobileNav === false)
       ui: { viewport: 'top-[calc(max(var(--ui-header-height),var(--app-top-bar-bottom))+0.5rem)] max-w-88' },
     }"
   >
+    <!-- Nicht `NuxtPwaAssets`: Das setzt ein eigenes `theme-color` und überschriebe die gewählte Darstellung. -->
+    <NuxtPwaManifest />
+
     <NuxtLoadingIndicator
       color="#ffb700"
       :height="2"

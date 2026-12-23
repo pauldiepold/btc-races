@@ -44,6 +44,7 @@ const editDraft = ref('')
 watch(() => props.editing, (editing) => {
   if (editing) editDraft.value = comment.value.body
 }, { immediate: true })
+useUnsentText(() => props.editing && editDraft.value !== comment.value.body)
 </script>
 
 <template>

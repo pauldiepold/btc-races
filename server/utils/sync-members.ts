@@ -31,6 +31,9 @@ export async function runSyncMembers(): Promise<SyncMembersResult> {
 
   for (const contact of activeMembers) {
     const campaiId = contact._id
+    // Auch ohne E-Mail: Übersprungen heißt nicht ausgetreten.
+    activeCampaiIds.push(campaiId)
+
     const email = (contact.communication?.email || contact.personal.email)?.toLowerCase()
 
     if (!email) {
@@ -38,8 +41,6 @@ export async function runSyncMembers(): Promise<SyncMembersResult> {
       skipped++
       continue
     }
-
-    activeCampaiIds.push(campaiId)
 
     const sections = contact.membership.sections || []
     const role = resolveRole(email, sections)

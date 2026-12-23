@@ -44,6 +44,17 @@ export async function runSyncMembers(db: AppDb, source: ActiveMemberSource): Pro
     if (!email) {
       console.warn(`⚠️  Skipping contact ${campaiId}: no email found`)
       skipped++
+      // Rechte dürfen nicht stehen bleiben: Bekannte Mitglieder behalten nur ihre bisherige E-Mail.
+      const known = await db.query.users.findFirst({
+        where: eq(schema.users.campaiId, campaiId),
+        columns: { id: true, email: true },
+      })
+      if (known) {
+        const sections = contact.membership.sections || []
+        await db.update(schema.users)
+          .set({ sections, role: resolveRole(known.email, sections), lastSyncedAt: syncTimestamp })
+          .where(eq(schema.users.id, known.id))
+      }
       continue
     }
 

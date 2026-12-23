@@ -38,10 +38,11 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
 | Datum oder Uhrzeit eingeben | `AppDateField` als Feld, `AppDateRow` als Zeile mit Wert |
 | Einen von wenigen Werten wählen, ohne dass die Möglichkeiten Platz brauchen | `AppChoiceRow`: Zeile mit Wert, die Auswahl im Sheet; Einträge als `options`, der mit `null` heißt „nichts gewählt“ |
+| Etwas ein- und ausschalten | `AppSwitchRow`: Die ganze Zeile schaltet um; zeigt sie mehr als den Namen des Schalters, kommt der Text in den Slot |
 | Eingabe als Entwurf auf dem Gerät | Vorbild `useThreadDraft` mit `thread-draft.ts`: erst nach dem Einhängen lesen, bei jeder Eingabe sofort schreiben. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
-| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache`. Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
 | „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
@@ -115,6 +116,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.
 - Weiß erst der Browser, ob oben in einer Liste etwas erscheint, beim Aufbau entscheiden und dabei bleiben, beim Zurückgehen wie beim letzten Besuch (Vorbild `usePushNotice`).
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
+- Beim Bearbeiten nur das Geänderte senden (`eventPatch`). Kommt währenddessen ein neuerer Stand an, bleiben die eigenen Änderungen, alles andere folgt ihm (`followEvent`). Vorbild `app/pages/events/[id]/bearbeiten.vue`.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.
 - Steuert die Seite ihren Scroll-Stand selbst, braucht sie `scrollToTop: false`. Gilt das nur für manche Adressen, eine Funktion. Der Beitrag entscheidet mit `postStart`: `#neueste` nur beim ersten Öffnen, mit Zurück die alte Stelle, nach dem Speichern der Anfang.
 - Kopfleiste mit `titleElement` und darunter Klebendes: Am Desktop scrollt die Leiste weg, die Seite setzt dort `--app-top-bar-bottom` auf die Kopfnavigation (Vorbild Beitrag).

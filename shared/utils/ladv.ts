@@ -58,6 +58,11 @@ export function ladvAttachmentHref(url: string): string {
   }
 }
 
+/** Leerraum am Rand zählt nicht: Das Formular schneidet ihn ab, „Übernehmen“ bliebe sonst ohne Wirkung. */
+function isSameText(a: string, b: string): boolean {
+  return a.trim() === b.trim()
+}
+
 /**
  * UI-Helper: Vergleicht die gespeicherten normalisierten Felder eines Events mit den rohen LADV-Daten.
  * Gibt ein Objekt zurück, das für jedes abweichende Feld den LADV-Wert enthält.
@@ -81,7 +86,7 @@ export function detectLadvDiff(
   const diff: LadvDiff = {}
 
   const ladvName = ladvData.name
-  if (event.name !== ladvName) diff.name = ladvName
+  if (!isSameText(event.name, ladvName)) diff.name = ladvName
 
   const ladvDate = timestampToDate(ladvData.datum)
   if ((event.date?.slice(0, 10) ?? null) !== ladvDate) diff.date = ladvDate
@@ -91,7 +96,7 @@ export function detectLadvDiff(
   if (ladvStartTime && event.startTime !== ladvStartTime) diff.startTime = ladvStartTime
 
   const ladvLocation = [ladvData.ort.name, ladvData.sportstaette].filter(Boolean).join(' · ')
-  if ((event.location ?? '') !== ladvLocation) diff.location = ladvLocation
+  if (!isSameText(event.location ?? '', ladvLocation)) diff.location = ladvLocation
 
   const ladvDeadline = timestampToDate(ladvData.meldDatum)
   if ((event.registrationDeadline?.slice(0, 10) ?? null) !== ladvDeadline) diff.registrationDeadline = ladvDeadline

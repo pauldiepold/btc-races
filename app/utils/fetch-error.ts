@@ -17,6 +17,7 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',
   priority_not_allowed: 'Die Priorität können nur Admins setzen.',
+  date_required: 'Das Event braucht ein Datum.',
   date_in_past: 'Das Datum liegt in der Vergangenheit.',
   invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
 }

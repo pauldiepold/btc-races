@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { atNoon, weekdayLabel } from '~~/shared/utils/calendar-day'
+import type { EventDetail } from '~~/shared/types/events'
+import { atNoon, shortDateLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
 import { berlinDay } from '~~/shared/utils/deadlines'
-import { completeLink, eventFormAction, eventFormTexts, isDeadlineAfterEvent, type EventFormValues } from '~~/shared/utils/event-form'
+import { completeLink, eventFormAction, eventFormTexts, hasOwnLink, isDeadlineAfterEvent, type EventFormValues } from '~~/shared/utils/event-form'
 import { moveStart, type EventTimes } from '~~/shared/utils/event-times'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { detectLadvDiff } from '~~/shared/utils/ladv'
 import type { EventType } from '~~/shared/utils/registration'
 
 /** Felder eines Events mit festem Hauptbutton. Laden, Senden und Weiterleiten macht die Seite. */
 const props = defineProps<{
   type: EventType
   canSetPriority: boolean
+  /** Gespeicherter Stand beim Bearbeiten. */
+  event?: EventDetail
   /**
    * Speichert und führt weiter. `false`, wenn das nicht geklappt hat: Dann bleibt alles stehen,
    * und der Button ist wieder frei. Den Fehler meldet der Aufrufer.
@@ -25,11 +29,24 @@ defineSlots<{
 const values = defineModel<EventFormValues>('values', { required: true })
 
 const id = useId()
+const fields = useTemplateRef<HTMLElement>('fields')
 const today = useToday()
 
 const texts = computed(() => eventFormTexts(props.type))
 const isCompetition = computed(() => eventTypeCapabilities[props.type].hasCompetitionMetadata)
-const action = computed(() => eventFormAction(values.value, props.type, today.value))
+const action = computed(() => eventFormAction(
+  values.value,
+  props.type,
+  today.value,
+  props.event && { event: props.event, canSetPriority: props.canSetPriority },
+))
+
+/** Frühestes Datum in der Auswahl. Ein vergangenes Event behält seins. */
+const minDate = computed(() => {
+  const now = berlinDay(today.value)
+  const saved = props.event?.date?.slice(0, 10)
+  return saved && saved < now ? saved : now
+})
 
 const dateLabel = computed(() => values.value.date ? `Datum · ${weekdayLabel(atNoon(values.value.date))}` : 'Datum')
 
@@ -42,6 +59,16 @@ const startTime = computed({
 })
 function rememberTimes() {
   timesBefore = { startTime: values.value.startTime, endTime: values.value.endTime }
+}
+
+/** Wo die Eingaben gerade von LADV abweichen, der Wert aus LADV. */
+const ladvDiff = computed(() => props.event?.ladvData ? detectLadvDiff(values.value, props.event.ladvData) : {})
+
+/** Setzt Werte aus LADV ins Formular, gespeichert wird erst mit dem Hauptbutton. */
+function applyLadv(changes: Partial<EventFormValues>) {
+  // Der Button verschwindet. Der Fokus bleibt am Formular, ohne die Tastatur zu öffnen.
+  fields.value?.focus({ preventScroll: true })
+  Object.assign(values.value, changes)
 }
 
 function completeLinkField() {
@@ -89,7 +116,18 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
 
 <template>
   <AppFormPage>
-    <div class="flex flex-col gap-5">
+    <div
+      ref="fields"
+      tabindex="-1"
+      class="flex flex-col gap-5 outline-none"
+    >
+      <p
+        v-if="event && !hasOwnLink(type)"
+        class="text-sm text-muted"
+      >
+        Aus LADV importiert. Was du hier änderst, bleibt beim nächsten Abgleich erhalten.
+      </p>
+
       <div>
         <label
           :for="`${id}-name`"
@@ -106,32 +144,58 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
           :ui="inputUi"
           @keydown.enter="blurField"
         />
+        <EventLadvHint
+          v-if="ladvDiff.name"
+          field="Name"
+          :value="ladvDiff.name"
+          :disabled="locked"
+          class="-mb-2"
+          @apply="applyLadv({ name: ladvDiff.name })"
+        />
       </div>
 
-      <div class="grid grid-cols-[1.55fr_1fr_1fr] gap-2">
-        <AppDateField
-          v-model="values.date"
-          type="date"
-          :label="dateLabel"
-          placeholder="Wählen"
-          :min="berlinDay(today)"
+      <div>
+        <div class="grid grid-cols-[1.55fr_1fr_1fr] gap-2">
+          <AppDateField
+            v-model="values.date"
+            type="date"
+            :label="dateLabel"
+            placeholder="Wählen"
+            :min="minDate"
+            :disabled="locked"
+          />
+          <AppDateField
+            v-model="startTime"
+            type="time"
+            label="Start"
+            placeholder="–"
+            :disabled="locked"
+            @focus="rememberTimes"
+            @blur="timesBefore = null"
+          />
+          <AppDateField
+            v-model="values.endTime"
+            type="time"
+            label="Ende"
+            placeholder="–"
+            :disabled="locked || !values.startTime"
+          />
+        </div>
+        <EventLadvHint
+          v-if="ladvDiff.date"
+          field="Datum"
+          :value="shortDateLabel(atNoon(ladvDiff.date))"
           :disabled="locked"
+          :class="ladvDiff.startTime ? '' : '-mb-2'"
+          @apply="applyLadv({ date: ladvDiff.date })"
         />
-        <AppDateField
-          v-model="startTime"
-          type="time"
-          label="Start"
-          placeholder="–"
+        <EventLadvHint
+          v-if="ladvDiff.startTime"
+          field="Start"
+          :value="`${ladvDiff.startTime} Uhr`"
           :disabled="locked"
-          @focus="rememberTimes"
-          @blur="timesBefore = null"
-        />
-        <AppDateField
-          v-model="values.endTime"
-          type="time"
-          label="Ende"
-          placeholder="–"
-          :disabled="locked || !values.startTime"
+          class="-mb-2"
+          @apply="applyLadv(moveStart(values, ladvDiff.startTime))"
         />
       </div>
 
@@ -150,6 +214,14 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
           class="w-full"
           :ui="inputUi"
           @keydown.enter="blurField"
+        />
+        <EventLadvHint
+          v-if="ladvDiff.location"
+          field="Ort"
+          :value="ladvDiff.location"
+          :disabled="locked"
+          class="-mb-2"
+          @apply="applyLadv({ location: ladvDiff.location })"
         />
       </div>
 
@@ -180,13 +252,31 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
               Der Meldeschluss liegt nach dem Wettkampf.
             </p>
           </div>
+          <EventLadvHint
+            v-if="ladvDiff.registrationDeadline"
+            field="Meldeschluss"
+            :value="shortDateLabel(atNoon(ladvDiff.registrationDeadline))"
+            :disabled="locked"
+            class="-mt-2 mb-1"
+            @apply="applyLadv({ registrationDeadline: ladvDiff.registrationDeadline })"
+          />
         </div>
-        <AppChoiceRow
-          v-model="values.raceType"
-          title="Untergrund"
-          :options="raceTypeOptions"
-          :disabled="locked"
-        />
+        <div>
+          <AppChoiceRow
+            v-model="values.raceType"
+            title="Untergrund"
+            :options="raceTypeOptions"
+            :disabled="locked"
+          />
+          <EventLadvHint
+            v-if="ladvDiff.raceType"
+            field="Untergrund"
+            :value="eventRaceTypeLabels[ladvDiff.raceType]!"
+            :disabled="locked"
+            class="-mt-2 mb-1"
+            @apply="applyLadv({ raceType: ladvDiff.raceType })"
+          />
+        </div>
         <AppChoiceRow
           v-model="values.championshipType"
           title="Meisterschaft"
@@ -216,7 +306,7 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
         />
       </div>
 
-      <div>
+      <div v-if="hasOwnLink(type)">
         <label
           :for="`${id}-link`"
           :class="labelClass"

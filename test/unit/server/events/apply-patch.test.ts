@@ -4,6 +4,7 @@ import {
   applyEventPatch,
   type AppDb,
   type EventActor,
+  type EventPatch,
 } from '~~/server/events'
 import type { EventType } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
@@ -41,6 +42,7 @@ type SeedEventOpts = {
   createdBy: number
   date?: string | null
   startTime?: string | null
+  duration?: number | null
   location?: string | null
   description?: string | null
   priority?: 'A' | 'B' | 'C' | null
@@ -51,8 +53,9 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
   const [event] = await testDb.db.insert(schema.events).values({
     type: opts.type ?? 'competition',
     name: 'Test-Event',
-    date: opts.date ?? FUTURE_DATE,
+    date: opts.date === undefined ? FUTURE_DATE : opts.date,
     startTime: opts.startTime ?? null,
+    duration: opts.duration ?? null,
     location: opts.location ?? null,
     description: opts.description ?? null,
     priority: opts.priority ?? null,
@@ -218,6 +221,84 @@ describe('applyEventPatch — Priority-Gating', () => {
     await applyEventPatch(eventId, { priority: null }, adminActor(adminId), { db })
 
     expect((await loadEvent(eventId))?.priority).toBeNull()
+  })
+})
+
+describe('applyEventPatch — date', () => {
+  // In Berlin ist schon der 11. Mai.
+  const now = new Date('2026-05-10T22:30:00Z')
+
+  async function patchDate(saved: string | null, patch: EventPatch) {
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: adminId, date: saved })
+    await applyEventPatch(eventId, patch, adminActor(adminId), { db, now })
+    return loadEvent(eventId)
+  }
+
+  it('rejects moving an event into the past, also for admins', async () => {
+    await expect(patchDate('2026-05-20', { date: '2026-05-10' })).rejects.toMatchObject({ code: 'date_in_past' })
+    await expect(patchDate('2026-05-01', { date: '2026-05-02' })).rejects.toMatchObject({ code: 'date_in_past' })
+    await expect(patchDate(null, { date: '2026-05-10' })).rejects.toMatchObject({ code: 'date_in_past' })
+  })
+
+  it('accepts today in Berlin time', async () => {
+    expect((await patchDate('2026-05-20', { date: '2026-05-11' }))?.date).toBe('2026-05-11')
+  })
+
+  it('corrects a past event as long as its date stays the same', async () => {
+    expect((await patchDate('2026-05-01', { name: 'Korrigiert' }))?.name).toBe('Korrigiert')
+    expect((await patchDate('2026-05-01', { name: 'Korrigiert', date: '2026-05-01' }))?.name).toBe('Korrigiert')
+  })
+
+  it('saves an event without a date but never removes one', async () => {
+    expect((await patchDate(null, { name: 'Termin offen', date: null }))?.name).toBe('Termin offen')
+    await expect(patchDate('2026-05-20', { date: null })).rejects.toMatchObject({ code: 'date_required' })
+  })
+})
+
+describe('applyEventPatch — times', () => {
+  async function patchTimes(saved: { startTime?: string | null, duration?: number | null }, patch: EventPatch) {
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+    await applyEventPatch(eventId, patch, selfActor(ownerId), { db })
+    return loadEvent(eventId)
+  }
+
+  it('changes start and duration', async () => {
+    expect(await patchTimes({ startTime: '18:30', duration: 90 }, { startTime: '17:00' }))
+      .toMatchObject({ startTime: '17:00', duration: 90 })
+    expect(await patchTimes({ startTime: '18:30', duration: 90 }, { duration: null }))
+      .toMatchObject({ startTime: '18:30', duration: null })
+  })
+
+  it.each([
+    ['the end would be on the next day', { startTime: '18:30', duration: 90 }, { startTime: '23:00' }],
+    ['the duration goes past midnight', { startTime: '22:00' }, { duration: 150 }],
+    ['the start is removed but not the end', { startTime: '18:30', duration: 90 }, { startTime: null }],
+    ['the start is no time of day', {}, { startTime: '25:00' }],
+  ])('rejects the change when %s', async (_, saved, patch) => {
+    await expect(patchTimes(saved, patch)).rejects.toMatchObject({ code: 'invalid_times' })
+  })
+
+  it.each([
+    ['without a start', { startTime: null, duration: 90 }],
+    ['for several days', { startTime: '18:00', duration: 48 * 60 }],
+  ])('keeps an old duration %s when other fields change', async (_, saved) => {
+    expect(await patchTimes(saved, { name: 'Neuer Name' })).toMatchObject({ name: 'Neuer Name', ...saved })
+    expect(await patchTimes(saved, { name: 'Neuer Name', ...saved })).toMatchObject({ name: 'Neuer Name', ...saved })
+  })
+})
+
+describe('applyEventPatch — two people at once', () => {
+  it('keeps both changes when they touch different fields', async () => {
+    const ownerId = await seedUser()
+    const adminId = await seedUser({ role: 'admin' })
+    const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin', description: 'alt' })
+
+    await applyEventPatch(eventId, { location: 'Potsdam' }, selfActor(ownerId), { db })
+    await applyEventPatch(eventId, { description: 'neu' }, adminActor(adminId), { db })
+
+    expect(await loadEvent(eventId)).toMatchObject({ location: 'Potsdam', description: 'neu' })
   })
 })
 

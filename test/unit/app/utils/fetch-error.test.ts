@@ -22,6 +22,7 @@ describe('fetchErrorMessage', () => {
 
   it('translates error codes of the events module', () => {
     expect(fetchErrorMessage({ data: { message: 'date_in_past' } })).toBe('Das Datum liegt in der Vergangenheit.')
+    expect(fetchErrorMessage({ data: { message: 'date_required' } })).toBe('Das Event braucht ein Datum.')
     expect(fetchErrorMessage({ data: { message: 'invalid_times' } })).toBe('Das Ende muss am selben Tag nach dem Start liegen.')
     expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Admins setzen.')
     expect(fetchErrorMessage({ data: { message: 'event_not_found' } })).toBe('Dieses Event wurde nicht gefunden.')

@@ -4,7 +4,9 @@ import { decideChangeNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
 import { canModifyEvent, canSetPriority } from './rules'
+import { isEventPast } from '~~/shared/utils/deadlines'
 import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
+import { isSameDaySchedule } from '~~/shared/utils/event-times'
 
 export type EventPatch = {
   name?: string
@@ -22,6 +24,7 @@ export type EventPatch = {
 
 export type ApplyEventPatchDeps = {
   db: AppDb
+  now?: Date
 }
 
 export type ApplyEventPatchOpts = {
@@ -39,7 +42,7 @@ export async function applyEventPatch(
   deps: ApplyEventPatchDeps,
   opts: ApplyEventPatchOpts = {},
 ): Promise<ApplyEventPatchResult> {
-  const { db } = deps
+  const { db, now = new Date() } = deps
 
   const dbEvent = await loadEventById(db, eventId)
   if (!dbEvent) throw new EventError('event_not_found')
@@ -48,7 +51,10 @@ export async function applyEventPatch(
     throw new EventError('forbidden')
   }
 
-  const updates: Partial<EventInsert> = { updatedAt: new Date() }
+  assertValidDate(dbEvent, patch, now)
+  assertValidTimes(dbEvent, patch)
+
+  const updates: Partial<EventInsert> = { updatedAt: now }
 
   if (patch.name !== undefined) updates.name = patch.name
   if ('date' in patch) updates.date = patch.date ?? null
@@ -87,4 +93,20 @@ export async function applyEventPatch(
   })
 
   return { id: eventId }
+}
+
+/** Geprüft wird nur ein geändertes Datum: Ein vergangenes Event lässt sich sonst nicht mehr korrigieren. */
+function assertValidDate(dbEvent: EventRow, patch: EventPatch, now: Date) {
+  if (patch.date === undefined) return
+  const savedDate = dbEvent.date?.slice(0, 10) ?? null
+  if (patch.date === savedDate) return
+  if (patch.date === null) throw new EventError('date_required')
+  if (isEventPast(patch.date, now)) throw new EventError('date_in_past')
+}
+
+/** Alte Dauern, die nicht zu einem Tag passen, bleiben gültig, bis jemand Start oder Dauer ändert. */
+function assertValidTimes(dbEvent: EventRow, patch: EventPatch) {
+  const { startTime = dbEvent.startTime, duration = dbEvent.duration } = patch
+  if (startTime === dbEvent.startTime && duration === dbEvent.duration) return
+  if (!isSameDaySchedule(startTime, duration)) throw new EventError('invalid_times')
 }

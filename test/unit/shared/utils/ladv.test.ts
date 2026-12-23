@@ -118,6 +118,11 @@ describe('detectLadvDiff', () => {
     expect(detectLadvDiff(event, ladv).raceType).toBeUndefined()
   })
 
+  it('ignores white space around name and location', () => {
+    const ladv = { ...BASE_LADV, name: 'Abendsportfest Zehlendorf ', sportstaette: 'Stadion Zehlendorf ' }
+    expect(detectLadvDiff(BASE_EVENT, ladv)).toEqual({})
+  })
+
   it('handles null date in event as diff against LADV date', () => {
     const event = { ...BASE_EVENT, date: null }
     const diff = detectLadvDiff(event, BASE_LADV)

@@ -48,11 +48,17 @@ onBeforeUnmount(() => {
       :class="area ? 'pb-3' : 'pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.25rem))]'"
       :style="{ bottom: bottomOffset }"
     >
+      <!-- Die Umgebung steht immer da, sonst lesen Screenreader eine neue Zeile nicht vor. -->
       <div
-        v-if="$slots.notice && !area"
-        class="mb-1 lg:mr-auto lg:mb-0 lg:self-center"
+        class="contents"
+        aria-live="polite"
       >
-        <slot name="notice" />
+        <div
+          v-if="$slots.notice && !area"
+          class="mb-1 lg:mr-auto lg:mb-0 lg:self-center"
+        >
+          <slot name="notice" />
+        </div>
       </div>
       <slot name="footer" />
     </div>

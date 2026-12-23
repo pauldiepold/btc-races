@@ -1,8 +1,10 @@
+import type { EventDetail, RegistrationDetail } from '../types/events'
 import { isEventPast } from './deadlines'
-import { durationBetween, type EventTimes } from './event-times'
+import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fields'
+import { durationBetween, endFromDuration, type EventTimes } from './event-times'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { firstQueryValue, type QueryValue } from './filter-query'
-import type { EventCategory, EventType } from './registration'
+import type { EventCategory, EventType, RegistrationStatus } from './registration'
 
 /** Typen, die man von Hand anlegt. */
 export type ManualEventType = Extract<EventType, 'competition' | 'training' | 'social'>
@@ -20,6 +22,13 @@ export interface EventFormValues extends EventTimes {
   announcementLink: string
 }
 
+/** Was das Formular vom gespeicherten Event braucht. */
+export type EditableEvent = Pick<
+  EventDetail,
+  | 'type' | 'name' | 'date' | 'startTime' | 'duration' | 'location' | 'description' | 'registrationDeadline'
+  | 'announcementLink' | 'raceType' | 'championshipType' | 'priority' | 'cancelledAt'
+>
+
 export function emptyEventForm(): EventFormValues {
   return {
     name: '',
@@ -36,6 +45,27 @@ export function emptyEventForm(): EventFormValues {
   }
 }
 
+/**
+ * Formular zum gespeicherten Event. Eine Dauer, die nicht auf den Tag passt oder keinen Start hat,
+ * zeigt es nicht: Das Ende ist dann leer.
+ */
+export function eventFormValues(event: EditableEvent): EventFormValues {
+  return {
+    name: event.name,
+    date: event.date?.slice(0, 10) ?? '',
+    startTime: event.startTime ?? '',
+    endTime: endFromDuration(event.startTime, event.duration) ?? '',
+    location: event.location ?? '',
+    registrationDeadline: event.registrationDeadline?.slice(0, 10) ?? '',
+    raceType: event.raceType,
+    // „Keine“ steht in der Datenbank mal als `null`, mal als 'none'.
+    championshipType: event.championshipType === 'none' ? null : event.championshipType,
+    priority: event.priority,
+    description: event.description ?? '',
+    announcementLink: event.announcementLink ?? '',
+  }
+}
+
 /** Typ aus `type` in der Adresse. Fehlt er oder ist er unbekannt, gilt Training. */
 export function eventFormType(value: QueryValue): ManualEventType {
   const type = firstQueryValue(value)
@@ -46,6 +76,7 @@ interface EventFormTexts {
   createTitle: string
   createLabel: string
   createdTitle: string
+  editTitle: string
   namePlaceholder: string
   locationPlaceholder: string
   linkLabel: string
@@ -56,6 +87,7 @@ const TEXTS: Record<EventCategory, EventFormTexts> = {
     createTitle: 'Neues Training',
     createLabel: 'Training erstellen',
     createdTitle: 'Training erstellt',
+    editTitle: 'Training bearbeiten',
     namePlaceholder: 'z. B. Bahntraining',
     locationPlaceholder: 'z. B. Stadion am Park',
     linkLabel: 'Link',
@@ -64,6 +96,7 @@ const TEXTS: Record<EventCategory, EventFormTexts> = {
     createTitle: 'Neuer Wettkampf',
     createLabel: 'Wettkampf erstellen',
     createdTitle: 'Wettkampf erstellt',
+    editTitle: 'Wettkampf bearbeiten',
     namePlaceholder: 'z. B. Berlin-Marathon',
     locationPlaceholder: 'z. B. Stadion am Park',
     linkLabel: 'Ausschreibung',
@@ -72,6 +105,7 @@ const TEXTS: Record<EventCategory, EventFormTexts> = {
     createTitle: 'Neues Social-Event',
     createLabel: 'Social-Event erstellen',
     createdTitle: 'Social-Event erstellt',
+    editTitle: 'Social-Event bearbeiten',
     namePlaceholder: 'z. B. Sommerfest',
     locationPlaceholder: 'z. B. Vereinsheim',
     linkLabel: 'Link',
@@ -97,20 +131,48 @@ export function completeLink(link: string): string | null {
   }
 }
 
-/** Hauptbutton: Er sagt, was noch fehlt, der erste zutreffende Fall gilt. */
-export function eventFormAction(values: EventFormValues, type: EventType, now: Date): { label: string, disabled: boolean } {
-  const problem = formProblem(values, now)
-  return problem ? { label: problem, disabled: true } : { label: eventFormTexts(type).createLabel, disabled: false }
+/** Seite zum Bearbeiten eines Events. */
+export function editEventPath(eventId: string): string {
+  return `/events/${eventId}/bearbeiten`
 }
 
-function formProblem({ name, date, startTime, endTime, announcementLink }: EventFormValues, now: Date): string | null {
+/** Gespeicherter Stand beim Bearbeiten. */
+export interface EventEdit {
+  event: EditableEvent
+  canSetPriority: boolean
+}
+
+/** Hauptbutton: Er sagt, was noch fehlt, der erste zutreffende Fall gilt. `edit` nur beim Bearbeiten. */
+export function eventFormAction(
+  values: EventFormValues,
+  type: EventType,
+  now: Date,
+  edit?: EventEdit,
+): { label: string, disabled: boolean } {
+  const problem = formProblem(values, type, now, edit && eventFormValues(edit.event))
+  if (problem) return { label: problem, disabled: true }
+  if (!edit) return { label: eventFormTexts(type).createLabel, disabled: false }
+  return { label: 'Änderungen speichern', disabled: Object.keys(eventPatch(values, edit.event, edit)).length === 0 }
+}
+
+/** Was schon so gespeichert ist, darf bleiben: ein vergangenes oder fehlendes Datum, ein alter Link. */
+function formProblem(values: EventFormValues, type: EventType, now: Date, saved?: EventFormValues): string | null {
+  const { name, date, startTime, endTime, announcementLink } = values
   if (!name.trim()) return 'Name fehlt'
-  if (!date) return 'Datum fehlt'
-  if (isEventPast(date, now)) return 'Datum liegt zurück'
+  if (date !== saved?.date) {
+    if (!date) return 'Datum fehlt'
+    if (isEventPast(date, now)) return 'Datum liegt zurück'
+  }
   // „HH:MM“ lässt sich als Text vergleichen.
   if (startTime && endTime && endTime < startTime) return 'Ende liegt vor dem Start'
-  if (announcementLink.trim() && !completeLink(announcementLink)) return 'Link stimmt nicht'
+  const hasNewLink = hasOwnLink(type) && announcementLink.trim() && announcementLink !== saved?.announcementLink
+  if (hasNewLink && !completeLink(announcementLink)) return 'Link stimmt nicht'
   return null
+}
+
+/** Bei LADV-Events kommt der Link aus der Ausschreibung. */
+export function hasOwnLink(type: EventType): boolean {
+  return eventTypeCapabilities[type].source !== 'ladv'
 }
 
 /** Der Meldeschluss liegt nach dem Wettkampf. Darauf weist das Formular nur hin. */
@@ -118,23 +180,77 @@ export function isDeadlineAfterEvent({ date, registrationDeadline }: EventFormVa
   return !!date && !!registrationDeadline && registrationDeadline > date
 }
 
-/** Was beim Anlegen an den Server geht. Leeres als `null`, Wettkampf-Angaben nur, wenn der Typ sie kennt. */
-export function createEventBody(values: EventFormValues, type: ManualEventType, { canSetPriority }: { canSetPriority: boolean }) {
-  const { hasCompetitionMetadata } = eventTypeCapabilities[type]
+/** Angaben für den Server. Leeres als `null`, sonst nur, was der Typ kennt und die Person setzen darf. */
+function eventFields(values: EventFormValues, type: EventType, { canSetPriority }: { canSetPriority: boolean }) {
   return {
-    type,
     name: values.name.trim(),
-    date: values.date,
+    date: values.date || null,
     startTime: values.startTime || null,
     duration: durationBetween(values.startTime, values.endTime),
     location: values.location.trim() || null,
     description: values.description.trim() || null,
-    announcementLink: completeLink(values.announcementLink),
-    ...(hasCompetitionMetadata && {
+    ...(hasOwnLink(type) && {
+      announcementLink: completeLink(values.announcementLink) ?? (values.announcementLink.trim() || null),
+    }),
+    ...(eventTypeCapabilities[type].hasCompetitionMetadata && {
       registrationDeadline: values.registrationDeadline || null,
       raceType: values.raceType,
       championshipType: values.championshipType,
       ...(canSetPriority && { priority: values.priority }),
     }),
   }
+}
+
+/** Was beim Anlegen an den Server geht. */
+export function createEventBody(values: EventFormValues, type: ManualEventType, options: { canSetPriority: boolean }) {
+  return { type, ...eventFields(values, type, options) }
+}
+
+export type EventFormPatch = Partial<ReturnType<typeof eventFields>>
+
+/**
+ * Was sich gegenüber dem gespeicherten Event geändert hat. Nur das geht an den Server, sonst
+ * überschriebe das Formular, was andere oder der LADV-Abgleich inzwischen geändert haben.
+ */
+export function eventPatch(values: EventFormValues, event: EditableEvent, options: { canSetPriority: boolean }): EventFormPatch {
+  const saved = eventFormValues(event)
+  const before = {
+    ...eventFields(saved, event.type, options),
+    // Eine Dauer, die das Formular nicht zeigen kann, geht erst mit einer neuen Uhrzeit verloren.
+    ...(!isSameTimes(values, saved) && { duration: event.duration }),
+  }
+  const after = eventFields(values, event.type, options)
+  const changed = Object.entries(after).filter(([field, value]) => value !== before[field as keyof typeof before])
+  return Object.fromEntries(changed)
+}
+
+function isSameTimes(a: EventTimes, b: EventTimes): boolean {
+  return a.startTime === b.startTime && a.endTime === b.endTime
+}
+
+/**
+ * Formular, nachdem das Event neu geladen ist: Die eigenen Änderungen gegenüber `before` bleiben,
+ * alles andere folgt dem neuen Stand `after`. Start und Ende gehören zusammen.
+ */
+export function followEvent(values: EventFormValues, before: EventFormValues, after: EventFormValues): EventFormValues {
+  const changed = Object.entries(values).filter(([field, value]) => value !== before[field as keyof EventFormValues])
+  const { startTime, endTime } = isSameTimes(values, before) ? after : values
+  return { ...after, ...Object.fromEntries(changed), startTime, endTime }
+}
+
+const NOTIFIED_STATUSES: RegistrationStatus[] = ['registered', 'yes', 'maybe']
+
+/** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt. */
+export function notifiedCount(
+  values: EventFormValues,
+  event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status'>[] },
+  now: Date,
+): number {
+  if (event.cancelledAt || isEventPast(values.date, now)) return 0
+  if (!diffEventCoreFields(toEventCoreSnapshot(event), toEventCoreSnapshot(values)).length) return 0
+  return event.registrations.filter(({ status }) => NOTIFIED_STATUSES.includes(status)).length
+}
+
+export function notifiedLabel(count: number): string {
+  return count === 1 ? '1 Angemeldeter wird benachrichtigt.' : `${count} Angemeldete werden benachrichtigt.`
 }

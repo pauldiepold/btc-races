@@ -2,6 +2,7 @@ export type EventErrorCode
   = | 'event_not_found'
     | 'forbidden'
     | 'priority_not_allowed'
+    | 'date_required'
     | 'date_in_past'
     | 'invalid_times'
     | 'ladv_id_already_imported'

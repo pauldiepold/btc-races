@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
+import { editEventPath } from '~~/shared/utils/event-form'
 import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
 import { detectLadvDiff, ladvMeldungLinks } from '~~/shared/utils/ladv'
 
@@ -76,12 +77,11 @@ function warnAboutDiff() {
   if (!props.event.ladvData) return
   const diffCount = Object.keys(detectLadvDiff(props.event, props.event.ladvData)).length
   if (!diffCount) return
-  const editPath = `/events/${props.event.id}/bearbeiten`
   toast.add({
     title: `${diffCount} Feld${diffCount > 1 ? 'er weichen' : ' weicht'} von LADV ab`,
     description: 'Im Bearbeitungsformular übernehmen',
     color: 'warning',
-    actions: [{ label: 'Bearbeiten', onClick: () => { navigateTo(editPath) } }],
+    actions: [{ label: 'Bearbeiten', onClick: () => { navigateTo(editEventPath(props.event.id)) } }],
   })
 }
 
@@ -215,7 +215,7 @@ async function confirmDelete() {
         class="min-h-14"
         icon="i-ph-pencil-simple"
         title="Event bearbeiten"
-        :to="`/events/${event.id}/bearbeiten`"
+        :to="editEventPath(event.id)"
         @click="menuOpen = false"
       />
       <AppListRow

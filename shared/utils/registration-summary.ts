@@ -1,5 +1,5 @@
 import type { EventPublicRegistrationCounts } from '../types/events'
-import type { EventDays } from './deadlines'
+import type { EventDays } from './event-days'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 import { ownFirst } from './registration-list'

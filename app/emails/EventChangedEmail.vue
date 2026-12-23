@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import EmailLayout from './components/EmailLayout.vue'
 import EmailText from './components/EmailText.vue'
 import EmailButton from './components/EmailButton.vue'
+import { eventPeriodSuffix } from '~~/shared/utils/events'
 import type { EventType } from '~~/shared/utils/registration'
 import { getEventTypeLabel } from '~~/shared/utils/registration'
 
@@ -29,7 +30,7 @@ const { adminName, changes = [], eventType, eventPeriod } = defineProps<Props>()
 
 const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'competition'))
 
-const period = computed(() => eventPeriod ? ` (${eventPeriod})` : '')
+const period = computed(() => eventPeriodSuffix(eventPeriod))
 
 const EMPTY_PLACEHOLDER = '—'
 

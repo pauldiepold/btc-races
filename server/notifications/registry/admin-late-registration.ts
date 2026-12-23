@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod } from './_event-name'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const adminLateRegistration = defineNotificationType({
   type: 'admin_late_registration',
@@ -14,14 +14,8 @@ export const adminLateRegistration = defineNotificationType({
     email: { default: true, mandatory: false },
     push: { default: true, mandatory: false },
   },
-  payload: z.object({
-    eventName: z.string(),
+  payload: eventPayload.extend({
     eventType: z.literal('ladv'),
-    eventDate: z.string().optional(),
-    eventPeriod: z.string().optional(),
-    eventLocation: z.string().optional(),
-    registrationDeadline: z.string().optional(),
-    eventLink: z.string(),
     athleteName: z.string(),
     action: z.enum(['registered', 'reactivated']),
     disciplines: z.array(z.string()).optional(),

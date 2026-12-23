@@ -2,7 +2,7 @@
 import type { EventDetail } from '~~/shared/types/events'
 import { atNoon, shortDateLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
 import { berlinDay } from '~~/shared/utils/deadlines'
-import { moveFirstDay, type EventDayInputs } from '~~/shared/utils/event-days'
+import { earliestLastDay, moveFirstDay, type EventDayInputs } from '~~/shared/utils/event-days'
 import {
   completeLink,
   emptyEventForm,
@@ -13,12 +13,12 @@ import {
   isDeadlineAfterEvent,
   switchMultiDay,
   type EventFormValues,
+  type HiddenInput,
 } from '~~/shared/utils/event-form'
 import { moveStart, type EventTimes } from '~~/shared/utils/event-times'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { detectLadvDiff } from '~~/shared/utils/ladv'
 import type { EventType } from '~~/shared/utils/registration'
-import { addDaysToIsoDate } from '~~/shared/utils/reminder-dates'
 
 /** Felder eines Events mit festem Hauptbutton. Laden, Senden und Weiterleiten macht die Seite. */
 const props = defineProps<{
@@ -66,14 +66,7 @@ const minDate = computed(() => {
   return saved && saved < now ? saved : now
 })
 
-/** Frühester letzter Tag in der Auswahl: nach dem ersten und nicht vergangen. Auch hier bleibt der gespeicherte wählbar. */
-const minEndDate = computed(() => {
-  const now = berlinDay(today.value)
-  const { date } = values.value
-  const earliest = date >= now ? addDaysToIsoDate(date, 1) : now
-  const saved = props.event?.endDate
-  return saved && saved < earliest ? saved : earliest
-})
+const minEndDate = computed(() => earliestLastDay(values.value.date, props.event?.endDate ?? null, today.value))
 
 const withWeekday = (label: string, date: string) => date ? `${label} · ${weekdayLabel(atNoon(date))}` : label
 
@@ -97,14 +90,14 @@ function rememberTimes() {
   timesBefore = { startTime: values.value.startTime, endTime: values.value.endTime }
 }
 
-// Wer versehentlich umschaltet, bekommt seine Eingaben zurück.
-let beforeSwitch = props.event ? eventFormValues(props.event) : emptyEventForm()
+let hiddenInput: HiddenInput = {}
 const multiDay = computed({
   get: () => values.value.multiDay,
   set: (isMultiDay) => {
-    const switched = switchMultiDay(values.value, isMultiDay, beforeSwitch)
-    beforeSwitch = { ...values.value }
-    Object.assign(values.value, switched)
+    const saved = props.event ? eventFormValues(props.event) : emptyEventForm()
+    const switched = switchMultiDay(values.value, isMultiDay, saved, hiddenInput)
+    hiddenInput = switched.hidden
+    Object.assign(values.value, switched.values)
   },
 })
 
@@ -154,6 +147,7 @@ async function send() {
 
 function discard() {
   focusForm()
+  hiddenInput = {}
   emit('discard')
 }
 

@@ -1,5 +1,6 @@
 import type { RegistrationDisciplinePair } from '../types/db'
-import { isDeadlineExpired, isEventPast, type EventDays } from './deadlines'
+import { isDeadlineExpired, isEventPast } from './deadlines'
+import type { EventDays } from './event-days'
 import { selectionIssue } from './discipline-selection'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { ladvAgeClassLabel } from './ladv-labels'

@@ -1,7 +1,7 @@
 import type { EventDetail, RegistrationDetail } from '../types/events'
 import { isDayPast, isEventPast } from './deadlines'
 import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fields'
-import { isLastDayAfterFirst, type EventDayInputs } from './event-days'
+import { isLastDayAfterFirst, moveFirstDay, type EventDayInputs } from './event-days'
 import { durationBetween, endFromDuration, type EventTimes } from './event-times'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { firstQueryValue, type QueryValue } from './filter-query'
@@ -75,21 +75,41 @@ export function eventFormValues(event: EditableEvent): EventFormValues {
 }
 
 /** Uhrzeiten oder letzter Tag, nie beides: Was zur anderen Seite von `multiDay` gehört, entfällt, ebenso ein Ende ohne Start. */
-export function withOneSchedule(values: EventFormValues): EventFormValues {
+function withOneSchedule(values: EventFormValues): EventFormValues {
   if (values.multiDay) return { ...values, startTime: '', endTime: '' }
   return { ...values, endDate: '', endTime: values.startTime && values.endTime }
 }
 
-/** Schaltet zwischen Uhrzeiten und letztem Tag um. `before` ist, was vor dem letzten Umschalten dastand: Das kommt zurück. */
-export function switchMultiDay(values: EventFormValues, multiDay: boolean, before: EventFormValues = values): EventFormValues {
-  const { startTime, endTime, endDate } = before
-  return withOneSchedule({
-    ...values,
-    multiDay,
-    startTime,
-    endTime,
-    endDate: isLastDayAfterFirst(values.date, endDate) ? endDate : '',
-  })
+/** Eigene Uhrzeiten oder ein eigener letzter Tag, die das Umschalten ausgeblendet hat. */
+export type HiddenInput = Partial<Pick<EventFormValues, 'startTime' | 'endTime' | 'endDate'>>
+
+/**
+ * Schaltet zwischen Uhrzeiten und letztem Tag um. Wer versehentlich umschaltet, bekommt mit `hidden`
+ * vom letzten Mal die eigenen Eingaben zurück. Alles andere kommt vom gespeicherten Stand `saved`,
+ * sonst machte das Umschalten rückgängig, was andere inzwischen geändert haben.
+ */
+export function switchMultiDay(
+  values: EventFormValues,
+  multiDay: boolean,
+  saved: EventFormValues,
+  hidden: HiddenInput = {},
+): { values: EventFormValues, hidden: HiddenInput } {
+  const { date } = values
+  const { startTime, endTime, endDate } = withChanges(saved, { ...hidden, date, multiDay })
+  return {
+    values: { ...values, multiDay, startTime, endTime, endDate: isLastDayAfterFirst(date, endDate) ? endDate : '' },
+    hidden: values.multiDay ? ownLastDay(values, saved) : ownTimes(values, saved),
+  }
+}
+
+function ownTimes({ startTime, endTime }: EventFormValues, saved: EventFormValues): HiddenInput {
+  if (startTime !== saved.startTime) return { startTime, endTime }
+  return endTime !== saved.endTime ? { endTime } : {}
+}
+
+/** Ein letzter Tag, der nur mit dem ersten mitgewandert ist, zählt nicht als eigener. */
+function ownLastDay({ date, endDate }: EventFormValues, saved: EventFormValues): HiddenInput {
+  return endDate !== moveFirstDay(saved, date).endDate ? { endDate } : {}
 }
 
 /** Typ aus `type` in der Adresse. Fehlt er oder ist er unbekannt, gilt Training. */
@@ -273,6 +293,14 @@ function isSameSchedule(a: EventFormValues, b: EventFormValues): boolean {
 }
 
 /**
+ * Legt eigene Änderungen auf den gespeicherten Stand. Ein eigener erster Tag ohne letzten verschiebt
+ * den gespeicherten letzten um gleich viele Tage.
+ */
+export function withChanges(saved: EventFormValues, changes: Partial<EventFormValues>): EventFormValues {
+  return withOneSchedule({ ...saved, ...moveFirstDay(saved, changes.date ?? saved.date), ...changes })
+}
+
+/**
  * Formular, nachdem das Event neu geladen ist: Die eigenen Änderungen gegenüber `before` bleiben,
  * alles andere folgt dem neuen Stand `after`. Ein eigener Start behält das Ende, das dabeistand,
  * ein eigener erster Tag den letzten. Ein eigenes Ende allein folgt dem neuen Start, ohne Start
@@ -281,8 +309,7 @@ function isSameSchedule(a: EventFormValues, b: EventFormValues): boolean {
  */
 export function followEvent(values: EventFormValues, before: EventFormValues, after: EventFormValues): EventFormValues {
   const changed = Object.entries(values).filter(([field, value]) => value !== before[field as keyof EventFormValues])
-  return withOneSchedule({
-    ...after,
+  return withChanges(after, {
     ...Object.fromEntries(changed),
     ...(values.startTime !== before.startTime && { endTime: values.endTime }),
     ...(values.multiDay && values.date !== before.date && { endDate: values.endDate }),

@@ -1,3 +1,5 @@
+import type { EventDays } from './event-days'
+
 const berlinDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 
 // Kalendertag in Berlin, etwa „2026-05-08“.
@@ -37,12 +39,6 @@ export function isWithinDeadlineWindow(
 export function isDayPast(day: string | null, now: Date = new Date()): boolean {
   if (!day) return false
   return day.slice(0, 10) < berlinDay(now)
-}
-
-/** Erster und letzter Tag eines Events. Ein eintägiges hat keinen letzten Tag. */
-export interface EventDays {
-  date: string | null
-  endDate: string | null
 }
 
 /**

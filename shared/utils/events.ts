@@ -1,6 +1,6 @@
 import type { EventPublicDetail, EventResponse } from '../types/events'
 import { dayRangeLabel } from './calendar-day'
-import type { EventDays } from './deadlines'
+import type { EventDays } from './event-days'
 import { getEventTypeLabel } from './registration'
 
 const OG_EXCERPT_MAX = 160
@@ -26,6 +26,11 @@ export function formatEventDay(value: Date | string | null | undefined): string 
 /** Zeitraum eines mehrtägigen Events mit Jahr: „1.–5. Mai 2026“. `null` beim eintägigen und ohne Datum. */
 export function formatEventPeriod({ date, endDate }: EventDays): string | null {
   return date && endDate ? dayRangeLabel(date, endDate, { year: true }) : null
+}
+
+/** Zeitraum hinter dem Namen eines mehrtägigen Events: „ (1.–5. Mai 2026)“. Leer beim eintägigen. */
+export function eventPeriodSuffix(eventPeriod: string | undefined): string {
+  return eventPeriod ? ` (${eventPeriod})` : ''
 }
 
 /** Tag oder Zeitraum für Nachrichten und Vorschautexte: „16.05.2026“, „1.–5. Mai 2026“. */

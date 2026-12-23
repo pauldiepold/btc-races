@@ -1,7 +1,8 @@
 import type { RoomSlug, ThreadLatestComment } from '../types/threads'
-import { atNoon, dayMonthLabel, dayRangeLabel, shortDayMonthLabel, timeLabel, weekdayLabel, withYear } from './calendar-day'
+import { atNoon, dayMonthLabel, dayRangeLabel, isOtherYear, shortDayMonthLabel, timeLabel, weekdayLabel, withYear } from './calendar-day'
 import { commentAuthorLabel } from './comment-preview'
-import { berlinDay, daysUntilDeadline, type EventDays } from './deadlines'
+import { berlinDay, daysUntilDeadline } from './deadlines'
+import type { EventDays } from './event-days'
 import { markdownToLine } from './markdown'
 import { getEventTypeLabel, type EventType } from './registration'
 import { isAnnouncementRoom, roomTitle } from './rooms'
@@ -46,8 +47,8 @@ export function threadRowOrigin(
   const label = event.type === 'social' ? 'Social-Event' : getEventTypeLabel(event.type)
   if (!event.date) return `${label} ohne Termin`
   if (event.endDate) {
-    const isThisYear = event.date.slice(0, 4) === berlinDay(now).slice(0, 4)
-    return `${label}, ${dayRangeLabel(event.date, event.endDate, { year: !isThisYear })}`
+    const year = [event.date, event.endDate].some(day => isOtherYear(day, now))
+    return `${label}, ${dayRangeLabel(event.date, event.endDate, { year })}`
   }
   return `${label} am ${withYear(dayMonthLabel(atNoon(event.date)), event.date, now)}`
 }

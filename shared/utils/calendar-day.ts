@@ -57,8 +57,12 @@ export function timeLabel(at: Date): string {
   return timeFormat.format(at)
 }
 
-/** Datum, in anderen Jahren als dem laufenden mit Jahr. `day` ist der Kalendertag, etwa „2026-05-08“. */
+/** Liegt nicht im laufenden Jahr (Berliner Zeit). `day` ist der Kalendertag, etwa „2026-05-08“. */
+export function isOtherYear(day: string, now: Date): boolean {
+  return day.slice(0, 4) !== berlinDay(now).slice(0, 4)
+}
+
+/** Datum, in anderen Jahren als dem laufenden mit Jahr. */
 export function withYear(date: string, day: string, now: Date): string {
-  const year = day.slice(0, 4)
-  return year === berlinDay(now).slice(0, 4) ? date : `${date} ${year}`
+  return isOtherYear(day, now) ? `${date} ${day.slice(0, 4)}` : date
 }

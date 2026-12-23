@@ -1,6 +1,13 @@
+import { berlinDay } from './deadlines'
 import { addDaysToIsoDate } from './reminder-dates'
 
-/** Erster und letzter Tag eines mehrtägigen Events im Formular („YYYY-MM-DD“, leer: ''). */
+/** Erster und letzter Tag eines Events. Ein eintägiges hat keinen letzten Tag. */
+export interface EventDays {
+  date: string | null
+  endDate: string | null
+}
+
+/** Dasselbe im Formular („YYYY-MM-DD“, leer: ''). */
 export interface EventDayInputs {
   date: string
   endDate: string
@@ -17,4 +24,14 @@ export function moveFirstDay({ date: from, endDate }: EventDayInputs, date: stri
   if (!date || !isLastDayAfterFirst(from, endDate)) return { date, endDate }
   const days = (Date.parse(date) - Date.parse(from)) / 86_400_000
   return { date, endDate: addDaysToIsoDate(endDate, days) }
+}
+
+/**
+ * Frühester letzter Tag in der Auswahl: nach dem ersten und nicht vergangen. Der gespeicherte bleibt
+ * wählbar, sonst ließe sich ein vergangenes Event nicht mehr korrigieren.
+ */
+export function earliestLastDay(date: string, savedEndDate: string | null, now: Date): string {
+  const today = berlinDay(now)
+  const earliest = date >= today ? addDaysToIsoDate(date, 1) : today
+  return savedEndDate && savedEndDate < earliest ? savedEndDate : earliest
 }

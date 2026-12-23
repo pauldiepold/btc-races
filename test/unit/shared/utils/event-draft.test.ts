@@ -140,6 +140,11 @@ describe('resuming a draft', () => {
     expect(resume(old, camp).values).toEqual({ ...camp, name: 'Parklauf Süd' })
   })
 
+  it('moves the last day others have added along with an own first day', () => {
+    const draft = record(saved, { date: '2026-05-16' })!
+    expect(resume(draft.changes, camp).values).toEqual({ ...camp, date: '2026-05-16', endDate: '2026-05-20' })
+  })
+
   it('drops an own last day if the event has just one day by now', () => {
     const form = resume({ endDate: '2026-05-20' }, saved)
     expect(form.values).toEqual(saved)

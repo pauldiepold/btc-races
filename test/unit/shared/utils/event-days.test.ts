@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveFirstDay } from '~~/shared/utils/event-days'
+import { earliestLastDay, moveFirstDay } from '~~/shared/utils/event-days'
 
 describe('moveFirstDay', () => {
   const move = (date: string, endDate: string, to: string) => moveFirstDay({ date, endDate }, to).endDate
@@ -24,5 +24,21 @@ describe('moveFirstDay', () => {
     expect(move('2026-05-01', '2026-05-05', '')).toBe('2026-05-05')
     // Hier wird wohl gerade der erste Tag berichtigt.
     expect(move('2026-05-09', '2026-05-05', '2026-05-01')).toBe('2026-05-05')
+  })
+})
+
+describe('earliestLastDay', () => {
+  // In Berlin ist schon der 11. Mai.
+  const now = new Date('2026-05-10T22:30:00Z')
+
+  it.each([
+    ['the day after a first day to come', '2026-05-20', null, '2026-05-21'],
+    ['tomorrow when it starts today', '2026-05-11', null, '2026-05-12'],
+    ['today while the event is running', '2026-05-09', null, '2026-05-11'],
+    ['today without a first day', '', null, '2026-05-11'],
+    ['the saved last day of a past event', '2026-05-01', '2026-05-05', '2026-05-05'],
+    ['not a saved last day that is later', '2026-05-20', '2026-05-24', '2026-05-21'],
+  ])('is %s', (_, date, saved, expected) => {
+    expect(earliestLastDay(date, saved, now)).toBe(expected)
   })
 })

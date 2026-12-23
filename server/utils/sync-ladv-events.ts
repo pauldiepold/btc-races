@@ -1,6 +1,5 @@
 import { db } from 'hub:db'
-import { applyLadvSync } from '../events/apply-ladv-sync'
-import { loadEventsForLadvSync } from '../events/persistence'
+import { applyLadvSync, loadEventsForLadvSync } from '../events'
 import { LadvService } from '../external-apis/ladv/ladv.service'
 
 export type SyncLadvEventsResult = {

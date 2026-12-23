@@ -1,4 +1,4 @@
-import { emptyEventForm, followEvent, withOneSchedule, type EventFormValues, type ManualEventType } from './event-form'
+import { emptyEventForm, followEvent, withChanges, type EventFormValues, type ManualEventType } from './event-form'
 import { draftStorageKey, readStoredDraft, type DraftRules, type DraftState } from './form-draft'
 
 /** Entwurf auf dem Gerät (Glossar). */
@@ -82,7 +82,7 @@ export const eventDraftRules: DraftRules<EventFormValues, EventFormValues, Event
     withDraftTime(base ? followEvent(values, base, saved) : { ...saved }, saved, shownAt),
   read,
   resume: (_, { changes, savedAt }, saved) =>
-    withDraftTime(withOneSchedule({ ...saved, ...changes }), saved, savedAt),
+    withDraftTime(withChanges(saved, changes), saved, savedAt),
   record: (form, saved, now) => ({
     form,
     draft: isSame(form.values, saved) ? null : { savedAt: now.toISOString(), changes: changedValues(form.values, saved) },

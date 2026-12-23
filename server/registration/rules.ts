@@ -1,4 +1,5 @@
-import { isEventPast, type EventDays } from '~~/shared/utils/deadlines'
+import { isEventPast } from '~~/shared/utils/deadlines'
+import type { EventDays } from '~~/shared/utils/event-days'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'

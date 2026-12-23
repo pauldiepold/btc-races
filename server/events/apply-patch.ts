@@ -67,6 +67,7 @@ export async function applyEventPatch(
   if ('endDate' in patch) updates.endDate = patch.endDate ?? null
   if ('startTime' in patch) updates.startTime = patch.startTime ?? null
   if ('duration' in patch) updates.duration = patch.duration ?? null
+  Object.assign(updates, clearedSchedule(updates))
   if ('location' in patch) updates.location = patch.location ?? null
   if ('description' in patch) updates.description = patch.description ?? null
   if ('registrationDeadline' in patch) updates.registrationDeadline = patch.registrationDeadline ?? null
@@ -125,6 +126,15 @@ function assertValidDays(dbEvent: EventRow, patch: EventPatch, now: Date) {
   if (date !== saved.date && isDayPast(date, now)) throw new EventError('date_in_past')
   if (endDate !== null && !isLastDayAfterFirst(date, endDate)) throw new EventError('invalid_last_day')
   if (isEventPast({ date, endDate }, now)) throw new EventError('date_in_past')
+}
+
+/**
+ * Uhrzeiten und letzter Tag schließen sich aus, das Schreiben des einen leert das andere. Geprüft ist
+ * nur gegen den gelesenen Stand: Zwei gleichzeitige Änderungen ergäben sonst beides.
+ */
+function clearedSchedule({ startTime, duration, endDate }: Partial<EventInsert>): Partial<EventInsert> {
+  if (endDate) return { startTime: null, duration: null }
+  return startTime || duration ? { endDate: null } : {}
 }
 
 /** Alte Dauern, die nicht zu einem Tag passen, bleiben gültig, bis jemand Start oder Dauer ändert. */

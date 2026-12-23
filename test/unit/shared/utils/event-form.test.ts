@@ -159,20 +159,57 @@ describe('eventFormAction for several days', () => {
 })
 
 describe('switchMultiDay', () => {
+  const single = eventFormValues(event())
+  const moved = eventFormValues(event({ startTime: '14:00' }))
+  const multi = eventFormValues(camp())
+
+  /** Schaltet ein und wieder aus oder umgekehrt. Dazwischen kommt der Stand `savedBack` an. */
+  function thereAndBack(values: EventFormValues, saved: EventFormValues, savedBack = saved, between: Partial<EventFormValues> = {}) {
+    const there = switchMultiDay(values, !values.multiDay, saved)
+    const current = { ...followEvent(there.values, saved, savedBack), ...between }
+    return switchMultiDay(current, values.multiDay, savedBack, there.hidden).values
+  }
+
   it('replaces the times by an empty last day', () => {
-    expect(switchMultiDay(values({ startTime: '18:30', endTime: '20:00' }), true))
+    expect(switchMultiDay(values({ startTime: '18:30', endTime: '20:00' }), true, emptyEventForm()).values)
       .toEqual(values({ multiDay: true, startTime: '', endTime: '', endDate: '' }))
   })
 
-  it('brings back what was there before', () => {
-    const single = values({ startTime: '18:30', endTime: '20:00' })
-    const multi = values({ multiDay: true, endDate: '2026-05-18' })
-    expect(switchMultiDay(multi, false, single)).toEqual(single)
-    expect(switchMultiDay(single, true, multi)).toEqual(multi)
+  it('brings back own input', () => {
+    const typed = values({ startTime: '18:30', endTime: '20:00' })
+    expect(thereAndBack(typed, emptyEventForm())).toEqual(typed)
+    const typedDays = values({ multiDay: true, endDate: '2026-05-18' })
+    expect(thereAndBack(typedDays, emptyEventForm())).toEqual(typedDays)
+    expect(thereAndBack({ ...single, startTime: '', endTime: '' }, single)).toMatchObject({ startTime: '', endTime: '' })
   })
 
-  it('forgets a last day that no longer fits the first', () => {
-    expect(switchMultiDay(values({ date: '2026-05-20' }), true, values({ multiDay: true, endDate: '2026-05-18' })).endDate).toBe('')
+  it('shows the saved times when a resumed draft with several days is switched back', () => {
+    const draft = { ...moved, multiDay: true, startTime: '', endTime: '', endDate: '2026-05-18' }
+    expect(switchMultiDay(draft, false, moved).values).toEqual(moved)
+  })
+
+  it('follows what others have saved between switching there and back', () => {
+    expect(thereAndBack(single, single, moved)).toEqual(moved)
+    const longer = eventFormValues(camp({ endDate: '2026-05-14' }))
+    expect(thereAndBack(multi, multi, longer)).toEqual(longer)
+  })
+
+  it('keeps own times and an own last day over what others have saved meanwhile', () => {
+    expect(thereAndBack({ ...single, startTime: '08:00', endTime: '11:00' }, single, moved)).toMatchObject({ startTime: '08:00', endTime: '11:00' })
+    expect(thereAndBack({ ...single, endTime: '17:30' }, single, moved)).toMatchObject({ startTime: '14:00', endTime: '17:30' })
+    expect(thereAndBack({ ...multi, endDate: '2026-05-13' }, multi, eventFormValues(camp({ endDate: '2026-05-14' }))).endDate).toBe('2026-05-13')
+  })
+
+  it('keeps the end that stood next to an own start', () => {
+    expect(thereAndBack({ ...single, startTime: '08:00' }, single, moved)).toMatchObject({ startTime: '08:00', endTime: '12:00' })
+  })
+
+  it('moves the saved last day along with an own first day', () => {
+    expect(thereAndBack(multi, multi, multi, { date: '2026-05-20' })).toMatchObject({ date: '2026-05-20', endDate: '2026-05-24' })
+  })
+
+  it('forgets an own last day that no longer fits the first', () => {
+    expect(thereAndBack({ ...multi, endDate: '2026-05-13' }, multi, multi, { date: '2026-05-20' }).endDate).toBe('')
   })
 })
 
@@ -366,6 +403,12 @@ describe('followEvent with several days', () => {
 
   it('keeps the last day that stood next to an own first day', () => {
     expect(follow(camp(), { date: '2026-05-10' }, camp({ endDate: '2026-05-20' }))).toMatchObject({ date: '2026-05-10', endDate: '2026-05-12' })
+  })
+
+  it('moves the last day others have added along with an own first day', () => {
+    const single = event({ date: '2026-05-11', startTime: null, duration: null })
+    expect(follow(single, { date: '2026-05-13' }, camp({ date: '2026-05-11', endDate: '2026-05-15' })))
+      .toMatchObject({ multiDay: true, date: '2026-05-13', endDate: '2026-05-17' })
   })
 
   it('keeps an own switch without the times others have set', () => {

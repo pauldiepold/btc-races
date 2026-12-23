@@ -1,5 +1,6 @@
 import { atNoon, dayMonthLabel, dayRangeLabel, weekdayLabel } from './calendar-day'
-import { daysUntilDeadline, deadlineCountdown, deadlineUrgency, type DeadlineUrgency, type EventDays } from './deadlines'
+import { daysUntilDeadline, deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from './deadlines'
+import type { EventDays } from './event-days'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 

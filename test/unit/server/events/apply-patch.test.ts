@@ -417,6 +417,29 @@ describe('applyEventPatch — two people at once', () => {
 
     expect(await loadEvent(eventId)).toMatchObject({ location: 'Potsdam', description: 'neu' })
   })
+
+  describe('one adds a last day, the other changes the times', () => {
+    const lastDay = { endDate: '2099-06-03' }
+
+    /** Beide lesen das Event, bevor einer schreibt. Gespeichert wird in der Reihenfolge der Änderungen. */
+    async function patchAtOnce(saved: Omit<SeedEventOpts, 'createdBy'>, ...patches: EventPatch[]) {
+      const ownerId = await seedUser()
+      const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+      await Promise.all(patches.map(patch => applyEventPatch(eventId, patch, selfActor(ownerId), { db })))
+      return loadEvent(eventId)
+    }
+
+    it('drops the last day when the times are saved last', async () => {
+      expect(await patchAtOnce({}, lastDay, { startTime: '18:30' })).toMatchObject({ endDate: null, startTime: '18:30' })
+      expect(await patchAtOnce({ startTime: '18:30' }, { ...lastDay, startTime: null }, { endTime: '20:00' }))
+        .toMatchObject({ endDate: null, duration: 90 })
+    })
+
+    it('drops the times when the last day is saved last', async () => {
+      expect(await patchAtOnce({}, { startTime: '18:30', duration: 90 }, lastDay))
+        .toMatchObject({ ...lastDay, startTime: null, duration: null })
+    })
+  })
 })
 
 describe('applyEventPatch — Authorization', () => {

@@ -119,7 +119,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `useAsyncData` lädt bei vorhandenem Cache nicht neu. Die Seite stößt das nach dem Einhängen selbst an.
 - Beim Bearbeiten nur das Geänderte senden (`eventPatch`). Kommt währenddessen ein neuerer Stand an, bleiben die eigenen Änderungen, alles andere folgt ihm (`followEvent`). Vorbild `app/pages/events/[id]/bearbeiten.vue`.
 - Ein neues Feld im Event-Formular braucht einen Eintrag in `eventFormValues` und `eventFields` (`event-form.ts`), in `FIELD_CHECKS` (`event-draft.ts`) und in den Schemas von `POST` und `PATCH /api/events`. Fehlt es im Schema, verwirft der Server es still.
-- Uhrzeiten und letzter Tag eines Events schließen sich aus. Werte im Formular deshalb nur über `withOneSchedule`, `moveStart`, `moveFirstDay` und `switchMultiDay` zusammensetzen.
+- Uhrzeiten und letzter Tag eines Events schließen sich aus. Werte im Formular deshalb nur über `withChanges`, `moveStart`, `moveFirstDay` und `switchMultiDay` zusammensetzen.
 - Ob ein Event vergangen ist, sagt `isEventPast(event)` mit dem letzten Tag, in Abfragen `lastDayColumn`. `isDayPast` prüft nur einen einzelnen Tag, etwa eine Eingabe.
 - Die Zeile über dem Button (`notifiedCount`) und der Server (`notifyEventChanged`) entscheiden getrennt, wer benachrichtigt wird. Immer beide ändern.
 - Zum Neuladen `reload()` aus `useEventDetail` und `useEventThread` nehmen: `refresh()` leert bei einem Fehler die Daten.

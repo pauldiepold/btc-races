@@ -1,5 +1,6 @@
 import type { RegistrationDisciplinePair } from '../types/db'
-import { daysUntilDeadline, deadlineCountdown, isDeadlineExpired, type EventDays } from './deadlines'
+import { daysUntilDeadline, deadlineCountdown, isDeadlineExpired } from './deadlines'
+import type { EventDays } from './event-days'
 import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
 import { isDeadlineLocked, isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'

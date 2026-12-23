@@ -6,8 +6,6 @@ export const adminLateRegistration = defineNotificationType({
   type: 'admin_late_registration',
   actor: 'optional',
   meta: {
-    label: 'Admin: Späte LADV-Anmeldung',
-    description: 'Wenn sich jemand kurz vor Meldeschluss zu einem LADV-Event anmeldet.',
     adminOnly: true,
   },
   defaults: {

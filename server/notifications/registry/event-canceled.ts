@@ -7,8 +7,6 @@ export const eventCanceled = defineNotificationType({
   type: 'event_canceled',
   actor: 'optional',
   meta: {
-    label: 'Event abgesagt',
-    description: 'Wenn ein Event abgesagt wird, für das du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {

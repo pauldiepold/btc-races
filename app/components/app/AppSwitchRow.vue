@@ -5,6 +5,9 @@
  */
 defineProps<{
   label: string
+  /** Kleine Zeile unter dem Namen. */
+  description?: string
+  icon?: string
   disabled?: boolean
 }>()
 
@@ -14,6 +17,8 @@ defineSlots<{
 }>()
 
 const value = defineModel<boolean>({ required: true })
+
+const descriptionId = useId()
 </script>
 
 <template>
@@ -21,12 +26,23 @@ const value = defineModel<boolean>({ required: true })
     class="flex min-h-11 items-center gap-3"
     :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
   >
+    <UIcon
+      v-if="icon"
+      :name="icon"
+      class="size-[22px] shrink-0 text-muted"
+    />
     <span class="min-w-0 flex-1">
       <slot><span class="font-semibold">{{ label }}</span></slot>
+      <span
+        v-if="description"
+        :id="descriptionId"
+        class="block text-sm text-muted"
+      >{{ description }}</span>
     </span>
     <USwitch
       v-model="value"
       :aria-label="label"
+      :aria-describedby="description ? descriptionId : undefined"
       :disabled="disabled"
       class="shrink-0"
       :ui="{

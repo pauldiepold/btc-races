@@ -5,8 +5,6 @@ export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
   actor: 'none',
   meta: {
-    label: 'Event-Erinnerung',
-    description: '2 Tage vor Beginn eines Events, für das du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {

@@ -6,8 +6,6 @@ export const ladvRegistered = defineNotificationType({
   type: 'ladv_registered',
   actor: 'required',
   meta: {
-    label: 'LADV-Meldung bestätigt',
-    description: 'Wenn der Coach dich für einen Wettkampf in LADV gemeldet hat.',
     adminOnly: false,
   },
   defaults: {

@@ -133,7 +133,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Preference-Resolution (mandatory > user override > default) und Per-Delivery-Logging beim Versand — #57
 - E-Mail-Templates für alle Notification-Typen in `app/emails/` — #58
 - Event-typ-abhängige Labels ("Wettkampf"/"Training"/"Event") in E-Mail-Bodies, -Subjects und Push-Titeln via `getEventTypeLabel` / `getNewEventLabel` aus `shared/utils/registration.ts` — #161, #165
-- Preferences-UI unter `/profil/benachrichtigungen` (E-Mail/Push-Toggles pro Kategorie, mandatory-Toggles disabled, zusammengehörige Typen in einer Gruppe) — #63, #140
+- Einstellungen unter `/profil/benachrichtigungen`: je Thema eine Zeile mit den aktiven Kanälen, die Schalter für Push und E-Mail liegen im Sheet und gelten sofort. Pflicht-Kanäle zeigen „Immer an“, Admins sehen zusätzlich „Für Admins“ samt „Späte Anmeldungen“. Zuordnung der Arten und alle Texte stehen in `shared/utils/notification-topics.ts`. Gespeichert wird je Schalter, bei einem Fehler springt nur er zurück (`useNotificationPreferences`) — #63, #140, #372
 - Trigger zentral in `server/notifications/triggers.ts` (alle als `triggerXxxNotification`) — Endpoints rufen synchron awaited auf, damit der Job-INSERT in Cloudflare Workers nicht durch Response-Termination verloren geht — #133
 - Verdrahtete Trigger in API-Handlern (legen jeweils einen Queue-Job an) — #64, #119, #129
   - N-01 LADV-Meldung bestätigt → Mitglied (mit lesbaren Disziplin-/AK-Labels)
@@ -172,7 +172,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Subscription-API: `POST /api/push/subscribe` (Upsert), `DELETE /api/push/subscribe`, `GET /api/push/vapid-public-key`
 - Per-Endpoint-Zustellung mit automatischem Aufräumen abgelaufener Subscriptions (HTTP 410/404)
 - Composable `usePushNotifications` mit Support-/Permission-/Subscription-/iOS-/PWA-Detection und subscribe/unsubscribe — #61
-- Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`), Push-Toggles nur bei erfolgreichem Server-Sync — #109
+- Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`) — #109. Push je Thema ist unabhängig davon einstellbar — #372
 - Persistenter Top-Banner (`PushBanner.vue`) für nicht-abonnierte User, dismiss-Persistenz via localStorage. Er und der Hinweis auf der Startseite erscheinen auch auf iPhone und iPad ohne installierte App, andere Browser ohne Push sehen keinen (`needsPushNotice`) — #371
 - Auf der Startseite steht der Hinweis mobil stattdessen als erste Zeile der Eventliste (`PushNotice`, am Desktop bleibt der Banner). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts — #341
 - Push-Dialog (`PushModal.vue`) als `AppSheet`, Zurück schließt ihn. Drei Fälle: „Push aktivieren“ mit den Themen, „Erst die App installieren“ mit dem Weg zur Anleitung und „Push erlauben“ mit den Schritten für das eigene Gerät (`shared/utils/push-dialog.ts`). Lehnt man die Frage des Browsers ab, wechselt er zu „Push erlauben“, bei einem Fehler bleibt er mit Meldung offen — #346, #371

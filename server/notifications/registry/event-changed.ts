@@ -14,8 +14,6 @@ export const eventChanged = defineNotificationType({
   type: 'event_changed',
   actor: 'optional',
   meta: {
-    label: 'Event geändert',
-    description: 'Wenn sich Datum, Uhrzeit oder Ort eines Events ändern, für das du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {

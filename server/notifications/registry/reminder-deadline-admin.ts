@@ -11,8 +11,6 @@ export const reminderDeadlineAdmin = defineNotificationType({
   type: 'reminder_deadline_admin',
   actor: 'none',
   meta: {
-    label: 'Admin: Meldefrist-Erinnerung',
-    description: '3 Tage vor Ablauf der Meldefrist für alle aktiven Events.',
     adminOnly: true,
   },
   defaults: {

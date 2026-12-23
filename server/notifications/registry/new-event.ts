@@ -6,8 +6,6 @@ export const newEvent = defineNotificationType({
   type: 'new_event',
   actor: 'required',
   meta: {
-    label: 'Neues Event',
-    description: 'Wenn ein neuer Wettkampf veröffentlicht wird.',
     adminOnly: false,
   },
   defaults: {

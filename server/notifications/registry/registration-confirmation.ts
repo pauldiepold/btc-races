@@ -6,8 +6,6 @@ export const registrationConfirmation = defineNotificationType({
   type: 'registration_confirmation',
   actor: 'none',
   meta: {
-    label: 'Anmeldebestätigung',
-    description: 'Wenn du dich erfolgreich für einen LADV-Wettkampf angemeldet hast.',
     adminOnly: false,
   },
   defaults: {

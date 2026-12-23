@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
+import { threadRowLabel, threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
 
 const ME = 1
 
@@ -139,5 +139,24 @@ describe('threadRowOrigin', () => {
     ['social', 'Social-Event am 5. Mai'],
   ] as const)('names the kind of an event: %s', (type, expected) => {
     expect(threadRowOrigin({ roomSlug: 'races', event: { type, date: '2026-05-05', endDate: null } }, now)).toBe(expected)
+  })
+})
+
+describe('threadRowLabel', () => {
+  it('names room and announcement like the full origin', () => {
+    expect(threadRowLabel({ roomSlug: 'races', event: null })).toBe('Races')
+    expect(threadRowLabel({ roomSlug: 'announcements', event: null })).toBe('Ankündigung')
+  })
+
+  it.each([
+    ['ladv', 'Wettkampf'],
+    ['training', 'Training'],
+    ['social', 'Social-Event'],
+  ] as const)('leaves out the date of an event: %s', (type, expected) => {
+    expect(threadRowLabel({ roomSlug: 'races', event: { type, date: '2026-05-05' } })).toBe(expected)
+  })
+
+  it('says when an event has no date', () => {
+    expect(threadRowLabel({ roomSlug: 'training', event: { type: 'training', date: null } })).toBe('Training ohne Termin')
   })
 })

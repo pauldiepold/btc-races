@@ -36,16 +36,24 @@ export function threadRowPreview(
   return `${commentAuthorLabel(comment.userId, comment.authorFirstName, ownUserId)}: ${markdownToLine(comment.body)}`
 }
 
-/** Woher der Eintrag kommt: Raum, „Ankündigung“, „Training am 5. Mai“, „Social-Event, 1.–5. Mai“ oder „Wettkampf ohne Termin“. */
+/** Woher der Eintrag kommt, ohne Datum: Raum, „Ankündigung“, „Training“ oder „Wettkampf ohne Termin“. Das Datum zeigt das Datumsblatt. */
+export function threadRowLabel(
+  { roomSlug, event }: { roomSlug: RoomSlug, event: Pick<EventDays, 'date'> & { type: EventType } | null },
+): string {
+  if (!event) return isAnnouncementRoom(roomSlug) ? 'Ankündigung' : roomTitle(roomSlug)
+  // Die allgemeine Bezeichnung für Social ist nur „Event“, hier soll die Art erkennbar sein.
+  const label = event.type === 'social' ? 'Social-Event' : getEventTypeLabel(event.type)
+  return event.date ? label : `${label} ohne Termin`
+}
+
+/** Dasselbe mit Datum, zum Vorlesen: Raum, „Ankündigung“, „Training am 5. Mai“, „Social-Event, 1.–5. Mai“ oder „Wettkampf ohne Termin“. */
 export function threadRowOrigin(
   thread: { roomSlug: RoomSlug, event: EventDays & { type: EventType } | null },
   now: Date,
 ): string {
-  const { roomSlug, event } = thread
-  if (!event) return isAnnouncementRoom(roomSlug) ? 'Ankündigung' : roomTitle(roomSlug)
-  // Die allgemeine Bezeichnung für Social ist nur „Event“, hier soll die Art erkennbar sein.
-  const label = event.type === 'social' ? 'Social-Event' : getEventTypeLabel(event.type)
-  if (!event.date) return `${label} ohne Termin`
+  const { event } = thread
+  const label = threadRowLabel(thread)
+  if (!event?.date) return label
   if (event.endDate) {
     const year = [event.date, event.endDate].some(day => isOtherYear(day, now))
     return `${label}, ${dayRangeLabel(event.date, event.endDate, { year })}`

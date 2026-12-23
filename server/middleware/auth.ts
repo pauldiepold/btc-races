@@ -1,5 +1,5 @@
 import { db } from 'hub:db'
-import { hasAppAccess } from '~~/server/members/session-access'
+import { loadSessionUser } from '~~/server/members/session-access'
 import { GUEST_VIEW_HEADER } from '~~/shared/utils/lost-session'
 
 export default defineEventHandler(async (event) => {
@@ -25,19 +25,23 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  // Die Session überlebt das Ende der Mitgliedschaft. Nach `clearUserSession` sehen
-  // auch die Handler dieses Requests keine Session mehr.
-  const { user } = await getUserSession(event)
-  const isMember = !!user && await hasAppAccess(db, user.id)
-  if (user && !isMember) {
+  // Die Session überlebt das Ende der Mitgliedschaft und einen Rollenwechsel. Nach `clearUserSession`
+  // und `replaceUserSession` sehen auch die Handler dieses Requests den neuen Stand.
+  const { id: _sessionId, ...session } = await getUserSession(event)
+  const currentUser = session.user ? await loadSessionUser(db, session.user) : null
+  if (session.user && !currentUser) {
     await clearUserSession(event)
+  }
+  else if (currentUser && currentUser !== session.user) {
+    // Nicht `setUserSession`: Das hängt die neuen Bereiche an die alten an.
+    await replaceUserSession(event, { ...session, user: currentUser })
   }
 
   // Ohne Session geht es dort als Gast weiter, alle anderen /api/-Routen antworten mit 401
   if (!isPublicEventsRoute) {
     await requireUserSession(event)
   }
-  else if (!isMember) {
+  else if (!currentUser) {
     // Daran erkennt eine offene App, dass ihre Session weg ist (`lost-session.client.ts`)
     setResponseHeader(event, GUEST_VIEW_HEADER, '1')
   }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { hasAppAccess, isSessionUserAllowed } from '~~/server/members/session-access'
+import { currentSessionUser, isSessionUserAllowed, loadSessionUser } from '~~/server/members/session-access'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 describe('isSessionUserAllowed', () => {
@@ -16,7 +16,37 @@ describe('isSessionUserAllowed', () => {
   })
 })
 
-describe('hasAppAccess', () => {
+describe('currentSessionUser', () => {
+  const sessionUser = { id: 7, firstName: 'Kim', role: 'admin' as const, sections: ['Coaches', 'Lauf'] }
+
+  it('takes the admin role away from a running session', () => {
+    const member = { membershipStatus: 'active' as const, role: 'member' as const, sections: ['Lauf'] }
+
+    expect(currentSessionUser(sessionUser, member))
+      .toEqual({ id: 7, firstName: 'Kim', role: 'member', sections: ['Lauf'] })
+  })
+
+  it('keeps the very same user while role and sections are unchanged', () => {
+    const member = { membershipStatus: 'active' as const, role: 'admin' as const, sections: ['Coaches', 'Lauf'] }
+
+    expect(currentSessionUser(sessionUser, member)).toBe(sessionUser)
+  })
+
+  it('treats a member without role and sections like the login does', () => {
+    const member = { membershipStatus: 'active' as const, role: null, sections: null }
+
+    expect(currentSessionUser(sessionUser, member)).toMatchObject({ role: 'member', sections: [] })
+  })
+
+  it.each([
+    ['an inactive member', { membershipStatus: 'inactive' as const, role: 'admin' as const, sections: ['Coaches', 'Lauf'] }],
+    ['a member who no longer exists', undefined],
+  ])('has no user for %s', (_, member) => {
+    expect(currentSessionUser(sessionUser, member)).toBeNull()
+  })
+})
+
+describe('loadSessionUser', () => {
   let testDb: TestDb
 
   beforeEach(async () => {
@@ -27,24 +57,44 @@ describe('hasAppAccess', () => {
     await testDb.cleanup()
   })
 
-  async function seedMember(membershipStatus: 'active' | 'inactive') {
-    const [member] = await testDb.db.insert(testDb.schema.users)
-      .values({ email: `${membershipStatus}@example.com`, membershipStatus })
-      .returning()
-    return member!.id
+  type NewMember = Partial<typeof testDb.schema.users.$inferInsert>
+
+  /** Legt ein Mitglied an und gibt zurück, was seit dem Login in dessen Session steht. */
+  async function seedMember(email: string, member: NewMember) {
+    const [row] = await testDb.db.insert(testDb.schema.users).values({ email, ...member }).returning()
+    return { id: row!.id, email, role: 'member' as const, sections: ['Lauf'] }
   }
 
-  it('follows the current status of the member, not that of others', async () => {
-    const active = await seedMember('active')
-    const inactive = await seedMember('inactive')
+  it('grants a newly assigned role to a running session, with a single query', async () => {
+    await seedMember('other@example.com', { membershipStatus: 'active', role: 'superuser' })
+    const sessionUser = await seedMember('kim@example.com', {
+      membershipStatus: 'active', role: 'admin', sections: ['Lauf', 'Coaches'],
+    })
+    const queriesBefore = testDb.queries.length
 
-    expect(await hasAppAccess(testDb.db, active)).toBe(true)
-    expect(await hasAppAccess(testDb.db, inactive)).toBe(false)
+    expect(await loadSessionUser(testDb.db, sessionUser))
+      .toEqual({ ...sessionUser, role: 'admin', sections: ['Lauf', 'Coaches'] })
+    expect(testDb.queries.length - queriesBefore).toBe(1)
   })
 
-  it('refuses a member who no longer exists', async () => {
-    await seedMember('active')
+  it('keeps the very same user while nothing has changed', async () => {
+    const sessionUser = await seedMember('kim@example.com', {
+      membershipStatus: 'active', role: 'member', sections: ['Lauf'],
+    })
 
-    expect(await hasAppAccess(testDb.db, 4711)).toBe(false)
+    expect(await loadSessionUser(testDb.db, sessionUser)).toBe(sessionUser)
+  })
+
+  it('has no user once the membership has ended, whatever the status of others', async () => {
+    await seedMember('other@example.com', { membershipStatus: 'active' })
+    const sessionUser = await seedMember('kim@example.com', { membershipStatus: 'inactive' })
+
+    expect(await loadSessionUser(testDb.db, sessionUser)).toBeNull()
+  })
+
+  it('has no user when the member no longer exists', async () => {
+    const sessionUser = await seedMember('kim@example.com', { membershipStatus: 'active' })
+
+    expect(await loadSessionUser(testDb.db, { ...sessionUser, id: 4711 })).toBeNull()
   })
 })

@@ -22,13 +22,21 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Event-Typ** *(`EventType`)* — diskriminiert Domain-Verhalten und UI-Form eines Events. Heute fünf Werte: `ladv`, `ladv_external`, `competition`, `training`, `social`.
 
+**Event-Art** *(`EventCategory`)* — fasst Event-Typen für Anzeige und Filter zusammen. Drei Werte: **Wettkampf** (`ladv`, `ladv_external`, `competition`), **Training** (`training`), **Social** (`social`). Jeder Event-Typ gehört zu genau einer Art. In der UI kurz „Art“.
+_Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
+
+**Priorität** *(`priority`)* — A, B oder C bei einem Wettkampf. Legt der Coach für den Verein fest.
+
+**Untergrund** *(`raceType`)* — worauf ein Wettkampf gelaufen wird: Bahn, Straße oder Trail.
+_Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Streckentyp“ (klingen nach Distanz, die gehört zur **Disziplin**).
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `isPubliclyVisible` — sichtbar ohne Login.
-- `hasCompetitionMetadata` — `priority`, `raceType`, `championshipType` werden gepflegt.
+- `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
-- `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Modal, Stand-Harmonisierung, N-01/N-02/N-03). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
+- `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, N-01/N-02/N-03). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
 - `status` — Lifecycle: `initial`, `validInitial`, `validNext`.
 - `showsRegistrationDeadline` — Frist wird in der UI angezeigt.
 - `enforcesDeadline` — Frist ist ein harter Cutoff für Non-Admin. Impliziert `showsRegistrationDeadline`.
@@ -36,7 +44,7 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 Regeln, die *nicht* in den Caps liegen (universell, im Helper):
 - Admin-Aktor umgeht jede Deadline (`isDeadlineEnforcedFor` in `server/registration/rules.ts`).
-- `cancel` wird nie durch die Deadline geblockt.
+- `cancel` wird nie durch die Deadline geblockt (wohl aber durch die **Anmelde-Sperre**, siehe *Aktor (Anmeldung)*).
 - `change-wish` wird nur enforced, wenn der Typ `hasWishDisciplines` hat.
 
 Neuer Event-Typ = **ein Eintrag** in der Tabelle. UI- und Server-Branches lesen aus den Caps (Migration läuft schrittweise via Issues #188, #189, #190, #191, #192).
@@ -62,14 +70,17 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **Wunschstand** *(`wishDisciplines`)* — Liste der Disziplinen + Altersklassen, die der Athlet zu starten wünscht. Nur bei `ladv` befüllt. **Wird nur vom Athleten direkt gepflegt** (oder indirekt vom Coach über LADV-Stand-Harmonisierung, siehe unten).
 
-**LADV-Stand** *(`ladvDisciplines`)* — Liste der Disziplinen, die tatsächlich an LADV gemeldet sind. `null` = nichts gemeldet (oder LADV-Abmeldung erfolgt). **Wird ausschließlich vom Coach gepflegt** — entweder direkt (Coach-Modal) oder beim Admin-Anmelden via `setLadvStandImmediately`.
+**LADV-Stand** *(`ladvDisciplines`)* — Liste der Disziplinen, die tatsächlich an LADV gemeldet sind. `null` = nichts gemeldet (oder LADV-Abmeldung erfolgt). **Wird ausschließlich vom Coach gepflegt** — entweder direkt (Coach-Ansicht) oder beim Admin-Anmelden via `setLadvStandImmediately`.
 
 **Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand). Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
 
-**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Modal, Event-Detailseite, Event-Card).
+**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Ansicht, Event-Detailseite, Eventliste).
+
+**LADV-Meldestatus** — was ein Mitglied über seine eigene Anmeldung bei LADV wissen muss: gemeldet, noch nicht gemeldet, Änderung offen oder Abmeldung offen. Ergibt sich aus dem Vergleich von **Wunschstand** und **LADV-Stand**.
+_Avoid_: „LADV-Stand“, wenn der Vergleich gemeint ist.
 
 **Meldeliste** — die LADV-seitige Übersicht aller Meldungen für einen Wettkampf (`ladv.de/meldung/anmeldungen/{ladvId}`). Externe Seite, öffnet im neuen Tab. Nur relevant für Events mit `ladvId`.
-_Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`EventRegistrationList`), ein anderes Konzept.
+_Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`RegistrationListSheet`), ein anderes Konzept.
 
 ## Event-Lifecycle
 
@@ -78,6 +89,10 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Even
 **Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (`requireSuperuser`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
+
+**Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
+
+**Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Niemand kann ein Event in die Vergangenheit legen, weder beim Erstellen noch beim Import oder Verschieben; nur der LADV-Sync übernimmt auch ein vergangenes Datum.
 
 ## Aktor (Event)
 
@@ -103,12 +118,13 @@ Die Unterscheidung admin vs. superuser ist eine HTTP-Auth-Entscheidung (`require
 **Aktor** *(`actor`)* — wer eine Anmelde-Operation auslöst. Zwei Arten:
 
 - **Self** — das Mitglied selbst handelt an seiner eigenen Anmeldung.
-- **Admin** — Coach/Admin/Superuser handelt im Auftrag eines anderen Mitglieds (Admin-Anmeldung, Coach-Modal, Status-Korrektur).
+- **Admin** — Coach/Admin/Superuser handelt im Auftrag eines anderen Mitglieds (Admin-Anmeldung, Coach-Ansicht, Status-Korrektur).
 
 Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldungen werden immer von Menschen ausgelöst, LADV-Sync rührt das Anmeldungs-Aggregat nicht an. Die Unterscheidung admin vs. superuser ist eine HTTP-Auth-Entscheidung (`requireAdmin` akzeptiert beide) und gehört nicht in die Domäne.
 
 **Aktor-spezifische Regeln im Anmelde-Modul:**
 - **Deadline-Bypass** — Admin darf nach abgelaufener Meldefrist anmelden/ändern. Self nicht.
+- **Anmelde-Sperre** — bei einem **vergangenen** oder abgesagten Event kann Self an der eigenen Anmeldung nichts mehr ändern: anmelden, Status (auch abmelden), Wunschstand, Notiz. Admin darf bei einem vergangenen Event weiter anmelden und korrigieren; bei einem abgesagten Event bestehende Anmeldungen korrigieren, aber niemanden neu anmelden. Kommentare sind nicht betroffen.
 - **Startpass-Pflicht** — bei `ladv` ist ein gültiger LADV-Startpass für *jede* Anmeldung erforderlich, egal ob Self oder Admin.
 - **Wunschstand pflegen** — nur Self.
 - **LADV-Stand pflegen** — nur Admin.
@@ -129,6 +145,15 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 
 Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
 
+## Benachrichtigungs-Einstellungen
+
+**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
+_Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
+
+**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt, etwa E-Mail bei Absagen.
+
+**Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
+
 ## Installierte App
 
 **Installierte App** — die zum Home-Bildschirm hinzugefügte, im Standalone-Modus laufende Variante von Berlin Track Club (technisch eine PWA). Nutzerseitig heißt sie immer „App" bzw. „installierte App" — der Begriff „PWA" erscheint nie in der UI.
@@ -143,17 +168,23 @@ Auf iOS sind Web-Push-Benachrichtigungen nur in der installierten App möglich, 
 **Thread** — technischer Oberbegriff für die Einheit, an der ein **Kommentar**-Stream hängt; liegt in genau einem **Raum**. Zwei Arten, diskriminiert über `eventId`: **Event-Thread** und **Beitrag**.
 _Avoid_: „Thread" user-facing — dort heißt es **Beitrag** bzw. **Kommentare**.
 
-**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite.
+**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite. Bearbeiten darf ihn nur der Autor, löschen der Autor oder ein Admin; für eine **Ankündigung** gilt eine Ausnahme.
 _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
-**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Wird inline auf der Event-Detailseite gerendert, hat keine eigene URL.
+**Ankündigung** — ein Beitrag im Raum **Ankündigungen**. Sie spricht für den Verein, nicht nur für ihren Autor: Deshalb darf jeder Admin sie bearbeiten, auch wenn ein anderer sie geschrieben hat.
 
-**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht"). Nur neue Kommentare heben die Sortier-Aktivität (`lastActivityAt`) des Threads — Edits und Löschungen nicht.
+**Entwurf** — ein angefangener, noch nicht veröffentlichter Beitrag, ein noch nicht erstelltes Event oder eine noch nicht gespeicherte Änderung an einem von beiden. Er liegt nur auf dem Gerät, auf dem er geschrieben wurde, und gehört dem Mitglied, das ihn schrieb.
 
-**Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige.
+**Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag, und nur, solange er nicht gelöschte Kommentare hat.
+
+**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+
+**Letzte Aktivität** — Zeitpunkt des neuesten nicht gelöschten Kommentars eines Threads, ohne Kommentare der seiner Anlage. Bestimmt Reihenfolge und Zeitangabe in der Beitrags-Liste. Bearbeiten und Anheften ändern sie nicht; wird der neueste Kommentar gelöscht, fällt sie auf den davor zurück.
+
+**Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige. Ein Beitrag gilt ebenso als bearbeitet, wenn sein Titel oder Body nach dem Anlegen geändert wurde.
 _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` da.
 
-**Angehefteter Kommentar** — ein im Thread hervorgehobener Kommentar (max. 3 pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Erscheint zusätzlich oben in einem „Wichtig"-Block. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
+**Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
 
 **Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf in v1: **Ankündigungen**, Training, Team, Races, Social. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Races, `social`→Social).
 

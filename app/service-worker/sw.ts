@@ -2,6 +2,7 @@
 
 import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
 import { setCatchHandler } from '@vite-pwa/workbox-swkit/routing'
+import { legacyEventCommentsPath } from '../../shared/utils/thread-reference'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -60,7 +61,9 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = (event.notification.data?.url as string | undefined) ?? '/'
-  const target = new URL(url, self.location.origin)
+  const linked = new URL(url, self.location.origin)
+  // Sonst träfe ein älterer Push den Tab mit dem offenen Event und holte nur ihn nach vorn.
+  const target = new URL(legacyEventCommentsPath(linked) ?? linked.href, self.location.origin)
 
   event.waitUntil(
     (async () => {
@@ -74,7 +77,10 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of allClients) {
         const clientUrl = new URL(client.url)
         if (clientUrl.pathname === target.pathname && 'focus' in client) {
-          return client.focus()
+          await client.focus()
+          // Der Beitrag springt damit zum neuesten Kommentar (`#neueste`).
+          client.postMessage({ type: 'notification-opened', hash: target.hash })
+          return
         }
       }
 

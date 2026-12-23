@@ -1,19 +1,15 @@
 <script setup lang="ts">
-const { loggedIn } = useUserSession()
-const push = usePushNotifications()
+const { needsNotice, needsInstallFirst, init, dismissBanner } = usePushNotifications()
+const route = useRoute()
+
+// Auf der Anleitung selbst führt der Hinweis nirgendwohin, solange die App noch fehlt.
+const visible = computed(() => needsNotice.value && !(needsInstallFirst.value && route.path === '/installieren'))
 
 const modalOpen = ref(false)
 
 onMounted(() => {
-  push.init()
+  init()
 })
-
-const visible = computed(() =>
-  loggedIn.value
-  && push.isSupported.value
-  && !push.isSubscribed.value
-  && !push.bannerDismissed.value,
-)
 </script>
 
 <template>
@@ -25,12 +21,12 @@ const visible = computed(() =>
   >
     <div
       v-if="visible"
-      class="border-b border-yellow-500/30 bg-yellow-500/10"
+      class="border-b border-primary/30 bg-primary/10"
     >
       <UContainer class="flex items-center gap-3 py-2">
         <UIcon
           name="i-ph-bell-ringing-bold"
-          class="size-5 text-primary shrink-0"
+          class="size-5 text-(--accent-text) shrink-0"
         />
         <p class="text-sm text-highlighted flex-1 min-w-0">
           <span class="font-medium">Push-Benachrichtigungen aktivieren</span>
@@ -40,6 +36,7 @@ const visible = computed(() =>
           label="Aktivieren"
           color="primary"
           size="sm"
+          aria-haspopup="dialog"
           @click="modalOpen = true"
         />
         <UButton
@@ -48,10 +45,11 @@ const visible = computed(() =>
           variant="ghost"
           size="sm"
           aria-label="Banner schließen"
-          @click="push.dismissBanner()"
+          @click="dismissBanner()"
         />
       </UContainer>
-      <PushModal v-model:open="modalOpen" />
     </div>
   </Transition>
+  <!-- Außerhalb des Banners: Nach dem Aktivieren verschwindet er, der Dialog schließt selbst. -->
+  <PushModal v-model:open="modalOpen" />
 </template>

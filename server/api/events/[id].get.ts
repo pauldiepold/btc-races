@@ -1,5 +1,6 @@
 import { db, schema } from 'hub:db'
 import { asc, eq, sql } from 'drizzle-orm'
+import { authorName } from '~~/server/threads/author'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
@@ -105,9 +106,7 @@ export default defineEventHandler(async (event): Promise<EventDetail | EventPubl
         columns: { firstName: true, lastName: true },
       })
     : null
-  const createdByName = creator
-    ? [creator.firstName, creator.lastName ? `${creator.lastName[0]}.` : null].filter(Boolean).join(' ') || null
-    : null
+  const createdByName = creator ? authorName(creator) : null
 
   const result: EventDetail = {
     ...dbEvent,

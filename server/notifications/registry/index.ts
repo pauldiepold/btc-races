@@ -50,7 +50,7 @@ export type NotificationRegistry = typeof notificationRegistry
 export type NotificationDefinitionFor<T extends NotificationType> = NotificationRegistry[T]
 
 /**
- * Alle Notification-Types in stabiler Reihenfolge (UI-Reihenfolge).
+ * Alle Notification-Types. Reihenfolge und Texte der Einstellungen stehen in `notification-topics.ts`.
  */
 export const NOTIFICATION_TYPES = Object.keys(notificationRegistry) as [NotificationType, ...NotificationType[]]
 

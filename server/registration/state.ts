@@ -6,6 +6,6 @@ import { getValidInitialStatuses } from '~~/shared/utils/event-types/capabilitie
 
 export { getInitialStatus, getValidNextStatuses } from '~~/shared/utils/registration'
 
-export const VALID_INITIAL: Record<EventType, RegistrationStatus[]> = Object.fromEntries(
+export const VALID_INITIAL: Record<EventType, RegistrationStatus[]> = Object.fromEntries<RegistrationStatus[]>(
   EVENT_TYPES.map(type => [type, getValidInitialStatuses(type)]),
 ) as Record<EventType, RegistrationStatus[]>

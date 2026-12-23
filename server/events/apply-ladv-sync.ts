@@ -1,7 +1,8 @@
+import { EventError } from './errors'
 import { mergeLadvSync } from './merge-ladv-sync'
 import { decideCancelNotifications, decideChangeNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
-import { updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
+import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
 import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import type { NormalizedLadvData } from '~~/shared/types/ladv'
 
@@ -15,13 +16,17 @@ export type ApplyLadvSyncResult = {
   cancelled: boolean
 }
 
+/** Liest das Event selbst: Wer es vor dem LADV-Abruf geladen hat, kennt nicht, was währenddessen gespeichert wurde. */
 export async function applyLadvSync(
-  dbEvent: EventRow,
+  eventId: number,
   ladvData: NormalizedLadvData,
   deps: ApplyLadvSyncDeps,
 ): Promise<ApplyLadvSyncResult> {
   const { db } = deps
   const now = new Date()
+
+  const dbEvent = await loadEventById(db, eventId)
+  if (!dbEvent) throw new EventError('event_not_found')
 
   const mergeUpdates = mergeLadvSync(dbEvent, ladvData)
 

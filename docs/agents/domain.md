@@ -17,9 +17,6 @@ Single-context repo:
 /
 ├── GLOSSARY.md
 ├── docs/adr/
-│   ├── 0001-domain-error-mapping.md
-│   ├── 0002-vereinheitlichtes-thread-aggregat.md
-│   └── 0003-notification-membership-filter.md
 ├── app/
 ├── server/
 └── shared/

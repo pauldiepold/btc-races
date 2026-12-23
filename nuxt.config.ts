@@ -70,8 +70,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/profil': { redirect: '/profil/meine-anmeldungen' },
-    '/meine-anmeldungen': { redirect: '/profil/meine-anmeldungen' },
+    '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
+    '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
   },
 
@@ -166,13 +166,13 @@ export default defineNuxtConfig({
       short_name: 'Berlin Track Club',
       description: 'Wettkampf & Trainingsverwaltung des Berlin Track Clubs',
       lang: 'de',
-      theme_color: '#ffb700',
+      theme_color: '#09090b',
       background_color: '#18181b',
       display: 'standalone',
       start_url: '/',
       icons: [
-        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
         { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png', purpose: 'any' },
         { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -180,15 +180,15 @@ export default defineNuxtConfig({
       shortcuts: [
         {
           name: 'Wettkämpfe',
-          url: '/',
+          url: '/?art=wettkampf',
           description: 'Alle aktuellen Wettkämpfe',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
         {
           name: 'Meine Anmeldungen',
-          url: '/profil/meine-anmeldungen',
+          url: '/anmeldungen',
           description: 'Eigene Anmeldungen einsehen',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
       ],
     },

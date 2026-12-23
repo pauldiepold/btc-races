@@ -43,6 +43,17 @@ describe('withRegistrationErrorMapping', () => {
     ).rejects.toMatchObject({ statusCode: 422 })
   })
 
+  it('maps event_past to 422 with a message for the member', async () => {
+    await expect(
+      withRegistrationErrorMapping(async () => {
+        throw new RegistrationError('event_past')
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 422,
+      statusMessage: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',
+    })
+  })
+
   it('maps forbidden to 403', async () => {
     await expect(
       withRegistrationErrorMapping(async () => {

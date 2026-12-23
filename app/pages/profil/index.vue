@@ -1,0 +1,181 @@
+<script setup lang="ts">
+definePageMeta({ title: 'Profil', layout: 'subpage' })
+
+useHead({ title: 'Profil | Berlin Track Club' })
+
+const CAMPAI_ROOM_URL = 'https://app.campai.com/pt/9a0cd/rooms/room/68824da1b5ee20b6a537866d/channel'
+
+const { user } = useUserSession()
+const isSuperuser = computed(() => user.value?.role === 'superuser')
+const isAdmin = computed(() => user.value?.role === 'admin' || isSuperuser.value)
+const roleLabel = computed(() => isSuperuser.value ? 'Superuser' : isAdmin.value ? 'Admin' : null)
+
+const fullName = computed(() => [user.value?.firstName, user.value?.lastName].filter(Boolean).join(' '))
+const avatarUrl = computed(() => user.value?.avatarUrl ? `${user.value.avatarUrl}?size=large` : undefined)
+const sections = computed(() => (user.value?.sections ?? []).join(' · '))
+
+const { isInstalledPwa, isStateKnown, isPushOn, init: initPush } = usePushNotifications()
+onMounted(() => initPush())
+
+const pushDescription = computed(() => {
+  if (!isStateKnown.value) return 'Push und E-Mail'
+  return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
+})
+
+const logoutOpen = ref(false)
+const managementId = useId()
+
+const FOOTER_LINKS = [
+  { 'to': SITE_LINKS.website, 'icon': 'i-ph-globe', 'aria-label': 'Website des Berlin Track Club' },
+  { 'to': SITE_LINKS.instagram, 'icon': 'i-ph-instagram-logo', 'aria-label': 'Instagram' },
+  { 'to': SITE_LINKS.github, 'icon': 'i-ph-github-logo', 'aria-label': 'GitHub' },
+]
+
+/** Trennlinie über jeder Zeile außer der ersten, sie beginnt am Text. */
+const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:before:top-0 *:not-first:before:right-4 *:not-first:before:left-13 *:not-first:before:h-px *:not-first:before:bg-(--ui-border)'
+</script>
+
+<template>
+  <div>
+    <AppTopBar
+      title="Profil"
+      line-on-scroll
+    />
+
+    <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
+      <section
+        aria-label="Person"
+        class="flex items-center gap-4 px-4 pt-2.5 pb-5.5"
+      >
+        <!-- Der Name steht daneben. -->
+        <UAvatar
+          aria-hidden="true"
+          :src="avatarUrl"
+          :alt="fullName"
+          class="size-18 shrink-0 bg-accented text-2xl"
+          :class="{ 'ring-2 ring-primary': isAdmin }"
+          :ui="{ fallback: 'font-bold text-default' }"
+        />
+        <div class="min-w-0 wrap-anywhere text-muted">
+          <p class="font-display text-[22px] leading-7 font-semibold tracking-[-0.01em] text-default">
+            {{ fullName }}
+          </p>
+          <p class="mt-0.5 text-[15px] leading-[21px]">
+            {{ user?.email }}
+          </p>
+          <p
+            v-if="roleLabel || sections"
+            class="mt-0.5 text-sm leading-5"
+          >
+            <span
+              v-if="roleLabel"
+              class="font-semibold text-(--accent-text)"
+            >{{ roleLabel }}</span>{{ roleLabel && sections ? ' · ' : '' }}{{ sections }}
+          </p>
+        </div>
+      </section>
+
+      <section
+        aria-label="Einstellungen"
+        :class="rowsClass"
+      >
+        <AppListRow
+          icon="i-ph-bell"
+          title="Benachrichtigungen"
+          :description="pushDescription"
+          to="/profil/benachrichtigungen"
+          class="min-h-16"
+        />
+        <AppListRow
+          icon="i-ph-sun"
+          title="Darstellung"
+          class="min-h-14"
+        >
+          <template #trailing>
+            <AppColorModeSelect />
+          </template>
+        </AppListRow>
+        <!-- Der Server kennt die installierte App nicht. Dort blendet das CSS die Zeile vom ersten Bild an aus. -->
+        <AppListRow
+          v-if="!isInstalledPwa"
+          icon="i-ph-device-mobile"
+          title="App installieren"
+          to="/installieren"
+          class="min-h-14 [@media(display-mode:standalone)]:hidden"
+        />
+      </section>
+
+      <section
+        v-if="isAdmin"
+        :aria-labelledby="managementId"
+        class="mt-6.5"
+      >
+        <h2
+          :id="managementId"
+          class="px-4 pb-0.5 text-base leading-[22px] tracking-normal"
+        >
+          Verwaltung
+        </h2>
+        <div :class="rowsClass">
+          <AppListRow
+            icon="i-ph-shield-check"
+            title="Admin"
+            description="LADV-Todos, Avatare, API-Sync"
+            to="/admin"
+            class="min-h-16"
+          />
+          <AppListRow
+            v-if="isSuperuser"
+            icon="i-ph-key"
+            title="Superuser"
+            description="Mitglieder und Benachrichtigungen"
+            to="/superuser/notifications"
+            class="min-h-16"
+          />
+        </div>
+      </section>
+
+      <section
+        aria-label="Hilfe und Ausloggen"
+        class="mt-6.5"
+        :class="rowsClass"
+      >
+        <AppListRow
+          icon="i-ph-question"
+          title="Fragen oder Probleme?"
+          description="Schreib uns in Campai"
+          :to="CAMPAI_ROOM_URL"
+          external
+          class="min-h-16"
+        />
+        <AppListRow
+          icon="i-ph-sign-out"
+          title="Ausloggen"
+          :chevron="false"
+          class="min-h-14"
+          @click="logoutOpen = true"
+        />
+      </section>
+
+      <!-- Mobil gibt es keinen Footer. -->
+      <footer class="mt-7.5 flex flex-col items-center text-sm text-muted lg:hidden">
+        <div class="flex gap-1.5">
+          <UButton
+            v-for="link in FOOTER_LINKS"
+            :key="link.to"
+            v-bind="link"
+            target="_blank"
+            color="neutral"
+            variant="ghost"
+            class="size-11 justify-center p-0 text-muted"
+            :ui="{ leadingIcon: 'size-5.5' }"
+          />
+        </div>
+        <p>© {{ new Date().getFullYear() }} · Paul Diepold</p>
+      </footer>
+    </div>
+
+    <LogoutConfirm v-model:open="logoutOpen" />
+  </div>
+</template>

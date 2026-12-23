@@ -1,11 +1,13 @@
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
+
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 
 /**
- * Domain-Fehlercodes des Threads-Moduls (siehe server/threads/errors.ts). Der
- * Server liefert den Code als `statusMessage`; hier wird er nutzerfreundlich
- * übersetzt.
+ * Domain-Fehlercodes des Threads- und des Events-Moduls (server/threads/errors.ts,
+ * server/events/errors.ts). Der Server liefert den Code als `statusMessage`; hier wird
+ * er nutzerfreundlich übersetzt.
  */
-const THREAD_ERROR_MESSAGES: Record<string, string> = {
+const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   forbidden: 'Dafür fehlt dir die Berechtigung.',
   room_not_found: 'Dieser Raum existiert nicht.',
   thread_not_found: 'Dieser Beitrag wurde nicht gefunden.',
@@ -14,7 +16,13 @@ const THREAD_ERROR_MESSAGES: Record<string, string> = {
   comment_too_long: 'Der Kommentar ist zu lang.',
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',
-  pin_limit_reached: 'Es können maximal 3 Kommentare angeheftet werden.',
+  priority_not_allowed: 'Die Priorität können nur Admins setzen.',
+  date_required: 'Das Event braucht ein Datum.',
+  date_in_past: 'Das Datum liegt in der Vergangenheit.',
+  ladv_cancelled: 'Der Wettkampf ist in LADV abgesagt.',
+  invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
+  invalid_last_day: 'Der letzte Tag muss nach dem ersten liegen.',
+  last_day_with_times: 'Ein mehrtägiges Event hat keine Uhrzeiten.',
 }
 
 /**
@@ -27,8 +35,48 @@ export function fetchErrorMessage(err: unknown, fallback: string = DEFAULT_MESSA
   for (const candidate of [data?.message, data?.statusMessage]) {
     if (typeof candidate === 'string' && candidate.trim()) {
       const msg = candidate.trim()
-      return THREAD_ERROR_MESSAGES[msg] ?? msg
+      return DOMAIN_ERROR_MESSAGES[msg] ?? msg
     }
   }
   return fallback
 }
+
+/**
+ * Codes und Meldungen des Anmelde-Moduls (server/registration/errors.ts), die ein Mitglied
+ * treffen können. Alles andere ist nicht für Mitglieder formuliert.
+ */
+const REGISTRATION_ERROR_MESSAGES = new Map([
+  ['deadline_expired', 'Die Meldefrist ist inzwischen abgelaufen.'],
+  ['already_registered', 'Du bist schon angemeldet.'],
+  ['no_ladv_startpass', 'Du hast keinen gültigen LADV-Startpass. Wende dich an den Vorstand.'],
+  // Die Anmelde-Sperre kommt schon als fertige Meldung.
+  ...Object.values(REGISTRATION_LOCK_MESSAGES).map(message => [message, message] as const),
+])
+
+function registrationErrorCode(err: unknown) {
+  return (err as { data?: { message?: unknown } } | null | undefined)?.data?.message
+}
+
+export function registrationErrorMessage(err: unknown, fallback: string): string {
+  return REGISTRATION_ERROR_MESSAGES.get(registrationErrorCode(err) as string) ?? fallback
+}
+
+/** „Person anmelden“: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
+export function adminRegisterErrorMessage(err: unknown, name: string): string {
+  switch (registrationErrorCode(err)) {
+    case 'already_registered': return `${name} ist schon angemeldet.`
+    case 'no_ladv_startpass': return `${name} hat keinen LADV-Startpass.`
+    case 'inactive_member': return `${name} ist kein aktives Mitglied.`
+    default: return registrationErrorMessage(err, 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.')
+  }
+}
+
+/** Für die direkte Antwort: `already_registered` heißt dort nur, dass es schon eine gibt, auch ein „Nein“. */
+export function answerErrorMessage(err: unknown): string {
+  return registrationErrorCode(err) === 'already_registered'
+    ? 'Für dich gibt es schon eine Antwort. Tippe noch einmal, um sie zu ändern.'
+    : registrationErrorMessage(err, 'Deine Antwort wurde nicht gespeichert')
+}
+
+/** Zusatz zur Erfolgsmeldung, wenn das Speichern klappte, das Neuladen danach aber nicht. */
+export const STALE_PAGE_HINT = 'Die Seite zeigt noch den alten Stand. Lade sie neu, sobald du wieder Netz hast.'

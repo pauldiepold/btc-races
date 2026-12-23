@@ -1,17 +1,7 @@
 import { db, schema } from 'hub:db'
 import { asc, eq } from 'drizzle-orm'
 import { requireAdmin } from '~~/server/utils/auth'
-
-export type AdminMemberListItem = {
-  id: number
-  firstName: string | null
-  lastName: string | null
-  email: string
-  avatarUrl: string | null
-  birthYear: number | null
-  gender: 'm' | 'w' | null
-  hasLadvStartpass: boolean
-}
+import type { AdminMemberListItem } from '~~/shared/types/members'
 
 export default defineEventHandler(async (event): Promise<AdminMemberListItem[]> => {
   await requireAdmin(event)

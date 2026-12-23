@@ -2,6 +2,7 @@ import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
 import { LadvService } from '../external-apis/ladv/ladv.service'
 import { normalizeLadvData } from './ladv'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
@@ -59,7 +60,7 @@ export async function runGolive(): Promise<{ result: string }> {
 
   // ─── Schritt 2: Campai-Sync ───────────────────────────────────────────────
   console.log('🔄 Syncing members from Campai...')
-  await runSyncMembers()
+  await runSyncMembers(db, new CampaiContactsService())
 
   // ─── Schritt 3: User-Check ────────────────────────────────────────────────
   const allUsers = await db.query.users.findMany({ columns: { id: true } })

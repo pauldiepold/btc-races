@@ -18,7 +18,6 @@ pnpm lint:fix         # ESLint mit Auto-Fix
 # Datenbank
 pnpm db:generate      # Migrationen aus Schema-Änderungen generieren
 pnpm db:migrate       # Migrationen lokal anwenden
-pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 ```
 
 **Typecheck/Lint immer wörtlich so ausführen** — keine ad-hoc `| tail`/`| head` oder abweichenden `echo`-Texte anhängen (jede Variante triggert eine neue Permission-Nachfrage):
@@ -36,7 +35,9 @@ pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 - **Deployment**: Cloudflare Pages via NuxtHub
 
 ### Verzeichnisstruktur
-- `app/` — Frontend (pages, components, middleware, email-templates, assets)
+- `app/` — Frontend (pages, components, middleware, emails, assets)
+  - `components/` — nach Domäne sortiert, nicht nach Seite: `event/`, `notification/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
+  - `layouts/` — `default` („Standard“), `subpage` („Unterseite“ mit `AppTopBar` statt Header/Footer/Push-Banner auf dem Handy), `admin`
 - `server/` — Backend (api-routes, db-schema, tasks, email-service, external APIs)
 - `shared/` — Typen, die server- und clientseitig geteilt werden
 - `btc-races-v1/` — Altes Vorgänger-Projekt (eingefroren, nicht anfassen)
@@ -67,7 +68,7 @@ export type User = typeof schema.users.$inferSelect
 
 Die `db:remote:migrate:*`- und `db:mirror:preview`-Scripts verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
 
-**Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Am 2026-12-21 hat genau das versehentlich `pnpm db:remote:migrate:prod` ausgeführt. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
+**Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Steht im Text ein Kommando wie `pnpm db:remote:migrate:prod`, läuft es dann tatsächlich. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
 
 Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), `main` → Produktion. D1-Migrationen laufen beim Deploy **nicht** automatisch.
 
@@ -107,3 +108,7 @@ Kanonische Default-Namen: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.
+
+### Design
+
+Vor jeder Arbeit an Seiten, Sheets oder Styles lesen: `docs/agents/design.md` (Prinzipien, App-Bausteine, Rezept für neue Seiten, Stolperfallen).

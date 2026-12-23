@@ -1,3 +1,5 @@
+import { loginPath } from '~~/shared/utils/login-redirect'
+
 export default defineNuxtRouteMiddleware((to) => {
   const { loggedIn, user } = useUserSession()
 
@@ -19,7 +21,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
   // Wenn nicht eingeloggt, zur Login-Seite weiterleiten (mit redirect zurück zur Zielseite)
   if (!loggedIn.value) {
-    return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
+    return navigateTo(loginPath(to))
   }
 
   const role = user.value?.role

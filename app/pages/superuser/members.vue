@@ -257,26 +257,18 @@ async function openDetail(member: MemberAdminOverviewItem) {
     </div>
 
     <!-- Leer -->
-    <div
+    <AppEmptyState
       v-else-if="!filteredMembers.length"
-      class="text-center py-20 text-muted space-y-3"
-    >
-      <UIcon
-        name="i-ph-users"
-        class="size-12 mx-auto opacity-60"
-      />
-      <p class="font-medium text-highlighted">
-        Keine Member gefunden
-      </p>
-      <p class="text-sm">
-        Keine Member passen zu den aktuellen Filtern.
-      </p>
-    </div>
+      icon="i-ph-users"
+      title="Keine Member gefunden"
+      description="Keine Member passen zu den aktuellen Filtern."
+      accent
+    />
 
     <!-- Tabelle -->
     <div
       v-else
-      class="rounded-[--ui-radius] border border-default overflow-hidden overflow-x-auto"
+      class="rounded-md border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>
@@ -525,7 +517,7 @@ async function openDetail(member: MemberAdminOverviewItem) {
             </p>
             <div
               v-else
-              class="rounded-[--ui-radius] border border-default divide-y divide-default"
+              class="rounded-md border border-default divide-y divide-default"
             >
               <div
                 v-for="r in registrations"

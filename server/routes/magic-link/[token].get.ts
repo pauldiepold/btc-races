@@ -2,6 +2,7 @@ import { db, schema } from 'hub:db'
 import { kv } from 'hub:kv'
 import { eq, and, gt } from 'drizzle-orm'
 import type { User } from '#auth-utils'
+import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 const CLAIM_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -16,10 +17,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const rawRedirect = query.redirect as string | undefined
-  const redirectTo = rawRedirect?.startsWith('/') && !rawRedirect.startsWith('//')
-    ? rawRedirect
-    : '/'
+  const redirectTo = safeRedirectPath(query.redirect) ?? '/'
 
   const rawClaim = query.claim as string | undefined
   const claimId = rawClaim && CLAIM_ID_PATTERN.test(rawClaim) ? rawClaim : undefined

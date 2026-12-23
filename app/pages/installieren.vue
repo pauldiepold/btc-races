@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Platform } from '~~/shared/types/platform'
+
 definePageMeta({
   title: 'App installieren',
   colorMode: 'dark',
@@ -146,7 +148,7 @@ const steps = computed(() => {
         <!-- iOS: Erfolgskontrolle + Fehler melden -->
         <div
           v-if="activeTab === 'ios'"
-          class="rounded-[--ui-radius] border border-default bg-muted p-4 space-y-2"
+          class="rounded-sm border border-default bg-muted p-4 space-y-2"
         >
           <p class="text-sm text-highlighted font-medium">
             Hat es geklappt?
@@ -173,7 +175,7 @@ const steps = computed(() => {
     <!-- Push noch nicht aktiv -->
     <div
       v-else-if="!pushActive"
-      class="mt-8 rounded-[--ui-radius] border border-yellow-500/30 bg-yellow-500/10 p-4"
+      class="mt-8 rounded-sm border border-primary/30 bg-primary/10 p-4"
     >
       <div class="flex items-start gap-3">
         <UIcon
@@ -203,7 +205,7 @@ const steps = computed(() => {
     <!-- Push bereits aktiv -->
     <div
       v-else
-      class="mt-8 rounded-[--ui-radius] border border-success/30 bg-success/10 p-4"
+      class="mt-8 rounded-sm border border-success/30 bg-success/10 p-4"
     >
       <div class="flex items-start gap-3">
         <UIcon

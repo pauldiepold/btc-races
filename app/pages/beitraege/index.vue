@@ -1,313 +1,69 @@
 <script setup lang="ts">
-import * as z from 'zod'
-import type { FormSubmitEvent } from '@nuxt/ui'
-import { ROOM_SLUGS, type RoomSlug, type ThreadListItem } from '~~/shared/types/threads'
-import { ROOMS, roomTitle } from '~~/shared/utils/rooms'
+import { filterThreads } from '~~/shared/utils/thread-filter'
+import { preselectedRoom, writeThreadPath } from '~~/shared/utils/thread-form'
 
-definePageMeta({ title: 'Beiträge' })
+definePageMeta({ title: 'Beiträge', layout: 'subpage' })
 
 useHead({ title: 'Beiträge | Berlin Track Club' })
 
-const toast = useToast()
-const { session } = useUserSession()
-const isAdmin = computed(() => {
-  const role = session.value?.user?.role
-  return role === 'admin' || role === 'superuser'
-})
+const { user } = useUserSession()
 
-// ─── Räume ──────────────────────────────────────────────────────────────────
-// Gemeinsame Raum-Konfiguration aus shared/utils/rooms.ts. Der Server prüft die
-// Anlage-Rechte erneut; die Filterung hier steuert nur Auswahl und Vorauswahl.
+const { loaded, threads, today, status, refresh } = useThreadList()
+const { filter, change: changeFilter, reset: resetFilter, search } = useThreadFilter(useTemplateRef('list'))
+const visibleThreads = computed(() => threads.value ? filterThreads(threads.value, filter.value) : null)
 
-const tabs = [
-  { value: 'all', label: 'Alle' },
-  ...ROOMS.map(r => ({ value: r.slug, label: r.title })),
-]
+// ─── Schreiben ────────────────────────────────────────────────────────────────
+const writableRoom = computed(() => preselectedRoom(filter.value.room, user.value?.role))
+const writePath = computed(() => writeThreadPath(writableRoom.value))
+/** Im gewählten Raum darf man nicht schreiben (Ankündigungen). */
+const readOnlyRoom = computed(() => filter.value.room !== null && !writableRoom.value)
 
-const creatableRooms = computed(() =>
-  ROOMS
-    .filter(r => r.allowedCreatorRoles.includes(isAdmin.value ? 'admin' : 'self'))
-    .map(r => ({ value: r.slug, label: r.title })),
-)
-
-// Jedes Mitglied darf in mindestens einem Raum anlegen → Button immer sichtbar.
-const canCreate = computed(() => creatableRooms.value.length > 0)
-
-// ─── Liste ──────────────────────────────────────────────────────────────────
-const activeRoom = ref<string>('all')
-
-const { data: threads, status, error: listError, refresh } = await useFetch<ThreadListItem[]>('/api/threads', {
-  query: computed(() => ({
-    room: activeRoom.value === 'all' ? undefined : activeRoom.value,
-  })),
-})
-
-function excerpt(body: string | null): string {
-  if (!body) return ''
-  const text = body.trim()
-  return text.length > 160 ? `${text.slice(0, 160)}…` : text
-}
-
-// ─── Anlage ─────────────────────────────────────────────────────────────────
-const createOpen = ref(false)
-const submitting = ref(false)
-
-const schema = z.object({
-  roomSlug: z.enum(ROOM_SLUGS),
-  title: z.string().trim().min(1, 'Titel ist erforderlich').max(200, 'Titel ist zu lang'),
-  body: z.string().trim().min(1, 'Text ist erforderlich').max(5000, 'Text ist zu lang'),
-})
-type Schema = z.output<typeof schema>
-
-const state = reactive<{ roomSlug: RoomSlug, title: string, body: string }>({
-  roomSlug: creatableRooms.value[0]?.value ?? 'training',
-  title: '',
-  body: '',
-})
-
-function openCreate() {
-  const preselect = creatableRooms.value.find(r => r.value === activeRoom.value)
-  state.roomSlug = preselect?.value ?? creatableRooms.value[0]?.value ?? 'training'
-  state.title = ''
-  state.body = ''
-  createOpen.value = true
-}
-
-async function onSubmit(event: FormSubmitEvent<Schema>) {
-  submitting.value = true
-  try {
-    await $fetch('/api/threads', { method: 'POST', body: event.data })
-    toast.add({ title: 'Beitrag angelegt', color: 'success' })
-    createOpen.value = false
-    activeRoom.value = event.data.roomSlug
-    await refresh()
-  }
-  catch (e: unknown) {
-    const msg = fetchErrorMessage(e)
-    toast.add({ title: 'Fehler', description: msg, color: 'error' })
-  }
-  finally {
-    submitting.value = false
-  }
-}
+await loaded
 </script>
 
 <template>
-  <UContainer class="py-10 lg:py-14 max-w-3xl">
-    <div class="flex items-start justify-between gap-4 mb-8">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-highlighted">
-          Beiträge
-        </h1>
-        <p class="text-sm text-muted mt-1">
-          Vereinsinterne Diskussionen, gegliedert nach Räumen.
-        </p>
-      </div>
-      <UButton
-        v-if="canCreate"
-        icon="i-ph-plus-bold"
-        label="Neuer Beitrag"
-        color="primary"
-        @click="openCreate"
+  <div class="[--thread-list-top:var(--app-top-bar-height)] lg:[--thread-list-top:calc(var(--ui-header-height)+3.75rem)]">
+    <!-- Über der Liste (`--thread-list-top`) kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile. -->
+    <AppTopBar
+      v-model:search="search"
+      title="Beiträge"
+      line-on-scroll
+      search-label="Beiträge suchen"
+      search-placeholder="Beiträge suchen"
+    >
+      <template #actions="{ openSearch }">
+        <AppTopBarButton
+          icon="i-ph-magnifying-glass"
+          label="Suchen"
+          class="lg:hidden"
+          @click="openSearch"
+        />
+        <AppTopBarButton
+          icon="i-ph-plus"
+          label="Neuer Beitrag"
+          :to="writePath"
+          primary
+        />
+      </template>
+    </AppTopBar>
+
+    <!-- Leerraum am Seitenende, mobil für die Filterleiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) pb-14">
+      <ThreadsThreadFilterBar
+        :filter="filter"
+        @change="changeFilter"
+      />
+      <ThreadsThreadList
+        ref="list"
+        :threads="visibleThreads"
+        :today="today"
+        :failed="status === 'error'"
+        :room="filter.room"
+        :search="filter.search"
+        :write-path="readOnlyRoom ? null : writePath"
+        @retry="refresh()"
+        @reset-filter="resetFilter"
       />
     </div>
-
-    <UTabs
-      v-model="activeRoom"
-      :items="tabs"
-      :content="false"
-      color="primary"
-      class="mb-6"
-    />
-
-    <div
-      v-if="status === 'pending'"
-      class="space-y-3"
-    >
-      <USkeleton
-        v-for="n in 3"
-        :key="n"
-        class="h-20 w-full"
-      />
-    </div>
-
-    <UAlert
-      v-else-if="listError"
-      color="error"
-      variant="subtle"
-      icon="i-ph-warning-circle"
-      title="Beiträge konnten nicht geladen werden."
-      :description="fetchErrorMessage(listError)"
-      :actions="[{ label: 'Erneut versuchen', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
-    />
-
-    <div
-      v-else-if="!threads || threads.length === 0"
-      class="text-center py-16 text-muted"
-    >
-      <UIcon
-        name="i-ph-chats-circle"
-        class="size-10 mb-3 text-dimmed"
-      />
-      <p class="text-sm">
-        Noch keine Beiträge in diesem Raum.
-      </p>
-    </div>
-
-    <ul
-      v-else
-      class="space-y-3"
-    >
-      <li
-        v-for="thread in threads"
-        :key="thread.id"
-      >
-        <NuxtLink
-          :to="thread.event ? `/${thread.event.id}` : `/beitraege/${thread.id}`"
-          class="block rounded-[--ui-radius] border border-default bg-elevated/40 p-4 transition hover:bg-elevated/70"
-        >
-          <div class="flex items-center gap-2 mb-1">
-            <UBadge
-              :label="roomTitle(thread.roomSlug)"
-              color="neutral"
-              variant="subtle"
-              size="sm"
-            />
-            <UBadge
-              v-if="thread.event"
-              label="Event"
-              color="primary"
-              variant="subtle"
-              size="sm"
-              icon="i-ph-calendar-blank"
-            />
-            <span class="text-xs text-muted">
-              {{ relativeTime(thread.lastActivityAt) }}
-            </span>
-            <span class="text-xs text-muted inline-flex items-center gap-1 ml-auto">
-              <UIcon
-                name="i-ph-chat-circle"
-                class="size-3.5"
-              />
-              {{ thread.commentCount }}
-            </span>
-          </div>
-          <p class="font-semibold text-highlighted">
-            {{ thread.event ? thread.event.name : thread.title }}
-          </p>
-          <p
-            v-if="thread.event"
-            class="text-sm text-muted mt-1 inline-flex items-center gap-3 flex-wrap"
-          >
-            <span
-              v-if="thread.event.date"
-              class="inline-flex items-center gap-1"
-            >
-              <UIcon
-                name="i-ph-calendar-blank"
-                class="size-3.5"
-              />
-              {{ formatDate(thread.event.date) }}
-            </span>
-            <span
-              v-if="thread.event.location"
-              class="inline-flex items-center gap-1"
-            >
-              <UIcon
-                name="i-ph-map-pin"
-                class="size-3.5"
-              />
-              {{ thread.event.location }}
-            </span>
-          </p>
-          <p
-            v-else-if="excerpt(thread.body)"
-            class="text-sm text-muted mt-1 line-clamp-2"
-          >
-            {{ excerpt(thread.body) }}
-          </p>
-        </NuxtLink>
-      </li>
-    </ul>
-
-    <UModal
-      v-model:open="createOpen"
-      :ui="{ content: 'sm:max-w-lg' }"
-    >
-      <template #header>
-        <p class="text-base font-semibold text-highlighted">
-          Neuer Beitrag
-        </p>
-      </template>
-
-      <template #body>
-        <UForm
-          id="create-thread-form"
-          :schema="schema"
-          :state="state"
-          class="space-y-5"
-          @submit="onSubmit"
-        >
-          <UFormField
-            name="roomSlug"
-            label="Raum"
-            required
-          >
-            <USelect
-              v-model="state.roomSlug"
-              :items="creatableRooms"
-              value-key="value"
-              label-key="label"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
-            name="title"
-            label="Titel"
-            required
-          >
-            <UInput
-              v-model="state.title"
-              placeholder="Worum geht es?"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
-            name="body"
-            label="Text"
-            description="Markdown wird unterstützt."
-            required
-          >
-            <UTextarea
-              v-model="state.body"
-              :rows="6"
-              placeholder="Schreib deinen Beitrag …"
-              class="w-full"
-            />
-          </UFormField>
-        </UForm>
-      </template>
-
-      <template #footer>
-        <div class="flex gap-2 ml-auto">
-          <UButton
-            label="Abbrechen"
-            color="neutral"
-            variant="ghost"
-            @click="createOpen = false"
-          />
-          <UButton
-            type="submit"
-            form="create-thread-form"
-            label="Veröffentlichen"
-            color="primary"
-            :loading="submitting"
-            :disabled="submitting"
-          />
-        </div>
-      </template>
-    </UModal>
-  </UContainer>
+  </div>
 </template>

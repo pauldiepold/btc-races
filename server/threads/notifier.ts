@@ -1,5 +1,8 @@
 import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
+import type { NotificationRecipient } from '~~/server/notifications/recipients'
+import { eventCommentsPath, NEWEST_COMMENT_HASH, postPath } from '~~/shared/utils/thread-reference'
 import { roomTitle } from './rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
@@ -24,20 +27,18 @@ export async function dispatchNewCommentNotification(
     const recipientIds = resolveRecipients(inputs)
     if (recipientIds.length === 0) return
 
-    const userRows = await db
-      .select({
-        userId: schema.users.id,
-        email: schema.users.email,
-        firstName: schema.users.firstName,
-      })
-      .from(schema.users)
-      .where(inArray(schema.users.id, recipientIds))
-
-    const recipients = userRows.map(r => ({
-      userId: r.userId,
-      email: r.email,
-      firstName: r.firstName ?? undefined,
-    }))
+    const recipients: NotificationRecipient[] = []
+    for (const ids of chunk(recipientIds, IN_ARRAY_CHUNK_SIZE)) {
+      const userRows = await db
+        .select({
+          userId: schema.users.id,
+          email: schema.users.email,
+          firstName: schema.users.firstName,
+        })
+        .from(schema.users)
+        .where(inArray(schema.users.id, ids))
+      recipients.push(...userRows.map(r => ({ ...r, firstName: r.firstName ?? undefined })))
+    }
     if (recipients.length === 0) return
 
     const threadTitle = await deriveThreadTitle(db, thread)
@@ -73,14 +74,14 @@ async function deriveThreadTitle(db: AppDb, thread: ThreadRow): Promise<string> 
     })
     if (event?.name) return event.name
   }
-  return 'Thread'
+  return thread.eventId != null ? 'Event' : 'Beitrag'
 }
 
 async function buildThreadLink(thread: ThreadRow): Promise<string> {
   const siteUrl = useRuntimeConfig().public.siteUrl
   if (thread.eventId != null) {
     const { encodeEventId } = await import('~~/server/utils/sqids')
-    return `${siteUrl}/${encodeEventId(thread.eventId)}`
+    return `${siteUrl}${eventCommentsPath(encodeEventId(thread.eventId))}`
   }
-  return `${siteUrl}/beitraege/${thread.id}`
+  return `${siteUrl}${postPath(thread.id)}${NEWEST_COMMENT_HASH}`
 }

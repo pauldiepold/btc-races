@@ -53,7 +53,7 @@ export type {
 } from './create-thread'
 
 export { listThreads } from './list-threads'
-export type { ListThreadsFilter, ListThreadsDeps } from './list-threads'
+export type { ListThreadsDeps } from './list-threads'
 
 export { getThread } from './get-thread'
 export type { GetThreadInput, GetThreadDeps } from './get-thread'
@@ -67,6 +67,8 @@ export type {
 
 export { listComments } from './list-comments'
 export type { ListCommentsInput, ListCommentsDeps } from './list-comments'
+
+export { listCommentsWithAuthors } from './list-comments-with-authors'
 
 export { editThread } from './edit-thread'
 export type { EditThreadInput, EditThreadDeps } from './edit-thread'

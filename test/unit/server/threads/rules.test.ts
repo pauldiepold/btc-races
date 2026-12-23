@@ -91,8 +91,14 @@ describe('canEditThread', () => {
     expect(canEditThread(selfActor(AUTHOR_ID), thread())).toBe(true)
   })
 
-  it('lets an admin edit a foreign Beitrag', () => {
-    expect(canEditThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(true)
+  it('forbids an admin from editing a foreign Beitrag', () => {
+    expect(canEditThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(false)
+  })
+
+  it('lets every admin edit an Ankündigung', () => {
+    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(true)
+    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: null }))).toBe(true)
+    expect(canEditThread(selfActor(OTHER_ID), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(false)
   })
 
   it('forbids a non-author non-admin from editing', () => {
@@ -104,7 +110,7 @@ describe('canEditThread', () => {
       canEditThread(selfActor(AUTHOR_ID), thread({ deletedAt: new Date() })),
     ).toBe(false)
     expect(
-      canEditThread(adminActor(), thread({ deletedAt: new Date() })),
+      canEditThread(adminActor(), thread({ roomSlug: 'announcements', deletedAt: new Date() })),
     ).toBe(false)
   })
 
@@ -112,7 +118,6 @@ describe('canEditThread', () => {
     expect(
       canEditThread(selfActor(AUTHOR_ID), thread({ eventId: 42 })),
     ).toBe(false)
-    expect(canEditThread(adminActor(), thread({ eventId: 42 }))).toBe(false)
   })
 })
 
@@ -162,35 +167,25 @@ describe('canEditComment', () => {
 
 describe('canPinComment', () => {
   it('lets an admin pin any comment in any thread', () => {
-    expect(canPinComment(adminActor(), thread(), comment({ userId: OTHER_ID }), 0)).toBe(true)
+    expect(canPinComment(adminActor(), thread(), comment({ userId: OTHER_ID }))).toBe(true)
   })
 
   it('lets the thread author pin a comment in their thread (covers Event-Threads too — thread.createdBy is the event author)', () => {
     expect(
-      canPinComment(selfActor(AUTHOR_ID), thread({ createdBy: AUTHOR_ID }), comment({ userId: OTHER_ID }), 0),
+      canPinComment(selfActor(AUTHOR_ID), thread({ createdBy: AUTHOR_ID }), comment({ userId: OTHER_ID })),
     ).toBe(true)
   })
 
   it('forbids a non-author non-admin from pinning', () => {
     expect(
-      canPinComment(selfActor(OTHER_ID), thread({ createdBy: AUTHOR_ID }), comment(), 0),
+      canPinComment(selfActor(OTHER_ID), thread({ createdBy: AUTHOR_ID }), comment()),
     ).toBe(false)
   })
 
   it('forbids pinning a soft-deleted comment', () => {
     expect(
-      canPinComment(adminActor(), thread(), comment({ deletedAt: new Date() }), 0),
+      canPinComment(adminActor(), thread(), comment({ deletedAt: new Date() })),
     ).toBe(false)
-  })
-
-  it('forbids pinning a new comment once the thread already has 3 pinned', () => {
-    expect(canPinComment(adminActor(), thread(), comment(), 3)).toBe(false)
-  })
-
-  it('allows unpinning a pinned comment even when the limit is reached', () => {
-    expect(
-      canPinComment(adminActor(), thread(), comment({ pinnedAt: new Date(), pinnedBy: 99 }), 3),
-    ).toBe(true)
   })
 })
 

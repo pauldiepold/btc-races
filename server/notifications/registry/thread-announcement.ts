@@ -5,8 +5,6 @@ export const threadAnnouncement = defineNotificationType({
   type: 'thread_announcement',
   actor: 'required',
   meta: {
-    label: 'Ankündigungen vom Vorstand',
-    description: 'Vereins-Ankündigungen vom Vorstand. Verpflichtend — kann nicht abbestellt werden.',
     adminOnly: false,
   },
   defaults: {

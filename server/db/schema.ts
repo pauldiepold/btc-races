@@ -63,6 +63,7 @@ export const events = sqliteTable('events', {
   date: text(), // YYYY-MM-DD (kein Timezone-Overhead, LADV liefert immer Berliner Mitternacht)
   startTime: text(), // HH:MM, optional
   duration: integer(), // Minuten, optional
+  endDate: text(), // YYYY-MM-DD, letzter Tag eines mehrtägigen Events; dann ohne startTime und duration
   location: text(),
   description: text(),
   registrationDeadline: text(), // YYYY-MM-DD
@@ -77,7 +78,7 @@ export const events = sqliteTable('events', {
   priority: text().$type<'A' | 'B' | 'C'>(),
 
   // LADV-spezifische Felder
-  ladvId: integer(),
+  ladvId: integer().unique(),
   ladvData: text({ mode: 'json' }),
   ladvLastSync: integer({ mode: 'timestamp' }),
 
@@ -107,7 +108,8 @@ export const threads = sqliteTable('threads', {
   title: text(), // nur Beiträge; bei Event-Threads null (Titel = Event-Name, abgeleitet)
   body: text(), // rohes Markdown; nur Beiträge; bei Event-Threads null
   eventId: integer({ mode: 'number' }).unique().references(() => events.id, { onDelete: 'cascade' }),
-  lastActivityAt: integer({ mode: 'timestamp' }).notNull(), // denormalisierter Sort-Key
+  lastActivityAt: integer({ mode: 'timestamp' }).notNull(), // wird noch gepflegt; die Liste leitet die Letzte Aktivität ab
+  editedAt: integer({ mode: 'timestamp' }), // Titel oder Body nach dem Anlegen geändert (≠ updatedAt); speist „bearbeitet“
   deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete (nur Beiträge)
   createdBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   ...timestamps(),

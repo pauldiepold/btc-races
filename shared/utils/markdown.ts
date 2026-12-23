@@ -1,6 +1,10 @@
 import MarkdownIt from 'markdown-it'
 
-const md = new MarkdownIt({ html: false })
+const md = new MarkdownIt({ html: false, breaks: true, linkify: true })
+
+// Nur Adressen mit Protokoll werden Links, sonst wird aus „gemacht.Am Montag“ einer.
+md.linkify.set({ fuzzyLink: false, fuzzyEmail: false })
+md.linkify.add('//', null)
 
 // Links immer sicher in neuem Tab öffnen.
 const defaultLinkOpen
@@ -25,4 +29,15 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
  */
 export function renderMarkdown(text: string): string {
   return md.render(text)
+}
+
+/** Reiner Text in einer Zeile, für Vorschauen: ohne Formatierung, Umbrüche werden Leerzeichen. */
+export function markdownToLine(text: string): string {
+  return md.parse(text, {})
+    .map(block => block.children
+      ?.map(inline => inline.type.endsWith('break') ? ' ' : inline.content)
+      .join('') ?? block.content)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }

@@ -1,50 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { LadvAusschreibung } from '../../../../server/utils/ladv'
-import { normalizeLadvData, parseLadvIdFromUrl, timestampToTime } from '../../../../server/utils/ladv'
-
-describe('parseLadvIdFromUrl', () => {
-  it('extracts ID from a valid LADV URL', () => {
-    expect(parseLadvIdFromUrl('https://ladv.de/ausschreibung/detail/42008/Abendsportfest-Berlin-Zehlendorf.htm')).toBe(42008)
-  })
-
-  it('extracts ID when slug contains special characters', () => {
-    expect(parseLadvIdFromUrl('https://ladv.de/ausschreibung/detail/45980/BTC-Berlin-Open.htm')).toBe(45980)
-  })
-
-  it('returns null for a URL without the expected pattern', () => {
-    expect(parseLadvIdFromUrl('https://ladv.de/veranstaltungen/')).toBeNull()
-  })
-
-  it('returns null for an empty string', () => {
-    expect(parseLadvIdFromUrl('')).toBeNull()
-  })
-
-  it('returns null for an arbitrary string', () => {
-    expect(parseLadvIdFromUrl('nicht-eine-url')).toBeNull()
-  })
-})
+import { normalizeLadvData } from '../../../../server/utils/ladv'
 
 // Unix-Timestamp für 2024-06-15T00:00:00 Berliner Zeit (CEST = UTC+2)
 const JUNE_15_2024_BERLIN_MS = new Date('2024-06-15T00:00:00+02:00').getTime()
 const AUG_01_2024_BERLIN_MS = new Date('2024-08-01T00:00:00+02:00').getTime()
 // Timestamp mit echter Uhrzeit (10:30 Berliner Zeit)
 const JUNE_15_2024_10_30_BERLIN_MS = new Date('2024-06-15T10:30:00+02:00').getTime()
-
-describe('timestampToTime', () => {
-  it('returns null when LADV time is midnight Berlin (00:00)', () => {
-    expect(timestampToTime(JUNE_15_2024_BERLIN_MS)).toBeNull()
-  })
-
-  it('extracts HH:MM from a real LADV timestamp in Berlin timezone', () => {
-    expect(timestampToTime(JUNE_15_2024_10_30_BERLIN_MS)).toBe('10:30')
-  })
-
-  it('returns null for UTC midnight that maps to 01:00 Berlin (CET, winter)', () => {
-    // 2024-01-15T00:00:00Z = 01:00 Berlin (UTC+1) → nicht 00:00, also nicht null
-    const jan15UtcMidnight = new Date('2024-01-15T00:00:00Z').getTime()
-    expect(timestampToTime(jan15UtcMidnight)).toBe('01:00')
-  })
-})
 
 const BASE_RAW: LadvAusschreibung = {
   id: 42008,

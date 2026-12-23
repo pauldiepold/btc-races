@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
+import { withTimeout } from '~~/shared/utils/with-timeout'
 import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
 import type { NotificationRecipient } from './recipients'
@@ -19,7 +21,6 @@ const SEND_TIMEOUT_MS = 15_000
 const IN_FLIGHT_LEASE_MS = 5 * 60 * 1000
 /** D1 erlaubt max. 100 gebundene Parameter pro Query. */
 const INSERT_CHUNK_SIZE = 15 // 5 Parameter pro Zeile, mit Puffer
-const IN_ARRAY_CHUNK_SIZE = 90
 
 export interface ProcessQueueOptions {
   /** Transport einer einzelnen Zustellung. Wirft bei Fehlschlag. */
@@ -131,12 +132,6 @@ function parseStoredPayload(job: { type: NotificationType, payload: string }): S
     payload,
     recipients: (_recipients ?? []) as NotificationRecipient[],
   }
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = []
-  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size))
-  return chunks
 }
 
 async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
@@ -308,22 +303,6 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
 // ---------------------------------------------------------------------------
 // 4. Senden
 // ---------------------------------------------------------------------------
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`timeout: ${label} > ${ms}ms`)), ms)
-    promise.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (error) => {
-        clearTimeout(timer)
-        reject(error)
-      },
-    )
-  })
-}
 
 async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<ResolvedActor | undefined> {
   if (actorUserId == null) return undefined

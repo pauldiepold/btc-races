@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
 import * as z from 'zod'
+import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 const { loggedIn } = useUserSession()
 const { isIosPwa, createClaimId } = useLoginClaim()
@@ -15,10 +16,13 @@ definePageMeta({
   colorMode: 'dark',
 })
 
-// Weiterleitung zur Homepage, wenn bereits eingeloggt
+/** Seite, von der man kam, samt Filtern. */
+const redirect = computed(() => safeRedirectPath(route.query.redirect))
+
+// Bereits eingeloggt: gleich weiter
 watch(loggedIn, (isLoggedIn) => {
   if (isLoggedIn) {
-    navigateTo('/')
+    navigateTo(redirect.value ?? '/')
   }
 }, { immediate: true })
 
@@ -104,7 +108,6 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
   loading.value = true
   try {
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : undefined
     const claimId = isIosPwa() ? createClaimId() : undefined
 
     await $fetch('/api/auth/login', {
@@ -112,12 +115,13 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       body: {
         email: payload.data.email,
         turnstileToken: turnstileToken.value,
-        ...(redirect ? { redirect } : {}),
+        ...(redirect.value ? { redirect: redirect.value } : {}),
         ...(claimId ? { claimId } : {}),
       },
     })
 
-    navigateTo(claimId ? `/link-gesendet?claim=${claimId}` : '/link-gesendet')
+    // Mit Ziel: Von dort geht es nach dem Login weiter oder zurück zum Login.
+    navigateTo({ path: '/link-gesendet', query: { claim: claimId, redirect: redirect.value } })
   }
   catch (e: unknown) {
     turnstile.value?.reset()
@@ -159,7 +163,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           <Transition name="loading-msg">
             <p
               v-if="turnstileState === 'pending' && !loading"
-              class="text-xs text-zinc-500 text-center"
+              class="text-xs text-muted text-center"
             >
               🛡️ Cloudflare prüft kurz
             </p>
@@ -182,7 +186,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           >
             <span
               :key="loadingMessageIndex"
-              class="text-sm text-zinc-400"
+              class="text-sm text-muted"
             >
               {{ loadingMessages[loadingMessageIndex] }}
             </span>

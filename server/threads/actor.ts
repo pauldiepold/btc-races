@@ -1,21 +1,12 @@
 import type { UserSessionRequired } from '#auth-utils'
+import { actorKind, type ThreadActor } from '~~/shared/utils/thread-rules'
 
-/** Wer eine Thread-Operation auslöst — analog zum Event-/Anmelde-Modul. */
-export type ActorKind = 'self' | 'admin'
-
-export type ThreadActor = {
-  kind: ActorKind
-  userId: number
-}
+export type { ActorKind, ThreadActor } from '~~/shared/utils/thread-rules'
 
 /**
- * Leitet den Aktor aus der Session ab. Admin/Superuser → `admin`, sonst `self`.
- * Die Unterscheidung admin vs. superuser ist HTTP-Auth-Concern und bleibt draußen.
+ * Leitet den Aktor aus der Session ab. Die Unterscheidung admin vs. superuser ist
+ * HTTP-Auth-Concern und bleibt draußen.
  */
-export function actorFromSession(session: UserSessionRequired): ThreadActor {
-  const role = session.user.role
-  if (role === 'admin' || role === 'superuser') {
-    return { kind: 'admin', userId: session.user.id }
-  }
-  return { kind: 'self', userId: session.user.id }
+export function actorFromSession({ user }: UserSessionRequired): ThreadActor {
+  return { kind: actorKind(user.role), userId: user.id }
 }

@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import type { RoomSlug } from '~~/shared/types/threads'
+import type { EventType } from '~~/shared/utils/registration'
 
 export type AppDb = typeof hubDb
 
@@ -72,37 +73,53 @@ export async function insertComment(db: AppDb, values: CommentInsert): Promise<C
  * Bewusst `gte` statt `gt`: Timestamps haben Sekunden-Auflösung (`unixepoch`);
  * bei `gt` würde eine zweite Änderung derselben Sekunde durchs Polling-Fenster
  * fallen. Den Randkommentar gibt es dadurch doppelt — `mergeComments` ersetzt per `id`.
+ * Ist der Thread gelöscht, kommt nichts mehr.
  */
 export function listCommentRows(db: AppDb, threadId: number, since?: Date): Promise<CommentRow[]> {
-  return db.query.comments.findMany({
-    where: since
-      ? and(eq(schema.comments.threadId, threadId), gte(schema.comments.updatedAt, since))
-      : eq(schema.comments.threadId, threadId),
-    orderBy: asc(schema.comments.createdAt),
-  })
+  const { threads, comments } = schema
+  const liveThread = db.select({ id: threads.id }).from(threads).where(and(eq(threads.id, threadId), isNull(threads.deletedAt)))
+  return db
+    .select()
+    .from(comments)
+    .where(and(
+      eq(comments.threadId, threadId),
+      since ? gte(comments.updatedAt, since) : undefined,
+      exists(liveThread),
+    ))
+    .orderBy(asc(comments.createdAt))
 }
 
-/**
- * Kommentaranzahl je Thread für die gegebenen IDs, ohne gelöschte Kommentare
- * (Threads ohne Kommentare fehlen in der Map).
- */
-export async function countCommentsByThread(
-  db: AppDb,
-  threadIds: number[],
-): Promise<Map<number, number>> {
-  if (threadIds.length === 0) return new Map()
-  const rows = await db
-    .select({
-      threadId: schema.comments.threadId,
-      count: sql<number>`cast(count(*) as int)`,
-    })
-    .from(schema.comments)
-    .where(and(inArray(schema.comments.threadId, threadIds), isNull(schema.comments.deletedAt)))
-    .groupBy(schema.comments.threadId)
-  return new Map(rows.map(r => [r.threadId, r.count]))
+/** Spalten, aus denen `author.ts` Name und Avatar ableitet. */
+const authorColumns = {
+  id: schema.users.id,
+  firstName: schema.users.firstName,
+  lastName: schema.users.lastName,
+  role: schema.users.role,
+  // Nicht das Bild selbst: Es liegt als Base64 in der Spalte.
+  hasAvatar: sql<boolean>`${schema.users.avatarSmall} is not null`.mapWith(Boolean),
 }
 
-/** Setzt den denormalisierten Sort-Key `lastActivityAt` eines Threads. */
+export type AuthorRow = Pick<typeof schema.users.$inferSelect, 'id' | 'firstName' | 'lastName' | 'role'> & { hasAvatar: boolean }
+
+/** Ein Thread mit dem Mitglied, das ihn angelegt hat, oder `undefined`. */
+export async function findThreadWithAuthor(db: AppDb, id: number): Promise<{ thread: ThreadRow, author: AuthorRow | null } | undefined> {
+  const { threads, users } = schema
+  const [row] = await db
+    .select({ thread: threads, author: authorColumns })
+    .from(threads)
+    .leftJoin(users, eq(users.id, threads.createdBy))
+    .where(eq(threads.id, id))
+  return row
+}
+
+/** Alle, die in einem Thread kommentiert haben. */
+export function listCommentAuthors(db: AppDb, threadId: number): Promise<AuthorRow[]> {
+  const { comments, users } = schema
+  const authorIds = db.select({ id: comments.userId }).from(comments).where(eq(comments.threadId, threadId))
+  return db.select(authorColumns).from(users).where(inArray(users.id, authorIds))
+}
+
+/** Setzt `lastActivityAt` eines Threads. Die Liste leitet die letzte Aktivität beim Lesen ab und nutzt die Spalte nicht. */
 export async function touchThreadActivity(db: AppDb, threadId: number, at: Date): Promise<void> {
   await db
     .update(schema.threads)
@@ -110,7 +127,7 @@ export async function touchThreadActivity(db: AppDb, threadId: number, at: Date)
     .where(eq(schema.threads.id, threadId))
 }
 
-/** Setzt Titel und Body eines Threads. `lastActivityAt` bleibt unberührt. */
+/** Setzt Titel und Body eines Threads und merkt sich den Zeitpunkt in `editedAt`. `lastActivityAt` bleibt unberührt. */
 export async function updateThreadContent(
   db: AppDb,
   threadId: number,
@@ -118,7 +135,7 @@ export async function updateThreadContent(
 ): Promise<void> {
   await db
     .update(schema.threads)
-    .set({ title: content.title, body: content.body })
+    .set({ title: content.title, body: content.body, editedAt: new Date() })
     .where(eq(schema.threads.id, threadId))
 }
 
@@ -155,69 +172,120 @@ export async function softDeleteComment(db: AppDb, commentId: number, at: Date):
 }
 
 /**
- * Setzt oder entfernt den Pin-Status eines Kommentars. `null` heftet ab.
- * Hebt `updatedAt` bewusst mit an (Drizzle `$onUpdateFn`), damit Pin/Unpin per
- * Polling-Delta in andere Tabs propagieren. Das „(bearbeitet)"-Label hängt an
- * `editedAt` und bleibt davon unberührt — Pinnen ist kein Edit.
+ * Der angeheftete Kommentar eines Threads (höchstens einer gilt): der zuletzt
+ * angeheftete, bei gleichem Zeitstempel der neuere. Bestandsdaten können mehrere
+ * Rows mit `pinnedAt` haben. Gelöschte zählen nicht.
  */
-export async function setCommentPin(
-  db: AppDb,
-  commentId: number,
-  pin: { at: Date, by: number } | null,
-): Promise<void> {
-  await db
-    .update(schema.comments)
-    .set({
-      pinnedAt: pin?.at ?? null,
-      pinnedBy: pin?.by ?? null,
-    })
-    .where(eq(schema.comments.id, commentId))
-}
-
-/** Anzahl aktuell angehefteter (nicht gelöschter) Kommentare eines Threads. */
-export async function countPinnedComments(db: AppDb, threadId: number): Promise<number> {
+export async function findPinnedCommentId(db: AppDb, threadId: number): Promise<number | null> {
   const [row] = await db
-    .select({ count: sql<number>`cast(count(*) as int)` })
+    .select({ id: schema.comments.id })
     .from(schema.comments)
-    .where(
-      and(
-        eq(schema.comments.threadId, threadId),
-        isNull(schema.comments.deletedAt),
-        sql`${schema.comments.pinnedAt} is not null`,
-      ),
-    )
-  return row?.count ?? 0
-}
-
-/** Eine Listen-Row inkl. optionaler Event-Metadaten für Event-Threads. */
-export type ThreadListRow = ThreadRow & {
-  event: { id: number, name: string, date: string | null, location: string | null } | null
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      isNotNull(schema.comments.pinnedAt),
+      isNull(schema.comments.deletedAt),
+    ))
+    .orderBy(desc(schema.comments.pinnedAt), desc(schema.comments.id))
+    .limit(1)
+  return row?.id ?? null
 }
 
 /**
- * Nicht gelöschte Threads, neueste Aktivität zuerst. Optional auf einen Raum
- * gefiltert. Liefert sowohl Beiträge als auch Event-Threads — bei Event-Threads
- * werden Name/Datum/Ort des Events mit zurückgegeben.
+ * Heftet `commentId` an und löst alle anderen des Threads, in einem Statement
+ * (D1 kennt keine interaktiven Transaktionen). Alle berührten Rows bekommen ein
+ * neues `updatedAt` (Drizzle `$onUpdateFn`), damit der Wechsel per Polling-Delta
+ * in andere Tabs kommt. `editedAt` bleibt: Anheften ist kein Edit.
  */
-export async function listThreadRows(db: AppDb, roomSlug?: RoomSlug): Promise<ThreadListRow[]> {
-  const base = isNull(schema.threads.deletedAt)
-  const rows = await db
+export async function replacePinnedComment(
+  db: AppDb,
+  threadId: number,
+  commentId: number,
+  pin: { at: Date, by: number },
+): Promise<void> {
+  const { id, pinnedAt, pinnedBy } = schema.comments
+  await db
+    .update(schema.comments)
+    .set({
+      pinnedAt: sql`case when ${id} = ${commentId} then ${sql.param(pin.at, pinnedAt)} end`,
+      pinnedBy: sql`case when ${id} = ${commentId} then ${sql.param(pin.by, pinnedBy)} end`,
+    })
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      or(eq(id, commentId), isNotNull(pinnedAt)),
+    ))
+}
+
+/** Löst alle angehefteten Kommentare eines Threads, optional bis auf `keepId`. */
+export async function clearPinnedComments(
+  db: AppDb,
+  threadId: number,
+  keepId: number | null = null,
+): Promise<void> {
+  await db
+    .update(schema.comments)
+    .set({ pinnedAt: null, pinnedBy: null })
+    .where(and(
+      eq(schema.comments.threadId, threadId),
+      isNotNull(schema.comments.pinnedAt),
+      keepId === null ? undefined : ne(schema.comments.id, keepId),
+    ))
+}
+
+/** Eine Listen-Row: Thread, Autor, neuester sichtbarer Kommentar und bei Event-Threads das Event. */
+export type ThreadListRow = {
+  thread: ThreadRow
+  author: AuthorRow | null
+  latestComment: { body: string, createdAt: Date, userId: number | null } | null
+  latestCommentAuthor: { firstName: string | null, lastName: string | null } | null
+  commentCount: number
+  event: { id: number, name: string, type: EventType, date: string | null, endDate: string | null, location: string | null, cancelledAt: Date | null } | null
+}
+
+/**
+ * Nicht gelöschte Threads, Letzte Aktivität (Glossar) zuerst: Beiträge und Event-Threads,
+ * letztere nur mit sichtbaren Kommentaren.
+ * Alles in einer Abfrage: D1 erlaubt höchstens 100 Parameter, eine Liste von Thread-IDs
+ * nachzureichen bräche ab 100 Threads.
+ */
+export async function listThreadRows(db: AppDb): Promise<ThreadListRow[]> {
+  const { threads, events, comments, users } = schema
+  const latest = alias(comments, 'latest_comment')
+  const latestAuthor = alias(users, 'latest_comment_author')
+
+  const ofThread = and(eq(comments.threadId, threads.id), isNull(comments.deletedAt))
+  const latestId = db
+    .select({ id: comments.id })
+    .from(comments)
+    .where(ofThread)
+    .orderBy(desc(comments.createdAt), desc(comments.id))
+    .limit(1)
+  const commentCount = db.select({ count: count() }).from(comments).where(ofThread)
+
+  return db
     .select({
-      thread: schema.threads,
+      thread: threads,
+      author: authorColumns,
+      latestComment: { body: latest.body, createdAt: latest.createdAt, userId: latest.userId },
+      latestCommentAuthor: { firstName: latestAuthor.firstName, lastName: latestAuthor.lastName },
+      commentCount: sql<number>`(${commentCount})`.mapWith(Number),
       event: {
-        id: schema.events.id,
-        name: schema.events.name,
-        date: schema.events.date,
-        location: schema.events.location,
+        id: events.id,
+        name: events.name,
+        type: events.type,
+        date: events.date,
+        endDate: events.endDate,
+        location: events.location,
+        cancelledAt: events.cancelledAt,
       },
     })
-    .from(schema.threads)
-    .leftJoin(schema.events, eq(schema.events.id, schema.threads.eventId))
-    .where(roomSlug ? and(base, eq(schema.threads.roomSlug, roomSlug)) : base)
-    .orderBy(desc(schema.threads.lastActivityAt))
-
-  return rows.map(r => ({
-    ...r.thread,
-    event: r.event && r.event.id !== null ? r.event : null,
-  }))
+    .from(threads)
+    .leftJoin(users, eq(users.id, threads.createdBy))
+    .leftJoin(latest, eq(latest.id, sql`(${latestId})`))
+    .leftJoin(latestAuthor, eq(latestAuthor.id, latest.userId))
+    .leftJoin(events, eq(events.id, threads.eventId))
+    .where(and(
+      isNull(threads.deletedAt),
+      or(isNull(threads.eventId), isNotNull(latest.id)),
+    ))
+    .orderBy(desc(sql`coalesce(${latest.createdAt}, ${threads.createdAt})`), desc(threads.id))
 }

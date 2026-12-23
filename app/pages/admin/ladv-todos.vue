@@ -1,12 +1,38 @@
 <script setup lang="ts">
 import type { LadvTodo } from '~~/shared/types/events'
+import { createLatestLoader } from '~~/shared/utils/latest-loader'
 import { daysUntilDeadline, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
 
 definePageMeta({ layout: 'admin', title: 'Admin — LADV-Todos' })
 
 const { data: todos, refresh, status } = await useFetch<LadvTodo[]>('/api/admin/ladv-todos')
 
-const openRegistrationId = ref<number | null>(null)
+// Anders als `refresh` behält das bei einem Fehler die Liste.
+const reloadTodos = createLatestLoader({
+  load: () => $fetch<LadvTodo[]>('/api/admin/ladv-todos'),
+  apply: (data) => { todos.value = data },
+})
+
+function reload() {
+  refreshEventLists()
+  return reloadTodos()
+}
+
+const coachTodo = ref<LadvTodo | null>(null)
+const coachOpen = ref(false)
+
+async function openCoach(todo: LadvTodo) {
+  coachTodo.value = todo
+  // Die Coach-Ansicht erst für diese Person einhängen, dann öffnen.
+  await nextTick()
+  coachOpen.value = true
+}
+
+// Mit dem Todo verschwindet auch der Button, der die Coach-Ansicht geöffnet hat.
+const refreshButton = useTemplateRef('refreshButton')
+const coachReturnFocus = () => todos.value?.some(t => t.registrationId === coachTodo.value?.registrationId)
+  ? null
+  : refreshButton.value?.$el as HTMLElement | undefined
 
 const columns = [
   { key: 'action', label: '' },
@@ -50,6 +76,7 @@ function deadlineRelative(deadline: string | null): string | null {
         Offene LADV-An- und Abmeldungen über alle Events
       </p>
       <UButton
+        ref="refreshButton"
         icon="i-ph-arrows-clockwise"
         label="Aktualisieren"
         color="neutral"
@@ -92,7 +119,7 @@ function deadlineRelative(deadline: string | null): string | null {
     <!-- Tabelle -->
     <div
       v-else
-      class="rounded-[--ui-radius] border border-default overflow-hidden overflow-x-auto"
+      class="rounded-md border border-default overflow-hidden overflow-x-auto"
     >
       <table class="w-full text-sm">
         <thead>
@@ -120,7 +147,8 @@ function deadlineRelative(deadline: string | null): string | null {
                 variant="soft"
                 size="xs"
                 trailing-icon="i-ph-arrow-right"
-                @click="openRegistrationId = todo.registrationId"
+                aria-haspopup="dialog"
+                @click="openCoach(todo)"
               />
             </td>
 
@@ -190,12 +218,15 @@ function deadlineRelative(deadline: string | null): string | null {
       </table>
     </div>
 
-    <RegistrationCoachModal
-      v-if="openRegistrationId"
-      :registration-id="openRegistrationId"
-      :open="!!openRegistrationId"
-      @update:open="!$event && (openRegistrationId = null)"
-      @done="refresh()"
+    <RegistrationCoachSheet
+      v-if="coachTodo"
+      :key="coachTodo.registrationId"
+      v-model:open="coachOpen"
+      :registration-id="coachTodo.registrationId"
+      :person="coachTodo"
+      :event-name="coachTodo.eventName"
+      :reload="reload"
+      :return-focus="coachReturnFocus"
     />
   </div>
 </template>

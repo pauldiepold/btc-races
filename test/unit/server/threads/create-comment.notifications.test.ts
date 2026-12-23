@@ -6,7 +6,7 @@ import {
   type AppDb,
   type ThreadActor,
 } from '~~/server/threads'
-import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 
 let testDb: TestDb
@@ -92,6 +92,42 @@ describe('createComment — notification trigger', () => {
     expect(job).toBeDefined()
     expect(job!.actorUserId).toBe(commenter)
     expect(job!.payload._recipients.map(r => r.userId)).toEqual([author])
+  })
+
+  it('links to the comments page of the event for event threads', async () => {
+    const participant = await seedUser('teilnehmer')
+    const eventId = await seedEvent({ createdBy: participant })
+    const threadId = await seedEventThread(eventId)
+    await seedRegistration({ eventId, userId: participant, status: 'yes' })
+
+    await createComment({ threadId, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadLink).toMatch(/^http:\/\/test\.local\/[a-z]{4,}\/kommentare$/)
+  })
+
+  it('links to the newest comments for posts', async () => {
+    const author = await seedUser('autor')
+    const threadId = await seedBeitrag({ createdBy: author })
+
+    await createComment({ threadId, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadLink).toBe(`http://test.local/beitraege/${threadId}#neueste`)
+  })
+
+  it('calls a post without a title „Beitrag“', async () => {
+    const author = await seedUser('autor')
+    const [thread] = await testDb.db.insert(testDb.schema.threads).values({
+      roomSlug: 'training',
+      lastActivityAt: new Date('2026-01-01'),
+      createdBy: author,
+    }).returning()
+
+    await createComment({ threadId: thread!.id, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload.threadTitle).toBe('Beitrag')
   })
 
   it('does not notify the triggering author', async () => {
@@ -186,6 +222,26 @@ describe('createComment — notification trigger', () => {
     expect(recipients).toContain(maybe)
     expect(recipients).not.toContain(no)
     expect(recipients).not.toContain(canceled)
+  })
+
+  it('enqueues one job with all recipients within the D1 parameter limit when there are more than 100', async () => {
+    const trigger = await seedUser('trigger')
+    const eventId = await seedEvent({ createdBy: trigger })
+    const threadId = await seedEventThread(eventId)
+    const participants = await testDb.db.insert(testDb.schema.users).values(
+      Array.from({ length: 205 }, (_, i) => ({ email: `teilnehmer${i}@example.com`, membershipStatus: 'active' as const })),
+    ).returning({ id: testDb.schema.users.id })
+    await testDb.db.insert(testDb.schema.registrations).values(
+      participants.map(({ id }) => ({ eventId, userId: id, status: 'yes' as const })),
+    )
+    testDb.queries.length = 0
+
+    await createComment({ threadId, body: 'Wann gehts los?' }, selfActor(trigger), { db })
+
+    const paramCounts = testDb.queries.map(q => q.params.length)
+    expect(Math.max(...paramCounts)).toBeLessThanOrEqual(D1_MAX_PARAMS)
+    expect(await loadNotificationJobs(testDb)).toHaveLength(1)
+    expect(await newCommentJobRecipientIds()).toEqual(participants.map(p => p.id).sort((a, b) => a - b))
   })
 
   it('does not enqueue a notification when a comment is edited', async () => {

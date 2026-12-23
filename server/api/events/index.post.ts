@@ -8,6 +8,7 @@ const createEventSchema = z.object({
   type: z.enum(MANUAL_EVENT_TYPES),
   name: z.string().min(1, 'Name ist erforderlich'),
   date: z.string().date('Ungültiges Datumsformat'),
+  endDate: z.string().date('Ungültiges Datumsformat').optional().nullable(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Ungültiges Format, erwartet HH:MM').optional().nullable(),
   duration: z.number().int().positive().optional().nullable(),
   location: z.string().optional().nullable(),

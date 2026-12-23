@@ -77,7 +77,10 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of allClients) {
         const clientUrl = new URL(client.url)
         if (clientUrl.pathname === target.pathname && 'focus' in client) {
-          return client.focus()
+          await client.focus()
+          // Der Beitrag springt damit zum neuesten Kommentar (`#neueste`).
+          client.postMessage({ type: 'notification-opened', hash: target.hash })
+          return
         }
       }
 

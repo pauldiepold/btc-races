@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
@@ -72,14 +72,20 @@ export async function insertComment(db: AppDb, values: CommentInsert): Promise<C
  * Bewusst `gte` statt `gt`: Timestamps haben Sekunden-Auflösung (`unixepoch`);
  * bei `gt` würde eine zweite Änderung derselben Sekunde durchs Polling-Fenster
  * fallen. Den Randkommentar gibt es dadurch doppelt — `mergeComments` ersetzt per `id`.
+ * Ist der Thread gelöscht, kommt nichts mehr.
  */
 export function listCommentRows(db: AppDb, threadId: number, since?: Date): Promise<CommentRow[]> {
-  return db.query.comments.findMany({
-    where: since
-      ? and(eq(schema.comments.threadId, threadId), gte(schema.comments.updatedAt, since))
-      : eq(schema.comments.threadId, threadId),
-    orderBy: asc(schema.comments.createdAt),
-  })
+  const { threads, comments } = schema
+  const liveThread = db.select({ id: threads.id }).from(threads).where(and(eq(threads.id, threadId), isNull(threads.deletedAt)))
+  return db
+    .select()
+    .from(comments)
+    .where(and(
+      eq(comments.threadId, threadId),
+      since ? gte(comments.updatedAt, since) : undefined,
+      exists(liveThread),
+    ))
+    .orderBy(asc(comments.createdAt))
 }
 
 /** Spalten, aus denen `author.ts` Name und Avatar ableitet. */
@@ -93,6 +99,17 @@ const authorColumns = {
 }
 
 export type AuthorRow = Pick<typeof schema.users.$inferSelect, 'id' | 'firstName' | 'lastName' | 'role'> & { hasAvatar: boolean }
+
+/** Ein Thread mit dem Mitglied, das ihn angelegt hat, oder `undefined`. */
+export async function findThreadWithAuthor(db: AppDb, id: number): Promise<{ thread: ThreadRow, author: AuthorRow | null } | undefined> {
+  const { threads, users } = schema
+  const [row] = await db
+    .select({ thread: threads, author: authorColumns })
+    .from(threads)
+    .leftJoin(users, eq(users.id, threads.createdBy))
+    .where(eq(threads.id, id))
+  return row
+}
 
 /** Alle, die in einem Thread kommentiert haben. */
 export function listCommentAuthors(db: AppDb, threadId: number): Promise<AuthorRow[]> {

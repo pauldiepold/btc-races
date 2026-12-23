@@ -60,7 +60,7 @@ watch(() => props.editing, (editing) => {
       </span>
       <span
         v-if="comment.authorIsAdmin"
-        class="text-xs font-semibold text-primary"
+        class="text-xs font-semibold text-(--accent-text)"
       >
         Admin
       </span>
@@ -88,7 +88,7 @@ watch(() => props.editing, (editing) => {
       <!-- Tombstone: gelöschter Kommentar -->
       <div
         v-if="comment.deletedAt"
-        class="text-xs italic text-dimmed rounded-[--ui-radius] px-3.5 py-2.5 bg-elevated/50 border border-dashed border-default max-w-[78%]"
+        class="text-xs italic text-dimmed rounded-sm px-3.5 py-2.5 bg-elevated/50 border border-dashed border-default max-w-[78%]"
       >
         Kommentar gelöscht
       </div>
@@ -132,13 +132,13 @@ watch(() => props.editing, (editing) => {
         tabindex="0"
         :aria-haspopup="finePointer ? 'menu' : 'dialog'"
         :aria-expanded="open"
-        class="max-w-[78%] cursor-pointer rounded-[--ui-radius] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="max-w-[78%] cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         @click="onBubbleClick"
         @keydown="onBubbleKeydown"
       >
         <ThreadsMarkdownBody
           :source="comment.body"
-          class="text-sm rounded-[--ui-radius] px-3.5 py-2.5 border text-default transition-colors"
+          class="text-sm rounded-sm px-3.5 py-2.5 border text-default transition-colors"
           :class="[own ? 'bg-(--own-bubble-bg)' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
         />
       </div>

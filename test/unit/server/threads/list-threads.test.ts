@@ -255,13 +255,13 @@ describe('listThreads', () => {
     const createdBy = await seedUser({ firstName: 'Kim', lastName: 'Moor', avatarSmall: 'base64' })
     await seedThread({ createdBy })
 
-    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Kim M.', avatarUrl: `/api/avatar/${createdBy}` })
+    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Kim M.', avatarUrl: `/api/avatar/${createdBy}`, isAdmin: false })
   })
 
   it('has no avatar url for an author without a picture', async () => {
     await seedThread({ createdBy: await seedUser() })
 
-    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Robin T.', avatarUrl: null })
+    expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Robin T.', avatarUrl: null, isAdmin: false })
   })
 
   it('has no author when the member no longer exists', async () => {

@@ -106,6 +106,12 @@ export function sheetTimeLabel(createdAt: Date | string, now: Date): string {
   return dayKey(d) === dayKey(now) ? time : `${weekdayDateLabel(d, now)} · ${time}`
 }
 
+/** Zeitpunkt eines Beitrags: „Heute · 09:41“, „Mo, 4. Mai · 18:20“. */
+export function postTimeLabel(createdAt: Date | string, now: Date): string {
+  const d = toDate(createdAt)
+  return `${dayLabel(d, now)} · ${formatTime(d)}`
+}
+
 function sameGroup(prev: StreamComment, cur: StreamComment): boolean {
   if (prev.userId === null || prev.userId !== cur.userId) return false
   const a = toDate(prev.createdAt)

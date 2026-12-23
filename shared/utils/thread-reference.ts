@@ -10,6 +10,9 @@ export function eventCommentsPath(eventId: string): string {
   return `/${eventId}/${EVENT_COMMENTS_SEGMENT}`
 }
 
+/** Öffnet einen Beitrag beim neuesten Kommentar statt am Anfang (`/beitraege/12#neueste`). */
+export const NEWEST_COMMENT_HASH = '#neueste'
+
 /** Ältere E-Mails und Pushes verlinken `/:id#kommentare`: der heutige Pfad, bei anderen Links `null`. */
 export function legacyEventCommentsPath({ pathname, hash }: { pathname: string, hash: string }): string | null {
   if (hash !== '#kommentare' || classifyPath(pathname).kind !== 'event-detail') return null

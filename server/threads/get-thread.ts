@@ -1,6 +1,7 @@
-import type { Thread } from '~~/shared/types/threads'
+import type { ThreadWithAuthor } from '~~/shared/types/threads'
+import { threadAuthor } from './author'
 import { ThreadError } from './errors'
-import { findThreadById, type AppDb } from './persistence'
+import { findThreadWithAuthor, type AppDb } from './persistence'
 
 export type GetThreadInput = {
   threadId: number
@@ -11,14 +12,20 @@ export type GetThreadDeps = {
 }
 
 /**
- * Lädt einen Thread per ID. Soft-gelöschte Threads werden mitgeliefert —
- * die Detailseite zeigt dafür einen Tombstone statt eines 404.
+ * Lädt einen Thread mit Autor per ID. Gelöschte Beiträge kommen ohne Titel und Text: Die
+ * Beitragsseite sagt dann, dass er gelöscht wurde, statt ihn für unbekannt zu halten. In der
+ * Datenbank bleibt beides.
  */
 export async function getThread(
   input: GetThreadInput,
   deps: GetThreadDeps,
-): Promise<Thread> {
-  const thread = await findThreadById(deps.db, input.threadId)
-  if (!thread) throw new ThreadError('thread_not_found')
-  return thread
+): Promise<ThreadWithAuthor> {
+  const row = await findThreadWithAuthor(deps.db, input.threadId)
+  if (!row) throw new ThreadError('thread_not_found')
+  const { thread, author } = row
+  return {
+    ...thread,
+    ...(thread.deletedAt !== null ? { title: null, body: null } : {}),
+    author: threadAuthor(thread, author),
+  }
 }

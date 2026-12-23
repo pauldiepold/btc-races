@@ -1,0 +1,53 @@
+import type { CommentWithAuthor, ThreadListItem, ThreadWithAuthor } from '~~/shared/types/threads'
+import { countComments } from '~~/shared/utils/comment-preview'
+
+interface ThreadPostData {
+  thread: ThreadWithAuthor
+  /** Aufsteigend, älteste zuerst. */
+  comments: CommentWithAuthor[]
+}
+
+/**
+ * Ein Beitrag samt Kommentaren für seine Seiten. Kommt man aus der Liste, ist `post` schon mit
+ * deren Stand da, während `thread` und die Kommentare laden. Ein gelöschter Beitrag kommt ohne
+ * Titel, Text und Kommentare an (`deletedAt`). Vor dem Rendern auf `loaded` warten.
+ */
+export function useThreadPost(id: string) {
+  const nuxtApp = useNuxtApp()
+  // useRequestFetch statt $fetch: reicht beim SSR den Session-Cookie weiter.
+  const requestFetch = useRequestFetch()
+
+  async function load(): Promise<ThreadPostData> {
+    const [thread, comments] = await Promise.all([
+      requestFetch<ThreadWithAuthor>(`/api/threads/${id}`),
+      requestFetch<CommentWithAuthor[]>(`/api/threads/${id}/comments`),
+    ])
+    return { thread, comments }
+  }
+
+  // `forward` heißt: mit Zurück wieder hier. Die gemerkte Scroll-Position braucht die fertige
+  // Seite, daher auf die Daten warten. Sonst steht die Seite sofort da.
+  const returning = import.meta.client && !!window.history.state?.forward
+  const listed = returning
+    ? undefined
+    : readCachedData<ThreadListItem[]>(nuxtApp, THREAD_LIST_KEY)?.find(item => !item.event && String(item.id) === id)
+
+  const key = `thread-post-${id}`
+  const { fromCache, getCachedData, createReload } = useRouteCache<ThreadPostData>(key, [`/beitraege/${id}`])
+  const loaded = useAsyncData(key, load, { lazy: !returning, getCachedData })
+  const { data, error, status, refresh } = loaded
+
+  const thread = computed(() => data.value?.thread ?? null)
+  const post = computed<ThreadWithAuthor | null>(() => thread.value ?? listed ?? null)
+  const comments = computed<CommentWithAuthor[]>({
+    get: () => data.value?.comments ?? [],
+    set: (value) => {
+      if (data.value) data.value = { ...data.value, comments: value }
+    },
+  })
+  const commentCount = computed(() => data.value ? countComments(comments.value) : listed?.commentCount ?? 0)
+
+  const reload = createReload(load)
+
+  return { loaded, thread, post, comments, commentCount, error, status, refresh, reload, fromCache }
+}

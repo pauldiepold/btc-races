@@ -1,5 +1,5 @@
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import { authorAvatarUrl, authorName } from './author'
+import { authorAvatarUrl, authorName, isAdminAuthor } from './author'
 import { listComments, type ListCommentsDeps, type ListCommentsInput } from './list-comments'
 import { listCommentAuthors } from './persistence'
 
@@ -22,7 +22,7 @@ export async function listCommentsWithAuthors(
       ...c,
       authorName: author ? authorName(author) : null,
       authorAvatarUrl: author ? authorAvatarUrl(author) : null,
-      authorIsAdmin: author?.role === 'admin' || author?.role === 'superuser',
+      authorIsAdmin: author ? isAdminAuthor(author) : false,
     }
   })
 }

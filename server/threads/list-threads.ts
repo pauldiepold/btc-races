@@ -1,6 +1,6 @@
 import type { ThreadListItem } from '~~/shared/types/threads'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { authorAvatarUrl, authorName } from './author'
+import { authorName, threadAuthor } from './author'
 import { listThreadRows, type AppDb } from './persistence'
 
 export type ListThreadsDeps = {
@@ -18,8 +18,7 @@ export async function listThreads({ db }: ListThreadsDeps): Promise<ThreadListIt
   return rows.map(({ thread, author, latestComment, latestCommentAuthor, commentCount, event }) => ({
     ...thread,
     lastActivityAt: latestComment?.createdAt ?? thread.createdAt,
-    // Wer ein Event angelegt hat, ist nicht Autor seiner Kommentare.
-    author: author && !event ? { name: authorName(author), avatarUrl: authorAvatarUrl(author) } : null,
+    author: threadAuthor(thread, author),
     latestComment: latestComment && {
       ...latestComment,
       authorFirstName: latestCommentAuthor && (latestCommentAuthor.firstName || authorName(latestCommentAuthor)),

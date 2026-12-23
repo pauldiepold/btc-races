@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** Abstand zwischen Absätzen und Listen: `--md-gap`, sonst so knapp wie in einer Chatblase. */
 const props = defineProps<{ source: string }>()
 
 // Per computed gerendert: nur bei geänderter Quelle, nicht bei jedem Re-Render
@@ -20,7 +21,7 @@ const html = computed(() => renderMarkdown(props.source))
   overflow-wrap: anywhere;
 }
 .md-body :deep(p) {
-  margin: 0.25rem 0;
+  margin: var(--md-gap, 0.25rem) 0;
 }
 .md-body :deep(p:first-child) {
   margin-top: 0;
@@ -30,7 +31,7 @@ const html = computed(() => renderMarkdown(props.source))
 }
 .md-body :deep(ul),
 .md-body :deep(ol) {
-  margin: 0.25rem 0;
+  margin: var(--md-gap, 0.25rem) 0;
   padding-left: 1.25rem;
   list-style: revert;
 }

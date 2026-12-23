@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildCommentStream,
+  postTimeLabel,
   sheetTimeLabel,
   type StreamComment,
   type StreamItem,
@@ -265,5 +266,18 @@ describe('sheetTimeLabel', () => {
 
   it('nimmt bei anderem Jahr das Jahr mit', () => {
     expect(sheetTimeLabel(new Date('2024-12-16T17:05:00Z'), NOW)).toBe('Mo, 16. Dez 2024 · 18:05')
+  })
+})
+
+describe('postTimeLabel', () => {
+  it('nennt heute und gestern beim Namen, in Berliner Zeit', () => {
+    expect(postTimeLabel(new Date('2025-12-15T08:41:00Z'), NOW)).toBe('Heute · 09:41')
+    expect(postTimeLabel(new Date('2025-12-14T22:59:00Z'), NOW)).toBe('Gestern · 23:59')
+    expect(postTimeLabel(new Date('2025-12-14T23:00:00Z'), NOW)).toBe('Heute · 00:00')
+  })
+
+  it('nennt davor Wochentag und Datum, bei anderem Jahr mit Jahr', () => {
+    expect(postTimeLabel('2025-12-08T17:20:00Z', NOW)).toBe('Mo, 8. Dez · 18:20')
+    expect(postTimeLabel('2024-12-16T17:05:00Z', NOW)).toBe('Mo, 16. Dez 2024 · 18:05')
   })
 })

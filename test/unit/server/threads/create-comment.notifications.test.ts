@@ -106,14 +106,14 @@ describe('createComment — notification trigger', () => {
     expect(job!.payload.threadLink).toMatch(/^http:\/\/test\.local\/[a-z]{4,}\/kommentare$/)
   })
 
-  it('links to the post itself for posts', async () => {
+  it('links to the newest comments for posts', async () => {
     const author = await seedUser('autor')
     const threadId = await seedBeitrag({ createdBy: author })
 
     await createComment({ threadId, body: 'Hallo' }, selfActor(await seedUser('kommentator')), { db })
 
     const [job] = await loadNotificationJobs(testDb)
-    expect(job!.payload.threadLink).toBe(`http://test.local/beitraege/${threadId}`)
+    expect(job!.payload.threadLink).toBe(`http://test.local/beitraege/${threadId}#neueste`)
   })
 
   it('does not notify the triggering author', async () => {

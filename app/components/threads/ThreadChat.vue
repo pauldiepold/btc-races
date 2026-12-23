@@ -44,6 +44,7 @@ usePolledComments(() => props.thread.deletedAt ? null : props.thread.id, comment
 // ─── Start und Ende ───────────────────────────────────────────────────────────
 const root = useTemplateRef<HTMLElement>('root')
 const { atEnd, updateAtEnd, scrollToEnd } = useChatEnd(root)
+defineExpose({ scrollToEnd })
 
 onMounted(async () => {
   if (props.start !== 'end') return
@@ -134,9 +135,11 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
   >
     <slot name="intro" />
 
+    <!-- Unter `intro` hat die Zeile auch oben eine Linie. Klebt sie, verschwindet diese hinter der Kopfleiste. -->
     <div
       v-if="pinned"
-      class="sticky top-(--app-top-bar-bottom) z-20 border-b border-default bg-default"
+      class="sticky z-20 border-b border-default bg-default"
+      :class="$slots.intro ? 'top-[calc(var(--app-top-bar-bottom)-1px)] border-t' : 'top-(--app-top-bar-bottom)'"
     >
       <ThreadsPinnedCommentBar :comment="pinned" />
     </div>
@@ -144,16 +147,26 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
     <!-- `scroll-m*`: Mit der Tastatur Angesteuertes soll nicht hinter den festen Zeilen landen. -->
     <div
       ref="list"
-      class="flex-1 px-4 py-4 [&_:is(button,textarea,a,[role=button])]:scroll-mt-40 [&_:is(button,textarea,a,[role=button])]:scroll-mb-28"
+      class="flex-1 px-4 pb-4 [&_:is(button,textarea,a,[role=button])]:scroll-mt-40 [&_:is(button,textarea,a,[role=button])]:scroll-mb-28"
+      :class="$slots.intro && !comments.length ? '' : 'pt-4'"
     >
+      <p
+        v-if="!comments.length"
+        class="text-muted"
+        :class="$slots.intro ? '' : 'py-10 text-center text-sm'"
+      >
+        Noch keine Kommentare. Schreib den ersten.
+      </p>
       <ThreadsCommentList
+        v-else
         :comments="comments"
         :controller="controller"
       />
     </div>
 
+    <!-- Über der angehefteten Zeile: Unter langem `intro` läge sie sonst auf dem Pfeil. -->
     <div
-      class="sticky bottom-0 z-10 border-t border-default bg-default pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))]"
+      class="sticky bottom-0 z-30 border-t border-default bg-default pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))]"
       :class="[
         keyboardOpen ? 'pb-2' : 'pb-[max(0.5rem,env(safe-area-inset-bottom))]',
         composerHidden ? 'invisible' : '',

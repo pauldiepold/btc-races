@@ -40,7 +40,12 @@ export type ThreadListEvent = {
 export type ThreadAuthor = {
   name: string | null
   avatarUrl: string | null
+  /** Rolle `admin` oder `superuser`. */
+  isAdmin: boolean
 }
+
+/** Ein einzelner Thread. `author` ist `null` bei Event-Threads und gelöschten Mitgliedern. */
+export type ThreadWithAuthor = Thread & { author: ThreadAuthor | null }
 
 /** Neuester nicht gelöschter Kommentar eines Threads. */
 export type ThreadLatestComment = {
@@ -52,12 +57,10 @@ export type ThreadLatestComment = {
 }
 
 /** Eintrag der Beitrags-Liste. `lastActivityAt` ist hier abgeleitet, nicht die gespeicherte Spalte. */
-export type ThreadListItem = Thread & {
+export type ThreadListItem = ThreadWithAuthor & {
   /** Ohne gelöschte. */
   commentCount: number
   latestComment: ThreadLatestComment | null
-  /** `null` bei Event-Threads und gelöschten Mitgliedern. */
-  author: ThreadAuthor | null
   event: ThreadListEvent | null
 }
 

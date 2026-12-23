@@ -131,8 +131,7 @@ function keepAnchorVisible() {
     }
     spacer.style.height = `${Math.ceil(missing)}px`
   }
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollBy({ top: delta, behavior: reducedMotion ? 'instant' : 'smooth' })
+  window.scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
 }
 
 function onAfterEnter() {

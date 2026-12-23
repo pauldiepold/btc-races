@@ -19,7 +19,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen, Chatblasen), `rounded-md` (Buttons, Felder, Karten) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
 - Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
 - Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad, Zeilenhöhe und Innenabstand der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
-- Farben nur über Tokens. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`.
+- Farben nur über Tokens. Ausnahme ist das Logo mit `text-yellow-500`: Es bleibt in beiden Modi gelb. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
@@ -113,7 +113,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `--ui-header-height` enthält den oberen sicheren Rand. Was unter der Kopfleiste klebt, nutzt `--app-top-bar-bottom`.
 - Leere Felder vom Typ `date` und `time` haben in Safari weder Höhe noch Platzhalter, und iOS öffnet die Auswahl nur beim Tipp auf das echte Feld. `AppDateField` und `AppDateRow` legen es deshalb durchsichtig über den eigenen Text.
 - Raleway setzt Ziffern mit Unterlängen. Layout `subpage` und `AppSheet` haben `lining-nums`, anderes braucht es selbst.
-- „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, dort vorher `matchMedia` fragen (Vorbilder `MobileNavBar` und `glow` in `RegistrationBar`).
+- „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, auch nicht für sanftes Scrollen aus dem Code. Dort vorher `prefersReducedMotion()` fragen (Vorbilder `MobileNavBar` und `glow` in `RegistrationBar`).
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
 - `theme-color` folgt in `app.vue` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.

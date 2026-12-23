@@ -310,21 +310,13 @@ function toggleExpand(id: number) {
     </div>
 
     <!-- Leer -->
-    <div
+    <AppEmptyState
       v-else-if="!data?.items.length"
-      class="text-center py-20 text-muted space-y-3"
-    >
-      <UIcon
-        name="i-ph-tray"
-        class="size-12 mx-auto opacity-60"
-      />
-      <p class="font-medium text-highlighted">
-        Keine Notifications
-      </p>
-      <p class="text-sm">
-        Es wurden noch keine Jobs erstellt, die zu den Filtern passen.
-      </p>
-    </div>
+      icon="i-ph-tray"
+      title="Keine Notifications"
+      description="Es wurden noch keine Jobs erstellt, die zu den Filtern passen."
+      accent
+    />
 
     <!-- Liste -->
     <div

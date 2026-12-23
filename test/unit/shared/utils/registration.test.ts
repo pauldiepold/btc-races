@@ -28,17 +28,20 @@ describe('isAttending', () => {
 })
 
 describe('isCommitment', () => {
-  // Alle Wechsel, auch von und zu „keine Anmeldung“
-  const statuses = [null, 'maybe', 'no', 'canceled', 'registered', 'yes'] as const
-  const commitments = [
-    'null → registered', 'null → yes',
-    'maybe → registered', 'maybe → yes',
-    'no → registered', 'no → yes',
-    'canceled → registered', 'canceled → yes',
-  ]
+  // `null`: keine Anmeldung
+  const uncommitted = [null, 'maybe', 'no', 'canceled'] as const
+  const committed = ['registered', 'yes'] as const
+  const all = [...uncommitted, ...committed]
 
-  it.each(statuses.flatMap(before => statuses.map(after => [before, after] as const)))('judges %s → %s', (before, after) => {
-    expect(isCommitment(before, after)).toBe(commitments.includes(`${before} → ${after}`))
+  it.each(uncommitted.flatMap(before => committed.map(after => [before, after] as const)))('counts changing from %s to %s', (before, after) => {
+    expect(isCommitment(before, after)).toBe(true)
+  })
+
+  it.each([
+    ...all.flatMap(before => uncommitted.map(after => [before, after] as const)),
+    ...committed.flatMap(before => committed.map(after => [before, after] as const)),
+  ])('does not count changing from %s to %s', (before, after) => {
+    expect(isCommitment(before, after)).toBe(false)
   })
 })
 

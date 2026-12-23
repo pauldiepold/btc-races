@@ -20,7 +20,7 @@ watch(activeTab, async () => {
   const pill = findPill()
   // Vorher kein Tab, jetzt keiner, oder die Leiste ist am Desktop ausgeblendet
   if (!from?.width || !pill) return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (prefersReducedMotion()) return
 
   const distance = from.left - pill.getBoundingClientRect().left
   pill.animate([
@@ -63,7 +63,7 @@ watch(activeTab, async () => {
           <NuxtLink
             :to="item.to"
             :aria-current="activeTab === item.tab ? 'page' : undefined"
-            class="flex h-12 flex-col items-center justify-center gap-px rounded-full px-2 transition-colors"
+            class="flex h-12 flex-col items-center justify-center gap-px rounded-full px-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             :class="activeTab === item.tab ? 'text-on-primary' : 'text-default'"
           >
             <UIcon

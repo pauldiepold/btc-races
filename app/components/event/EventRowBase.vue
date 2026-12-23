@@ -64,13 +64,14 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
     :class="{ 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented': event.id }"
   >
     <span class="w-[34px] shrink-0 pt-[13px] text-center font-display">
+      <!-- „Heute“ ist 4 px niedriger, die gelbe Fläche 4 px höher: So bleibt jede Zeile gleich hoch. -->
       <span
-        class="-mx-1.5 block text-[13px] leading-[18px] font-medium"
-        :class="day.isToday ? 'text-(--accent-text)' : 'text-muted'"
+        class="-mx-1.5 block text-[13px] font-medium"
+        :class="day.isToday ? 'leading-[14px] text-(--accent-text)' : 'leading-[18px] text-muted'"
       >{{ day.weekday }}</span>
       <span
         class="block text-2xl font-bold tabular-nums"
-        :class="day.isToday ? 'mt-0.5 rounded-md bg-primary leading-8 text-on-primary' : 'leading-7'"
+        :class="day.isToday ? 'rounded-md bg-primary leading-8 text-on-primary' : 'leading-7'"
       >{{ day.day }}</span>
       <span
         v-if="showMonth && event.date"

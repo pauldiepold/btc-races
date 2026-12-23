@@ -92,8 +92,11 @@ const registrationOpen = ref(false)
 const registrationsOpen = ref(false)
 const ladvTodosOnly = ref(false)
 
-/** So lange verdeckt das schließende Anmelde-Sheet die Leiste noch. */
-const SHEET_CLOSING_MS = 250
+/**
+ * So lange verdeckt das schließende Anmelde-Sheet die Leiste noch. Unten braucht vaul 500 ms, bremst
+ * aber früh: Nach rund 200 ms ist die Leiste frei. Der Dialog am Desktop ist nach 200 ms weg.
+ */
+const BAR_COVERED_MS = 250
 
 const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
   ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
@@ -245,7 +248,7 @@ function shareEvent() {
         :event="privateDetail"
         :reload="reload"
         :return-focus="() => registrationBar?.focusTarget()"
-        @committed="registrationBar?.glow({ delay: SHEET_CLOSING_MS })"
+        @committed="registrationBar?.glow({ delay: BAR_COVERED_MS })"
       />
       <RegistrationListSheet
         v-if="privateDetail"

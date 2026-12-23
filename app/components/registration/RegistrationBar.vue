@@ -72,7 +72,7 @@ const glowLayer = useTemplateRef<HTMLElement>('glowLayer')
  * nie beim Wechsel des Status: Der ändert sich auch beim Laden und nach einem Fehler.
  */
 function glow({ delay = 0 } = {}) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (prefersReducedMotion()) return
   glowLayer.value?.animate([
     { opacity: 0, easing: 'ease-out' },
     { opacity: 0.4, offset: 0.18, easing: 'ease-out' },

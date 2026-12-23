@@ -2,7 +2,11 @@
 // Die Klassen stehen in `compoundVariants` ohne Bedingung, damit sie nach den Farben von Nuxt UI kommen.
 const FOCUS_OUTSIDE = 'outline-primary focus-visible:outline-2 focus-visible:outline-offset-2'
 const FOCUS_INSIDE = 'outline-primary focus-visible:outline-2 focus-visible:-outline-offset-2'
-const FOCUS_FIELD = `${FOCUS_INSIDE} focus-visible:ring-(--accent-text)`
+// Für Felder. `variant="none"` hat keinen eigenen Rahmen, dort zeigt die Umgebung den Fokus (`CommentComposer`).
+const FIELD_FOCUS_VARIANTS = [{
+  variant: ['outline' as const, 'soft' as const, 'subtle' as const, 'ghost' as const],
+  class: { base: `${FOCUS_INSIDE} focus-visible:ring-(--accent-text)` },
+}]
 
 export default defineAppConfig({
   ui: {
@@ -23,21 +27,14 @@ export default defineAppConfig({
         { class: FOCUS_OUTSIDE },
       ],
     },
-    // `variant="none"` hat keinen eigenen Rahmen, dort zeigt die Umgebung den Fokus (`CommentComposer`).
     input: {
-      compoundVariants: [
-        { variant: ['outline', 'soft', 'subtle', 'ghost'], class: { base: FOCUS_FIELD } },
-      ],
+      compoundVariants: FIELD_FOCUS_VARIANTS,
     },
     textarea: {
-      compoundVariants: [
-        { variant: ['outline', 'soft', 'subtle', 'ghost'], class: { base: FOCUS_FIELD } },
-      ],
+      compoundVariants: FIELD_FOCUS_VARIANTS,
     },
     select: {
-      compoundVariants: [
-        { variant: ['outline', 'soft', 'subtle', 'ghost'], class: { base: FOCUS_FIELD } },
-      ],
+      compoundVariants: FIELD_FOCUS_VARIANTS,
     },
     switch: {
       compoundVariants: [

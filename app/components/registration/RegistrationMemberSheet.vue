@@ -246,7 +246,7 @@ async function submit() {
       <template v-else>
         <ul
           aria-label="Mitglieder"
-          class="divide-y divide-default"
+          class="divide-y divide-accented"
         >
           <li
             v-for="candidate in shown"
@@ -338,7 +338,7 @@ async function submit() {
         />
         <p
           v-else
-          class="-mx-4 border-y border-default px-4 py-3 text-muted"
+          class="-mx-4 border-y border-accented px-4 py-3 text-muted"
         >
           In den LADV-Daten stehen für diesen Wettkampf keine Disziplinen.
         </p>
@@ -398,7 +398,7 @@ async function submit() {
         />
         <div
           v-if="event.ladvId"
-          class="-mx-4 mt-4 divide-y divide-default border-t border-default"
+          class="-mx-4 mt-4 divide-y divide-accented border-t border-accented"
         >
           <AppListRow
             icon="i-ph-clipboard-text"

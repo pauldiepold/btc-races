@@ -39,7 +39,7 @@ function offerHint(option: DisciplineOption) {
   <ul
     v-if="readonly"
     aria-label="Disziplinen"
-    class="divide-y divide-default border-y border-default"
+    class="divide-y divide-accented border-y border-accented"
   >
     <li
       v-for="(pair, index) in selection"
@@ -87,7 +87,7 @@ function offerHint(option: DisciplineOption) {
     v-else
     role="group"
     aria-label="Disziplinen"
-    class="divide-y divide-default border-y border-default"
+    class="divide-y divide-accented border-y border-accented"
   >
     <div
       v-for="option in options"

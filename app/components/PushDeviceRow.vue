@@ -13,7 +13,7 @@ const DESCRIPTIONS = {
   on: 'An',
   off: 'Aus',
 }
-const rowClass = 'min-h-19 gap-3.5 border-b border-default px-4 py-3'
+const rowClass = 'min-h-19 gap-3.5 border-b border-accented px-4 py-3'
 
 const push = usePushNotifications()
 /** Beim Umschalten bleibt der Schalter gesperrt in der alten Stellung. */

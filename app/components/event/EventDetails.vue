@@ -171,7 +171,7 @@ function toggle(discipline: string) {
       v-model:open="competitionsOpen"
       title="Wettbewerbe"
     >
-      <div class="divide-y divide-default">
+      <div class="divide-y divide-accented">
         <div
           v-for="group in competitions"
           :key="group.discipline"

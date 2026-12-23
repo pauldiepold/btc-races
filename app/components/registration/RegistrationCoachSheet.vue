@@ -181,7 +181,7 @@ async function save() {
       <!-- Zeilen über die volle Breite, der Innenabstand des Sheets gilt hier nicht -->
       <div
         v-if="registration.event.ladvId"
-        class="-mx-4 mt-2 divide-y divide-default border-t border-default"
+        class="-mx-4 mt-2 divide-y divide-accented border-t border-accented"
       >
         <AppListRow
           icon="i-ph-clipboard-text"
@@ -199,7 +199,7 @@ async function save() {
 
       <p
         v-if="isFirstReport"
-        class="-mx-4 border-t border-default px-4 py-2.5 text-sm text-muted"
+        class="-mx-4 border-t border-accented px-4 py-2.5 text-sm text-muted"
       >
         Erstmeldung: Alle Disziplinen müssen in LADV angemeldet werden.
       </p>
@@ -229,7 +229,7 @@ async function save() {
       </RegistrationDisciplinePicker>
       <p
         v-else
-        class="-mx-4 border-y border-default px-4 py-3 text-muted"
+        class="-mx-4 border-y border-accented px-4 py-3 text-muted"
       >
         {{ isCanceled
           ? 'Bei LADV ist nichts gemeldet.'

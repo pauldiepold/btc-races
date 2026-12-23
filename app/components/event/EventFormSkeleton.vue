@@ -31,7 +31,7 @@ const fields = [
       >
         <div
           v-if="name === 'description' && hasRows"
-          class="divide-y divide-default border-y border-default"
+          class="divide-y divide-accented border-y border-accented"
         >
           <div
             v-for="row in 3"

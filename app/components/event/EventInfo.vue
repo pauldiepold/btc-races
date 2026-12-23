@@ -77,10 +77,10 @@ const reportingHint = computed(() => props.event.cancelledAt ? null : externalRe
         :to="mapsUrl"
         external
       />
-      <!-- Linie erst ab dem Text -->
+      <!-- Linie erst ab dem Text, wie in den Listen -->
       <div
         v-if="event.location && (deadline || reportingHint)"
-        class="ms-12.5 border-t border-accented"
+        class="ms-12.5 me-4 border-t border-accented"
       />
       <div
         v-if="deadline || reportingHint"

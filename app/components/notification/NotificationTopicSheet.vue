@@ -44,7 +44,7 @@ const channels = computed(() => [
       />
       Das wurde nicht gespeichert. Versuche es noch einmal.
     </p>
-    <div class="-mx-4 mt-2.5 divide-y divide-default border-t border-default">
+    <div class="-mx-4 mt-2.5 divide-y divide-accented border-t border-accented">
       <template
         v-for="channel in channels"
         :key="channel.key"

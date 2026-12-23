@@ -30,7 +30,7 @@ const details = computed(() => event.value
 
 <template>
   <!-- Linien über die volle Breite, die Zeile bringt den Rand selbst mit. -->
-  <div class="-mr-[max(1rem,env(safe-area-inset-right))] -ml-[max(1rem,env(safe-area-inset-left))] border-y border-default py-px">
+  <div class="-mr-[max(1rem,env(safe-area-inset-right))] -ml-[max(1rem,env(safe-area-inset-left))] border-y border-accented py-px">
     <EventRowBase
       v-if="event"
       :event="event"

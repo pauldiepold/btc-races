@@ -69,12 +69,12 @@ await loaded
         >
           <h2
             :id="`${groupId}-${index}`"
-            class="px-4 pb-0.5 text-base leading-[22px] tracking-normal"
+            class="px-4 pb-0.5 text-sm leading-5 tracking-normal text-muted"
           >
             {{ group.title }}
           </h2>
           <!-- Trennlinie über jeder Zeile außer der ersten, mit Abstand zum Rand -->
-          <div class="*:not-first:before:absolute *:not-first:before:inset-x-4 *:not-first:before:top-0 *:not-first:before:h-px *:not-first:before:bg-(--ui-border)">
+          <div class="*:not-first:before:absolute *:not-first:before:inset-x-4 *:not-first:before:top-0 *:not-first:before:h-px *:not-first:before:bg-(--ui-border-accented)">
             <AppListRow
               v-for="topic in group.topics"
               :key="topic.title"

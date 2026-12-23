@@ -135,7 +135,7 @@ const countLabel = computed(() => {
       label="Nur WRC-Events"
       indicator="end"
       size="xl"
-      class="min-h-13 items-center border-t border-default"
+      class="min-h-13 items-center border-t border-accented"
       :ui="{ base: 'size-[22px]', label: 'cursor-pointer font-semibold before:absolute before:inset-0' }"
       @update:model-value="set({ isWrc: $event === true })"
     />

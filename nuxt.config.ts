@@ -171,8 +171,8 @@ export default defineNuxtConfig({
       display: 'standalone',
       start_url: '/',
       icons: [
-        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
         { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png', purpose: 'any' },
         { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -180,15 +180,15 @@ export default defineNuxtConfig({
       shortcuts: [
         {
           name: 'Wettkämpfe',
-          url: '/',
+          url: '/?art=wettkampf',
           description: 'Alle aktuellen Wettkämpfe',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
         {
           name: 'Meine Anmeldungen',
           url: '/anmeldungen',
           description: 'Eigene Anmeldungen einsehen',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
       ],
     },

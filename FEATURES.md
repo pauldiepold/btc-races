@@ -174,8 +174,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Installierbare PWA via `@vite-pwa/nuxt` (Manifest, Service Worker, Icons) — Voraussetzung für Web Push auf iOS — #59
 - `injectManifest`-Strategie mit eigenem Service Worker (`app/service-worker/sw.ts`) — `push` + `notificationclick` + minimaler `precacheAndRoute` für Nuxt-Update-Manifest
-- PWA-Icons (192/512, maskable, Apple-Touch-Icon 180) in `public/icons/` bzw. `public/apple-touch-icon.png`
+- PWA-Icons (64/192/512, maskable 192/512, Apple-Touch-Icon 180) in `public/`
 - Statusleiste in der Farbe der Kopfleiste: `theme-color` folgt der Darstellung (`#ffffff` hell, `#09090b` dunkel), auch beim Umschalten und bei „System“. Manifest: Theme-Color `#09090b`, Background `#18181b`, Display `standalone` — #343
+- Jede Seite verlinkt das Manifest (`NuxtPwaManifest` in `app.vue`). Shortcuts: „Wettkämpfe“ (`/?art=wettkampf`) und „Meine Anmeldungen“ (`/anmeldungen`) — #345
 
 ---
 

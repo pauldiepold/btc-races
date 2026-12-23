@@ -7,16 +7,17 @@ export const EVENT_LIST_KEYS: Record<EventListTimeRange, string> = {
   past: 'event-list-past',
 }
 
-/** Zählt die Änderungen an Events. Auf dem Server ändert sich nichts daran. */
-const eventChanges = ref(0)
+const changes = ref(0)
+/** Zählt die Änderungen an Events, für alle Listen mit Events. Hoch zählt nur `refreshEventLists`, nie auf dem Server. */
+export const eventChanges = readonly(changes)
 
 /**
  * Nach jedem Schreiben aufrufen, das Status, Zusagen oder Todos eines Events ändert: Wer beim
- * Speichern schon wieder in der Liste steht, hat sie womöglich mit dem alten Stand geladen.
+ * Speichern schon wieder in der Liste steht, hat sie womöglich mit dem alten Stand geladen. Gilt auch für `useMyRegistrations`.
  * Ist keine Liste zu sehen, passiert nichts; die nächste lädt ohnehin neu.
  */
 export function refreshEventLists() {
-  eventChanges.value++
+  changes.value++
 }
 
 /**

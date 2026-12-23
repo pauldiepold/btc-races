@@ -18,6 +18,9 @@ export const EVENT_COMMENTS_SEGMENT = 'kommentare'
 /** Seite der vergangenen Events. */
 export const PAST_EVENTS_PATH = '/events/vergangen'
 
+/** Seite der eigenen vergangenen Anmeldungen. */
+export const PAST_REGISTRATIONS_PATH = '/anmeldungen/vergangen'
+
 /** Seite zum Schreiben eines Beitrags. */
 export const WRITE_THREAD_PATH = '/beitraege/neu'
 

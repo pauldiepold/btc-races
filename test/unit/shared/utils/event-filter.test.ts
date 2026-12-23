@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   activeCompetitionFilters,
   availableCompetitionFilters,
+  categoryFilterQuery,
   emptyEventFilter,
   eventFilterQuery,
   filterEvents,
   noCompetitionFilters,
+  parseCategoryFilter,
   parseEventFilter,
   setCompetitionFilters,
+  toggleCategory,
   toggleEventCategory,
   type EventFilter,
   type FilterableEvent,
@@ -38,6 +41,14 @@ describe('toggleEventCategory', () => {
   it('keeps the search', () => {
     expect(toggleEventCategory(filter({ category: 'competition', raceType: 'road', search: 'park' }), 'training'))
       .toEqual(filter({ category: 'training', search: 'park' }))
+  })
+})
+
+describe('toggleCategory', () => {
+  it('selects one category at a time and clears it on the second tap', () => {
+    expect(toggleCategory({ category: null }, 'training')).toEqual({ category: 'training' })
+    expect(toggleCategory({ category: 'training' }, 'social')).toEqual({ category: 'social' })
+    expect(toggleCategory({ category: 'social' }, 'social')).toEqual({ category: null })
   })
 })
 
@@ -160,6 +171,24 @@ describe('event filter in the address of guests', () => {
   it('does not write a category', () => {
     expect(eventFilterQuery(filter({ category: 'competition', raceType: 'track' }), guest)).toEqual({ strecke: 'bahn' })
     expect(eventFilterQuery(filter({ category: 'competition' }), guest)).toEqual({})
+  })
+})
+
+describe('category filter in the address, without other filters', () => {
+  it.each([
+    ['competition', { art: 'wettkampf' }],
+    ['training', { art: 'training' }],
+    ['social', { art: 'social' }],
+    [null, {}],
+  ] as const)('writes and reads %s like the event list', (category, query) => {
+    expect(categoryFilterQuery({ category })).toEqual(query)
+    expect(parseCategoryFilter(query)).toEqual({ category })
+  })
+
+  it('drops search, competition filters and unknown categories', () => {
+    expect(parseCategoryFilter({ art: 'training', suche: 'park', strecke: 'bahn' })).toEqual({ category: 'training' })
+    expect(parseCategoryFilter({ strecke: 'bahn' })).toEqual({ category: null })
+    expect(parseCategoryFilter({ art: 'kegeln' })).toEqual({ category: null })
   })
 })
 

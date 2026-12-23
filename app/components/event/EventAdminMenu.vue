@@ -221,7 +221,7 @@ async function confirmDelete() {
       <AppListRow
         v-if="has('ladv-entry')"
         class="min-h-14"
-        icon="i-ph-arrow-up-right"
+        icon="i-ph-clipboard-text"
         title="LADV-Meldung"
         :to="ladvMeldungLinks(event.ladvId!).entry"
         external

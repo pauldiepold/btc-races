@@ -71,6 +71,9 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Ansicht, Event-Detailseite, Eventliste).
 
+**LADV-Meldestatus** — was ein Mitglied über seine eigene Anmeldung bei LADV wissen muss: gemeldet, noch nicht gemeldet, Änderung offen oder Abmeldung offen. Ergibt sich aus dem Vergleich von **Wunschstand** und **LADV-Stand**.
+_Avoid_: „LADV-Stand“, wenn der Vergleich gemeint ist.
+
 **Meldeliste** — die LADV-seitige Übersicht aller Meldungen für einen Wettkampf (`ladv.de/meldung/anmeldungen/{ladvId}`). Externe Seite, öffnet im neuen Tab. Nur relevant für Events mit `ladvId`.
 _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`RegistrationListSheet`), ein anderes Konzept.
 
@@ -134,6 +137,15 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 - **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds (außer eine spezifischere Notification wurde schon ausgelöst → `silent`-Flag).
 
 Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
+
+## Benachrichtigungs-Einstellungen
+
+**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
+_Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
+
+**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt, etwa E-Mail bei Absagen.
+
+**Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
 
 ## Installierte App
 

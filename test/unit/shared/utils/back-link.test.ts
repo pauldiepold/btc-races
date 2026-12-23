@@ -8,6 +8,8 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
   it.each([
     ['/beitraege', 'Beiträge'],
     ['/anmeldungen', 'Meine Anmeldungen'],
+    ['/anmeldungen/vergangen', 'Vergangene Anmeldungen'],
+    ['/anmeldungen/vergangen?art=training', 'Vergangene Anmeldungen'],
     ['/', 'Events'],
     ['/events/vergangen', 'Vergangene Events'],
     ['/profil', 'Profil'],
@@ -43,6 +45,21 @@ describe('resolveBackLink – Vergangene Events', () => {
   })
 })
 
+describe('resolveBackLink – Vergangene Anmeldungen', () => {
+  const current = '/anmeldungen/vergangen'
+  const fallback = { to: '/anmeldungen', label: 'Meine Anmeldungen' }
+
+  it('von den gefilterten kommenden Anmeldungen → History-Zurück dorthin', () => {
+    expect(resolveBackLink({ previous: '/anmeldungen?art=training', current, fallback }))
+      .toEqual({ kind: 'history', label: 'Meine Anmeldungen' })
+  })
+
+  it('Direkteinstieg → Meine Anmeldungen', () => {
+    expect(resolveBackLink({ previous: null, current, fallback }))
+      .toEqual({ kind: 'fallback', to: '/anmeldungen', label: 'Meine Anmeldungen' })
+  })
+})
+
 describe('resolveBackLink – Fallback', () => {
   it('ohne Vorgänger → Sprung zum Fallback mit dessen Label', () => {
     expect(resolveBackLink({ previous: null, current: '/xyz789', fallback: eventFallback }))
@@ -68,7 +85,7 @@ describe('resolveBackLink – Fallback', () => {
   })
 
   it('unbekannter Vorgänger (z. B. Login, Admin, Bearbeiten) → Fallback', () => {
-    for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x']) {
+    for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
   })

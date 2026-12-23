@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   externalReportingHint,
+  isAttending,
   ladvReportLabel,
   registrationHint,
   registrationIssue,
@@ -14,6 +15,16 @@ const after = new Date('2026-05-11T08:00:00Z')
 
 const EXPIRED = 'Die Meldefrist ist abgelaufen. Du kannst dich danach nicht wieder anmelden.'
 const REPORTED = 'Du bist schon bei LADV gemeldet. Die Coaches werden informiert.'
+
+describe('isAttending', () => {
+  it.each(['registered', 'yes'] as const)('counts %s', (status) => {
+    expect(isAttending(status)).toBe(true)
+  })
+
+  it.each(['maybe', 'no', 'canceled'] as const)('does not count %s', (status) => {
+    expect(isAttending(status)).toBe(false)
+  })
+})
 
 describe('unregisterWarning', () => {
   it('has none while the deadline runs and nothing is reported to LADV', () => {

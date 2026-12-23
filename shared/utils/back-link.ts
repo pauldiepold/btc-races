@@ -1,4 +1,4 @@
-import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, WRITE_THREAD_PATH } from './route-class'
+import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, PAST_REGISTRATIONS_PATH, WRITE_THREAD_PATH } from './route-class'
 
 export interface BackLinkTarget {
   to: string
@@ -25,6 +25,7 @@ function labelForPrevious(previous: string): string | null {
   if (route.kind === 'event-comments') return 'Zurück zu den Kommentaren'
   if (route.kind !== 'reserved') return null
   if (isSamePath(previous, PAST_EVENTS_PATH)) return 'Vergangene Events'
+  if (isSamePath(previous, PAST_REGISTRATIONS_PATH)) return 'Vergangene Anmeldungen'
   if (route.segment === 'beitraege') {
     if (route.depth === 1) return 'Beiträge'
     if (isSamePath(previous, WRITE_THREAD_PATH)) return 'Neuer Beitrag'

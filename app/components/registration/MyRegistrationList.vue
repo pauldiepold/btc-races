@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MyRegistration } from '~~/shared/types/events'
+import type { EventListTimeRange, MyRegistration } from '~~/shared/types/events'
 import { categoryFilterQuery } from '~~/shared/utils/event-filter'
 import { groupEventsByMonth } from '~~/shared/utils/event-list'
 import type { EventCategory } from '~~/shared/utils/registration'
@@ -9,6 +9,7 @@ import type { EventCategory } from '~~/shared/utils/registration'
  * setzt `--event-list-top`, siehe `EventMonthSections`.
  */
 const props = defineProps<{
+  timeRange: EventListTimeRange
   /** Schon gefiltert. `null`, solange keine Liste da ist. */
   registrations: MyRegistration[] | null
   /** Gewählte Art, für den Text ohne Treffer */
@@ -53,6 +54,7 @@ const SKELETON_ROWS = [
       :title="`${eventCategoryNouns[category].none} in deinen Anmeldungen`"
     >
       <UButton
+        v-if="timeRange === 'upcoming'"
         :to="{ path: '/', query: categoryFilterQuery({ category }) }"
         :label="`${eventCategoryNouns[category].plural} ansehen`"
         class="h-11 px-4 text-base font-bold"
@@ -62,9 +64,10 @@ const SKELETON_ROWS = [
     <AppEmptyState
       v-else-if="registrations"
       icon="i-ph-calendar-blank"
-      title="Keine kommenden Anmeldungen"
+      :title="timeRange === 'past' ? 'Noch keine vergangenen Anmeldungen' : 'Keine kommenden Anmeldungen'"
     >
       <UButton
+        v-if="timeRange === 'upcoming'"
         to="/"
         label="Events ansehen"
         class="h-11 px-4 text-base font-bold"

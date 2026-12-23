@@ -14,6 +14,7 @@ describe('activeNavTab', () => {
     ['/beitraege/7', 'beitraege'],
     ['/wrnk/', 'events'],
     ['/anmeldungen', 'anmeldungen'],
+    ['/anmeldungen/vergangen', 'anmeldungen'],
     ['/profil', 'profil'],
     ['/profil/benachrichtigungen', 'profil'],
     ['/admin', 'profil'],

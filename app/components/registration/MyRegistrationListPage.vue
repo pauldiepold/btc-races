@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import type { EventListTimeRange } from '~~/shared/types/events'
 import { toggleCategory } from '~~/shared/utils/event-filter'
 import { filterMyRegistrations, showsCategoryFilter } from '~~/shared/utils/my-registrations'
+import { PAST_REGISTRATIONS_PATH } from '~~/shared/utils/route-class'
 
-definePageMeta({ title: 'Meine Anmeldungen', layout: 'subpage' })
+/** Ganze Seite der eigenen Anmeldungen: Kopfleiste, Art-Filter und Liste. „Meine“ und „Vergangene Anmeldungen“ teilen sie sich. */
+const props = defineProps<{ timeRange: EventListTimeRange }>()
 
-useHead({ title: 'Meine Anmeldungen | Berlin Track Club' })
+const isPast = props.timeRange === 'past'
+const back = useBackLink({ to: '/anmeldungen', label: 'Meine Anmeldungen' })
 
-const { loaded, registrations, today, status, refresh } = useMyRegistrations('upcoming')
+const { loaded, registrations, today, status, refresh } = useMyRegistrations(props.timeRange)
 const { filter, change: changeFilter } = useCategoryFilter(useTemplateRef('list'))
 
 const visibleRegistrations = computed(() => registrations.value ? filterMyRegistrations(registrations.value, filter.value) : null)
@@ -21,7 +25,26 @@ await loaded
     :class="filterShown ? 'lg:[--event-list-top:calc(var(--ui-header-height)+3.75rem)]' : 'lg:[--event-list-top:var(--ui-header-height)]'"
   >
     <!-- Über den Monaten (`--event-list-top`) kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile. -->
-    <AppTopBar title="Meine Anmeldungen" />
+    <AppTopBar
+      :title="isPast ? 'Vergangene Anmeldungen' : 'Meine Anmeldungen'"
+      :large-title="isPast"
+      :back-label="isPast ? back.label.value : undefined"
+      :back-to="back.to.value"
+      @back="back.goBack"
+    >
+      <template
+        v-if="!isPast"
+        #actions
+      >
+        <AppTopBarButton
+          :to="PAST_REGISTRATIONS_PATH"
+          icon="i-ph-clock-counter-clockwise"
+          label="Vergangene"
+          aria-label="Vergangene Anmeldungen"
+          class="lg:h-9"
+        />
+      </template>
+    </AppTopBar>
 
     <!-- Leerraum am Seitenende, mobil für die Filterleiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
     <div
@@ -37,6 +60,7 @@ await loaded
       />
       <RegistrationMyRegistrationList
         ref="list"
+        :time-range="timeRange"
         :registrations="visibleRegistrations"
         :category="filter.category"
         :today="today"

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 import { EVENT_TYPES, getEventTypeLabel } from '~~/shared/utils/registration'
 
 export const eventCanceled = defineNotificationType({
@@ -18,6 +19,7 @@ export const eventCanceled = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -29,7 +31,7 @@ export const eventCanceled = defineNotificationType({
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} abgesagt`,
-    body: `${p.eventName} wurde abgesagt.`,
+    body: `${eventNameWithPeriod(p)} wurde abgesagt.`,
     url: p.eventLink,
   }),
 })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 const participantSchema = z.object({
   name: z.string(),
@@ -23,6 +24,7 @@ export const reminderDeadlineAdmin = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -34,7 +36,7 @@ export const reminderDeadlineAdmin = defineNotificationType({
   },
   push: p => ({
     title: 'Admin-Erinnerung',
-    body: `Meldeschluss für ${p.eventName} steht bevor.`,
+    body: `Meldeschluss für ${eventNameWithPeriod(p)} steht bevor.`,
     url: p.eventLink,
   }),
 })

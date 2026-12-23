@@ -106,6 +106,7 @@ type SeedLadvEventOpts = {
   ladvId?: number
   name?: string
   date?: string
+  endDate?: string
   startTime?: string | null
   location?: string
   registrationDeadline?: string
@@ -122,7 +123,8 @@ async function seedLadvEvent(opts: SeedLadvEventOpts): Promise<EventRow> {
     type: 'ladv',
     name: opts.name ?? 'Abendsportfest Berlin',
     date: opts.date ?? '2099-06-03',
-    startTime: opts.startTime ?? '18:00',
+    endDate: opts.endDate ?? null,
+    startTime: opts.startTime === undefined ? '18:00' : opts.startTime,
     location: opts.location ?? 'Berlin · Stadion Lichterfelde',
     registrationDeadline: opts.registrationDeadline ?? '2099-05-26',
     raceType: opts.raceType ?? 'track',
@@ -215,6 +217,44 @@ describe('applyLadvSync — start time', () => {
 
     const after = await loadEvent(id)
     expect(detectLadvDiff(after!, after!.ladvData as LadvAusschreibung)).toEqual({ startTime: '20:00' })
+  })
+})
+
+describe('applyLadvSync — several days', () => {
+  /** Rohdaten mit Beginn zu dieser Berliner Zeit, Mitternacht heißt: LADV nennt keine Startzeit. */
+  const rawAt = (day: string, time = '00:00') => makeRaw({ datum: new Date(`${day}T${time}:00+02:00`).getTime() })
+
+  async function sync(ladv: LadvAusschreibung, saved: Partial<SeedLadvEventOpts> = {}) {
+    const event = await seedLadvEvent({
+      createdBy: await seedUser(),
+      endDate: '2099-06-05',
+      startTime: null,
+      ladvData: rawAt('2099-06-03'),
+      ...saved,
+    })
+    await seedRegisteredAttendee(event.id)
+    await applyLadvSync(event.id, normalizeLadvData(ladv), { db })
+    return loadEvent(event.id)
+  }
+
+  it('takes no start time and notifies nobody', async () => {
+    expect(await sync(rawAt('2099-06-03', '18:00'))).toMatchObject({ date: '2099-06-03', endDate: '2099-06-05', startTime: null })
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+  })
+
+  it('moves the last day along with the first, in a single message', async () => {
+    expect(await sync(rawAt('2099-06-29', '18:00'))).toMatchObject({ date: '2099-06-29', endDate: '2099-07-01', startTime: null })
+
+    const jobs = await loadNotificationJobs(testDb)
+    expect(jobs.map(({ type, payload }) => [type, payload.changes])).toEqual([
+      ['event_changed', [{ field: 'date', label: 'Datum', before: '3.–5. Juni 2099', after: '29. Juni – 1. Juli 2099' }]],
+    ])
+  })
+
+  it('leaves both days alone when the first one is our own', async () => {
+    const own = { date: '2099-06-02', endDate: '2099-06-05' }
+    expect(await sync(rawAt('2099-06-29'), own)).toMatchObject(own)
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 })
 

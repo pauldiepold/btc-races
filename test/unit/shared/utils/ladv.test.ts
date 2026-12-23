@@ -83,6 +83,7 @@ const BASE_LADV: LadvAusschreibung = {
 const BASE_EVENT = {
   name: 'Abendsportfest Zehlendorf',
   date: '2024-06-15',
+  endDate: null as string | null,
   startTime: null as string | null,
   location: 'Berlin · Stadion Zehlendorf',
   registrationDeadline: '2024-08-01',
@@ -128,6 +129,11 @@ describe('detectLadvDiff', () => {
 
   it('does not count a missing LADV time as a difference', () => {
     expect(detectLadvDiff({ ...BASE_EVENT, startTime: '11:00' }, BASE_LADV)).toEqual({})
+  })
+
+  it('ignores a time in LADV for a multi-day event', () => {
+    const ladv = { ...BASE_LADV, datum: JUNE_15_2024_10_30_BERLIN_MS }
+    expect(detectLadvDiff({ ...BASE_EVENT, endDate: '2024-06-16' }, ladv)).toEqual({})
   })
 
   it('detects registrationDeadline difference', () => {

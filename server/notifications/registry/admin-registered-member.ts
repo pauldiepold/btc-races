@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const adminRegisteredMember = defineNotificationType({
   type: 'admin_registered_member',
@@ -18,6 +19,7 @@ export const adminRegisteredMember = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -29,7 +31,7 @@ export const adminRegisteredMember = defineNotificationType({
   },
   push: (p, ctx) => ({
     title: 'Anmeldung',
-    body: `${ctx.actor.name} hat dich für ${p.eventName} angemeldet.`,
+    body: `${ctx.actor.name} hat dich für ${eventNameWithPeriod(p)} angemeldet.`,
     url: p.eventLink,
   }),
 })

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const adminLateRegistration = defineNotificationType({
   type: 'admin_late_registration',
@@ -17,6 +18,7 @@ export const adminLateRegistration = defineNotificationType({
     eventName: z.string(),
     eventType: z.literal('ladv'),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -31,8 +33,8 @@ export const adminLateRegistration = defineNotificationType({
   push: p => ({
     title: 'Späte Anmeldung',
     body: p.action === 'reactivated'
-      ? `${p.athleteName} hat seine Anmeldung zu ${p.eventName} reaktiviert.`
-      : `${p.athleteName} hat sich kurzfristig zu ${p.eventName} angemeldet.`,
+      ? `${p.athleteName} hat seine Anmeldung zu ${eventNameWithPeriod(p)} reaktiviert.`
+      : `${p.athleteName} hat sich kurzfristig zu ${eventNameWithPeriod(p)} angemeldet.`,
     url: p.eventLink,
   }),
 })

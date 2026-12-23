@@ -1,5 +1,5 @@
 import type { EventDetail, RegistrationDetail } from '../types/events'
-import { isDayPast } from './deadlines'
+import { isDayPast, isEventPast } from './deadlines'
 import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fields'
 import { isLastDayAfterFirst, type EventDayInputs } from './event-days'
 import { durationBetween, endFromDuration, type EventTimes } from './event-times'
@@ -295,7 +295,8 @@ export function notifiedCount(
   event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status'>[] },
   now: Date,
 ): number {
-  if (event.cancelledAt || isDayPast(values.date, now)) return 0
+  // Dieselbe Entscheidung trifft der Server in `notifyEventChanged`.
+  if (event.cancelledAt || isEventPast({ date: values.date, endDate: values.endDate || null }, now)) return 0
   if (!diffEventCoreFields(toEventCoreSnapshot(event), toEventCoreSnapshot(values)).length) return 0
   return event.registrations.filter(({ status }) => NOTIFIED_STATUSES.includes(status)).length
 }

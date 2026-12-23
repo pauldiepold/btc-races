@@ -19,14 +19,17 @@ interface Props {
   firstName?: string
   adminName?: string
   eventName?: string
+  eventPeriod?: string
   eventLink?: string
   changes?: EventChange[]
   eventType?: EventType
 }
 
-const { adminName, changes = [], eventType } = defineProps<Props>()
+const { adminName, changes = [], eventType, eventPeriod } = defineProps<Props>()
 
 const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'competition'))
+
+const period = computed(() => eventPeriod ? ` (${eventPeriod})` : '')
 
 const EMPTY_PLACEHOLDER = '—'
 
@@ -39,6 +42,8 @@ function formatStartTime(value: string): string {
 function displayValue(field: EventChangedField, value: string | null): string {
   if (value === null || value === '') return EMPTY_PLACEHOLDER
   if (field === 'date') {
+    // Kommt fertig formatiert an. Nur Aufträge von vor #386 enthalten noch das Kalenderdatum.
+    if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return value
     const parsed = new Date(value)
     if (Number.isNaN(parsed.getTime())) return value
     return parsed.toLocaleDateString('de-DE', {
@@ -105,10 +110,10 @@ const styles = {
 
     <EmailText>
       <template v-if="adminName">
-        {{ adminName }} hat Details bei <strong>{{ eventName }}</strong> geändert. Bitte prüfe, ob du noch dabei sein kannst.
+        {{ adminName }} hat Details bei <strong>{{ eventName }}</strong>{{ period }} geändert. Bitte prüfe, ob du noch dabei sein kannst.
       </template>
       <template v-else>
-        Laut LADV haben sich Details bei <strong>{{ eventName }}</strong> geändert. Bitte prüfe, ob du noch dabei sein kannst.
+        Laut LADV haben sich Details bei <strong>{{ eventName }}</strong>{{ period }} geändert. Bitte prüfe, ob du noch dabei sein kannst.
       </template>
     </EmailText>
 

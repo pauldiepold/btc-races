@@ -1,6 +1,7 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, gte, isNotNull, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
+import { berlinDay } from '~~/shared/utils/deadlines'
 
 export type AppDb = typeof hubDb
 
@@ -16,6 +17,13 @@ export function loadEventById(db: AppDb, id: number): Promise<EventRow | undefin
 
 export function findByLadvId(db: AppDb, ladvId: number): Promise<EventRow | undefined> {
   return db.query.events.findFirst({ where: eq(schema.events.ladvId, ladvId) })
+}
+
+/** Events, die der nächtliche Abgleich mit LADV erfasst: alle aus LADV, die noch nicht vergangen sind. */
+export function loadEventsForLadvSync(db: AppDb, now: Date = new Date()) {
+  return db.query.events.findMany({
+    where: and(isNotNull(schema.events.ladvId), gte(lastDayColumn, berlinDay(now))),
+  })
 }
 
 export async function insertEvent(db: AppDb, values: EventInsert): Promise<EventRow> {

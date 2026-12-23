@@ -97,6 +97,7 @@ export async function applyEventPatch(
     eventBefore: dbEvent,
     actorUserId: actor.userId,
     db,
+    now,
   })
 
   return { id: eventId }

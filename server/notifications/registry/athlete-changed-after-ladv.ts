@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const athleteChangedAfterLadv = defineNotificationType({
   type: 'athlete_changed_after_ladv',
@@ -18,6 +19,7 @@ export const athleteChangedAfterLadv = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -30,7 +32,7 @@ export const athleteChangedAfterLadv = defineNotificationType({
   },
   push: (p, ctx) => ({
     title: 'Wunschstand geändert',
-    body: `${ctx.actor.name} hat seinen Wunschstand für ${p.eventName} geändert.`,
+    body: `${ctx.actor.name} hat seinen Wunschstand für ${eventNameWithPeriod(p)} geändert.`,
     url: p.eventLink,
   }),
 })

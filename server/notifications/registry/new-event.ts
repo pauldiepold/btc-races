@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 import { EVENT_TYPES, getNewEventLabel } from '~~/shared/utils/registration'
 
 export const newEvent = defineNotificationType({
@@ -18,6 +19,7 @@ export const newEvent = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -28,7 +30,7 @@ export const newEvent = defineNotificationType({
   },
   push: p => ({
     title: getNewEventLabel(p.eventType),
-    body: `${p.eventName} wurde veröffentlicht.`,
+    body: `${eventNameWithPeriod(p)} wurde veröffentlicht.`,
     url: p.eventLink,
   }),
 })

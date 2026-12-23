@@ -414,6 +414,32 @@ describe('notifiedCount', () => {
   })
 })
 
+describe('notifiedCount — several days', () => {
+  const registrations = [{ status: 'registered' as const }]
+  // Am 10. Mai (`now`) läuft das Lager vom 8. bis 12.
+  function count(changes: Partial<EventFormValues>, saved: Partial<EditableEvent> = {}) {
+    return notifiedCount(edited(camp(saved), changes), { ...camp(saved), registrations }, now)
+  }
+
+  it('counts when the last day changes', () => {
+    expect(count({ endDate: '2026-05-14' })).toBe(1)
+    expect(count({})).toBe(0)
+  })
+
+  it('counts while the event is running, up to its last day', () => {
+    expect(count({ location: 'Potsdam' })).toBe(1)
+    expect(count({ location: 'Potsdam' }, { endDate: '2026-05-10' })).toBe(1)
+    expect(count({ location: 'Potsdam' }, { endDate: '2026-05-09' })).toBe(0)
+  })
+
+  it('counts when an event is switched to several days and back', () => {
+    const single = event({ startTime: null, duration: null })
+    const switched = { ...eventFormValues(single), multiDay: true, endDate: '2026-05-16' }
+    expect(notifiedCount(switched, { ...single, registrations }, now)).toBe(1)
+    expect(count({ multiDay: false, endDate: '', date: '2026-05-11' })).toBe(1)
+  })
+})
+
 describe('notifiedLabel', () => {
   it('uses the singular for one person', () => {
     expect(notifiedLabel(1)).toBe('1 Angemeldeter wird benachrichtigt.')

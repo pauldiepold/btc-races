@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const ladvCanceled = defineNotificationType({
   type: 'ladv_canceled',
@@ -18,6 +19,7 @@ export const ladvCanceled = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -29,7 +31,7 @@ export const ladvCanceled = defineNotificationType({
   },
   push: (p, ctx) => ({
     title: 'LADV-Abmeldung',
-    body: `${ctx.actor.name} hat deine Meldung für ${p.eventName} zurückgezogen.`,
+    body: `${ctx.actor.name} hat deine Meldung für ${eventNameWithPeriod(p)} zurückgezogen.`,
     url: p.eventLink,
   }),
 })

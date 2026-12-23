@@ -28,6 +28,11 @@ export function formatEventPeriod({ date, endDate }: EventDays): string | null {
   return date && endDate ? dayRangeLabel(date, endDate, { year: true }) : null
 }
 
+/** Tag oder Zeitraum für Nachrichten und Vorschautexte: „16.05.2026“, „1.–5. Mai 2026“. */
+export function formatEventDays(event: EventDays): string | null {
+  return formatEventPeriod(event) ?? formatEventDate(event.date)
+}
+
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const min = minutes % 60
@@ -71,7 +76,7 @@ export function generateEventOgDescription(event: EventResponse | undefined): st
 
   const parts: string[] = []
 
-  const dateStr = formatEventPeriod(event) ?? formatEventDate(event.date)
+  const dateStr = formatEventDays(event)
   if (dateStr) parts.push(dateStr)
 
   if (event.location) parts.push(event.location)

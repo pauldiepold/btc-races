@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const athleteCanceledAfterLadv = defineNotificationType({
   type: 'athlete_canceled_after_ladv',
@@ -18,6 +19,7 @@ export const athleteCanceledAfterLadv = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -29,7 +31,7 @@ export const athleteCanceledAfterLadv = defineNotificationType({
   },
   push: (p, ctx) => ({
     title: 'LADV-Abmeldung nötig',
-    body: `${ctx.actor.name} hat die Anmeldung für ${p.eventName} storniert.`,
+    body: `${ctx.actor.name} hat die Anmeldung für ${eventNameWithPeriod(p)} storniert.`,
     url: p.eventLink,
   }),
 })

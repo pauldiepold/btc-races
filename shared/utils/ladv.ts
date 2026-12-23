@@ -85,6 +85,7 @@ export function detectLadvDiff(
   event: {
     name: string
     date: string | null
+    endDate: string | null
     startTime: string | null
     location: string | null
     registrationDeadline: string | null
@@ -100,9 +101,9 @@ export function detectLadvDiff(
   const ladvDate = timestampToDate(ladvData.datum)
   if ((event.date?.slice(0, 10) ?? null) !== ladvDate) diff.date = ladvDate
 
-  // Keine Zeit in LADV ist keine Abweichung.
+  // Keine Zeit in LADV ist keine Abweichung. Ein mehrtägiges Event hat keine Uhrzeiten.
   const ladvStartTime = timestampToTime(ladvData.datum)
-  if (ladvStartTime && event.startTime !== ladvStartTime) diff.startTime = ladvStartTime
+  if (ladvStartTime && !event.endDate && event.startTime !== ladvStartTime) diff.startTime = ladvStartTime
 
   const ladvLocation = [ladvData.ort.name, ladvData.sportstaette].filter(Boolean).join(' · ')
   if (!isSameText(event.location ?? '', ladvLocation)) diff.location = ladvLocation

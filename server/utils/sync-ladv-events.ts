@@ -1,6 +1,6 @@
-import { and, gte, isNotNull } from 'drizzle-orm'
-import { db, schema } from 'hub:db'
+import { db } from 'hub:db'
 import { applyLadvSync } from '../events/apply-ladv-sync'
+import { loadEventsForLadvSync } from '../events/persistence'
 import { LadvService } from '../external-apis/ladv/ladv.service'
 
 export type SyncLadvEventsResult = {
@@ -18,13 +18,7 @@ export async function runSyncLadvEvents(): Promise<SyncLadvEventsResult> {
   console.log('🔄 Starting LADV events sync...')
   const startTime = Date.now()
 
-  const today = new Date().toISOString().slice(0, 10)
-  const events = await db.query.events.findMany({
-    where: and(
-      isNotNull(schema.events.ladvId),
-      gte(schema.events.date, today),
-    ),
-  })
+  const events = await loadEventsForLadvSync(db)
   console.log(`📥 Found ${events.length} upcoming LADV events to sync`)
 
   const service = new LadvService()

@@ -15,6 +15,7 @@ export const withEventErrorMapping = makeDomainErrorMapping(
 export type { EventActor } from './actor'
 export { selfActor, adminActor, actorFromSession } from './actor'
 
+export { loadEventsForLadvSync } from './persistence'
 export type { AppDb, EventRow, EventInsert } from './persistence'
 
 export { canDeleteEvent, canModifyEvent, canSetPriority } from './rules'

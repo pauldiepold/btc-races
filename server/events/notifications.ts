@@ -9,7 +9,7 @@ export type EventNotificationDecision
 
 /**
  * Liefert eine `event_changed`-Decision, wenn sich mindestens ein Core-Field
- * (Datum, Startzeit, Ort) geändert hat. `opts.silent` unterdrückt jede
+ * (Datum, letzter Tag, Startzeit, Ort) geändert hat. `opts.silent` unterdrückt jede
  * Notification, auch bei Core-Field-Change.
  */
 export function decideChangeNotifications(

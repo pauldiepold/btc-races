@@ -360,6 +360,52 @@ describe('applyEventPatch — several days', () => {
   })
 })
 
+describe('applyEventPatch — notifications for several days', () => {
+  // In Berlin ist schon der 3. Mai.
+  const now = new Date('2026-05-02T22:30:00Z')
+  const running = { date: '2026-05-01', endDate: '2026-05-05' }
+
+  async function notified(saved: Omit<SeedEventOpts, 'createdBy'>, patch: EventPatch) {
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, ...saved })
+    await seedRegisteredAttendee(eventId)
+    await applyEventPatch(eventId, patch, selfActor(ownerId), { db, now })
+    return (await loadNotificationJobs(testDb)).map(({ type, payload }) => ({ type, payload }))
+  }
+
+  it('names the new last day', async () => {
+    expect(await notified(running, { endDate: '2026-05-07' })).toEqual([{
+      type: 'event_changed',
+      payload: expect.objectContaining({
+        eventPeriod: '1.–7. Mai 2026',
+        changes: [{ field: 'date', label: 'Datum', before: '1.–5. Mai 2026', after: '1.–7. Mai 2026' }],
+      }),
+    }])
+  })
+
+  it('sends a single message with a single change when both days move', async () => {
+    const jobs = await notified({ date: '2026-05-20', endDate: '2026-05-24' }, { date: '2026-05-30', endDate: '2026-06-03' })
+    expect(jobs.map(j => j.payload.changes)).toEqual([
+      [{ field: 'date', label: 'Datum', before: '20.–24. Mai 2026', after: '30. Mai – 3. Juni 2026' }],
+    ])
+  })
+
+  it('names the day and the period when an event becomes a multi-day one', async () => {
+    const single = { date: '2026-05-20', startTime: '18:30' }
+    const [job] = await notified(single, { endDate: '2026-05-24', startTime: null })
+    expect(job!.payload.changes).toEqual([
+      { field: 'date', label: 'Datum', before: '20.05.2026', after: '20.–24. Mai 2026' },
+      { field: 'startTime', label: 'Uhrzeit', before: '18:30', after: null },
+    ])
+  })
+
+  it('still notifies on the last day but not after it', async () => {
+    expect(await notified({ ...running, endDate: '2026-05-03' }, { location: 'Potsdam' })).toHaveLength(1)
+    // Der Auftrag von oben bleibt der einzige.
+    expect(await notified({ ...running, endDate: '2026-05-02' }, { location: 'Potsdam' })).toHaveLength(1)
+  })
+})
+
 describe('applyEventPatch — two people at once', () => {
   it('keeps both changes when they touch different fields', async () => {
     const ownerId = await seedUser()

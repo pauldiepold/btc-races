@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 import { EVENT_TYPES, getEventTypeLabel } from '~~/shared/utils/registration'
 
 const changeSchema = z.object({
@@ -24,6 +25,7 @@ export const eventChanged = defineNotificationType({
   payload: z.object({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
+    eventPeriod: z.string().optional(),
     eventLink: z.string(),
     changes: z.array(changeSchema),
   }),
@@ -33,7 +35,7 @@ export const eventChanged = defineNotificationType({
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} geändert`,
-    body: `${p.eventName} wurde geändert.`,
+    body: `${eventNameWithPeriod(p)} wurde geändert.`,
     url: p.eventLink,
   }),
 })

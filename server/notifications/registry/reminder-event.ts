@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod } from './_event-name'
 
 export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
@@ -18,6 +19,7 @@ export const reminderEvent = defineNotificationType({
     eventName: z.string(),
     eventType: z.enum(EVENT_TYPES),
     eventDate: z.string().optional(),
+    eventPeriod: z.string().optional(),
     eventLocation: z.string().optional(),
     registrationDeadline: z.string().optional(),
     eventLink: z.string(),
@@ -28,7 +30,7 @@ export const reminderEvent = defineNotificationType({
   },
   push: p => ({
     title: 'Erinnerung',
-    body: `${p.eventName} findet bald statt.`,
+    body: `${eventNameWithPeriod(p)} findet bald statt.`,
     url: p.eventLink,
   }),
 })

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ladvReportStatus, myRegistrationDetails, selectMyRegistrations } from '~~/shared/utils/my-registrations'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import {
+  filterMyRegistrations,
+  ladvReportStatus,
+  myRegistrationDetails,
+  selectMyRegistrations,
+  showsCategoryFilter,
+} from '~~/shared/utils/my-registrations'
+import type { EventCategory, EventType, RegistrationStatus } from '~~/shared/utils/registration'
 
 // 10:00 Berlin (CEST), ein Dienstag
 const now = new Date('2026-05-05T08:00:00Z')
@@ -211,5 +217,42 @@ describe('myRegistrationDetails', () => {
   it('has nothing to add for trainings and socials', () => {
     expect(texts({ type: 'training' })).toEqual([])
     expect(texts({ type: 'social', status: 'maybe' })).toEqual([])
+  })
+})
+
+describe('category filter of my registrations', () => {
+  const ofTypes = (...types: EventType[]) => types.map(type => ({ event: { type } }))
+  const types = (category: EventCategory | null) =>
+    filterMyRegistrations(ofTypes('ladv', 'training', 'social', 'competition', 'ladv_external'), { category })
+      .map(({ event }) => event.type)
+
+  it('shows everything without a category', () => {
+    expect(types(null)).toEqual(['ladv', 'training', 'social', 'competition', 'ladv_external'])
+  })
+
+  it('shows only the chosen category, in the given order', () => {
+    expect(types('competition')).toEqual(['ladv', 'competition', 'ladv_external'])
+    expect(types('training')).toEqual(['training'])
+    expect(types('social')).toEqual(['social'])
+  })
+
+  it('appears from two categories on', () => {
+    expect(showsCategoryFilter(ofTypes('training', 'social'), { category: null })).toBe(true)
+    expect(showsCategoryFilter(ofTypes('training', 'training'), { category: null })).toBe(false)
+    expect(showsCategoryFilter([], { category: null })).toBe(false)
+  })
+
+  it('counts all kinds of competitions as one category', () => {
+    expect(showsCategoryFilter(ofTypes('ladv', 'competition', 'ladv_external'), { category: null })).toBe(false)
+  })
+
+  it('stays while a category is chosen, even if there is nothing to choose from', () => {
+    expect(showsCategoryFilter(ofTypes('training'), { category: 'social' })).toBe(true)
+    expect(showsCategoryFilter([], { category: 'competition' })).toBe(true)
+  })
+
+  it('waits for the data, even with a category in the address', () => {
+    expect(showsCategoryFilter(null, { category: null })).toBe(false)
+    expect(showsCategoryFilter(null, { category: 'training' })).toBe(false)
   })
 })

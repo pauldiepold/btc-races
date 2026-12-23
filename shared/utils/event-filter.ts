@@ -44,9 +44,14 @@ export const noCompetitionFilters: Readonly<CompetitionFilters> = {
 
 export const emptyEventFilter: Readonly<EventFilter> = { category: null, ...noCompetitionFilters, search: '' }
 
-/** Tipp auf eine Art: wählt sie oder hebt sie auf. Die weiteren Filter überstehen beides nicht. */
+/** Tipp auf eine Art: wählt sie oder hebt sie auf. */
+export function toggleCategory(filter: CategoryFilter, category: EventCategory): CategoryFilter {
+  return { category: filter.category === category ? null : category }
+}
+
+/** Wie `toggleCategory` für die Eventliste. Die weiteren Filter überstehen beides nicht. */
 export function toggleEventCategory(filter: EventFilter, category: EventCategory): EventFilter {
-  return { ...filter, ...noCompetitionFilters, category: filter.category === category ? null : category }
+  return { ...filter, ...noCompetitionFilters, ...toggleCategory(filter, category) }
 }
 
 /** Setzt oder entfernt weitere Filter. Ist danach einer gesetzt, ist „Wettkampf“ gewählt, sonst bleibt die Art. */

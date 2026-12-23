@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { MyRegistration } from '~~/shared/types/events'
+import { categoryFilterQuery } from '~~/shared/utils/event-filter'
 import { groupEventsByMonth } from '~~/shared/utils/event-list'
+import type { EventCategory } from '~~/shared/utils/registration'
 
 /**
  * Eigene Anmeldungen nach Monaten, samt Platzhaltern, Ladefehler und leerer Liste. Die Seite
  * setzt `--event-list-top`, siehe `EventMonthSections`.
  */
 const props = defineProps<{
-  /** `null`, solange keine Liste da ist. */
+  /** Schon gefiltert. `null`, solange keine Liste da ist. */
   registrations: MyRegistration[] | null
+  /** Gewählte Art, für den Text ohne Treffer */
+  category: EventCategory | null
   /** Aus `useToday`, für „Heute“ und Meldeschluss */
   today: Date
   /** Laden fehlgeschlagen, zählt nur ohne Liste. */
@@ -42,6 +46,18 @@ const SKELETON_ROWS = [
         :divider="divider"
       />
     </EventMonthSections>
+
+    <AppEmptyState
+      v-else-if="registrations && category"
+      :icon="eventCategoryIcons[category]"
+      :title="`${eventCategoryNouns[category].none} in deinen Anmeldungen`"
+    >
+      <UButton
+        :to="{ path: '/', query: categoryFilterQuery({ category }) }"
+        :label="`${eventCategoryNouns[category].plural} ansehen`"
+        class="h-11 px-4 text-base font-bold"
+      />
+    </AppEmptyState>
 
     <AppEmptyState
       v-else-if="registrations"

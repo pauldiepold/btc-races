@@ -1,6 +1,7 @@
 import type { EventListTimeRange, MyRegistration } from '../types/events'
 import { isEventPast } from './deadlines'
 import { CANCELLED_DETAIL, competitionDetails, deadlineDetails, type EventRowDetail } from './event-list'
+import type { CategoryFilter } from './event-filter'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import { ladvTodo } from './ladv-diff'
 import { compareDisciplines, ladvDisciplineLabel } from './ladv-labels'
@@ -44,6 +45,23 @@ function compareNullsLast(a: string | null, b: string | null): number {
   if (a === null) return 1
   if (b === null) return -1
   return a < b ? -1 : 1
+}
+
+type FilterableRegistration = { event: Pick<MyRegistration['event'], 'type'> }
+
+const categoryOf = ({ event }: FilterableRegistration) => eventTypeCapabilities[event.type].category
+
+/** Anmeldungen der gewählten Art, ohne Auswahl alle, in unveränderter Reihenfolge. */
+export function filterMyRegistrations<T extends FilterableRegistration>(registrations: readonly T[], { category }: CategoryFilter): T[] {
+  return registrations.filter(registration => !category || categoryOf(registration) === category)
+}
+
+/**
+ * Ob der Art-Filter erscheint: Es gibt etwas zu wählen, oder eine Art ist schon gewählt.
+ * `registrations` ist die ungefilterte Liste, `null`, solange sie lädt.
+ */
+export function showsCategoryFilter(registrations: readonly FilterableRegistration[] | null, { category }: CategoryFilter): boolean {
+  return !!registrations && (!!category || new Set(registrations.map(categoryOf)).size > 1)
 }
 
 /**

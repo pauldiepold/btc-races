@@ -10,6 +10,7 @@ import {
   parseCategoryFilter,
   parseEventFilter,
   setCompetitionFilters,
+  toggleCategory,
   toggleEventCategory,
   type EventFilter,
   type FilterableEvent,
@@ -40,6 +41,14 @@ describe('toggleEventCategory', () => {
   it('keeps the search', () => {
     expect(toggleEventCategory(filter({ category: 'competition', raceType: 'road', search: 'park' }), 'training'))
       .toEqual(filter({ category: 'training', search: 'park' }))
+  })
+})
+
+describe('toggleCategory', () => {
+  it('selects one category at a time and clears it on the second tap', () => {
+    expect(toggleCategory({ category: null }, 'training')).toEqual({ category: 'training' })
+    expect(toggleCategory({ category: 'training' }, 'social')).toEqual({ category: 'social' })
+    expect(toggleCategory({ category: 'social' }, 'social')).toEqual({ category: null })
   })
 })
 

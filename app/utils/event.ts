@@ -30,6 +30,13 @@ export const eventCategoryIcons: Record<EventCategory, string> = {
   social: 'i-ph-users-three',
 }
 
+/** Für Sätze wie „Kein Wettkampf in deinen Anmeldungen“ und „Wettkämpfe ansehen“ */
+export const eventCategoryNouns: Record<EventCategory, { none: string, plural: string }> = {
+  competition: { none: 'Kein Wettkampf', plural: 'Wettkämpfe' },
+  training: { none: 'Kein Training', plural: 'Trainings' },
+  social: { none: 'Kein Social-Event', plural: 'Social-Events' },
+}
+
 /** Art-Filter als Einträge für `AppFilterBar` */
 export const eventCategoryOptions = EVENT_CATEGORIES.map(value => ({
   value,

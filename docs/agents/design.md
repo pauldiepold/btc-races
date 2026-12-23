@@ -52,7 +52,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
-| Gast zum Login und zurück | `useLoginLink`, abmelden nur über `useLogout` |
+| Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`) |
 
 Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
 

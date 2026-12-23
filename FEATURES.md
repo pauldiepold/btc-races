@@ -11,6 +11,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Login-Sperre für inaktive Mitglieder (`membershipStatus !== 'active'`) — kein Status-Leak nach außen — #33
 - Login-Redirect-Flow: `?redirect=` Query-Parameter leitet nach Login auf Zielseite weiter, auch aus der Kopfnavigation und in der iPhone-App. Erlaubt sind nur Ziele in der App (`safeRedirectPath` in `shared/utils/login-redirect.ts`) — #33, #342
 - Fehlerfeedback beim Login: Inline-Alert statt Toast, inkl. 404 bei unbekannter E-Mail — #51
+- Ausloggen mit Rückfrage, gleich in Profil und Benutzermenü (`LogoutConfirm`, `useLogout`): meldet Push auf diesem Gerät still ab, beendet die Sitzung, löscht Entwürfe und lädt die App neu (`runLogout` in `shared/utils/logout.ts`). Hängt das Abmelden von Push, geht es nach 3 Sekunden weiter; ohne Netz bleibt die Rückfrage mit einer Fehlermeldung offen und die Entwürfe bleiben — #375
 - Bot-Schutz via Cloudflare Turnstile (client- + serverseitig verifiziert) — #51
 - Rate-Limiting: max. 10 Versuche pro IP / 5 Minuten (Fixed Window via KV) — #51
 

@@ -7,12 +7,16 @@ const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
 const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
 
-const endSession = useLogout()
 const loginTo = useLoginLink()
 
-async function logout() {
+const trigger = useTemplateRef('trigger')
+const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
+
+const logoutOpen = ref(false)
+
+function openLogout() {
   isOpen.value = false
-  await endSession()
+  logoutOpen.value = true
 }
 </script>
 
@@ -35,6 +39,7 @@ async function logout() {
         :content="{ align: 'end', side: 'bottom', sideOffset: 10 }"
       >
         <UButton
+          ref="trigger"
           color="neutral"
           variant="ghost"
           size="lg"
@@ -153,7 +158,7 @@ async function logout() {
             <div class="p-2">
               <button
                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
-                @click="logout"
+                @click="openLogout"
               >
                 <UIcon
                   name="i-ph-sign-out-bold"
@@ -165,6 +170,11 @@ async function logout() {
           </div>
         </template>
       </UPopover>
+
+      <LogoutConfirm
+        v-model:open="logoutOpen"
+        :return-focus="triggerElement"
+      />
     </div>
   </AuthState>
 </template>

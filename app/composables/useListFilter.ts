@@ -21,9 +21,13 @@ interface ListFilterOptions<F> {
   toQuery: (filter: F) => Record<string, string>
 }
 
+/** Suchbegriff eines Filters. Listen ohne Suche haben das Feld nicht. */
+const searchOf = (filter: object) => 'search' in filter && typeof filter.search === 'string' ? filter.search : ''
+
 /**
  * Filter und Suche einer Liste, angebunden an die Adresse ihrer Seite. Welche Filter es gibt,
- * legt der Aufrufer fest (Vorbild `useEventFilter`). `filter` gilt sofort, die Adresse zieht nach und
+ * legt der Aufrufer fest (Vorbild `useEventFilter`), auch ob es eine Suche gibt: Dann hat `F` das
+ * Feld `search`. `filter` gilt sofort, die Adresse zieht nach und
  * ersetzt dabei den Verlaufseintrag. Ändert sich die Adresse von außen (Tipp auf den Tab der
  * Liste, Zurück), folgt der Filter ihr.
  *
@@ -33,7 +37,7 @@ interface ListFilterOptions<F> {
  *
  * Jede Änderung beginnt die Liste oben, der Rand über ihr ist ihr `scroll-margin-top`.
  */
-export function useListFilter<F extends { search: string }>(
+export function useListFilter<F extends object>(
   list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>,
   { empty, parse, toQuery }: ListFilterOptions<F>,
 ) {
@@ -108,7 +112,8 @@ export function useListFilter<F extends { search: string }>(
   watch(sheetOpen, open => dispatch({ type: 'sheet', open }))
 
   async function change(next: F) {
-    const typing = !!next.search && next.search !== filter.value.search
+    const search = searchOf(next)
+    const typing = !!search && search !== searchOf(filter.value)
     // Der Browser hält sonst eine sichtbare Zeile an ihrem Platz und verschiebt damit den Listenanfang.
     const { style } = document.documentElement
     style.overflowAnchor = 'none'
@@ -129,13 +134,14 @@ export function useListFilter<F extends { search: string }>(
 
   /**
    * Suche für `AppTopBar`: `null` heißt Feld zu. Mit Suchbegriff ist es immer offen, auch bei
-   * der Ankunft über die Adresse; leer bleibt es offen, bis man es schließt.
+   * der Ankunft über die Adresse; leer bleibt es offen, bis man es schließt. Nur für Filter mit
+   * dem Feld `search`.
    */
   const search = computed({
-    get: () => searchOpened.value || filter.value.search ? filter.value.search : null,
+    get: () => searchOpened.value || searchOf(filter.value) ? searchOf(filter.value) : null,
     set: (value) => {
       searchOpened.value = value !== null
-      if ((value ?? '') !== filter.value.search) change({ ...filter.value, search: value ?? '' })
+      if ((value ?? '') !== searchOf(filter.value)) change({ ...filter.value, search: value ?? '' })
     },
   })
 

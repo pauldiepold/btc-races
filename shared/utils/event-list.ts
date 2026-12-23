@@ -12,20 +12,29 @@ export interface EventMonth<T> {
 
 const monthFormatter = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
 
-/** Monatsabschnitte in der Reihenfolge der Events, „Termin offen“ immer zuletzt. */
-export function groupEventsByMonth<T extends { date: string | null }>(events: readonly T[]): EventMonth<T>[] {
+/**
+ * Monatsabschnitte in der Reihenfolge der Events, „Termin offen“ immer zuletzt. Für Einträge,
+ * die ihr Event enthalten (Anmeldungen), nennt `dateOf` dessen Datum.
+ */
+export function groupEventsByMonth<T extends { date: string | null }>(events: readonly T[]): EventMonth<T>[]
+export function groupEventsByMonth<T>(events: readonly T[], dateOf: (event: T) => string | null): EventMonth<T>[]
+export function groupEventsByMonth<T>(
+  events: readonly T[],
+  dateOf = (event: T) => (event as { date: string | null }).date,
+): EventMonth<T>[] {
   const months = new Map<string, EventMonth<T>>()
   const open: EventMonth<T> = { key: 'open', label: 'Termin offen', events: [] }
 
   for (const event of events) {
-    if (!event.date) {
+    const date = dateOf(event)
+    if (!date) {
       open.events.push(event)
       continue
     }
-    const key = event.date.slice(0, 7)
+    const key = date.slice(0, 7)
     let month = months.get(key)
     if (!month) {
-      month = { key, label: monthFormatter.format(atNoon(event.date)), events: [] }
+      month = { key, label: monthFormatter.format(atNoon(date)), events: [] }
       months.set(key, month)
     }
     month.events.push(event)

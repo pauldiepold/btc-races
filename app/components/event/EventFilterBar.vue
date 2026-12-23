@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { activeCompetitionFilters, toggleEventCategory, type EventFilter } from '~~/shared/utils/event-filter'
-import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
 
 /**
  * Filter nach Event-Art, der Weg zu den weiteren Filtern und am Desktop die Suche, siehe
@@ -13,10 +12,6 @@ defineEmits<{ change: [filter: EventFilter], openSheet: [] }>()
 
 const { loggedIn } = useUserSession()
 
-const categories = computed(() => loggedIn.value
-  ? EVENT_CATEGORIES.map(value => ({ value, label: eventCategoryLabels[value], icon: eventCategoryIcons[value] }))
-  : [])
-
 const filterButton = useTemplateRef('filterButton')
 defineExpose({
   /** Ziel für den Fokus, wenn der letzte weitere Filter entfernt ist. */
@@ -26,7 +21,7 @@ defineExpose({
 
 <template>
   <AppFilterBar
-    :options="categories"
+    :options="loggedIn ? eventCategoryOptions : []"
     options-label="Art"
     :selected="filter.category"
     :search="filter.search"

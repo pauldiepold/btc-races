@@ -58,6 +58,19 @@ describe('groupEventsByMonth', () => {
   it('has no sections without events', () => {
     expect(groupEventsByMonth([])).toEqual([])
   })
+
+  it('groups entries that carry their event inside', () => {
+    const registrations = [
+      { id: 7, event: { date: '2026-05-05' } },
+      { id: 8, event: { date: null } },
+      { id: 9, event: { date: '2026-05-31' } },
+    ]
+    const sections = groupEventsByMonth(registrations, registration => registration.event.date)
+    expect(sections.map(({ label, events }) => [label, events.map(({ id }) => id)])).toEqual([
+      ['Mai 2026', [7, 9]],
+      ['Termin offen', [8]],
+    ])
+  })
 })
 
 describe('eventDayColumn', () => {

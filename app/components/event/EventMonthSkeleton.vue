@@ -1,0 +1,66 @@
+<script setup lang="ts">
+/** Platzhalter für einen Monat (`EventMonthSections`) in der Größe echter Zeilen (`EventRowBase`). */
+defineProps<{
+  /** Für Screenreader, etwa „Events werden geladen“ */
+  label: string
+  /** Breiten als Klassen, etwa `w-[53%]` */
+  rows: readonly {
+    name: string
+    place: string
+    /** Status-Icon */
+    status?: boolean
+    /** Dritte Zeile mit Etikett */
+    badge?: boolean
+    /** Dritte Zeile nur mit Angaben, ihre Breite */
+    details?: string
+  }[]
+}>()
+</script>
+
+<template>
+  <div
+    role="status"
+    :aria-label="label"
+  >
+    <div class="flex h-[38px] items-center px-4 pt-3">
+      <USkeleton class="h-3.5 w-23 rounded-sm" />
+    </div>
+    <div
+      v-for="(row, i) in rows"
+      :key="i"
+      class="flex gap-3.5 px-4"
+      :class="row.badge ? 'h-24' : row.details ? 'h-[94px]' : 'h-18'"
+    >
+      <div class="flex w-[34px] shrink-0 flex-col items-center gap-2 pt-4">
+        <USkeleton class="h-[11px] w-5 rounded-sm" />
+        <USkeleton class="h-5 w-7 rounded-sm" />
+      </div>
+      <div
+        class="relative min-w-0 flex-1 pt-[17px]"
+        :class="{ 'border-b border-default': i < rows.length - 1 }"
+      >
+        <USkeleton
+          class="h-[15px] rounded-sm"
+          :class="row.name"
+        />
+        <USkeleton
+          v-if="row.status"
+          class="absolute top-[14.5px] right-0 size-5 rounded-full"
+        />
+        <USkeleton
+          class="mt-2.5 h-3 rounded-sm"
+          :class="row.place"
+        />
+        <USkeleton
+          v-if="row.badge"
+          class="mt-2 h-5 w-24 rounded-sm"
+        />
+        <USkeleton
+          v-else-if="row.details"
+          class="mt-2.5 h-3 rounded-sm"
+          :class="row.details"
+        />
+      </div>
+    </div>
+  </div>
+</template>

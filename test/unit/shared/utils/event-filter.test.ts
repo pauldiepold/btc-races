@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   activeCompetitionFilters,
   availableCompetitionFilters,
+  categoryFilterQuery,
   emptyEventFilter,
   eventFilterQuery,
   filterEvents,
   noCompetitionFilters,
+  parseCategoryFilter,
   parseEventFilter,
   setCompetitionFilters,
   toggleEventCategory,
@@ -160,6 +162,24 @@ describe('event filter in the address of guests', () => {
   it('does not write a category', () => {
     expect(eventFilterQuery(filter({ category: 'competition', raceType: 'track' }), guest)).toEqual({ strecke: 'bahn' })
     expect(eventFilterQuery(filter({ category: 'competition' }), guest)).toEqual({})
+  })
+})
+
+describe('category filter in the address, without other filters', () => {
+  it.each([
+    ['competition', { art: 'wettkampf' }],
+    ['training', { art: 'training' }],
+    ['social', { art: 'social' }],
+    [null, {}],
+  ] as const)('writes and reads %s like the event list', (category, query) => {
+    expect(categoryFilterQuery({ category })).toEqual(query)
+    expect(parseCategoryFilter(query)).toEqual({ category })
+  })
+
+  it('drops search, competition filters and unknown categories', () => {
+    expect(parseCategoryFilter({ art: 'training', suche: 'park', strecke: 'bahn' })).toEqual({ category: 'training' })
+    expect(parseCategoryFilter({ strecke: 'bahn' })).toEqual({ category: null })
+    expect(parseCategoryFilter({ art: 'kegeln' })).toEqual({ category: null })
   })
 })
 

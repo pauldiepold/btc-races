@@ -11,9 +11,13 @@ import {
 } from './ladv-labels'
 import type { EventCategory } from './registration'
 
-/** Alles, wonach sich die Eventliste einschränken lässt: Art, weitere Filter und Suche. */
-export interface EventFilter extends CompetitionFilters {
+/** Nur die Art, für Listen ohne weitere Filter und Suche. */
+export interface CategoryFilter {
   category: EventCategory | null
+}
+
+/** Alles, wonach sich die Eventliste einschränken lässt: Art, weitere Filter und Suche. */
+export interface EventFilter extends CategoryFilter, CompetitionFilters {
   search: string
 }
 
@@ -128,6 +132,16 @@ function readCode(labels: Record<string, string>, value: QueryValue): string | n
   return code !== null && Object.hasOwn(labels, code) ? code : null
 }
 
+/** Nur die Art aus den Query-Parametern, im Format der Eventliste. Alles andere entfällt. */
+export function parseCategoryFilter(query: Record<string, QueryValue>): CategoryFilter {
+  return { category: readQueryName(CATEGORIES, query.art) }
+}
+
+/** Gegenstück zu `parseCategoryFilter`. */
+export function categoryFilterQuery({ category }: CategoryFilter): Record<string, string> {
+  return compactQuery({ art: writeQueryName(CATEGORIES, category) })
+}
+
 interface AddressOptions {
   /** Gäste sehen nur Wettkämpfe. Für sie steht keine Art in der Adresse, und eine fremde zählt nicht. */
   guest?: boolean
@@ -135,7 +149,7 @@ interface AddressOptions {
 
 /** Filter aus den Query-Parametern der Adresse. Unbekanntes entfällt, bei Widersprüchen gewinnt die Art. */
 export function parseEventFilter(query: Record<string, QueryValue>, { guest = false }: AddressOptions = {}): EventFilter {
-  const category = guest ? null : readQueryName(CATEGORIES, query.art)
+  const category = guest ? null : parseCategoryFilter(query).category
   const filter: EventFilter = { ...emptyEventFilter, category, search: firstQueryValue(query.suche) ?? '' }
   if (category && category !== 'competition') return filter
 
@@ -153,7 +167,7 @@ export function parseEventFilter(query: Record<string, QueryValue>, { guest = fa
 /** Query-Parameter zum Filter, nur für das, was gesetzt ist. Gegenstück zu `parseEventFilter`. */
 export function eventFilterQuery(filter: EventFilter, { guest = false }: AddressOptions = {}): Record<string, string> {
   const query = {
-    art: guest ? undefined : writeQueryName(CATEGORIES, filter.category),
+    ...(guest ? {} : categoryFilterQuery(filter)),
     strecke: writeQueryName(RACE_TYPES, filter.raceType),
     meisterschaft: writeQueryName(CHAMPIONSHIP_TYPES, filter.championshipType),
     prioritaet: writeQueryName(PRIORITIES, filter.priority),

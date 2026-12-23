@@ -1,6 +1,6 @@
 import type { CompetitionFilters } from '~~/shared/utils/event-filter'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import type { EventCategory } from '~~/shared/utils/registration'
+import { EVENT_CATEGORIES, type EventCategory } from '~~/shared/utils/registration'
 
 export const eventTypeLabels: Record<string, string> = {
   ladv: 'LADV',
@@ -29,6 +29,13 @@ export const eventCategoryIcons: Record<EventCategory, string> = {
   training: 'i-ph-person-simple-run',
   social: 'i-ph-users-three',
 }
+
+/** Art-Filter als Einträge für `AppFilterBar` */
+export const eventCategoryOptions = EVENT_CATEGORIES.map(value => ({
+  value,
+  label: eventCategoryLabels[value],
+  icon: eventCategoryIcons[value],
+}))
 
 export const eventRaceTypeLabels: Record<string, string> = {
   track: 'Bahn',

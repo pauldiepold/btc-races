@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { emptyEventForm, eventFormTexts, eventFormValues, eventPatch, followEvent, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
+import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
 import { eventMenuItems } from '~~/shared/utils/event-menu'
 import { isEventPublicDetail } from '~~/shared/utils/events'
 
@@ -38,19 +38,18 @@ function canEdit(event: NonNullable<typeof loadedEvent.value>): event is EventDe
 
 /** Gespeicherter Stand, von dem das Formular ausgeht. `null`, solange er fehlt oder man ihn nicht ändern darf. */
 const event = shallowRef<EventDetail | null>(null)
-const values = reactive(emptyEventForm())
 let isSaved = false
 
 watch(loadedEvent, (current) => {
   // Nach dem Speichern bleibt alles stehen, bis die nächste Seite da ist.
   if (isSaved) return
-  const editable = current && canEdit(current) ? current : null
-  if (editable) {
-    const before = event.value ? eventFormValues(event.value) : emptyEventForm()
-    Object.assign(values, followEvent(values, before, eventFormValues(editable)))
-  }
-  event.value = editable
+  event.value = current && canEdit(current) ? current : null
 }, { immediate: true })
+
+const { values, notice, isSending, discard, send } = useEventDraft(
+  computed(() => event.value && eventFormValues(event.value)),
+  { eventId: id },
+)
 
 const type = computed(() => loadedEvent.value?.type ?? preview?.type)
 const title = computed(() => type.value ? eventFormTexts(type.value).editTitle : 'Event bearbeiten')
@@ -80,35 +79,26 @@ const count = computed(() => event.value ? notifiedCount(values, event.value, to
 const notify = ref(true)
 const notifyLabel = computed(() => notify.value ? notifiedLabel(count.value) : 'Niemand wird benachrichtigt.')
 
-let left = false
-onBeforeUnmount(() => {
-  left = true
-})
-
-async function save(): Promise<boolean> {
+function save() {
   const changes = eventPatch(values, event.value!, { canSetPriority: canSetPriority.value })
   const suppressNotification = canSuppress.value && count.value > 0 && !notify.value
-  try {
-    await $fetch(`/api/events/${id}`, {
-      method: 'PATCH',
-      body: { ...changes, ...(suppressNotification && { suppressNotification }) },
-    })
-  }
-  catch (err: unknown) {
-    toast.add({
-      title: 'Änderungen nicht gespeichert',
-      description: fetchErrorMessage(err, 'Prüfe deine Verbindung und versuche es noch einmal.'),
-      color: 'error',
-    })
-    return false
-  }
-  isSaved = true
-  applyEdit(changes)
-  refreshEventLists()
-  toast.add({ title: 'Event gespeichert', color: 'success' })
-  // Wer die Seite während des Sendens verlassen hat, bleibt, wo er ist.
-  if (!left) await leaveForEvent()
-  return true
+  return send({
+    request: async () => {
+      await $fetch(`/api/events/${id}`, {
+        method: 'PATCH',
+        body: { ...changes, ...(suppressNotification && { suppressNotification }) },
+      })
+      isSaved = true
+      applyEdit(changes)
+      refreshEventLists()
+    },
+    leave: () => {
+      toast.add({ title: 'Event gespeichert', color: 'success' })
+      return leaveForEvent()
+    },
+    sentTitle: 'Event gespeichert',
+    failedTitle: 'Änderungen nicht gespeichert',
+  })
 }
 </script>
 
@@ -126,7 +116,10 @@ async function save(): Promise<boolean> {
       :type="event.type"
       :event="event"
       :can-set-priority="canSetPriority"
+      :draft="notice"
+      :sending="isSending"
       :submit="save"
+      @discard="discard"
     >
       <template
         v-if="count"

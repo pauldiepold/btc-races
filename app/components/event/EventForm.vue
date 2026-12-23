@@ -14,12 +14,18 @@ const props = defineProps<{
   canSetPriority: boolean
   /** Gespeicherter Stand beim Bearbeiten. */
   event?: EventDetail
+  /** Wiederhergestellter Entwurf. */
+  draft?: { label: string } | null
+  /** Die Eingaben sind unterwegs, auch von einem früheren Besuch der Seite: Alles ist gesperrt. */
+  sending?: boolean
   /**
    * Speichert und führt weiter. `false`, wenn das nicht geklappt hat: Dann bleibt alles stehen,
    * und der Button ist wieder frei. Den Fehler meldet der Aufrufer.
    */
   submit: () => Promise<boolean>
 }>()
+
+const emit = defineEmits<{ discard: [] }>()
 
 defineSlots<{
   /** Über dem Button: wer benachrichtigt wird. Bei offener Tastatur ausgeblendet. */
@@ -66,8 +72,7 @@ const ladvDiff = computed(() => props.event?.ladvData ? detectLadvDiff(values.va
 
 /** Setzt Werte aus LADV ins Formular, gespeichert wird erst mit dem Hauptbutton. */
 function applyLadv(changes: Partial<EventFormValues>) {
-  // Der Button verschwindet. Der Fokus bleibt am Formular, ohne die Tastatur zu öffnen.
-  fields.value?.focus({ preventScroll: true })
+  focusForm()
   Object.assign(values.value, changes)
 }
 
@@ -96,13 +101,24 @@ const priorityOptions = [
 
 // Bei Erfolg bleibt der Button gesperrt, bis die nächste Seite da ist. Ein zweiter Tipp
 // legte sonst noch ein Event an.
-const locked = ref(false)
+const submitting = ref(false)
+const locked = computed(() => submitting.value || props.sending)
 
 async function send() {
   if (locked.value || action.value.disabled) return
-  locked.value = true
+  submitting.value = true
   blurField()
-  if (!await props.submit()) locked.value = false
+  if (!await props.submit()) submitting.value = false
+}
+
+function discard() {
+  focusForm()
+  emit('discard')
+}
+
+/** Der angetippte Button verschwindet. Der Fokus bleibt am Formular, ohne die Tastatur zu öffnen. */
+function focusForm() {
+  fields.value?.focus({ preventScroll: true })
 }
 
 /** Safari meldet sonst kein `focusout`, wenn das Feld mit der Seite verschwindet. */
@@ -121,6 +137,13 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
       tabindex="-1"
       class="flex flex-col gap-5 outline-none"
     >
+      <AppDraftNotice
+        v-if="draft"
+        :label="draft.label"
+        :disabled="locked"
+        @discard="discard"
+      />
+
       <p
         v-if="event && !hasOwnLink(type)"
         class="text-sm text-muted"

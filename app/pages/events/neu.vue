@@ -5,7 +5,6 @@ import { createEventBody, emptyEventForm, eventFormTexts, eventFormType } from '
 definePageMeta({ title: 'Event erstellen', layout: 'subpage', mobileNav: false })
 
 const route = useRoute()
-const toast = useToast()
 const { user } = useUserSession()
 const back = useBackLink({ to: '/', label: 'Events' })
 
@@ -16,36 +15,22 @@ useHead({ title: `${texts.createTitle} | Berlin Track Club` })
 
 const canSetPriority = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
 
-const values = reactive(emptyEventForm())
+const { values, notice, isSending, discard, send } = useEventDraft(emptyEventForm(), { type })
 
-let left = false
-onBeforeUnmount(() => {
-  left = true
-})
-
-async function create(): Promise<boolean> {
-  let id: string
-  try {
-    ({ id } = await $fetch<{ id: string }>('/api/events', {
+const create = () => send({
+  request: async () => {
+    const created = await $fetch<{ id: string }>('/api/events', {
       method: 'POST',
       body: createEventBody(values, type, { canSetPriority: canSetPriority.value }),
-    }))
-  }
-  catch (err: unknown) {
-    toast.add({
-      title: 'Event nicht erstellt',
-      description: fetchErrorMessage(err, 'Prüfe deine Verbindung und versuche es noch einmal.'),
-      color: 'error',
     })
-    return false
-  }
-  refreshEventLists()
-  // Wer die Seite während des Sendens verlassen hat, bleibt, wo er ist.
-  if (left) toast.add({ title: texts.createdTitle, color: 'success' })
+    refreshEventLists()
+    return created
+  },
   // Ersetzen: Zurück führt vom neuen Event zur Liste, nicht ins Formular.
-  else await navigateTo(`/${id}`, { replace: true })
-  return true
-}
+  leave: async ({ id }) => navigateTo(`/${id}`, { replace: true }),
+  sentTitle: texts.createdTitle,
+  failedTitle: 'Event nicht erstellt',
+})
 </script>
 
 <template>
@@ -60,7 +45,10 @@ async function create(): Promise<boolean> {
       :values="values"
       :type="type"
       :can-set-priority="canSetPriority"
+      :draft="notice"
+      :sending="isSending"
       :submit="create"
+      @discard="discard"
     >
       <template #notice>
         <EventNotifyHint label="Mitglieder werden benachrichtigt." />

@@ -67,32 +67,13 @@ function onTitleEnter(event: KeyboardEvent) {
       tabindex="-1"
       class="flex flex-col gap-5 outline-none"
     >
-      <div
+      <AppDraftNotice
         v-if="draft"
-        class="-my-2 flex min-h-11 items-center justify-between gap-3 text-sm"
-      >
-        <div>
-          <p class="text-muted">
-            {{ draft.label }}
-          </p>
-          <p
-            v-if="draft.isOutdated"
-            role="status"
-            class="font-semibold text-(--status-tentative)"
-          >
-            Der Beitrag wurde inzwischen geändert
-          </p>
-        </div>
-        <UButton
-          label="Verwerfen"
-          aria-label="Entwurf verwerfen"
-          color="neutral"
-          variant="link"
-          :disabled="locked"
-          class="h-11 shrink-0 px-0 text-sm font-bold text-default"
-          @click="discard"
-        />
-      </div>
+        :label="draft.label"
+        :warning="draft.isOutdated ? 'Der Beitrag wurde inzwischen geändert' : undefined"
+        :disabled="locked"
+        @discard="discard"
+      />
       <div v-if="saved && roomSlug">
         <p class="mb-2 text-sm font-semibold text-muted">
           Raum

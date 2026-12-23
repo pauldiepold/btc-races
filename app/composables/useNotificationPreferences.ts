@@ -2,7 +2,7 @@ import type { AsyncData } from '#app'
 import type { FetchError } from 'ofetch'
 import type { NotificationChannel, NotificationPreferencesResponse } from '~~/shared/types/notifications'
 import { createAnswerSaver } from '~~/shared/utils/answer-saver'
-import { notificationTopicStates, withTopicChannel, type NotificationTopic } from '~~/shared/utils/notification-topics'
+import { notificationTopicStates, withTopicChannel, withUnsavedSwitches, type NotificationTopic } from '~~/shared/utils/notification-topics'
 
 const PREFERENCES_URL = '/api/user/notification-preferences'
 
@@ -21,14 +21,8 @@ export function useNotificationPreferences({ onError }: { onError: (topic: Notif
 
   const storedGroups = computed(() => data.value ? notificationTopicStates(data.value.preferences) : null)
 
-  const groups = computed(() => storedGroups.value?.map(group => ({
-    ...group,
-    topics: group.topics.map(topic => ({
-      ...topic,
-      push: { ...topic.push, enabled: pending.get(switchKey(topic, 'push')) ?? topic.push.enabled },
-      email: { ...topic.email, enabled: pending.get(switchKey(topic, 'email')) ?? topic.email.enabled },
-    })),
-  })) ?? null)
+  const groups = computed(() => storedGroups.value
+    && withUnsavedSwitches(storedGroups.value, (topic, channel) => pending.get(switchKey(topic, channel))))
 
   function createSwitchSaver(topic: NotificationTopic, channel: NotificationChannel) {
     const key = switchKey(topic, channel)

@@ -1,6 +1,8 @@
-/** Gerät, wie es `detectPlatform` erkennt, und ob die Seite in der installierten App läuft. */
+import type { Platform } from '~~/shared/types/platform'
+
+/** Gerät, und ob die Seite in der installierten App läuft. */
 export interface PushDevice {
-  platform: 'ios' | 'android' | 'desktop'
+  platform: Platform
   installed: boolean
 }
 

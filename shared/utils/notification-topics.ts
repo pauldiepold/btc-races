@@ -101,8 +101,13 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
 /** Ein Thema mit dem Stand seiner Kanäle. */
 export interface NotificationTopicState extends NotificationTopic, Record<NotificationChannel, NotificationPreferenceChannelState> {}
 
+export interface NotificationTopicGroupState {
+  title: string
+  topics: NotificationTopicState[]
+}
+
 /** Themen mit ihren Einstellungen. Was der Server nicht liefert (Admin-Arten für Mitglieder), fehlt samt leerer Gruppe. */
-export function notificationTopicStates(preferences: readonly NotificationPreferenceEntry[]): { title: string, topics: NotificationTopicState[] }[] {
+export function notificationTopicStates(preferences: readonly NotificationPreferenceEntry[]): NotificationTopicGroupState[] {
   return NOTIFICATION_TOPIC_GROUPS
     .map(({ title, topics }) => ({
       title,
@@ -129,6 +134,21 @@ export function withTopicChannel(
   return preferences.map(entry => types.includes(entry.type)
     ? { ...entry, [channel]: { ...entry[channel], enabled: enabled(entry.type) } }
     : entry)
+}
+
+/** Themen, wie sie zu zeigen sind: Der Wert eines noch nicht gespeicherten Schalters gilt vor dem gespeicherten. */
+export function withUnsavedSwitches(
+  groups: readonly NotificationTopicGroupState[],
+  unsaved: (topic: NotificationTopic, channel: NotificationChannel) => boolean | undefined,
+): NotificationTopicGroupState[] {
+  return groups.map(group => ({
+    ...group,
+    topics: group.topics.map(topic => ({
+      ...topic,
+      push: { ...topic.push, enabled: unsaved(topic, 'push') ?? topic.push.enabled },
+      email: { ...topic.email, enabled: unsaved(topic, 'email') ?? topic.email.enabled },
+    })),
+  }))
 }
 
 /** Aktive Kanäle als Text, etwa „Push, E-Mail“ oder „Aus“. */

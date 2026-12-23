@@ -1,3 +1,4 @@
+import type { Platform } from '~~/shared/types/platform'
 import { needsAppInstalled } from '~~/shared/utils/push-dialog'
 import { needsPushNotice } from '~~/shared/utils/push-notice'
 import { devicePushState } from '~~/shared/utils/push-state'
@@ -112,6 +113,10 @@ export function usePushNotifications() {
 
   const isGranted = computed(() => permission.value === 'granted')
   const isDenied = computed(() => permission.value === 'denied')
+  /** Dieses Gerät ist angemeldet. Vor `isStateKnown` ohne Aussage. */
+  const isPushOn = computed(() => isSubscribed.value && isGranted.value)
+  /** Push wird gerade ein- oder ausgeschaltet oder mit dem Server abgeglichen. */
+  const isBusy = computed(() => switching.value || serverSyncStatus.value === 'pending')
   const device = computed(() => ({ platform: platform.value, installed: isInstalledPwa.value }))
   const needsInstallFirst = computed(() => needsAppInstalled(device.value))
 
@@ -120,7 +125,7 @@ export function usePushNotifications() {
     needsInstall: needsInstallFirst.value,
     supported: isSupported.value,
     denied: isDenied.value,
-    busy: switching.value || serverSyncStatus.value === 'pending',
+    busy: isBusy.value,
     granted: isGranted.value,
     subscribed: isSubscribed.value,
     serverMissing: serverSyncStatus.value === 'failed',
@@ -131,8 +136,7 @@ export function usePushNotifications() {
     loggedIn: loggedIn.value,
     supported: isSupported.value,
     needsInstall: needsInstallFirst.value,
-    // Kennt der Server das Gerät nicht, ist das Aktivieren noch nicht geschafft.
-    subscribed: isSubscribed.value && serverSyncStatus.value !== 'failed',
+    subscribed: isSubscribed.value,
     dismissed: bannerDismissed.value,
   }))
 
@@ -141,7 +145,7 @@ export function usePushNotifications() {
    * Danach sagt `state`, ob es geklappt hat.
    */
   async function reconcileWithServer() {
-    if (switching.value || serverSyncStatus.value === 'pending') return
+    if (isBusy.value) return
     const sub = await refreshState()
     if (!sub || !loggedIn.value || needsInstallFirst.value || switching.value) return
 
@@ -158,7 +162,7 @@ export function usePushNotifications() {
   /** Zurück in der App, etwa aus den Einstellungen: Dort kann sich alles geändert haben. */
   async function onVisibilityChange() {
     if (document.visibilityState !== 'visible') return
-    if (switching.value || serverSyncStatus.value === 'pending') return
+    if (isBusy.value) return
     const subscribedBefore = isSubscribed.value
     const sub = await refreshState()
     if (sub && (!subscribedBefore || serverSyncStatus.value === 'failed')) await reconcileWithServer()
@@ -193,8 +197,9 @@ export function usePushNotifications() {
   }
 
   /**
-   * Fragt bei Bedarf den Browser und verbindet das Gerät. Der Hinweis auf Push gilt danach
-   * nicht mehr als geschlossen. Meldungen zeigt der Aufrufer.
+   * Fragt bei Bedarf den Browser und verbindet das Gerät. Der Hinweis auf Push gilt nicht mehr
+   * als geschlossen, sobald der Browser angemeldet ist, auch wenn der Server noch fehlt.
+   * Meldungen zeigt der Aufrufer.
    */
   async function subscribe(): Promise<PushSubscribeResult> {
     if (!isSupported.value) return 'failed'
@@ -209,12 +214,15 @@ export function usePushNotifications() {
       const { publicKey } = await $fetch<{ publicKey: string }>('/api/push/vapid-public-key', { timeout: CHANGE_TIMEOUT_MS })
       if (!publicKey) throw new Error('Kein VAPID-Public-Key konfiguriert')
 
-      const sub = await withTimeout(subscribeBrowser(publicKey), CHANGE_TIMEOUT_MS, 'push subscribe')
+      const sub = await withTimeout(subscribeBrowser(publicKey), CHANGE_TIMEOUT_MS, 'push subscribe', () => {
+        setBannerDismissed(false)
+        void reconcileWithServer()
+      })
+      setBannerDismissed(false)
       await postSubscriptionWithRetry(sub)
 
       isSubscribed.value = true
       serverSyncStatus.value = 'synced'
-      setBannerDismissed(false)
       return 'subscribed'
     }
     catch (err) {
@@ -230,22 +238,29 @@ export function usePushNotifications() {
 
   /**
    * Meldet nur dieses Gerät ab, die Themen bleiben. `false`, wenn es noch angemeldet sein
-   * kann. Meldungen zeigt der Aufrufer.
+   * kann. Mit `dismissNotice` gilt danach auch der Hinweis auf Push als geschlossen.
+   * Meldungen zeigt der Aufrufer.
    */
-  async function unsubscribe(): Promise<boolean> {
+  async function unsubscribe({ dismissNotice = false } = {}): Promise<boolean> {
     if (!isSupported.value) return true
-    switching.value = true
-    try {
-      const sub = await withTimeout(getCurrentSubscription(), CHANGE_TIMEOUT_MS, 'push state')
+
+    async function finish(sub: PushSubscription | null) {
+      // Ab hier kommt nichts mehr an. Bleibt der Eintrag auf dem Server stehen, löscht ihn
+      // der nächste Versand.
       if (sub) {
-        await withTimeout(sub.unsubscribe(), CHANGE_TIMEOUT_MS, 'push unsubscribe')
-        // Ab hier kommt nichts mehr an. Bleibt der Eintrag auf dem Server stehen, löscht ihn
-        // der nächste Versand.
         await $fetch('/api/push/subscribe', { method: 'DELETE', body: { endpoint: sub.endpoint }, timeout: CHANGE_TIMEOUT_MS })
           .catch(err => console.error('[push] Abmelden beim Server fehlgeschlagen', err))
       }
       await refreshState()
+      if (dismissNotice && !isSubscribed.value) dismissBanner()
       return !isSubscribed.value
+    }
+
+    switching.value = true
+    try {
+      const sub = await withTimeout(getCurrentSubscription(), CHANGE_TIMEOUT_MS, 'push state', () => void refreshState())
+      if (sub) await withTimeout(sub.unsubscribe(), CHANGE_TIMEOUT_MS, 'push unsubscribe', () => void finish(sub))
+      return await finish(sub)
     }
     catch (err) {
       console.error('[push] Deaktivierung fehlgeschlagen', err)
@@ -266,17 +281,15 @@ export function usePushNotifications() {
   const isPushChannelAvailable = computed(
     () =>
       isSupported.value
-      && isGranted.value
-      && isSubscribed.value
+      && isPushOn.value
       && !needsInstallFirst.value
       && serverSyncStatus.value === 'synced',
   )
 
   return {
     state,
-    isGranted,
     isDenied,
-    isSubscribed: readonly(isSubscribed),
+    isPushOn,
     isInstalledPwa: readonly(isInstalledPwa),
     device,
     needsInstallFirst,

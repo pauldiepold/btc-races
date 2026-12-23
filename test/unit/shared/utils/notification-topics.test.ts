@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { getNotificationDefinition, NOTIFICATION_TYPES } from '~~/server/notifications/registry'
 import type { NotificationChannel, NotificationPreferenceEntry, NotificationType } from '~~/shared/types/notifications'
-import { activeChannelsLabel, NOTIFICATION_TOPIC_GROUPS, notificationTopicStates, withTopicChannel } from '~~/shared/utils/notification-topics'
+import { activeChannelsLabel, NOTIFICATION_TOPIC_GROUPS, notificationTopicStates, withTopicChannel, withUnsavedSwitches } from '~~/shared/utils/notification-topics'
 
 const topics = NOTIFICATION_TOPIC_GROUPS.flatMap(group => group.topics)
 
 describe('notification topics and the registry', () => {
   it('puts every notification type into exactly one topic', () => {
     expect(topics.flatMap(topic => topic.types).sort()).toEqual([...NOTIFICATION_TYPES].sort())
+  })
+
+  // Schalter und Fehler merken sich ihr Thema am Titel.
+  it('gives every topic its own title', () => {
+    expect(new Set(topics.map(topic => topic.title)).size).toBe(topics.length)
   })
 
   it('keeps admin types and member types in separate groups', () => {
@@ -80,6 +85,27 @@ describe('withTopicChannel', () => {
       entry('new_event', true, false),
     ])
     expect(before[0]!.push.enabled).toBe(true)
+  })
+})
+
+describe('withUnsavedSwitches', () => {
+  const groups = notificationTopicStates([
+    entry('new_event', true, false),
+    entry('event_canceled', true, true, ['email']),
+  ])
+
+  it('shows an unsaved switch in its new position and leaves everything else alone', () => {
+    const shown = withUnsavedSwitches(groups, (topic, channel) =>
+      topic.title === 'Neue Events' && channel === 'push' ? false : undefined)
+    expect(shown.map(group => group.topics.map(({ title, push, email }) => [title, push, email]))).toEqual([
+      [['Neue Events', { enabled: false, mandatory: false }, { enabled: false, mandatory: false }]],
+      [['Absagen', { enabled: true, mandatory: false }, { enabled: true, mandatory: true }]],
+    ])
+    expect(groups[0]!.topics[0]!.push.enabled).toBe(true)
+  })
+
+  it('shows what is stored when nothing is unsaved', () => {
+    expect(withUnsavedSwitches(groups, () => undefined)).toEqual(groups)
   })
 })
 

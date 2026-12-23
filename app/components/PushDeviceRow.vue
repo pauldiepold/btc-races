@@ -16,29 +16,27 @@ const DESCRIPTIONS = {
 const rowClass = 'min-h-19 gap-3.5 border-b border-default px-4 py-3'
 
 const push = usePushNotifications()
-const { state, isSubscribed, isGranted } = push
+/** Beim Umschalten bleibt der Schalter gesperrt in der alten Stellung. */
+const { state, isPushOn: enabled } = push
 const toast = useToast()
 const row = useTemplateRef('row')
 const modalOpen = ref(false)
 
 onMounted(() => push.init({ reconcile: true }))
 
-/** Beim Umschalten bleibt der Schalter gesperrt in der alten Stellung. */
-const enabled = computed(() => isSubscribed.value && isGranted.value)
-
 async function toggle(on: boolean) {
   if (on) {
     if (await push.subscribe() === 'failed') showError('Push konnte nicht aktiviert werden')
   }
   // Wer Push bewusst ausschaltet, will auf der Startseite nicht wieder gefragt werden.
-  else if (await push.unsubscribe()) push.dismissBanner()
-  else showError('Push konnte nicht ausgeschaltet werden')
+  else if (!await push.unsubscribe({ dismissNotice: true })) showError('Push konnte nicht ausgeschaltet werden')
   await keepFocus()
 }
 
 async function connect() {
   await push.reconcileWithServer()
-  if (state.value === 'disconnected') showError('Push konnte nicht verbunden werden')
+  // „Aus“ steht auch da, wenn der Service Worker nicht antwortet.
+  if (state.value === 'disconnected' || state.value === 'off') showError('Push konnte nicht verbunden werden')
   await keepFocus()
 }
 

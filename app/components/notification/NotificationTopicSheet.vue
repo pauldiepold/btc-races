@@ -13,8 +13,8 @@ const emit = defineEmits<{ change: [channel: NotificationChannel, enabled: boole
 
 const open = defineModel<boolean>('open', { default: false })
 
-const { isStateKnown, isSubscribed, isGranted } = usePushNotifications()
-const pushOffHere = computed(() => isStateKnown.value && !(isSubscribed.value && isGranted.value))
+const { isStateKnown, isPushOn } = usePushNotifications()
+const pushOffHere = computed(() => isStateKnown.value && !isPushOn.value)
 
 const channels = computed(() => [
   {

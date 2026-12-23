@@ -1,7 +1,10 @@
 import { clearDrafts } from '~~/shared/utils/form-draft'
 import { runLogout } from '~~/shared/utils/logout'
 
-/** Nur über die Rückfrage `LogoutConfirm` aufrufen. Wirft, wenn man noch eingeloggt ist. */
+/**
+ * Nur über die Rückfrage `LogoutConfirm` aufrufen. Abbrechen geht, bis `onEndSession` kommt.
+ * Ergebnis wie bei `runLogout`.
+ */
 export function useLogout() {
   const push = usePushNotifications()
 
@@ -18,9 +21,13 @@ export function useLogout() {
     reloadNuxtApp({ path: '/', force: true })
   }
 
-  return () => runLogout({
-    endPush: push.unsubscribe,
-    endSession: () => $fetch('/api/auth/logout', { method: 'POST', timeout: 10_000 }),
+  return ({ isCancelled, onEndSession }: { isCancelled: () => boolean, onEndSession: () => void }) => runLogout({
+    endPush: () => push.unsubscribe(),
+    isCancelled,
+    endSession: () => {
+      onEndSession()
+      return $fetch('/api/auth/logout', { method: 'POST', timeout: 10_000 })
+    },
     clearDrafts: () => clearDrafts(localStorage),
     reload,
   })

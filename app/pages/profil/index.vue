@@ -14,12 +14,12 @@ const fullName = computed(() => [user.value?.firstName, user.value?.lastName].fi
 const avatarUrl = computed(() => user.value?.avatarUrl ? `${user.value.avatarUrl}?size=large` : undefined)
 const sections = computed(() => (user.value?.sections ?? []).join(' · '))
 
-const { isInstalledPwa, isStateKnown, isSubscribed, isGranted, init: initPush } = usePushNotifications()
+const { isInstalledPwa, isStateKnown, isPushOn, init: initPush } = usePushNotifications()
 onMounted(() => initPush())
 
 const pushDescription = computed(() => {
   if (!isStateKnown.value) return 'Push und E-Mail'
-  return `Push auf diesem Gerät ist ${isSubscribed.value && isGranted.value ? 'an' : 'aus'}`
+  return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
 })
 
 const logoutOpen = ref(false)

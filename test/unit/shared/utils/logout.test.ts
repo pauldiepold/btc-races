@@ -11,6 +11,7 @@ function setup() {
   return {
     log,
     steps: {
+      isCancelled: () => false,
       endPush: step('push off'),
       endSession: step('session ended'),
       clearDrafts: () => { log.push('drafts cleared') },
@@ -61,5 +62,27 @@ describe('runLogout', () => {
 
     await runLogout(steps)
     expect(log).toEqual(['push off', 'push off', ...LOGGED_OUT])
+  })
+
+  it('stays logged in when cancelled while push is being turned off', async () => {
+    const { log, steps } = setup()
+    let cancelled = false
+    const endPush = async () => {
+      await steps.endPush()
+      cancelled = true
+    }
+    await expect(runLogout({ ...steps, endPush, isCancelled: () => cancelled })).resolves.toBe(false)
+    expect(log).toEqual(['push off'])
+  })
+
+  it('stays logged in when cancelled while turning push off hangs', async () => {
+    const { log, steps } = setup()
+    let cancelled = false
+    const done = runLogout({ ...steps, endPush: () => new Promise(() => {}), isCancelled: () => cancelled })
+    await vi.advanceTimersByTimeAsync(1000)
+    cancelled = true
+    await vi.advanceTimersByTimeAsync(2000)
+    await expect(done).resolves.toBe(false)
+    expect(log).toEqual([])
   })
 })

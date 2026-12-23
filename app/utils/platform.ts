@@ -1,4 +1,4 @@
-export type Platform = 'ios' | 'android' | 'desktop'
+import type { Platform } from '~~/shared/types/platform'
 
 /**
  * Erkennt die Plattform anhand des User-Agents.

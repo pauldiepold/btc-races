@@ -315,7 +315,7 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
 
       <div
         v-if="isCompetition"
-        class="divide-y divide-default border-y border-default"
+        class="divide-y divide-accented border-y border-accented"
       >
         <div>
           <AppDateRow

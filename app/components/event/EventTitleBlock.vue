@@ -27,11 +27,6 @@ const classification = computed(() => {
 })
 
 const dateBlock = computed(() => eventDateBlock(props.event, props.today))
-const sheetClass = computed(() => ({
-  upcoming: 'bg-(--accent-bg-strong) text-(--accent-text)',
-  today: 'bg-primary text-on-primary',
-  inactive: 'bg-(--ui-border) text-(--surface-text-muted)',
-})[dateBlock.value.tone])
 
 // Zum Vorlesen das volle Datum in einem Stück statt Blatt und Zeilen.
 const schedule = computed(() => formatEventSchedule(props.event) ?? 'Termin offen')
@@ -64,28 +59,7 @@ const hasLongWord = computed(() => props.event.name.split(/\s+/).some(word => wo
         aria-hidden="true"
         class="flex items-center gap-3.5"
       >
-        <div
-          class="w-15 shrink-0 rounded-md pt-1.5 pb-1.75 text-center font-display"
-          :class="sheetClass"
-        >
-          <template v-if="dateBlock.day">
-            <div class="text-[13px] leading-4 font-semibold">
-              {{ dateBlock.month }}
-            </div>
-            <div class="text-[30px] leading-8 font-bold">
-              {{ dateBlock.day }}
-            </div>
-          </template>
-          <div
-            v-else
-            class="grid h-12 place-items-center"
-          >
-            <UIcon
-              name="i-ph-calendar-blank"
-              class="size-7"
-            />
-          </div>
-        </div>
+        <EventDateTile :tile="dateBlock" />
         <div class="min-w-0">
           <p
             class="font-display text-[21px] leading-[27px] font-bold"

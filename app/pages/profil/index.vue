@@ -32,7 +32,7 @@ const FOOTER_LINKS = [
 ]
 
 /** Trennlinie über jeder Zeile außer der ersten, sie beginnt am Text. */
-const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:before:top-0 *:not-first:before:right-4 *:not-first:before:left-13 *:not-first:before:h-px *:not-first:before:bg-(--ui-border)'
+const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:before:top-0 *:not-first:before:right-4 *:not-first:before:left-13 *:not-first:before:h-px *:not-first:before:bg-(--ui-border-accented)'
 </script>
 
 <template>
@@ -113,7 +113,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
       >
         <h2
           :id="managementId"
-          class="px-4 pb-0.5 text-base leading-[22px] tracking-normal"
+          class="px-4 pb-0.5 text-sm leading-5 tracking-normal text-muted"
         >
           Verwaltung
         </h2>

@@ -55,7 +55,7 @@ function moveFocus(event: KeyboardEvent, step: 1 | -1) {
       ref="group"
       role="radiogroup"
       :aria-label="title"
-      class="-mx-4 divide-y divide-default border-t border-default"
+      class="-mx-4 divide-y divide-accented border-t border-accented"
       @keydown.down.prevent="moveFocus($event, 1)"
       @keydown.up.prevent="moveFocus($event, -1)"
     >

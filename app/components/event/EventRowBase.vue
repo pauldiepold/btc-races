@@ -42,13 +42,6 @@ const STATUS_ICONS: Record<RegistrationStatus, { icon: string, label: string, cl
   no: { icon: 'i-ph-x-circle-fill', label: 'Nicht dabei', class: 'text-muted' },
 }
 
-const DETAIL_CLASSES: Record<EventRowDetail['tone'], string> = {
-  muted: '',
-  negative: 'font-semibold text-(--status-negative)',
-  warning: 'font-semibold text-(--status-tentative)',
-  strong: 'font-semibold text-default',
-}
-
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
 const day = computed(() => eventDayColumn(props.event.date, props.today))
 const when = computed(() => eventRowWhen(props.event))
@@ -126,17 +119,10 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
         :class="$slots.badge ? 'mt-1' : 'mt-0.5'"
       >
         <slot name="badge" />
-        <!-- Umbruch nur zwischen den Angaben und in Aufzählungen, der Punkt bleibt am Zeilenende. -->
-        <span class="min-w-0 flex-1 wrap-break-word">
-          <template
-            v-for="(detail, i) in details"
-            :key="i"
-          ><span :class="{ 'whitespace-nowrap': !detail.breakable }"><UIcon
-            v-if="detail.check"
-            name="i-ph-check"
-            class="mr-1 size-[15px] align-[-2px]"
-          /><span :class="DETAIL_CLASSES[detail.tone]">{{ detail.text }}</span>{{ i < details.length - 1 ? '\u00A0·' : '' }}</span>{{ ' ' }}</template>
-        </span>
+        <EventRowDetails
+          :details="details"
+          class="min-w-0 flex-1"
+        />
       </span>
     </span>
   </component>

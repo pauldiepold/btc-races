@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ThreadListItem } from '~~/shared/types/threads'
 import { isAnnouncementRoom } from '~~/shared/utils/rooms'
-import { threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
+import { eventDateTile } from '~~/shared/utils/event-date-block'
+import { threadRowLabel, threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
 import { threadPath } from '~~/shared/utils/thread-reference'
 
 /**
@@ -24,6 +25,7 @@ const event = computed(() => props.thread.event)
 const isAnnouncement = computed(() => isAnnouncementRoom(props.thread.roomSlug))
 const preview = computed(() => threadRowPreview(props.thread, user.value?.id ?? null, props.search))
 const origin = computed(() => threadRowOrigin(props.thread, props.today))
+const label = computed(() => threadRowLabel(props.thread))
 const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.today))
 </script>
 
@@ -36,10 +38,16 @@ const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.tod
       aria-hidden="true"
       class="shrink-0 pt-4"
     >
+      <EventDateTile
+        v-if="event"
+        :tile="eventDateTile(event, today)"
+        small
+      />
       <UAvatar
+        v-else
         :src="thread.author?.avatarUrl ?? undefined"
         :alt="thread.author?.name ?? undefined"
-        :icon="event ? 'i-ph-calendar-blank' : thread.author?.name ? undefined : 'i-ph-user'"
+        :icon="thread.author?.name ? undefined : 'i-ph-user'"
         class="size-10 bg-(--ui-border) text-sm text-default"
         :ui="{ fallback: 'font-bold text-inherit', icon: 'size-5' }"
       />
@@ -63,7 +71,12 @@ const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.tod
       <span class="mt-[7px] flex items-center gap-2.5 text-[13px] leading-[18px]">
         <span class="min-w-0 flex-1 truncate">
           <template v-if="event?.cancelled"><span class="font-semibold text-(--status-negative)">Abgesagt</span> · </template>
-          <span :class="{ 'font-semibold text-default': isAnnouncement }">{{ origin }}</span> · {{ time }}
+          <!-- Das Datum steht im Blatt, vorgelesen wird es hier. -->
+          <template v-if="event?.date"><span class="sr-only">{{ origin }}</span><span aria-hidden="true">{{ label }}</span></template>
+          <span
+            v-else
+            :class="{ 'font-semibold text-default': isAnnouncement }"
+          >{{ label }}</span> · {{ time }}
         </span>
         <span
           v-if="thread.commentCount"

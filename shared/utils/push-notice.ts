@@ -1,4 +1,4 @@
-/** Bedingungen für den Hinweis auf Push, für den Banner wie für die Zeile in der Liste. */
+/** Bedingungen für den Hinweis auf Push. */
 export function needsPushNotice(state: {
   loggedIn: boolean
   supported: boolean

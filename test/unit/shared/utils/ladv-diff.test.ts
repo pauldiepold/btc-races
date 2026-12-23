@@ -185,12 +185,12 @@ describe('getRegistrationLadvIndicator', () => {
     })).toBe('none')
   })
 
-  it('returns "diff" when registered with wish but no ladv state yet', () => {
+  it('returns "todo" when registered with wish but no ladv state yet', () => {
     expect(getRegistrationLadvIndicator({
       status: 'registered',
       wishDisciplines: [pair('S5K', 'M35')],
       ladvDisciplines: null,
-    })).toBe('diff')
+    })).toBe('todo')
   })
 
   it('returns "ok" when registered and wish matches ladv exactly', () => {
@@ -201,20 +201,20 @@ describe('getRegistrationLadvIndicator', () => {
     })).toBe('ok')
   })
 
-  it('returns "diff" when registered and ladv has different age class', () => {
+  it('returns "todo" when registered and ladv has different age class', () => {
     expect(getRegistrationLadvIndicator({
       status: 'registered',
       wishDisciplines: [pair('S5K', 'M35')],
       ladvDisciplines: [pair('S5K', 'M40')],
-    })).toBe('diff')
+    })).toBe('todo')
   })
 
-  it('returns "pending" when canceled but ladv still has entries', () => {
+  it('returns "todo" when canceled but ladv still has entries', () => {
     expect(getRegistrationLadvIndicator({
       status: 'canceled',
       wishDisciplines: [],
       ladvDisciplines: [pair('S5K', 'M35')],
-    })).toBe('pending')
+    })).toBe('todo')
   })
 
   it('returns "none" when canceled and ladv is null', () => {

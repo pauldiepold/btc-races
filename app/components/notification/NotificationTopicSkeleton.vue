@@ -16,13 +16,13 @@ const GROUPS = [
       :key="group.title"
       class="mt-6"
     >
-      <div class="flex h-6 items-center px-4 pb-0.5">
+      <div class="flex h-5.5 items-center px-4 pb-0.5">
         <USkeleton
-          class="h-3.5 rounded-sm"
+          class="h-3 rounded-sm"
           :class="group.title"
         />
       </div>
-      <div class="mx-4 divide-y divide-default">
+      <div class="mx-4 divide-y divide-accented">
         <div
           v-for="row in group.rows"
           :key="row"

@@ -81,7 +81,7 @@ async function confirmDelete() {
     title="Beitrag verwalten"
   >
     <!-- Zeilen über die volle Breite, der Innenabstand des Sheets gilt hier nicht -->
-    <div class="-mx-4 divide-y divide-default border-t border-default">
+    <div class="-mx-4 divide-y divide-accented border-t border-accented">
       <AppListRow
         v-if="has('edit')"
         class="min-h-14"

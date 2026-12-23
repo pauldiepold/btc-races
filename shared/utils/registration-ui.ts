@@ -1,10 +1,8 @@
 import type { RegistrationDisciplinePair } from '../types/db'
-import { getLadvLineState, getLadvRemovals, type LadvIndicator } from './ladv-diff'
+import { getLadvLineState, getLadvRemovals } from './ladv-diff'
 import { ladvAgeClassLabel } from './ladv-labels'
 import type { EventType, RegistrationStatus } from './registration'
 import { eventTypeCapabilities, getValidInitialStatuses } from './event-types/capabilities'
-
-export type BadgeColor = 'success' | 'error' | 'warning' | 'neutral' | 'info' | 'primary' | 'secondary'
 
 /** Anzeige-Label des aktuellen Status (Badge, Übersicht) */
 export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
@@ -41,37 +39,6 @@ export const REGISTRATION_STATUS_CLASSES: Record<RegistrationStatus, string> = {
 export function getDisplayedStatuses(eventType: EventType): [RegistrationStatus, ...RegistrationStatus[]] {
   const answers = getValidInitialStatuses(eventType)
   return eventTypeCapabilities[eventType].hasLadvStandManagement ? [...answers, 'canceled'] : answers
-}
-
-/** LADV-Stand einer Anmeldung für Coaches: Badge je Person und Zusammenfassung. */
-export const LADV_INDICATORS: Record<Exclude<LadvIndicator, 'none'>, {
-  color: BadgeColor
-  icon: string
-  iconClass: string
-  label: string
-  tooltip: string
-}> = {
-  ok: {
-    color: 'success',
-    icon: 'i-ph-check-circle',
-    iconClass: 'text-(--status-positive)',
-    label: 'LADV ok',
-    tooltip: 'Wunsch- und LADV-Stand stimmen überein.',
-  },
-  diff: {
-    color: 'warning',
-    icon: 'i-ph-warning-circle',
-    iconClass: 'text-(--status-tentative)',
-    label: 'Diff',
-    tooltip: 'Wunsch- und LADV-Stand weichen ab — Coach-Aktion offen.',
-  },
-  pending: {
-    color: 'error',
-    icon: 'i-ph-x-circle',
-    iconClass: 'text-(--status-negative)',
-    label: 'Abmelden offen',
-    tooltip: 'Athlet ist abgemeldet, in LADV aber noch eingetragen.',
-  },
 }
 
 /**

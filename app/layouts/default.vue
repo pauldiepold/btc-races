@@ -1,8 +1,7 @@
-<!-- „Standard“: Logo-Header, Push-Banner, Footer -->
+<!-- „Standard“: Logo-Header und Footer -->
 <template>
   <div>
     <SiteHeader />
-    <PushBanner />
     <UMain>
       <slot />
     </UMain>

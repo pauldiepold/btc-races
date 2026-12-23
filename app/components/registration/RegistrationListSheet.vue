@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { EventDetail, RegistrationDetail } from '~~/shared/types/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { getRegistrationLadvIndicator, ladvTodo } from '~~/shared/utils/ladv-diff'
+import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import { isRegistrationLocked, type RegistrationStatus } from '~~/shared/utils/registration'
 import { ownFirst, registrationListView } from '~~/shared/utils/registration-list'
-import { LADV_INDICATORS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 /**
  * Alle Anmeldungen nach Status, mit Filter. Bei direkter Antwort führt die eigene Zeile zur
@@ -125,42 +124,40 @@ const coachReturnFocus = () => coachTrigger?.isConnected
 const todos = computed(() => ownFirst(props.event.registrations.filter(ladvTodo), ownUserId.value))
 const showTodos = computed(() => todosOnly.value && isCoachView.value)
 
-const ladvSummary = computed(() => {
-  const indicators = props.event.registrations.map(getRegistrationLadvIndicator)
-  return (['ok', 'diff', 'pending'] as const).map(key => ({
-    ...LADV_INDICATORS[key],
-    count: indicators.filter(indicator => indicator === key).length,
-  }))
-})
+const sheet = useTemplateRef('sheet')
+
+/** Wechselt die Ansicht im offenen Sheet, sie beginnt oben. Der angetippte Button verschwindet dabei, der Fokus geht zum Gegenstück. */
+async function switchView(toTodos: boolean) {
+  todosOnly.value = toTodos
+  await nextTick()
+  sheet.value?.scrollToTop()
+  const target = list.value?.querySelector<HTMLElement>(toTodos ? '[data-show-all]' : '[data-show-todos]')
+    ?? list.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  target?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
   <AppSheet
+    ref="sheet"
     v-model:open="open"
     title="Anmeldungen"
     :return-focus="returnFocus"
   >
-    <ul
-      v-if="isCoachView"
-      aria-label="LADV-Stand"
-      class="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted"
-    >
-      <li
-        v-for="item in ladvSummary"
-        :key="item.label"
-        class="flex items-center gap-1.5"
-      >
-        <UIcon
-          :name="item.icon"
-          class="size-4"
-          :class="item.iconClass"
-        />
-        <span class="font-medium text-highlighted">{{ item.count }}</span>
-        {{ item.label }}
-      </li>
-    </ul>
-
     <div ref="list">
+      <UButton
+        v-if="isCoachView && !showTodos && todos.length"
+        data-show-todos
+        :label="todos.length === 1 ? '1 LADV-Todo offen' : `${todos.length} LADV-Todos offen`"
+        icon="i-ph-warning-circle-fill"
+        trailing-icon="i-ph-caret-right"
+        color="neutral"
+        variant="ghost"
+        class="-ms-2 mb-1 h-11 gap-2 px-2 text-[15px] font-semibold"
+        :ui="{ leadingIcon: 'size-5 text-(--status-tentative)', trailingIcon: 'size-4 text-muted' }"
+        @click="switchView(true)"
+      />
+
       <div
         v-if="showTodos"
         class="-mx-4 min-h-[50dvh] lg:min-h-96"
@@ -175,12 +172,12 @@ const ladvSummary = computed(() => {
             color="neutral"
             variant="ghost"
             class="h-11"
-            @click="todosOnly = false"
+            @click="switchView(false)"
           />
         </div>
         <ul
           v-if="todos.length"
-          class="divide-y divide-default"
+          class="divide-y divide-accented"
         >
           <li
             v-for="reg in todos"
@@ -221,16 +218,13 @@ const ladvSummary = computed(() => {
         @update:model-value="selectTab($event as RegistrationStatus)"
       >
         <template #trailing="{ item }">
-          <span
-            class="min-w-6 rounded-sm px-1.5 py-px text-center font-display text-sm"
-            :class="REGISTRATION_STATUS_CLASSES[item.status]"
-          >{{ item.count }}</span>
+          <span class="font-display font-medium text-muted">{{ item.count }}</span>
         </template>
 
         <template #content>
           <div
             v-if="filterSelects.length"
-            class="flex gap-2 border-b border-default px-4 py-3"
+            class="flex gap-2 border-b border-accented px-4 py-3"
           >
             <USelect
               v-for="filter in filterSelects"
@@ -251,7 +245,7 @@ const ladvSummary = computed(() => {
 
           <ul
             v-if="view.visible.length"
-            class="divide-y divide-default"
+            class="divide-y divide-accented"
           >
             <li
               v-for="reg in view.visible"

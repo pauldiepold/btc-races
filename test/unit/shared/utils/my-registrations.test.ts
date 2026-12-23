@@ -5,6 +5,7 @@ import {
   myRegistrationDetails,
   selectMyRegistrations,
   showsCategoryFilter,
+  splitNextRegistration,
 } from '~~/shared/utils/my-registrations'
 import type { EventCategory, EventType, RegistrationStatus } from '~~/shared/utils/registration'
 
@@ -262,5 +263,36 @@ describe('category filter of my registrations', () => {
   it('waits for the data, even with a category in the address', () => {
     expect(showsCategoryFilter(null, { category: null })).toBe(false)
     expect(showsCategoryFilter(null, { category: 'training' })).toBe(false)
+  })
+})
+
+describe('splitNextRegistration', () => {
+  const split = (...given: Options[]) => {
+    const registrations = given.map(registration)
+    const { next, rest } = splitNextRegistration(registrations)
+    return { next: next && registrations.indexOf(next), rest: rest.map(entry => registrations.indexOf(entry)) }
+  }
+
+  it('takes the first registration out of the list and keeps the order of the others', () => {
+    expect(split({}, {}, {})).toEqual({ next: 0, rest: [1, 2] })
+  })
+
+  it('counts „Vielleicht“ like a firm answer', () => {
+    expect(split({ status: 'maybe' }, {})).toEqual({ next: 0, rest: [1] })
+  })
+
+  it.each([
+    ['a cancelled event', { cancelledAt }],
+    ['a withdrawn registration still open at LADV', { type: 'ladv', status: 'canceled', wish: [L800], ladv: [L800] }],
+  ] satisfies [string, Options][])('leaves %s in the list and takes the one after it', (_, skipped) => {
+    expect(split(skipped, {}, {})).toEqual({ next: 1, rest: [0, 2] })
+  })
+
+  it('has no next registration without a date', () => {
+    expect(split({ date: null })).toEqual({ next: null, rest: [0] })
+  })
+
+  it('has no next registration in an empty list', () => {
+    expect(split()).toEqual({ next: null, rest: [] })
   })
 })

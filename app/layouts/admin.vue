@@ -27,7 +27,6 @@ const activeTab = computed({
 <template>
   <div>
     <SiteHeader />
-    <PushBanner />
     <UMain>
       <UContainer class="py-10 lg:py-14 max-w-5xl">
         <div class="mb-8">

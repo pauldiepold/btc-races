@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Platzhalter in der Größe echter Zeilen (`ThreadListRow`) mit einzeiligem Titel. */
+/** Platzhalter in der Größe echter Zeilen (`ThreadListRow`) mit einzeiligem Titel. Welche Zeile ein Event ist, steht noch nicht fest. */
 const ROWS = [
   { title: 'w-[72%]', preview: 'w-[60%]' },
   { title: 'w-[58%]', preview: 'w-[80%]' },

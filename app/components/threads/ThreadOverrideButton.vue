@@ -54,7 +54,7 @@ async function choose(next: ThreadOverrideState) {
       {{ problem }}
     </p>
     <!-- Zeilen über die volle Breite, der Innenabstand des Sheets gilt hier nicht -->
-    <div class="-mx-4 divide-y divide-default border-t border-default">
+    <div class="-mx-4 divide-y divide-accented border-t border-accented">
       <AppListRow
         v-for="option in THREAD_OVERRIDE_OPTIONS"
         :key="option.title"

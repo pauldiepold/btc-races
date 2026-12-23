@@ -131,7 +131,7 @@ export function usePushNotifications() {
     serverMissing: serverSyncStatus.value === 'failed',
   }))
 
-  /** Ob ein Hinweis auf Push nötig ist, für den Banner wie für die Zeile in der Liste. */
+  /** Ob ein Hinweis auf Push nötig ist. */
   const needsNotice = computed(() => needsPushNotice({
     loggedIn: loggedIn.value,
     supported: isSupported.value,

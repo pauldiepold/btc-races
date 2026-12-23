@@ -1,14 +1,10 @@
+import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/thread-form'
 import type { ThreadActor } from './actor'
 import { dispatchAnnouncementNotification } from './announcement-notifier'
 import { ThreadError } from './errors'
 import { insertThread, type AppDb } from './persistence'
 import { getRoom } from './rooms'
 import { canCreateThread } from './rules'
-
-/** Maximale Titel-Länge (Zeichen, getrimmt) — Spiegel zu `edit-thread`. */
-const MAX_TITLE_LENGTH = 200
-/** Maximale Body-Länge (Zeichen, getrimmt) — Spiegel zu `edit-thread`. */
-const MAX_BODY_LENGTH = 5000
 
 export type CreateThreadInput = {
   roomSlug: string
@@ -41,8 +37,8 @@ export async function createThread(
   }
 
   if (
-    input.title.trim().length > MAX_TITLE_LENGTH
-    || input.body.trim().length > MAX_BODY_LENGTH
+    input.title.trim().length > THREAD_TITLE_MAX_LENGTH
+    || input.body.trim().length > THREAD_BODY_MAX_LENGTH
   ) {
     throw new ThreadError('thread_too_long')
   }

@@ -1,4 +1,5 @@
 import type { ThreadAuthor } from '~~/shared/types/threads'
+import { actorKind } from '~~/shared/utils/thread-rules'
 import type { AuthorRow } from './persistence'
 
 /** „Vorname N.“, die Namensform für Autoren von Beiträgen und Kommentaren. */
@@ -13,7 +14,7 @@ export function authorAvatarUrl(user: Pick<AuthorRow, 'id' | 'hasAvatar'>): stri
 }
 
 export function isAdminAuthor(user: Pick<AuthorRow, 'role'>): boolean {
-  return user.role === 'admin' || user.role === 'superuser'
+  return actorKind(user.role) === 'admin'
 }
 
 /** Autor eines Beitrags. `null` bei Event-Threads: Wer ein Event angelegt hat, ist nicht Autor seiner Kommentare. */

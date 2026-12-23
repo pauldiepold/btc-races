@@ -1,14 +1,37 @@
-import { draftKey, draftLabel, isDraftOutdated, readDraft, removeDraft, restoreDraft, writeDraft } from '~~/shared/utils/thread-draft'
-import { isSameThreadText, type ThreadFormValues, type ThreadText } from '~~/shared/utils/thread-form'
+import {
+  createPendingSends,
+  draftKey,
+  draftLabel,
+  followSaved,
+  freshForm,
+  isDraftOutdated,
+  readDraft,
+  recordInput,
+  removeDraft,
+  resumeDraft,
+  writeDraft,
+  type DraftForm,
+} from '~~/shared/utils/thread-draft'
+import { isSameThreadText, type ThreadFormValues } from '~~/shared/utils/thread-form'
 
-const textOf = ({ title, body }: ThreadText): ThreadText => ({ title, body })
+/** Über Seitenwechsel hinweg. Nur im Browser benutzt, der Server sendet nichts und fragt nicht danach. */
+const pendingSends = createPendingSends()
+
+interface SendOptions<T> {
+  request: () => Promise<T>
+  /** Führt nach Erfolg weiter. */
+  leave: (result: T) => Promise<unknown>
+  /** Toast statt `leave`: Wer die Seite während des Sendens verlassen hat, bleibt, wo er ist. */
+  sentTitle: string
+  failedTitle: string
+}
 
 /**
  * Werte des Formulars samt Entwurf auf dem Gerät. `source` ist der Ausgangszustand: beim Schreiben
  * leer, beim Bearbeiten (`threadId`) der gespeicherte Stand. `null`, solange er fehlt oder man dort
  * nicht schreiben darf. Ändert er sich, folgen die Werte, solange nichts eingegeben wurde.
  *
- * Anfragen, die den Entwurf erledigen, laufen durch `send`.
+ * Die Regeln stehen in `thread-draft.ts`, hier hängen sie an Browser und Seite.
  */
 export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>, threadId?: string) {
   const toast = useToast()
@@ -17,32 +40,30 @@ export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>
   const start = () => toValue(source)
 
   const values = reactive<ThreadFormValues>({ roomSlug: null, title: '', body: '' })
-  /** Stand, von dem die Eingabe ausging. */
-  const base = shallowRef<ThreadText | null>(null)
-  /** Zeitpunkt in der Zeile über den Feldern, `null` ohne diese Zeile. */
+  const base = shallowRef<DraftForm['base']>(null)
   const shownAt = ref<string | null>(null)
+  /** Auch, wenn die Sendung von einem früheren Besuch der Seite stammt. */
+  const isSending = ref(false)
 
   let filling = false
   let isStored = false
-  let isSending = false
   let isSent = false
+  let left = false
 
-  function fill(next: ThreadFormValues) {
+  const form = (): DraftForm => ({ values: { ...values }, base: base.value, shownAt: shownAt.value })
+
+  function show(next: DraftForm, saved: ThreadFormValues) {
     filling = true
-    Object.assign(values, next)
+    Object.assign(values, next.values)
     filling = false
+    base.value = next.base
+    shownAt.value = next.shownAt
+    if (isSameThreadText(values, saved)) forget()
   }
 
   function forget() {
     if (key && isStored) removeDraft(localStorage, key)
     isStored = false
-  }
-
-  function beginWith(state: ThreadFormValues) {
-    fill(state)
-    base.value = textOf(state)
-    shownAt.value = null
-    forget()
   }
 
   // Erst nach dem Einhängen: Der Server kennt den Entwurf nicht.
@@ -55,24 +76,28 @@ export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>
     const draft = readDraft(localStorage, key)
     if (!draft) return
     isStored = true
-    const restored = restoreDraft(draft, current, user.value?.role)
-    if (!restored) return forget()
-    fill(restored)
-    if (draft.base) base.value = draft.base
-    shownAt.value = draft.savedAt
+    show(resumeDraft(form(), draft, current, user.value?.role), current)
+  }
+
+  /** Der Text ist noch von einem früheren Besuch unterwegs. Bis das Ergebnis da ist, bleibt das Formular gesperrt. */
+  async function awaitPendingSend() {
+    const outcome = key && pendingSends.outcome(key)
+    if (!outcome) return
+    isSending.value = true
+    const sent = await outcome
+    isSending.value = false
+    if (sent) discard()
   }
 
   onMounted(() => {
     isLookupDue = true
     lookUpDraft()
+    awaitPendingSend()
   })
 
   watch(start, (current) => {
     if (!current || isSent) return
-    if (base.value && isSameThreadText(base.value, current)) return
-    if (!base.value || isSameThreadText(values, base.value) || isSameThreadText(values, current)) beginWith(current)
-    // Der Beitrag hat sich unter der Eingabe geändert.
-    else shownAt.value ??= new Date().toISOString()
+    show(followSaved(form(), current, new Date()), current)
     lookUpDraft()
   }, { immediate: true })
 
@@ -80,42 +105,47 @@ export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>
   watch(values, () => {
     const current = start()
     if (filling || isSent || !key || !current) return
-    // Ein Raum allein ist noch kein Entwurf.
-    if (isSameThreadText(values, current)) {
-      base.value = textOf(current)
-      forget()
-      return
-    }
-    isStored = writeDraft(localStorage, key, {
-      ...values,
-      savedAt: new Date().toISOString(),
-      base: threadId ? base.value : null,
-    })
+    const { form: next, draft } = recordInput(form(), current, { isNew: !threadId, now: new Date() })
+    base.value = next.base
+    if (draft) isStored = writeDraft(localStorage, key, draft)
+    else forget()
   }, { flush: 'sync' })
 
-  // Beim Senden nicht: Das Ergebnis meldet die Seite.
+  // Beim Senden nicht: Dann meldet `send` das Ergebnis.
   onBeforeUnmount(() => {
-    if (isStored && !isSending && start()) toast.add({ title: 'Entwurf gespeichert', color: 'success' })
+    left = true
+    if (isStored && !isSending.value && start()) toast.add({ title: 'Entwurf gespeichert', color: 'success' })
   })
 
   /** Zurück zum Ausgangszustand, beim Bearbeiten zur aktuellen Fassung. */
   function discard() {
     const current = start()
-    if (current) beginWith(current)
+    if (current) show(freshForm(current), current)
   }
 
-  /** Nach Erfolg ist der Entwurf weg. Ein Fehler lässt ihn liegen und kommt beim Aufrufer an. */
-  async function send<T>(request: () => Promise<T>): Promise<T> {
-    isSending = true
+  /** Nach Erfolg ist der Entwurf weg. Ein Fehler lässt ihn liegen, meldet sich als Toast und liefert `false`. */
+  async function send<T>({ request, leave, sentTitle, failedTitle }: SendOptions<T>): Promise<boolean> {
+    isSending.value = true
+    let result: T
     try {
-      const result = await request()
-      isSent = true
-      forget()
-      return result
+      result = await (key ? pendingSends.run(key, request) : request())
+    }
+    catch (err: unknown) {
+      toast.add({
+        title: failedTitle,
+        description: fetchErrorMessage(err, 'Prüfe deine Verbindung und versuche es noch einmal.'),
+        color: 'error',
+      })
+      return false
     }
     finally {
-      isSending = false
+      isSending.value = false
     }
+    isSent = true
+    forget()
+    if (left) toast.add({ title: sentTitle, color: 'success' })
+    else await leave(result)
+    return true
   }
 
   const notice = computed(() => {
@@ -127,5 +157,5 @@ export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>
     }
   })
 
-  return { values, notice, discard, send }
+  return { values, notice, isSending, discard, send }
 }

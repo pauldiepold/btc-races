@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { NEWEST_COMMENT_HASH } from '~~/shared/utils/thread-reference'
+import { readPostStart, useSavedPost } from '~/composables/usePostStart'
 
-// Mit `#neueste` setzt der Chat den Scroll-Stand selbst: Er beginnt am Ende.
+// Am Ende setzt der Chat den Scroll-Stand selbst, nach dem Speichern diese Seite.
 definePageMeta({
   title: 'Beitrag',
   layout: 'subpage',
   mobileNav: false,
-  scrollToTop: to => to.hash !== NEWEST_COMMENT_HASH,
+  scrollToTop: to => readPostStart(to.hash) !== 'end' && !useSavedPost().value,
 })
 
 const route = useRoute()
@@ -14,7 +15,7 @@ const id = route.params.id as string
 const back = useBackLink({ to: '/beitraege', label: 'Beiträge' })
 const requestEvent = useRequestEvent()
 
-const { loaded, thread, post, comments, commentCount, error, status, refresh, reload, fromCache } = useThreadPost(id)
+const { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, fromCache } = useThreadPost(id)
 await loaded
 
 /** `idle`: Vorwärts beginnt das Laden erst beim Einhängen der Seite. */
@@ -25,8 +26,7 @@ const state = computed<'chat' | 'loading' | 'deleted' | 'missing' | 'failed'>(()
     return thread.value.eventId === null ? 'chat' : 'missing'
   }
   if (status.value === 'pending' || status.value === 'idle') return 'loading'
-  // 400: keine Zahl in der Adresse
-  return [400, 404].includes(error.value?.statusCode ?? 0) ? 'missing' : 'failed'
+  return isMissing.value ? 'missing' : 'failed'
 })
 if (requestEvent && state.value === 'missing') setResponseStatus(requestEvent, 404)
 
@@ -43,9 +43,20 @@ onMounted(() => {
 const postElement = useTemplateRef('postElement')
 const titleElement = computed(() => postElement.value?.titleElement ?? null)
 
+// ─── Start ────────────────────────────────────────────────────────────────────
+/** Mit Zurück stellt Nuxt die alte Stelle her, der Chat scrollt dann nicht. */
+const start = readPostStart(route.hash) === 'end' ? 'end' : 'beginning'
+
+const savedPost = useSavedPost()
+onMounted(() => {
+  if (savedPost.value) window.scrollTo({ top: 0, behavior: 'instant' })
+})
+onBeforeUnmount(() => {
+  savedPost.value = false
+})
+
 // ─── Neuester Kommentar ───────────────────────────────────────────────────────
 const chat = useTemplateRef('chat')
-const start = computed(() => route.hash === NEWEST_COMMENT_HASH ? 'end' : 'beginning')
 
 /** Der Beitrag ist schon offen, und ein Link oder eine Benachrichtigung führt zum neuesten Kommentar. */
 async function showNewest() {
@@ -54,7 +65,7 @@ async function showNewest() {
   chat.value?.scrollToEnd('smooth')
 }
 
-watch(start, value => value === 'end' && showNewest())
+watch(() => route.hash, hash => hash === NEWEST_COMMENT_HASH && showNewest())
 
 // Der Service Worker holt bei offenem Beitrag nur die App nach vorn und meldet, welcher Link es war.
 function onServiceWorkerMessage({ data }: MessageEvent) {

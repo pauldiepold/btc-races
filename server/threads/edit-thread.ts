@@ -1,12 +1,8 @@
+import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/thread-form'
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { findThreadById, updateThreadContent, type AppDb } from './persistence'
 import { canEditThread } from './rules'
-
-/** Maximale Titel-Länge (Zeichen, getrimmt) — serverseitiger Schutz. */
-const MAX_TITLE_LENGTH = 200
-/** Maximale Body-Länge (Zeichen, getrimmt) — serverseitiger Schutz. */
-const MAX_BODY_LENGTH = 5000
 
 export type EditThreadInput = {
   threadId: number
@@ -35,8 +31,8 @@ export async function editThread(
   }
 
   if (
-    input.title.trim().length > MAX_TITLE_LENGTH
-    || input.body.trim().length > MAX_BODY_LENGTH
+    input.title.trim().length > THREAD_TITLE_MAX_LENGTH
+    || input.body.trim().length > THREAD_BODY_MAX_LENGTH
   ) {
     throw new ThreadError('thread_too_long')
   }

@@ -42,7 +42,7 @@ const isAnnouncement = computed(() => isAnnouncementRoom(props.post.roomSlug))
 
       <h1
         ref="title"
-        class="mt-1 text-[26px] leading-[1.2] tracking-[-0.025em] wrap-anywhere text-default lg:text-[30px]"
+        class="mt-1 text-[26px] leading-[1.2] tracking-tight wrap-anywhere text-default lg:text-3xl"
       >
         {{ post.title }}
       </h1>
@@ -55,7 +55,7 @@ const isAnnouncement = computed(() => isAnnouncementRoom(props.post.roomSlug))
           :icon="post.author?.name ? undefined : 'i-ph-user'"
           class="size-9 shrink-0 bg-(--ui-border) text-[13px] text-default"
           :class="{ 'ring-2 ring-primary': post.author?.isAdmin }"
-          :ui="{ fallback: 'font-bold text-inherit', icon: 'size-[18px]' }"
+          :ui="{ fallback: 'font-bold text-inherit', icon: 'size-4.5' }"
         />
         <div class="min-w-0 leading-5">
           <p class="font-semibold wrap-anywhere">

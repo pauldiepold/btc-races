@@ -12,7 +12,7 @@ const textarea = () => field.value?.textareaRef ?? null
 
 defineExpose({ focus: () => textarea()?.focus() })
 
-const TEXT_CLASS = 'px-3 py-[11px] text-base/6 whitespace-pre-wrap wrap-anywhere'
+const TEXT_CLASS = 'px-3 py-2.75 text-base/6 whitespace-pre-wrap wrap-anywhere'
 
 // ─── Schreibmarke ─────────────────────────────────────────────────────────────
 // Safari hält sie nur über der Tastatur, nicht über einem festen Fußbereich davor. Wie viel Platz
@@ -57,7 +57,7 @@ watch(() => area.value?.height, () => requestAnimationFrame(keepCaretVisible))
     <div
       ref="copy"
       aria-hidden="true"
-      class="invisible supports-[-webkit-touch-callout:none]:px-[15px]"
+      class="invisible supports-[-webkit-touch-callout:none]:px-3.75"
       :class="TEXT_CLASS"
     >
       {{ `${text}\n\u200B` }}

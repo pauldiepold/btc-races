@@ -2,7 +2,7 @@
 import type { Thread } from '~~/shared/types/threads'
 import { isSamePath } from '~~/shared/utils/back-link'
 import { threadDeleteWarning, threadMenuItems, type ThreadMenuItem } from '~~/shared/utils/thread-menu'
-import { editThreadPath, threadPath } from '~~/shared/utils/thread-reference'
+import { editThreadPath, postPath } from '~~/shared/utils/thread-reference'
 
 /** „⋯“ in der Kopfleiste eines Beitrags mit dem Verwalten-Menü und der Rückfrage zum Löschen. */
 const props = defineProps<{
@@ -62,7 +62,7 @@ async function confirmDelete() {
   removeFromThreadList(id)
   toast.add({ title: 'Beitrag gelöscht', color: 'success' })
   // Die Rückfrage lässt sich schließen, während das Löschen läuft. Wer schon woanders ist, bleibt dort.
-  if (isSamePath(router.currentRoute.value.path, threadPath({ id, event: null }))) await leaveForList()
+  if (isSamePath(router.currentRoute.value.path, postPath(id))) await leaveForList()
 }
 </script>
 

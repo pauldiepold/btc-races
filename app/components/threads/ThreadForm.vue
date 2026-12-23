@@ -11,6 +11,8 @@ const props = defineProps<{
   saved?: ThreadText
   /** Wiederhergestellter Entwurf. `isOutdated`: Der Beitrag wurde seitdem geändert. */
   draft?: { label: string, isOutdated: boolean } | null
+  /** Der Text ist unterwegs, auch von einem früheren Besuch der Seite: Alles ist gesperrt. */
+  sending?: boolean
   /**
    * Speichert und führt weiter. `false`, wenn das nicht geklappt hat: Dann bleibt alles stehen,
    * und der Button ist wieder frei. Den Fehler meldet der Aufrufer.
@@ -33,14 +35,15 @@ const isAnnouncement = computed(() => !!roomSlug.value && isAnnouncementRoom(roo
 
 // Bei Erfolg bleibt der Button gesperrt, bis die nächste Seite da ist. Ein zweiter Tipp
 // veröffentlichte sonst noch einmal.
-const sending = ref(false)
+const submitting = ref(false)
+const locked = computed(() => submitting.value || props.sending)
 
 async function send() {
-  if (sending.value || action.value.disabled) return
-  sending.value = true
+  if (locked.value || action.value.disabled) return
+  submitting.value = true
   // Safari meldet sonst kein `focusout`, wenn das Feld mit der Seite verschwindet.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  if (!await props.submit()) sending.value = false
+  if (!await props.submit()) submitting.value = false
 }
 
 function discard() {
@@ -85,7 +88,7 @@ function onTitleEnter(event: KeyboardEvent) {
           aria-label="Entwurf verwerfen"
           color="neutral"
           variant="link"
-          :disabled="sending"
+          :disabled="locked"
           class="h-11 shrink-0 px-0 text-sm font-bold text-default"
           @click="discard"
         />
@@ -122,7 +125,7 @@ function onTitleEnter(event: KeyboardEvent) {
             :label="room.title"
             :icon="isAnnouncementRoom(room.slug) ? 'i-ph-megaphone' : undefined"
             :aria-pressed="roomSlug === room.slug"
-            :disabled="sending"
+            :disabled="locked"
             color="neutral"
             variant="outline"
             class="h-11 flex-1 justify-center px-1.5 text-base font-semibold"
@@ -158,7 +161,7 @@ function onTitleEnter(event: KeyboardEvent) {
           :id="`${id}-title`"
           v-model="title"
           :maxlength="THREAD_TITLE_MAX_LENGTH"
-          :readonly="sending"
+          :readonly="locked"
           placeholder="Worum geht es?"
           autocomplete="off"
           enterkeyhint="next"
@@ -177,10 +180,10 @@ function onTitleEnter(event: KeyboardEvent) {
           :id="`${id}-body`"
           ref="bodyField"
           v-model="body"
-          :readonly="sending"
+          :readonly="locked"
           placeholder="Schreib deinen Beitrag …"
           :aria-describedby="`${id}-hint`"
-          class="min-h-[200px] w-full"
+          class="min-h-50 w-full"
         />
         <p
           :id="`${id}-hint`"
@@ -194,8 +197,8 @@ function onTitleEnter(event: KeyboardEvent) {
     <template #footer>
       <UButton
         :label="action.label"
-        :loading="sending"
-        :disabled="action.disabled || sending"
+        :loading="locked"
+        :disabled="action.disabled || locked"
         class="h-12 justify-center px-4 text-base font-bold lg:px-6"
         :class="action.disabled ? 'disabled:bg-(--ui-border) disabled:text-muted disabled:opacity-100' : ''"
         @click="send"

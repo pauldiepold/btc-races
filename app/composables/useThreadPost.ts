@@ -1,6 +1,6 @@
 import type { CommentWithAuthor, ThreadListItem, ThreadWithAuthor } from '~~/shared/types/threads'
 import { countComments } from '~~/shared/utils/comment-preview'
-import { editThreadPath, threadPath } from '~~/shared/utils/thread-reference'
+import { editThreadPath, postPath } from '~~/shared/utils/thread-reference'
 
 interface ThreadPostData {
   thread: ThreadWithAuthor
@@ -35,7 +35,7 @@ export function useThreadPost(id: string, { lazy = true } = {}) {
     : readCachedData<ThreadListItem[]>(nuxtApp, THREAD_LIST_KEY)?.find(item => !item.event && String(item.id) === id)
 
   const key = `thread-post-${id}`
-  const { fromCache, getCachedData, createReload } = useRouteCache<ThreadPostData>(key, [threadPath({ id, event: null }), editThreadPath(id)])
+  const { fromCache, getCachedData, createReload } = useRouteCache<ThreadPostData>(key, [postPath(id), editThreadPath(id)])
   const loaded = useAsyncData(key, load, { lazy: lazy && !returning, getCachedData })
   const { data, error, status, refresh } = loaded
 
@@ -49,6 +49,9 @@ export function useThreadPost(id: string, { lazy = true } = {}) {
   })
   const commentCount = computed(() => data.value ? countComments(comments.value) : listed?.commentCount ?? 0)
 
+  /** Unter dieser Adresse gibt es keinen Beitrag. 400: Sie enthält keine Zahl. */
+  const isMissing = computed(() => [400, 404].includes(error.value?.statusCode ?? 0))
+
   const reload = createReload(load)
 
   /** Nach dem Bearbeiten: Der neue Text steht sofort da, auch wenn das nächste Neuladen scheitert. */
@@ -59,5 +62,5 @@ export function useThreadPost(id: string, { lazy = true } = {}) {
     }))
   }
 
-  return { loaded, thread, post, comments, commentCount, error, status, refresh, reload, fromCache, applyEdit }
+  return { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, fromCache, applyEdit }
 }

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { clearDrafts, draftKey, draftLabel, isDraftOutdated, readDraft, removeDraft, restoreDraft, writeDraft, type ThreadDraft } from '~~/shared/utils/thread-draft'
+import {
+  clearDrafts,
+  createPendingSends,
+  draftKey,
+  draftLabel,
+  followSaved,
+  freshForm,
+  isDraftOutdated,
+  readDraft,
+  recordInput,
+  removeDraft,
+  restoreDraft,
+  resumeDraft,
+  writeDraft,
+  type DraftForm,
+  type ThreadDraft,
+} from '~~/shared/utils/thread-draft'
 import type { ThreadFormValues } from '~~/shared/utils/thread-form'
 
 /** Wie `localStorage`, ohne Browser. */
@@ -137,6 +153,143 @@ describe('isDraftOutdated', () => {
 
   it('never applies to a new Beitrag', () => {
     expect(isDraftOutdated(null, { title: '', body: '' })).toBe(false)
+  })
+})
+
+describe('the form while a Beitrag is edited', () => {
+  const now = new Date('2026-05-08T19:14:00Z')
+  const saved: ThreadFormValues = { roomSlug: 'social', title: 'Sommerfest', body: 'Um 18 Uhr' }
+  const newer: ThreadFormValues = { ...saved, body: 'Um 17 Uhr' }
+  const typed = (body: string): DraftForm => ({ ...freshForm(saved), values: { ...saved, body } })
+
+  it('starts with the saved version', () => {
+    expect(freshForm(saved)).toEqual({ values: saved, base: { title: 'Sommerfest', body: 'Um 18 Uhr' }, shownAt: null })
+  })
+
+  it('takes the saved version as soon as it is loaded', () => {
+    const empty: DraftForm = { values: { roomSlug: null, title: '', body: '' }, base: null, shownAt: null }
+    expect(followSaved(empty, saved, now)).toEqual(freshForm(saved))
+  })
+
+  it('follows a newer version as long as nothing was typed', () => {
+    expect(followSaved(freshForm(saved), newer, now)).toEqual(freshForm(newer))
+  })
+
+  it('takes the newer version if it says what was typed', () => {
+    expect(followSaved(typed('Um 17 Uhr '), newer, now)).toEqual(freshForm(newer))
+  })
+
+  it('keeps the input if the Beitrag changed underneath, and knows it is outdated', () => {
+    const form = followSaved(typed('Um 19 Uhr'), newer, now)
+    expect(form.values.body).toBe('Um 19 Uhr')
+    expect(form.shownAt).toBe('2026-05-08T19:14:00.000Z')
+    expect(isDraftOutdated(form.base, newer)).toBe(true)
+  })
+
+  it('keeps the time of a draft that was already shown', () => {
+    const shownAt = '2026-05-07T08:00:00.000Z'
+    expect(followSaved({ ...typed('Um 19 Uhr'), shownAt }, newer, now).shownAt).toBe(shownAt)
+  })
+
+  it('leaves the input alone when the same version is loaded again', () => {
+    expect(followSaved(typed('Um 19 Uhr'), { ...saved }, now)).toEqual(typed('Um 19 Uhr'))
+  })
+
+  it('resumes a draft with its time and the version it started from', () => {
+    const edit: ThreadDraft = { ...draft, title: 'Sommerfest', body: 'Um 19 Uhr', base: { title: 'Sommerfest', body: 'Um 18 Uhr' } }
+    expect(resumeDraft(freshForm(newer), edit, newer, 'member')).toEqual({
+      values: { roomSlug: 'social', title: 'Sommerfest', body: 'Um 19 Uhr' },
+      base: { title: 'Sommerfest', body: 'Um 18 Uhr' },
+      shownAt: edit.savedAt,
+    })
+  })
+
+  it('stays as it is if the draft says nothing new', () => {
+    const edit: ThreadDraft = { ...draft, ...newer, base: { title: 'Sommerfest', body: 'Um 18 Uhr' } }
+    expect(resumeDraft(freshForm(newer), edit, newer, 'member')).toEqual(freshForm(newer))
+  })
+
+  it('stores every input together with the version it started from', () => {
+    expect(recordInput(typed('Um 19 Uhr'), newer, { isNew: false, now }).draft).toEqual({
+      roomSlug: 'social',
+      title: 'Sommerfest',
+      body: 'Um 19 Uhr',
+      savedAt: '2026-05-08T19:14:00.000Z',
+      base: { title: 'Sommerfest', body: 'Um 18 Uhr' },
+    })
+  })
+
+  it('needs no draft once the input says the same as the saved version, and is up to date again', () => {
+    const { form, draft: stored } = recordInput(typed('Um 17 Uhr'), newer, { isNew: false, now })
+    expect(stored).toBeNull()
+    expect(isDraftOutdated(form.base, newer)).toBe(false)
+  })
+
+  it('stores a new Beitrag without such a version, and a room alone not at all', () => {
+    const empty: ThreadFormValues = { roomSlug: null, title: '', body: '' }
+    const form = freshForm(empty)
+    expect(recordInput({ ...form, values: { ...empty, title: 'Lauf' } }, empty, { isNew: true, now }).draft)
+      .toEqual({ roomSlug: null, title: 'Lauf', body: '', savedAt: '2026-05-08T19:14:00.000Z', base: null })
+    expect(recordInput({ ...form, values: { ...empty, roomSlug: 'races' } }, empty, { isNew: true, now }).draft).toBeNull()
+  })
+})
+
+describe('sending while the page may be left and opened again', () => {
+  /** Anfrage, deren Antwort der Test bestimmt. */
+  function openRequest() {
+    let succeed!: (id: number) => void
+    let fail!: (error: Error) => void
+    const response = new Promise<number>((resolve, reject) => {
+      succeed = resolve
+      fail = reject
+    })
+    return { request: () => response, succeed, fail }
+  }
+
+  it('knows a running request until it succeeds', async () => {
+    const sends = createPendingSends()
+    const { request, succeed } = openRequest()
+    const sent = sends.run('new', request)
+    const outcome = sends.outcome('new')
+    expect(outcome).not.toBeNull()
+    succeed(12)
+    expect(await sent).toBe(12)
+    expect(await outcome).toBe(true)
+    expect(sends.outcome('new')).toBeNull()
+  })
+
+  it('passes a failure to the sender and frees the draft for another try', async () => {
+    const sends = createPendingSends()
+    const { request, fail } = openRequest()
+    const sent = sends.run('new', request)
+    const outcome = sends.outcome('new')
+    fail(new Error('offline'))
+    await expect(sent).rejects.toThrow('offline')
+    expect(await outcome).toBe(false)
+    expect(await sends.run('new', async () => 13)).toBe(13)
+  })
+
+  it('never sends the same draft twice at once', async () => {
+    const sends = createPendingSends()
+    const { request, succeed } = openRequest()
+    const sent = sends.run('new', request)
+    let repeated = false
+    await expect(sends.run('new', async () => {
+      repeated = true
+    })).rejects.toThrow()
+    expect(repeated).toBe(false)
+    succeed(12)
+    await sent
+  })
+
+  it('keeps drafts apart', async () => {
+    const sends = createPendingSends()
+    const { request, succeed } = openRequest()
+    const sent = sends.run('new', request)
+    expect(sends.outcome('12')).toBeNull()
+    expect(await sends.run('12', async () => 'ok')).toBe('ok')
+    succeed(1)
+    await sent
   })
 })
 

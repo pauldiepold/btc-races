@@ -1,6 +1,6 @@
 import type { RoomSlug } from '~~/shared/types/threads'
 
-/** Aktor-Arten, die in einem Raum Beiträge anlegen dürfen (Spiegel zu `ActorKind` im Thread-Modul). */
+/** Aktor-Arten, die in einem Raum Beiträge anlegen dürfen (Spiegel zu `ActorKind` in `thread-rules.ts`). */
 export type RoomCreatorRole = 'self' | 'admin'
 
 /**

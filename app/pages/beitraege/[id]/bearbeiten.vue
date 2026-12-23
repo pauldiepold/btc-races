@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isSamePath } from '~~/shared/utils/back-link'
 import { threadMenuItems } from '~~/shared/utils/thread-menu'
-import { threadPath } from '~~/shared/utils/thread-reference'
+import { postPath } from '~~/shared/utils/thread-reference'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Beitrag bearbeiten', layout: 'subpage', mobileNav: false })
@@ -10,20 +10,19 @@ useHead({ title: 'Beitrag bearbeiten | Berlin Track Club' })
 
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
 const { user } = useUserSession()
 
 const id = route.params.id as string
-const postPath = threadPath({ id, event: null })
-const back = useBackLink({ to: postPath, label: 'Zurück zum Beitrag' })
+const path = postPath(id)
+const back = useBackLink({ to: path, label: 'Zurück zum Beitrag' })
 
 /** Zum Beitrag, ohne dass Zurück von dort wieder hierher führt. */
 async function leaveForPost() {
-  if (import.meta.client && isSamePath(window.history.state?.back, postPath)) router.back()
-  else await navigateTo(postPath, { replace: true })
+  if (import.meta.client && isSamePath(window.history.state?.back, path)) router.back()
+  else await navigateTo(path, { replace: true })
 }
 
-const { loaded, thread, error, refresh, reload, fromCache, applyEdit } = useThreadPost(id, { lazy: false })
+const { loaded, thread, isMissing, refresh, reload, fromCache, applyEdit } = useThreadPost(id, { lazy: false })
 await loaded
 
 /** Gespeicherter Stand. `null`, solange der Beitrag fehlt. */
@@ -32,14 +31,13 @@ const saved = computed(() => thread.value && { title: thread.value.title ?? '', 
 /** Darf man hier nicht bearbeiten, zeigt die Beitragsseite, was los ist (gelöscht, unbekannt). */
 const blocked = computed(() => thread.value
   ? !threadMenuItems(thread.value, user.value).includes('edit')
-  // 400: keine Zahl in der Adresse
-  : [400, 404].includes(error.value?.statusCode ?? 0))
+  : isMissing.value)
 
 if (blocked.value) await leaveForPost()
 watch(blocked, value => value && leaveForPost())
 
 const start = computed(() => saved.value && !blocked.value ? { roomSlug: thread.value!.roomSlug, ...saved.value } : null)
-const { values, notice, discard, send } = useThreadDraft(start, id)
+const { values, notice, isSending, discard, send } = useThreadDraft(start, id)
 
 // Aus dem Speicher kann der Stand alt sein.
 onMounted(() => {
@@ -53,30 +51,21 @@ onMounted(() => {
   }, { immediate: true })
 })
 
-let left = false
-onBeforeUnmount(() => {
-  left = true
-})
+const savedPost = useSavedPost()
 
-async function save(): Promise<boolean> {
-  const content = { title: values.title.trim(), body: values.body.trim() }
-  try {
-    await send(() => $fetch(`/api/threads/${id}`, { method: 'PATCH', body: content }))
-  }
-  catch (err: unknown) {
-    toast.add({
-      title: 'Änderungen nicht gespeichert',
-      description: fetchErrorMessage(err, 'Prüfe deine Verbindung und versuche es noch einmal.'),
-      color: 'error',
-    })
-    return false
-  }
-  applyEdit(content)
-  // Wer die Seite während des Sendens verlassen hat, bleibt, wo er ist.
-  if (left) toast.add({ title: 'Änderungen gespeichert', color: 'success' })
-  else await leaveForPost()
-  return true
-}
+const save = () => send({
+  request: async () => {
+    const content = { title: values.title.trim(), body: values.body.trim() }
+    await $fetch(`/api/threads/${id}`, { method: 'PATCH', body: content })
+    applyEdit(content)
+  },
+  leave: () => {
+    savedPost.value = true
+    return leaveForPost()
+  },
+  sentTitle: 'Änderungen gespeichert',
+  failedTitle: 'Änderungen nicht gespeichert',
+})
 </script>
 
 <template>
@@ -94,6 +83,7 @@ async function save(): Promise<boolean> {
       v-model:body="values.body"
       :saved="saved"
       :draft="notice"
+      :sending="isSending"
       :submit="save"
       @discard="discard"
     />

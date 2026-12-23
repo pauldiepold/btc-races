@@ -169,7 +169,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Push Notifications
 
 - VAPID-basierter Push-Service via `@block65/webcrypto-web-push` (Cloudflare-Workers-kompatibel) — #60
-- Subscription-API: `POST /api/push/subscribe` (Upsert), `DELETE /api/push/subscribe`, `GET /api/push/vapid-public-key`
+- Subscription-API: `POST /api/push/subscribe` (Upsert), `DELETE /api/push/subscribe`, `GET /api/push/vapid-public-key`. Ein Gerät gehört höchstens einem Mitglied: Verbinden (auch beim Abgleich) entfernt die Einträge anderer für dasselbe Gerät, Abmelden nur den eigenen (`server/push/subscriptions.ts`) — #374
 - Per-Endpoint-Zustellung mit automatischem Aufräumen abgelaufener Subscriptions (HTTP 410/404)
 - Composable `usePushNotifications` mit Support-/Permission-/Subscription-/iOS-/PWA-Detection und subscribe/unsubscribe — #61
 - Abgleich Browser-Push mit D1 auf `/profil/benachrichtigungen` (`reconcileWithServer`) — #109. Push je Thema ist unabhängig davon einstellbar — #372

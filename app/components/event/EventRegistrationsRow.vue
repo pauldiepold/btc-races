@@ -38,7 +38,7 @@ const canOpen = computed(() => !isEventPublicDetail(props.event) && props.event.
     class="border-y border-accented"
   >
     <AppListRow
-      :class="summary.description ? 'min-h-18' : ''"
+      class="min-h-18"
       :title="summary.title"
       :description="summary.description ?? undefined"
       :aria-haspopup="canOpen ? 'dialog' : undefined"

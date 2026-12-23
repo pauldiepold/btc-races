@@ -13,6 +13,8 @@ import { LADV_INDICATORS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/re
  */
 const props = defineProps<{
   event: EventDetail
+  /** Aus `useToday`: Bei einem vergangenen Event ist die eigene Antwort gesperrt */
+  today: Date
   /** Lädt das Event neu; `false`, wenn das nicht ging. */
   reload: () => Promise<boolean>
   /** Siehe `AppSheet`. */
@@ -93,7 +95,7 @@ const ownRegistration = computed(() => props.event.registrations.find(isOwn) ?? 
 
 /** Mit Wunschstand gehört die Notiz ins Anmelde-Sheet. */
 function canEditNote(reg: RegistrationDetail) {
-  return isOwn(reg) && !caps.value.hasWishDisciplines && !isRegistrationLocked(props.event)
+  return isOwn(reg) && !caps.value.hasWishDisciplines && !isRegistrationLocked(props.event, props.today)
 }
 
 // ─── Coach-Ansicht ────────────────────────────────────────────────────────────

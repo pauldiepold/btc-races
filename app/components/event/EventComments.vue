@@ -26,7 +26,7 @@ usePolledComments(() => thread.value?.id ?? null, comments)
 <template>
   <section
     :aria-labelledby="headingId"
-    class="pt-[22px]"
+    class="pt-5.5"
   >
     <!-- Die Fläche beim Antippen reicht unten in den Abstand zum nächsten Abschnitt. -->
     <NuxtLink

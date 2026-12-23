@@ -5,7 +5,7 @@ const headingId = useId()
 <template>
   <section
     :aria-labelledby="headingId"
-    class="pt-[22px]"
+    class="pt-5.5"
   >
     <div class="flex min-h-11 items-center px-4">
       <h2

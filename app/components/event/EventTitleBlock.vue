@@ -65,7 +65,7 @@ const hasLongWord = computed(() => props.event.name.split(/\s+/).some(word => wo
         class="flex items-center gap-3.5"
       >
         <div
-          class="w-15 shrink-0 rounded-md pt-1.5 pb-[7px] text-center font-display"
+          class="w-15 shrink-0 rounded-md pt-1.5 pb-1.75 text-center font-display"
           :class="sheetClass"
         >
           <template v-if="dateBlock.day">

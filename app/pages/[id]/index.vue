@@ -44,6 +44,9 @@ defineOgImage('Default', { title: 'Berlin Track Club' }, [
   { key: 'whatsapp', width: 600, height: 600 },
 ])
 
+// Datumsblatt und Fristen stimmen auch, wenn die Seite über Mitternacht offen bleibt.
+const today = useToday()
+
 // `idle`: Mit Startwert beginnt das Laden erst beim Einhängen der Seite.
 const isLoading = computed(() => !event.value && (status.value === 'pending' || status.value === 'idle'))
 // Bei 404 geht es zurück zur Eventliste.
@@ -51,7 +54,7 @@ const loadFailed = computed(() => !event.value && !!error.value && error.value.s
 
 // Kein Platzhalter für die Leiste, wenn schon die Eventliste weiß, dass keine kommt.
 const showBar = computed(() =>
-  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value))),
+  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value, today.value))),
 )
 const hasRegistrationSheet = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasWishDisciplines,
@@ -62,9 +65,6 @@ const hasLadvAdminFeatures = computed(() =>
 
 const isPublic = computed(() => !!event.value && isEventPublicDetail(event.value))
 const privateDetail = computed(() => !isPublic.value ? event.value as EventDetail : null)
-
-// Datumsblatt und Fristen stimmen auch, wenn die Seite über Mitternacht offen bleibt.
-const today = useToday()
 
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
@@ -245,7 +245,7 @@ function shareEvent() {
 
         <EventDetails
           :event="event"
-          class="pt-[30px]"
+          class="pt-7.5"
         />
       </template>
 
@@ -253,6 +253,7 @@ function shareEvent() {
         v-if="showBar"
         ref="registrationBar"
         :event="event ?? null"
+        :today="today"
         :reload="reload"
         @action="registrationOpen = true"
       />
@@ -269,6 +270,7 @@ function shareEvent() {
         v-model:open="registrationsOpen"
         v-model:todos-only="ladvTodosOnly"
         :event="privateDetail"
+        :today="today"
         :reload="reload"
         :return-focus="registrationsReturnFocus"
       />

@@ -37,29 +37,69 @@ describe('threadRowTime', () => {
 })
 
 describe('threadRowPreview', () => {
+  const post = { title: 'Titel', author: { name: 'Kim M.' }, event: null }
   const latestComment = { userId: 2, authorFirstName: 'Robin', body: 'Dienstag passt mir gut.' }
 
   it('shows the newest comment with the first name of its author', () => {
-    expect(threadRowPreview({ body: 'Text', latestComment }, ME)).toBe('Robin: Dienstag passt mir gut.')
+    expect(threadRowPreview({ ...post, body: 'Text', latestComment }, ME, '')).toBe('Robin: Dienstag passt mir gut.')
   })
 
   it('introduces the member\'s own comment with „Du“', () => {
-    expect(threadRowPreview({ body: 'Text', latestComment: { ...latestComment, userId: ME } }, ME)).toBe('Du: Dienstag passt mir gut.')
+    expect(threadRowPreview({ ...post, body: 'Text', latestComment: { ...latestComment, userId: ME } }, ME, '')).toBe('Du: Dienstag passt mir gut.')
   })
 
   it('copes with authors who no longer exist', () => {
     const gone = { ...latestComment, userId: null, authorFirstName: null }
-    expect(threadRowPreview({ body: null, latestComment: gone }, null)).toBe('Unbekannt: Dienstag passt mir gut.')
+    expect(threadRowPreview({ ...post, body: null, latestComment: gone }, null, '')).toBe('Unbekannt: Dienstag passt mir gut.')
   })
 
   it('falls back to the beginning of the text', () => {
-    expect(threadRowPreview({ body: 'Wir brauchen Leute.', latestComment: null }, ME)).toBe('Wir brauchen Leute.')
+    expect(threadRowPreview({ ...post, body: 'Wir brauchen Leute.', latestComment: null }, ME, '')).toBe('Wir brauchen Leute.')
   })
 
   it('stays on one line, without Markdown characters', () => {
-    expect(threadRowPreview({ body: '**Wichtig**\nBitte lesen:\n\n- eins\n- zwei', latestComment: null }, ME))
+    expect(threadRowPreview({ ...post, body: '**Wichtig**\nBitte lesen:\n\n- eins\n- zwei', latestComment: null }, ME, ''))
       .toBe('Wichtig Bitte lesen: eins zwei')
-    expect(threadRowPreview({ body: null, latestComment: { ...latestComment, body: 'Ja,\n**gern**' } }, ME)).toBe('Robin: Ja, gern')
+    expect(threadRowPreview({ ...post, body: null, latestComment: { ...latestComment, body: 'Ja,\n**gern**' } }, ME, '')).toBe('Robin: Ja, gern')
+  })
+})
+
+describe('threadRowPreview while searching', () => {
+  const thread = {
+    title: 'Hallenzeiten',
+    body: 'In den **Ferien** fällt das [Training](https://example.org) in der Halle aus.\n\nWir gehen raus.',
+    author: { name: 'Kim M.' },
+    event: null,
+    latestComment: { userId: 2, authorFirstName: 'Robin', body: 'Schade.' },
+  }
+  const preview = (search: string, changes: Partial<typeof thread> = {}) => threadRowPreview({ ...thread, ...changes }, ME, search)
+
+  it('shows where the word stands in the text, without Markdown characters', () => {
+    expect(preview('training')).toBe('… fällt das Training in der Halle aus. Wir gehen raus.')
+  })
+
+  it('begins at the start of the text without an ellipsis when the word stands there', () => {
+    expect(preview('ferien')).toBe('In den Ferien fällt das Training in der Halle aus. Wir gehen raus.')
+  })
+
+  it.each(['hallenzeiten', 'kim', 'kim hallenzeiten', '', '  '])('keeps the newest comment when the text is not needed: „%s“', (search) => {
+    expect(preview(search)).toBe('Robin: Schade.')
+  })
+
+  it('keeps the newest comment when the word is in title and text', () => {
+    expect(preview('training', { title: 'Training in den Ferien' })).toBe('Robin: Schade.')
+  })
+
+  it('shows the word that only the text has', () => {
+    expect(preview('hallenzeiten raus')).toBe('… Wir gehen raus.')
+  })
+
+  it('shows the first place when several words are only in the text', () => {
+    expect(preview('raus training')).toBe('… fällt das Training in der Halle aus. Wir gehen raus.')
+  })
+
+  it('keeps the place in view inside a very long word', () => {
+    expect(preview('karte', { body: 'Siehe https://example.org/berlin/2026/treffpunkt-karte' })).toBe('…26/treffpunkt-karte')
   })
 })
 

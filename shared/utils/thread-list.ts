@@ -2,6 +2,7 @@ import type { RoomSlug, ThreadLatestComment } from '../types/threads'
 import { berlinDay, daysUntilDeadline } from './deadlines'
 import { markdownToLine } from './markdown'
 import { roomTitle } from './rooms'
+import { threadSearchExcerpt, type SearchableThread } from './thread-search'
 
 const TIME_ZONE = 'Europe/Berlin'
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE })
@@ -26,11 +27,18 @@ export function threadRowTime(at: Date | string, now: Date): string {
   return withYear(shortDateFormat.format(date), berlinDay(date), now)
 }
 
-/** Zeile 2: neuester Kommentar („Robin: …“, eigener „Du: …“), ohne Kommentare der Anfang des Texts. */
+/**
+ * Zeile 2: neuester Kommentar („Robin: …“, eigener „Du: …“), ohne Kommentare der Anfang des Texts.
+ * Steht ein Suchwort nur im Text, stattdessen die Fundstelle.
+ */
 export function threadRowPreview(
-  thread: { body: string | null, latestComment: Pick<ThreadLatestComment, 'body' | 'userId' | 'authorFirstName'> | null },
+  thread: SearchableThread & { latestComment: Pick<ThreadLatestComment, 'body' | 'userId' | 'authorFirstName'> | null },
   ownUserId: number | null,
+  search: string,
 ): string {
+  const excerpt = threadSearchExcerpt(thread, search)
+  if (excerpt !== null) return excerpt
+
   const { latestComment: comment } = thread
   if (!comment) return markdownToLine(thread.body ?? '')
   const own = comment.userId !== null && comment.userId === ownUserId

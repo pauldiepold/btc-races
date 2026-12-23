@@ -1,10 +1,10 @@
 import type { RoomSlug } from '../types/threads'
-import { compactQuery, readQueryName, writeQueryName, type QueryValue } from './filter-query'
+import { compactQuery, firstQueryValue, readQueryName, writeQueryName, type QueryValue } from './filter-query'
+import { matchesThreadSearch, type SearchableThread } from './thread-search'
 
 /** Wonach sich die Beiträge-Liste einschränken lässt. */
 export interface ThreadFilter {
   room: RoomSlug | null
-  /** Verlangt `useListFilter`. Bis zur Suche (#355) immer leer. */
   search: string
 }
 
@@ -15,9 +15,12 @@ export function toggleThreadRoom(filter: ThreadFilter, room: RoomSlug): ThreadFi
   return { ...filter, room: filter.room === room ? null : room }
 }
 
-/** Einträge im gewählten Raum, in unveränderter Reihenfolge. Event-Threads liegen im Raum ihrer Event-Art. */
-export function filterThreads<T extends { roomSlug: RoomSlug }>(threads: readonly T[], { room }: ThreadFilter): T[] {
-  return threads.filter(thread => !room || thread.roomSlug === room)
+/** Einträge, die zu Raum und Suche passen, in unveränderter Reihenfolge. Event-Threads liegen im Raum ihrer Event-Art. */
+export function filterThreads<T extends SearchableThread & { roomSlug: RoomSlug }>(
+  threads: readonly T[],
+  { room, search }: ThreadFilter,
+): T[] {
+  return threads.filter(thread => (!room || thread.roomSlug === room) && matchesThreadSearch(thread, search))
 }
 
 // ─── Adresse ──────────────────────────────────────────────────────────────────
@@ -33,10 +36,10 @@ const ROOM_NAMES = {
 
 /** Filter aus den Query-Parametern der Adresse. Unbekanntes entfällt. */
 export function parseThreadFilter(query: Record<string, QueryValue>): ThreadFilter {
-  return { ...emptyThreadFilter, room: readQueryName(ROOM_NAMES, query.raum) }
+  return { room: readQueryName(ROOM_NAMES, query.raum), search: firstQueryValue(query.suche) ?? '' }
 }
 
 /** Query-Parameter zum Filter, nur für das, was gesetzt ist. Gegenstück zu `parseThreadFilter`. */
 export function threadFilterQuery(filter: ThreadFilter): Record<string, string> {
-  return compactQuery({ raum: writeQueryName(ROOM_NAMES, filter.room) })
+  return compactQuery({ raum: writeQueryName(ROOM_NAMES, filter.room), suche: filter.search })
 }

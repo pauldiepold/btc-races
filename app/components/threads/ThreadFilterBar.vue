@@ -2,7 +2,7 @@
 import { ROOMS } from '~~/shared/utils/rooms'
 import { toggleThreadRoom, type ThreadFilter } from '~~/shared/utils/thread-filter'
 
-/** Filter der Beiträge-Liste nach Raum, siehe `AppFilterBar`. */
+/** Filter der Beiträge-Liste nach Raum und am Desktop die Suche, siehe `AppFilterBar`. */
 const props = defineProps<{ filter: ThreadFilter }>()
 
 defineEmits<{ change: [filter: ThreadFilter] }>()
@@ -17,6 +17,10 @@ const rooms = computed(() => ROOMS.map(({ slug, title }) => slug === 'announceme
     :options="rooms"
     options-label="Raum"
     :selected="filter.room"
+    :search="filter.search"
+    search-label="Beiträge suchen"
+    search-placeholder="Beiträge suchen"
     @toggle="$emit('change', toggleThreadRoom(filter, $event))"
+    @update:search="$emit('change', { ...filter, search: $event })"
   />
 </template>

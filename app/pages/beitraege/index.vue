@@ -28,7 +28,7 @@ const creatableRooms = computed(() =>
 
 // ─── Liste ──────────────────────────────────────────────────────────────────
 const { loaded, threads, today, status, refresh, update } = useThreadList()
-const { filter, change: changeFilter } = useThreadFilter(useTemplateRef('list'))
+const { filter, change: changeFilter, reset: resetFilter, search } = useThreadFilter(useTemplateRef('list'))
 const visibleThreads = computed(() => threads.value ? filterThreads(threads.value, filter.value) : null)
 
 const canCreateHere = computed(() =>
@@ -66,7 +66,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     await $fetch('/api/threads', { method: 'POST', body: event.data })
     toast.add({ title: 'Beitrag angelegt', color: 'success' })
     createOpen.value = false
-    changeFilter({ ...filter.value, room: event.data.roomSlug })
+    // Ohne Suche, sonst fehlt der neue Beitrag womöglich in der Liste.
+    changeFilter({ room: event.data.roomSlug, search: '' })
     await update()
   }
   catch (e: unknown) {
@@ -84,8 +85,19 @@ await loaded
 <template>
   <div class="[--thread-list-top:var(--app-top-bar-height)] lg:[--thread-list-top:calc(var(--ui-header-height)+3.75rem)]">
     <!-- Über der Liste (`--thread-list-top`) kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile. -->
-    <AppTopBar title="Beiträge">
-      <template #actions>
+    <AppTopBar
+      v-model:search="search"
+      title="Beiträge"
+      search-label="Beiträge suchen"
+      search-placeholder="Beiträge suchen"
+    >
+      <template #actions="{ openSearch }">
+        <AppTopBarButton
+          icon="i-ph-magnifying-glass"
+          label="Suchen"
+          class="lg:hidden"
+          @click="openSearch"
+        />
         <AppTopBarButton
           icon="i-ph-plus"
           label="Neuer Beitrag"
@@ -108,9 +120,11 @@ await loaded
         :today="today"
         :failed="status === 'error'"
         :room="filter.room"
+        :search="filter.search"
         :can-create="canCreateHere"
         @retry="refresh()"
         @create="openCreate"
+        @reset-filter="resetFilter"
       />
     </div>
 

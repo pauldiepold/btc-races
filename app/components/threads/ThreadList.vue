@@ -15,11 +15,13 @@ defineProps<{
   failed: boolean
   /** Gewählter Raum, die leere Liste nennt ihn. */
   room: RoomSlug | null
+  /** Suchbegriff, für die Fundstelle in den Zeilen und die leere Liste. */
+  search: string
   /** Bei leerer Liste den Button „Ersten Beitrag schreiben“ zeigen. */
   canCreate: boolean
 }>()
 
-defineEmits<{ retry: [], create: [] }>()
+defineEmits<{ retry: [], create: [], resetFilter: [] }>()
 </script>
 
 <template>
@@ -33,11 +35,24 @@ defineEmits<{ retry: [], create: [] }>()
         <ThreadsThreadListRow
           :thread="thread"
           :today="today"
+          :search="search"
           :divider="i < threads.length - 1"
           class="scroll-mt-(--thread-list-top)"
         />
       </li>
     </ul>
+
+    <AppEmptyState
+      v-else-if="threads && search.trim()"
+      icon="i-ph-magnifying-glass"
+      title="Keine Beiträge gefunden"
+    >
+      <UButton
+        label="Suche und Filter zurücksetzen"
+        class="h-11 px-4 text-base font-bold"
+        @click="$emit('resetFilter')"
+      />
+    </AppEmptyState>
 
     <AppEmptyState
       v-else-if="threads"

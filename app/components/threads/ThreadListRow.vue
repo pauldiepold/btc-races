@@ -11,6 +11,8 @@ import { threadPath } from '~~/shared/utils/thread-reference'
 const props = defineProps<{
   thread: ThreadListItem
   today: Date
+  /** Suchbegriff. Steht er nur im Text, zeigt Zeile 2 die Fundstelle. */
+  search: string
   /** Trennlinie zur nächsten Zeile, sie beginnt am Text. */
   divider: boolean
 }>()
@@ -19,7 +21,7 @@ const { user } = useUserSession()
 
 const event = computed(() => props.thread.event)
 const isAnnouncement = computed(() => !event.value && props.thread.roomSlug === 'announcements')
-const preview = computed(() => threadRowPreview(props.thread, user.value?.id ?? null))
+const preview = computed(() => threadRowPreview(props.thread, user.value?.id ?? null, props.search))
 const origin = computed(() => threadRowOrigin(props.thread, props.today))
 const time = computed(() => threadRowTime(props.thread.lastActivityAt, props.today))
 </script>

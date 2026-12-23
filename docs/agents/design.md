@@ -4,12 +4,12 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 
 ## Prinzipien
 
-- **App statt Webseite:** Mobil zuerst. Unterseiten haben eine Kopfleiste statt Logo-Header, Footer und Banner. Der Desktop zeigt dieselben Inhalte in einer zentrierten Spalte.
+- **App statt Webseite:** Mobil zuerst. Unterseiten haben eine Kopfleiste statt Logo-Header und Footer. Der Desktop zeigt dieselben Inhalte in einer zentrierten Spalte.
 - **Eine Spalte, Zeilen statt Karten:** Die Seite zeigt je Thema eine Zeile, Einzelheiten öffnen sich im Sheet oder auf einer eigenen Seite.
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo und an leeren Listen. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo und an leeren Listen. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. „Als Nächstes“ bei Meine Anmeldungen zeigt dasselbe Blatt. In der Beiträge-Liste sind kommende Blätter grau: In Listen steht wenig Farbe. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Animationen antworten auf einen Tipp:** Sie laufen einmal, nie beim Laden oder dauerhaft, und verzögern weder Navigation noch Speichern. Möglichst nur `transform` und `opacity`. Bei „Bewegung reduzieren“ entfallen sie.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
@@ -23,6 +23,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - Kleine graue Schrift auf farbiger oder grauer Fläche: `text-(--surface-text-muted)`. `text-muted` hat dort im hellen Modus zu wenig Kontrast.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
+- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
+- Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß sind nur „Kommentare“ und „Details“ auf der Event-Seite.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
 ## Welcher Baustein wofür
@@ -44,7 +46,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Etwas ein- und ausschalten | `AppSwitchRow`: Die ganze Zeile schaltet um; `icon` und `description` wie bei `AppListRow`, anderer Text kommt in den Slot |
 | Eingabe als Entwurf auf dem Gerät | `useFormDraft` mit eigenem Schlüssel und eigenen `DraftRules`, dazu `AppDraftNotice` über den Feldern. Vorbilder `useEventDraft` mit `event-draft.ts` (nur geänderte Felder, auf den aktuellen Stand gelegt) und `useThreadDraft` mit `thread-draft.ts` (ganzer Text, mit Hinweis auf fremde Änderungen). Eine neue Art in `DRAFT_KINDS` eintragen. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
-| Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface` |
+| Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface`. Den Verlauf, der mobil den Text darunter verdeckt, bringt es mit |
+| Datum eines Events als Kalenderblatt | `EventDateTile`, groß neben einem Titel oder `small` in Listen. Inhalt aus `eventDateBlock` (mit den Zeilen daneben) oder `eventDateTile`; das volle Datum als `sr-only` dazu |
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts`. Nur nach Art: `useCategoryFilter` |

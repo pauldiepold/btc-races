@@ -69,7 +69,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event endgültig löschen (Superuser): entfernt Event und alle Anmeldungen via Cascade, Rückfrage nennt die Zahl der Anmeldungen und Kommentare — #151, #320
 - LADV-Event importieren via LADV-ID (`POST /api/events/ladv-import`)
 - LADV-Daten synchronisieren (`POST /api/events/[id]/sync`)
-- Nächtlicher LADV-Bulk-Sync: alle noch kommenden LADV-Events täglich via Cron aktualisiert; manuell überschriebene Felder bleiben erhalten (`detectLadvDiff`) — #136
+- Nächtlicher LADV-Bulk-Sync: alle noch kommenden LADV-Events täglich via Cron aktualisiert; manuell überschriebene Felder bleiben erhalten, auch die Startzeit (`mergeLadvSync`). Nennt LADV keine Startzeit mehr, bleibt unsere stehen. Abweichungen zeigen das Bearbeiten und der Hinweis nach dem manuellen Sync (`detectLadvDiff`) — #136, #381
 - Google-Maps-Suchlink für LADV-Veranstaltungsort
 - Event-Priorität A / B / C für `ladv`- und `competition`-Events — #23
 - Öffentliche Event-Detailseite für nicht eingeloggte Gäste: Registrierungszähler sichtbar, „Einloggen“ in der Anmelde-Leiste (bei vergangenen und abgesagten Events unter der Zeile „Anmeldungen“) führt nach dem Login zurück zum Event — #36, #321, #323

@@ -5,7 +5,9 @@ import {
   type AppDb,
   type EventRow,
 } from '~~/server/events'
+import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
+import { detectLadvDiff } from '~~/shared/utils/ladv'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 
@@ -158,6 +160,61 @@ describe('applyLadvSync — Protected-Felder', () => {
 
     const after = await loadEvent(dbEvent.id)
     expect(after?.name).toBe('Manuell umbenannt durch Admin')
+  })
+})
+
+describe('applyLadvSync — Startzeit', () => {
+  /** Rohdaten mit Startzeit am 03.06.2099, `null` = LADV nennt keine Zeit (Mitternacht). */
+  function rawAt(time: string | null): LadvAusschreibung {
+    return makeRaw({ datum: new Date(`2099-06-03T${time ?? '00:00'}:00+02:00`).getTime() })
+  }
+
+  async function sync(id: number, ladvTime: string | null) {
+    const dbEvent = await loadEvent(id)
+    await applyLadvSync(dbEvent!, normalizeLadvData(rawAt(ladvTime)), { db })
+    return (await loadEvent(id))?.startTime
+  }
+
+  async function seedWithTimes(startTime: string, ladvTime: string | null): Promise<number> {
+    const ownerId = await seedUser()
+    const event = await seedLadvEvent({ createdBy: ownerId, startTime, ladvData: rawAt(ladvTime) })
+    await seedRegisteredAttendee(event.id)
+    return event.id
+  }
+
+  it('eigene Startzeit bleibt stehen und löst keine Nachricht aus', async () => {
+    const id = await seedWithTimes('17:15', '18:00')
+
+    expect(await sync(id, '18:00')).toBe('17:15')
+    expect(await sync(id, '19:30')).toBe('17:15')
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+  })
+
+  it('unveränderte Startzeit folgt LADV und benachrichtigt die Angemeldeten', async () => {
+    const id = await seedWithTimes('18:00', '18:00')
+
+    expect(await sync(id, '19:30')).toBe('19:30')
+    const jobs = await loadNotificationJobs(testDb)
+    expect(jobs.map(j => j.type)).toEqual(['event_changed'])
+  })
+
+  it('liefert LADV keine Zeit mehr, bleibt unsere ohne Nachricht stehen', async () => {
+    const id = await seedWithTimes('18:00', '18:00')
+
+    expect(await sync(id, null)).toBe('18:00')
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+  })
+
+  it('liefert LADV danach eine andere Zeit, bleibt unsere als eigene Zeit und gilt als Abweichung', async () => {
+    const id = await seedWithTimes('18:00', '18:00')
+
+    await sync(id, null)
+    expect(await sync(id, '19:30')).toBe('18:00')
+    expect(await sync(id, '20:00')).toBe('18:00')
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
+
+    const after = await loadEvent(id)
+    expect(detectLadvDiff(after!, after!.ladvData as LadvAusschreibung)).toEqual({ startTime: '20:00' })
   })
 })
 

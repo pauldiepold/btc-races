@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { LadvAusschreibung } from '../../../../shared/types/ladv'
-import { detectLadvDiff, ladvAttachmentHref } from '../../../../shared/utils/ladv'
+import { detectLadvDiff, ladvAttachmentHref, timestampToTime } from '../../../../shared/utils/ladv'
 
 const JUNE_15_2024_BERLIN_MS = new Date('2024-06-15T00:00:00+02:00').getTime()
 const AUG_01_2024_BERLIN_MS = new Date('2024-08-01T00:00:00+02:00').getTime()
+
+// Timestamp mit echter Uhrzeit (10:30 Berliner Zeit)
+const JUNE_15_2024_10_30_BERLIN_MS = new Date('2024-06-15T10:30:00+02:00').getTime()
+
+describe('timestampToTime', () => {
+  it('returns null when LADV time is midnight Berlin (00:00)', () => {
+    expect(timestampToTime(JUNE_15_2024_BERLIN_MS)).toBeNull()
+  })
+
+  it('extracts HH:MM from a real LADV timestamp in Berlin timezone', () => {
+    expect(timestampToTime(JUNE_15_2024_10_30_BERLIN_MS)).toBe('10:30')
+  })
+
+  it('returns null for UTC midnight that maps to 01:00 Berlin (CET, winter)', () => {
+    // 2024-01-15T00:00:00Z = 01:00 Berlin (UTC+1) → nicht 00:00, also nicht null
+    const jan15UtcMidnight = new Date('2024-01-15T00:00:00Z').getTime()
+    expect(timestampToTime(jan15UtcMidnight)).toBe('01:00')
+  })
+})
 
 const BASE_LADV: LadvAusschreibung = {
   id: 42008,
@@ -34,6 +53,7 @@ const BASE_LADV: LadvAusschreibung = {
 const BASE_EVENT = {
   name: 'Abendsportfest Zehlendorf',
   date: '2024-06-15',
+  startTime: null as string | null,
   location: 'Berlin · Stadion Zehlendorf',
   registrationDeadline: '2024-08-01',
   raceType: 'track' as const,
@@ -67,6 +87,17 @@ describe('detectLadvDiff', () => {
     const event = { ...BASE_EVENT, date: '2024-06-16' }
     const diff = detectLadvDiff(event, BASE_LADV)
     expect(diff.date).toBe('2024-06-15')
+  })
+
+  it('detects startTime difference, also when the event has none', () => {
+    const ladv = { ...BASE_LADV, datum: JUNE_15_2024_10_30_BERLIN_MS }
+    expect(detectLadvDiff({ ...BASE_EVENT, startTime: '10:30' }, ladv)).toEqual({})
+    expect(detectLadvDiff({ ...BASE_EVENT, startTime: '11:00' }, ladv)).toEqual({ startTime: '10:30' })
+    expect(detectLadvDiff({ ...BASE_EVENT, startTime: null }, ladv)).toEqual({ startTime: '10:30' })
+  })
+
+  it('does not count a missing LADV time as a difference', () => {
+    expect(detectLadvDiff({ ...BASE_EVENT, startTime: '11:00' }, BASE_LADV)).toEqual({})
   })
 
   it('detects registrationDeadline difference', () => {

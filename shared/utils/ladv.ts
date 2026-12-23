@@ -3,6 +3,7 @@ import type { LadvAusschreibung } from '../types/ladv'
 export type LadvDiff = Partial<{
   name: string
   date: string // YYYY-MM-DD (LADV-Wert)
+  startTime: string // HH:MM (LADV-Wert)
   location: string // LADV-Wert
   registrationDeadline: string // YYYY-MM-DD (LADV-Wert)
   raceType: 'track' | 'road' | 'trail' // LADV-abgeleiteter Wert aus kategorien
@@ -16,8 +17,24 @@ const berlinFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
-function timestampToDate(ms: number): string {
+const berlinTimeFormatter = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+export function timestampToDate(ms: number): string {
   return berlinFormatter.format(new Date(ms))
+}
+
+/**
+ * Extrahiert die Berliner Uhrzeit aus einem LADV-Timestamp.
+ * Gibt null zurück wenn die Zeit 00:00 ist (LADV-Konvention für "kein Startzeitpunkt").
+ */
+export function timestampToTime(ms: number): string | null {
+  const time = berlinTimeFormatter.format(new Date(ms))
+  return time === '00:00' ? null : time
 }
 
 /** LADV-Seiten für Coaches zu einer Ausschreibung: Athleten melden und Meldeliste. */
@@ -54,6 +71,7 @@ export function detectLadvDiff(
   event: {
     name: string
     date: string | null
+    startTime: string | null
     location: string | null
     registrationDeadline: string | null
     raceType: string | null
@@ -67,6 +85,10 @@ export function detectLadvDiff(
 
   const ladvDate = timestampToDate(ladvData.datum)
   if ((event.date?.slice(0, 10) ?? null) !== ladvDate) diff.date = ladvDate
+
+  // Keine Zeit in LADV ist keine Abweichung.
+  const ladvStartTime = timestampToTime(ladvData.datum)
+  if (ladvStartTime && event.startTime !== ladvStartTime) diff.startTime = ladvStartTime
 
   const ladvLocation = [ladvData.ort.name, ladvData.sportstaette].filter(Boolean).join(' · ')
   if ((event.location ?? '') !== ladvLocation) diff.location = ladvLocation

@@ -9,6 +9,8 @@ export type LadvFieldRule = {
   mode: LadvFieldMode
   fromDb: (event: EventRow) => unknown
   fromLadv: (data: NormalizedLadvData) => unknown
+  /** Nennt LADV keinen Wert mehr, bleibt unserer stehen. Ein späterer, anderer LADV-Wert gilt dann als Abweichung. */
+  keepWhenMissing?: boolean
 }
 
 export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
@@ -44,9 +46,10 @@ export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   },
   {
     column: 'startTime',
-    mode: 'ladv-always',
+    mode: 'ladv-protected',
     fromDb: e => e.startTime,
     fromLadv: d => d.start_time,
+    keepWhenMissing: true,
   },
   {
     column: 'isWrc',
@@ -73,6 +76,8 @@ export function mergeLadvSync(
       updates[rule.column] = newValue
       continue
     }
+
+    if (rule.keepWhenMissing && newValue === null) continue
 
     const dbValue = rule.fromDb(dbEvent)
     const lastSeenValue = lastSeen ? rule.fromLadv(lastSeen) : null

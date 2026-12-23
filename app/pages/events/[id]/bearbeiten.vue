@@ -143,6 +143,7 @@ const ladvDiff = computed<LadvDiff>(() => {
     {
       name: state.name,
       date: state.date || null,
+      startTime: state.startTime || null,
       location: state.location || null,
       registrationDeadline: state.registrationDeadline || null,
       raceType: state.raceType ?? null,
@@ -322,6 +323,11 @@ async function onSubmit(_formEvent: FormSubmitEvent<FormSchema>) {
             :step="{ minute: 5 }"
             :step-snapping="true"
             class="w-full"
+          />
+          <LadvDiffHint
+            v-if="ladvDiff.startTime"
+            :value="ladvDiff.startTime"
+            @apply="state.startTime = ladvDiff.startTime!"
           />
         </UFormField>
 

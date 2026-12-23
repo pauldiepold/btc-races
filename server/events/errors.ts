@@ -6,6 +6,7 @@ export type EventErrorCode
     | 'date_in_past'
     | 'invalid_times'
     | 'ladv_id_already_imported'
+    | 'ladv_cancelled'
 
 export type EventErrorData = {
   existingEventId?: number

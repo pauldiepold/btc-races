@@ -47,6 +47,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts` |
 | „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList` oder `useThreadList` (beide `useToday`), an die reinen Funktionen als `now` übergeben. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
+| Event als Zeile zeigen | `EventRowBase` (Vorbild `EventListRow`); ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |

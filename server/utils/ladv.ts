@@ -1,13 +1,6 @@
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import { timestampToDate, timestampToTime } from '~~/shared/utils/ladv'
 
-// URL-Format: https://ladv.de/ausschreibung/detail/42008/Abendsportfest-Berlin-Zehlendorf.htm
-export function parseLadvIdFromUrl(url: string): number | null {
-  const match = url.match(/\/ausschreibung\/detail\/(\d+)\//)
-  if (!match || !match[1]) return null
-  return parseInt(match[1], 10)
-}
-
 export function normalizeLadvData(raw: LadvAusschreibung): NormalizedLadvData {
   return {
     name: raw.name,

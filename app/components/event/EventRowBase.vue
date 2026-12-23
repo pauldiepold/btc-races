@@ -1,19 +1,21 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import type { EventBasics } from '~~/shared/types/events'
+import { atNoon, shortMonthLabel } from '~~/shared/utils/calendar-day'
 import { eventDayColumn, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 
 /**
  * Zeile eines Events mit Datumsspalte, Name, Status-Icon, Startzeit, Ort und Angaben. Was darin
- * steht, bestimmt die Zeile der jeweiligen Liste (Vorbild `EventListRow`). Die ganze Zeile ist ein
- * Link, daher nur Fließelemente (`span`), auch in den Slots.
+ * steht, bestimmt die Zeile der jeweiligen Liste (Vorbild `EventListRow`). Mit `id` ist die
+ * ganze Zeile ein Link, sonst reine Anzeige (`EventLadvPreview`). Daher nur Fließelemente (`span`), auch in den Slots.
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
  * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useListFilter`).
  * Ändern sich Höhen, `EventMonthSkeleton` nachziehen.
  */
 const props = defineProps<{
-  event: Pick<EventBasics, 'id' | 'type' | 'name' | 'date' | 'startTime' | 'location' | 'cancelledAt'>
+  event: Pick<EventBasics, 'type' | 'name' | 'date' | 'startTime' | 'location' | 'cancelledAt'> & { id?: string }
   today: Date
   /** Status als Icon, `null` ohne. Bei abgesagten Events entfällt es immer. */
   status: RegistrationStatus | null
@@ -21,6 +23,8 @@ const props = defineProps<{
   details: readonly EventRowDetail[]
   /** Trennlinie zur nächsten Zeile, sie beginnt am Text. */
   divider: boolean
+  /** Monat unter dem Tag, wo ihn keine Überschrift nennt. */
+  showMonth?: boolean
 }>()
 
 defineSlots<{
@@ -52,9 +56,11 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
 </script>
 
 <template>
-  <NuxtLink
-    :to="`/${event.id}`"
-    class="relative flex gap-3.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented lg:px-4"
+  <component
+    :is="event.id ? NuxtLink : 'div'"
+    :to="event.id ? `/${event.id}` : undefined"
+    class="relative flex gap-3.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default lg:px-4"
+    :class="{ 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented': event.id }"
   >
     <span class="w-[34px] shrink-0 pt-[13px] text-center font-display">
       <span
@@ -62,6 +68,10 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
         :class="day.isToday ? 'text-(--accent-text)' : 'text-muted'"
       >{{ day.weekday }}</span>
       <span class="block text-2xl leading-7 font-bold tabular-nums">{{ day.day }}</span>
+      <span
+        v-if="showMonth && event.date"
+        class="block text-[13px] leading-[18px] font-medium text-muted"
+      >{{ shortMonthLabel(atNoon(event.date)) }}</span>
     </span>
 
     <span
@@ -124,5 +134,5 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
         </span>
       </span>
     </span>
-  </NuxtLink>
+  </component>
 </template>

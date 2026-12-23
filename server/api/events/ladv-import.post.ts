@@ -1,12 +1,11 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
-import { parseLadvIdFromUrl } from '~~/server/utils/ladv'
+import { fetchLadvFromLink } from '~~/server/utils/ladv-link'
 import { parseBody } from '~~/server/utils/parse-body'
 import { actorFromSession, importEventFromLadv, EventError, errorToHttpStatus } from '~~/server/events'
 
 const importSchema = z.object({
-  url: z.url('Ungültige URL'),
+  url: z.string(),
   eventType: z.enum(['ladv', 'ladv_external']),
 })
 
@@ -14,21 +13,7 @@ export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event)
 
   const { url, eventType } = await parseBody(event, importSchema)
-
-  const ladvId = parseLadvIdFromUrl(url)
-  if (!ladvId) {
-    throw createError({ statusCode: 400, statusMessage: 'Keine LADV-ID in der URL gefunden. Erwartet: https://ladv.de/ausschreibung/detail/[ID]/...' })
-  }
-
-  const service = new LadvService()
-  let ladvData: Awaited<ReturnType<LadvService['fetchAusschreibung']>>
-  try {
-    ladvData = await service.fetchAusschreibung(ladvId)
-  }
-  catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unbekannter Fehler'
-    throw createError({ statusCode: 502, statusMessage: `LADV-API nicht erreichbar: ${message}` })
-  }
+  const { ladvId, ladvData } = await fetchLadvFromLink(url)
 
   const actor = actorFromSession(session)
 

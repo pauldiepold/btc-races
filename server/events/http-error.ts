@@ -8,6 +8,7 @@ const STATUS_BY_CODE: Record<EventErrorCode, number> = {
   date_in_past: 422,
   invalid_times: 422,
   ladv_id_already_imported: 409,
+  ladv_cancelled: 422,
 }
 
 export function errorToHttpStatus(code: EventErrorCode): number {

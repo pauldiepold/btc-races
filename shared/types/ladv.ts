@@ -52,3 +52,18 @@ export interface NormalizedLadvData {
   championship_type: null
   ladv_data: LadvAusschreibung
 }
+
+/** Was der Import zeigt, bevor er den Wettkampf anlegt (`GET /api/events/ladv-preview`). */
+export interface LadvPreview {
+  name: string
+  date: string // YYYY-MM-DD
+  startTime: string | null // HH:MM
+  location: string
+  registrationDeadline: string // YYYY-MM-DD
+  raceType: 'track' | 'road' | 'trail'
+  isWrc: boolean
+  /** In LADV abgesagt */
+  isCancelled: boolean
+  /** Event, das schon aus dieser Ausschreibung entstanden ist (Sqid) */
+  existingEventId: string | null
+}

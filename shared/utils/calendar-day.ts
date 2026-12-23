@@ -3,6 +3,7 @@ import { berlinDay } from './deadlines'
 const TIME_ZONE = 'Europe/Berlin'
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: TIME_ZONE })
 const dayMonthFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: TIME_ZONE })
+const shortMonthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: TIME_ZONE })
 const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE })
 
@@ -22,6 +23,11 @@ export function weekdayLabel(at: Date): string {
 /** „16. Mai“, in Berliner Zeit. */
 export function dayMonthLabel(at: Date): string {
   return dayMonthFormat.format(at)
+}
+
+/** „Mai“, „Dez“, in Berliner Zeit. */
+export function shortMonthLabel(at: Date): string {
+  return shortMonthFormat.format(at).replace('.', '')
 }
 
 /** „14. Apr. 2026“, in Berliner Zeit. */

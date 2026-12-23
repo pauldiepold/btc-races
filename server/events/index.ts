@@ -45,11 +45,12 @@ export type {
   CreateManualEventResult,
 } from './create-manual'
 
-export { importEventFromLadv } from './import-from-ladv'
+export { importEventFromLadv, previewLadvImport } from './import-from-ladv'
 export type {
   ImportEventFromLadvInput,
   ImportEventFromLadvDeps,
   ImportEventFromLadvResult,
+  LadvImportPreview,
 } from './import-from-ladv'
 
 export { LADV_FIELD_RULES, mergeLadvSync } from './merge-ladv-sync'

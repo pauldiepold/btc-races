@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LadvAusschreibung } from '../../../../shared/types/ladv'
-import { detectLadvDiff, ladvAttachmentHref, timestampToTime } from '../../../../shared/utils/ladv'
+import { detectLadvDiff, ladvAttachmentHref, parseLadvLink, timestampToTime } from '../../../../shared/utils/ladv'
 
 const JUNE_15_2024_BERLIN_MS = new Date('2024-06-15T00:00:00+02:00').getTime()
 const AUG_01_2024_BERLIN_MS = new Date('2024-08-01T00:00:00+02:00').getTime()
@@ -21,6 +21,36 @@ describe('timestampToTime', () => {
     // 2024-01-15T00:00:00Z = 01:00 Berlin (UTC+1) → nicht 00:00, also nicht null
     const jan15UtcMidnight = new Date('2024-01-15T00:00:00Z').getTime()
     expect(timestampToTime(jan15UtcMidnight)).toBe('01:00')
+  })
+})
+
+describe('parseLadvLink', () => {
+  it.each([
+    'https://ladv.de/ausschreibung/detail/42008/Abendsportfest-Berlin-Zehlendorf.htm',
+    'https://www.ladv.de/ausschreibung/detail/42008/Abendsportfest.htm',
+    'http://ladv.de/ausschreibung/detail/42008/',
+    'ladv.de/ausschreibung/detail/42008',
+    'www.ladv.de/ausschreibung/detail/42008?druck=1',
+    'https://ladv.de/ausschreibung/detail/42008#wettbewerbe',
+    '  https://LADV.de/ausschreibung/detail/42008  ',
+  ])('reads the number from %s', (link) => {
+    expect(parseLadvLink(link)).toBe(42008)
+  })
+
+  it.each([
+    '',
+    'nicht-eine-url',
+    '42008',
+    'https://ladv.de/kalender',
+    'https://ladv.de/ausschreibung/detail/',
+    'https://ladv.de/ausschreibung/detail/42008abc',
+    'https://example.org/ausschreibung/detail/42008/',
+    'https://ladv.de.example.org/ausschreibung/detail/42008/',
+    'https://meine-ladv.de/ausschreibung/detail/42008/',
+    'https://example.org/?u=https://ladv.de/ausschreibung/detail/42008/',
+    'ftp://ladv.de/ausschreibung/detail/42008/',
+  ])('rejects %s', (link) => {
+    expect(parseLadvLink(link)).toBeNull()
   })
 })
 

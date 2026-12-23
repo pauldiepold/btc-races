@@ -1,4 +1,5 @@
-import type { NormalizedLadvData } from '~~/shared/types/ladv'
+import type { LadvPreview, NormalizedLadvData } from '~~/shared/types/ladv'
+import { isEventPast } from '~~/shared/utils/deadlines'
 import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
 import { EventError } from './errors'
@@ -14,6 +15,7 @@ export type ImportEventFromLadvInput = {
 
 export type ImportEventFromLadvDeps = {
   db: AppDb
+  now?: Date
 }
 
 export type ImportEventFromLadvResult = {
@@ -25,7 +27,7 @@ export async function importEventFromLadv(
   actor: EventActor,
   deps: ImportEventFromLadvDeps,
 ): Promise<ImportEventFromLadvResult> {
-  const { db } = deps
+  const { db, now = new Date() } = deps
   const { eventType, ladvId, ladvData } = input
 
   const existing = await findByLadvId(db, ladvId)
@@ -33,7 +35,9 @@ export async function importEventFromLadv(
     throw new EventError('ladv_id_already_imported', undefined, { existingEventId: existing.id })
   }
 
-  const now = new Date()
+  if (ladvData.ladv_data.abgesagt) throw new EventError('ladv_cancelled')
+  if (isEventPast(ladvData.date, now)) throw new EventError('date_in_past')
+
   const values: EventInsert = {
     type: eventType,
     name: ladvData.name,
@@ -62,4 +66,26 @@ export async function importEventFromLadv(
   })
 
   return { id: dbEvent.id }
+}
+
+/** Wie `LadvPreview`, mit der Id aus der Datenbank. */
+export type LadvImportPreview = Omit<LadvPreview, 'existingEventId'> & { existingEventId: number | null }
+
+/** Der Wettkampf, wie ihn der Import anlegen würde. Schreibt nichts. */
+export async function previewLadvImport(
+  { ladvId, ladvData }: Pick<ImportEventFromLadvInput, 'ladvId' | 'ladvData'>,
+  { db }: { db: AppDb },
+): Promise<LadvImportPreview> {
+  const existing = await findByLadvId(db, ladvId)
+  return {
+    name: ladvData.name,
+    date: ladvData.date,
+    startTime: ladvData.start_time,
+    location: ladvData.location,
+    registrationDeadline: ladvData.registration_deadline,
+    raceType: ladvData.race_type,
+    isWrc: ladvData.is_wrc === 1,
+    isCancelled: ladvData.ladv_data.abgesagt,
+    existingEventId: existing?.id ?? null,
+  }
 }

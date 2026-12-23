@@ -37,6 +37,15 @@ export function timestampToTime(ms: number): string | null {
   return time === '00:00' ? null : time
 }
 
+/**
+ * Nummer der Ausschreibung aus ihrem Link, `null` bei jeder anderen Adresse. `https://` und der
+ * Text nach der Nummer dürfen fehlen: https://ladv.de/ausschreibung/detail/42008/Abendsportfest.htm
+ */
+export function parseLadvLink(link: string): number | null {
+  const match = /^(?:https?:\/\/)?(?:www\.)?ladv\.de\/ausschreibung\/detail\/(\d+)(?:[/?#]|$)/i.exec(link.trim())
+  return match ? Number(match[1]) : null
+}
+
 /** LADV-Seiten für Coaches zu einer Ausschreibung: Athleten melden und Meldeliste. */
 export function ladvMeldungLinks(ladvId: number) {
   return {

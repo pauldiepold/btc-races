@@ -19,6 +19,7 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   priority_not_allowed: 'Die Priorität können nur Admins setzen.',
   date_required: 'Das Event braucht ein Datum.',
   date_in_past: 'Das Datum liegt in der Vergangenheit.',
+  ladv_cancelled: 'Der Wettkampf ist in LADV abgesagt.',
   invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
 }
 

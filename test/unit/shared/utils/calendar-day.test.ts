@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atNoon, dayMonthLabel, shortDateLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
+import { atNoon, dayMonthLabel, shortDateLabel, shortMonthLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
 
 describe('atNoon', () => {
   it.each(['2026-01-01', '2026-03-29', '2026-10-25', '2026-12-31'])('keeps the calendar day in Berlin: %s', (day) => {
@@ -22,6 +22,11 @@ describe('labels in Berlin time', () => {
   it('writes out the month', () => {
     expect(dayMonthLabel(afterMidnight)).toBe('16. Mai')
     expect(dayMonthLabel(atNoon('2026-09-03'))).toBe('3. September')
+  })
+
+  it('shortens the month alone without a dot', () => {
+    expect(shortMonthLabel(afterMidnight)).toBe('Mai')
+    expect(shortMonthLabel(atNoon('2026-12-03'))).toBe('Dez')
   })
 
   it('shortens the month and adds the year', () => {

@@ -1,16 +1,11 @@
 <script setup lang="ts">
 const { user, session } = useUserSession()
-const colorMode = useColorMode()
 const isOpen = ref(false)
 
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
 const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
-
-const colorModeIcon = computed(() =>
-  colorMode.value === 'dark' ? 'i-ph-moon-bold' : 'i-ph-sun-bold',
-)
 
 const endSession = useLogout()
 const loginTo = useLoginLink()
@@ -50,7 +45,7 @@ async function logout() {
               :src="avatarUrlSmall"
               :alt="avatarAlt"
               size="md"
-              :ui="{ root: 'ring ring-primary' }"
+              :class="{ 'ring ring-primary': isAdmin }"
             />
           </template>
           <span class="font-display font-semibold tracking-tight">{{ user?.firstName }}</span>
@@ -73,7 +68,8 @@ async function logout() {
                 :src="avatarUrlSmall"
                 :alt="avatarAlt"
                 size="2xl"
-                :ui="{ root: 'ring-2 ring-primary shrink-0' }"
+                class="shrink-0"
+                :class="{ 'ring-2 ring-primary': isAdmin }"
               />
               <div class="min-w-0">
                 <p class="font-display font-semibold text-highlighted text-base leading-snug truncate">
@@ -139,29 +135,16 @@ async function logout() {
 
             <div class="h-px bg-border mx-4" />
 
-            <!-- Color mode toggle -->
-            <div class="px-4 py-3 flex items-center gap-3">
-              <UIcon
-                :name="colorModeIcon"
-                class="size-5 text-muted shrink-0"
-              />
-              <span class="text-sm text-default flex-1">Darstellung</span>
-              <div class="flex items-center rounded-sm bg-accented p-0.5">
-                <button
-                  class="px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer"
-                  :class="colorMode.value === 'light' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-                  @click="colorMode.preference = 'light'"
-                >
-                  Light
-                </button>
-                <button
-                  class="px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer"
-                  :class="colorMode.value === 'dark' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-                  @click="colorMode.preference = 'dark'"
-                >
-                  Dark
-                </button>
+            <!-- Darstellung -->
+            <div class="space-y-2.5 px-4 py-3">
+              <div class="flex items-center gap-3 px-1">
+                <UIcon
+                  name="i-ph-sun-bold"
+                  class="size-5 shrink-0"
+                />
+                <span class="text-sm text-default">Darstellung</span>
               </div>
+              <AppColorModeSelect />
             </div>
 
             <div class="h-px bg-border mx-4" />

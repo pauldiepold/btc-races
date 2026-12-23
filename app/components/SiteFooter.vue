@@ -27,7 +27,7 @@ onMounted(() => initPush())
           class="size-12 text-yellow-500"
         />
         <ULink
-          href="https://berlin-track-club.de"
+          :href="SITE_LINKS.website"
           target="_blank"
           rel="noopener noreferrer"
           class="text-sm text-muted hover:text-primary transition-colors"
@@ -43,7 +43,7 @@ onMounted(() => initPush())
     <template #right>
       <div class="flex items-center gap-1">
         <UButton
-          to="https://www.instagram.com/berlintrackclub/"
+          :to="SITE_LINKS.instagram"
           target="_blank"
           icon="i-simple-icons-instagram"
           aria-label="Instagram"
@@ -51,7 +51,7 @@ onMounted(() => initPush())
           variant="ghost"
         />
         <UButton
-          to="https://github.com/pauldiepold/btc-races"
+          :to="SITE_LINKS.github"
           target="_blank"
           icon="i-simple-icons-github"
           aria-label="GitHub"

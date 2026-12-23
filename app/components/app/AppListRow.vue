@@ -14,7 +14,7 @@ const { chevron = true } = defineProps<{
   description?: string
   icon?: string
   to?: string
-  /** Öffnet `to` in einem neuen Tab. */
+  /** Öffnet `to` in einem neuen Tab, am Ende steht dann ein schräger Pfeil. */
   external?: boolean
   /** Zeile in Rot, für Schritte, die etwas wegnehmen. */
   destructive?: boolean
@@ -32,6 +32,8 @@ defineSlots<{
   badge?: () => unknown
   /** Weitere Zeilen unter der Beschreibung. */
   default?: () => unknown
+  /** Am Ende der Zeile, vor dem Pfeil: ein Wert oder, in reinen Info-Zeilen, ein Bedienelement. */
+  trailing?: () => unknown
 }>()
 </script>
 
@@ -44,7 +46,7 @@ defineSlots<{
     :type="!to && onClick ? 'button' : undefined"
     :disabled="!to && onClick && loading ? true : undefined"
     :aria-busy="loading || undefined"
-    class="flex min-h-13 w-full items-center gap-3 px-4 text-left"
+    class="relative flex min-h-13 w-full items-center gap-3 px-4 text-left"
     :class="[
       destructive ? 'text-error' : 'text-default',
       label || description || $slots.leading ? 'py-3' : 'py-2',
@@ -74,10 +76,15 @@ defineSlots<{
         class="block text-sm text-muted"
       >{{ description }}</span>
       <slot />
+      <span
+        v-if="to && external"
+        class="sr-only"
+      >(öffnet in neuem Tab)</span>
     </span>
+    <slot name="trailing" />
     <UIcon
       v-if="chevron && (to || onClick)"
-      name="i-ph-caret-right"
+      :name="to && external ? 'i-ph-arrow-up-right' : 'i-ph-caret-right'"
       class="size-[18px] shrink-0 text-muted"
     />
   </component>

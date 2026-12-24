@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
 import type { MemberFilter } from '~~/shared/utils/member-filter'
-import { memberCountLabel } from '~~/shared/utils/member-list'
+import { inactiveMatchesLabel, memberCountLabel } from '~~/shared/utils/member-list'
 import { MEMBER_SORTS } from '~~/shared/utils/member-sort'
 
 /**
@@ -15,14 +15,32 @@ const props = defineProps<{
   today: Date
   /** Der Button über der Liste nennt die Sortierung. */
   filter: MemberFilter
+  /** So viele Inaktive passen auch zur Suche, siehe `hiddenInactiveCount`. */
+  hiddenInactive: number
   /** Laden fehlgeschlagen, zählt nur ohne Liste. */
   failed: boolean
 }>()
 
-defineEmits<{ select: [member: MemberAdminOverviewItem], openSort: [], resetFilter: [], retry: [] }>()
+const emit = defineEmits<{
+  select: [member: MemberAdminOverviewItem]
+  openSort: []
+  /** Tipp auf den Hinweis: auch Inaktive zeigen. */
+  showInactive: []
+  resetFilter: []
+  retry: []
+}>()
 
 const withPush = computed(() => props.members?.filter(member => member.pushDeviceCount).length ?? 0)
 const sort = computed(() => MEMBER_SORTS.find(({ value }) => value === props.filter.sort)!)
+
+const sortButton = useTemplateRef('sortButton')
+
+async function showInactive() {
+  emit('showInactive')
+  await nextTick()
+  // Der Hinweis ist weg, der Fokus geht an den Anfang der Liste.
+  sortButton.value?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -34,6 +52,7 @@ const sort = computed(() => MEMBER_SORTS.find(({ value }) => value === props.fil
         </p>
         <!-- `after`: Tippfläche von 44 px -->
         <button
+          ref="sortButton"
           type="button"
           aria-haspopup="dialog"
           :aria-label="`Sortierung: ${sort.label}, ${sort[filter.direction]}`"
@@ -62,6 +81,18 @@ const sort = computed(() => MEMBER_SORTS.find(({ value }) => value === props.fil
           />
         </li>
       </ul>
+      <div
+        v-if="hiddenInactive"
+        class="flex justify-center px-4 py-3"
+      >
+        <UButton
+          :label="inactiveMatchesLabel(hiddenInactive)"
+          color="neutral"
+          variant="outline"
+          class="h-11 bg-transparent px-4 text-base font-semibold"
+          @click="showInactive"
+        />
+      </div>
     </template>
 
     <AppEmptyState
@@ -71,8 +102,17 @@ const sort = computed(() => MEMBER_SORTS.find(({ value }) => value === props.fil
       title="Keine Mitglieder gefunden"
     >
       <UButton
-        label="Suche und Filter zurücksetzen"
+        v-if="hiddenInactive"
+        :label="inactiveMatchesLabel(hiddenInactive)"
         class="h-11 px-4 text-base font-bold"
+        @click="showInactive"
+      />
+      <UButton
+        label="Suche und Filter zurücksetzen"
+        :color="hiddenInactive ? 'neutral' : 'primary'"
+        :variant="hiddenInactive ? 'outline' : 'solid'"
+        class="h-11 px-4 text-base"
+        :class="hiddenInactive ? 'bg-transparent font-semibold' : 'font-bold'"
         @click="$emit('resetFilter')"
       />
     </AppEmptyState>

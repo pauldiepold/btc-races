@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { memberFacts, memberName, memberRowDetails } from '~~/shared/utils/member-list'
+import { inactiveMatchesLabel, memberFacts, memberName, memberRowDetails } from '~~/shared/utils/member-list'
 
 // 00:30 Uhr am 24. Dezember in Berlin, in UTC noch der 23.
 const NOW = new Date('2026-12-23T23:30:00Z')
@@ -31,6 +31,13 @@ describe('memberName', () => {
     expect(memberName(member())).toBe('Clara Neuhaus')
     expect(memberName(member({ firstName: null }))).toBe('Neuhaus')
     expect(memberName(member({ firstName: null, lastName: null }))).toBe('clara.neuhaus@example.org')
+  })
+})
+
+describe('inactiveMatchesLabel', () => {
+  it('knows singular and plural', () => {
+    expect(inactiveMatchesLabel(1)).toBe('1 inaktives Mitglied passt auch')
+    expect(inactiveMatchesLabel(3)).toBe('3 inaktive Mitglieder passen auch')
   })
 })
 

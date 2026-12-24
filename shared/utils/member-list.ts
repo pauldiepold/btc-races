@@ -10,6 +10,10 @@ const counted = (count: number, one: string, many: string) => `${count} ${count 
 
 export const memberCountLabel = (count: number) => counted(count, 'Mitglied', 'Mitglieder')
 
+/** Hinweis bei der Suche auf Mitglieder, die nur fehlen, weil sie inaktiv sind. */
+export const inactiveMatchesLabel = (count: number) =>
+  count === 1 ? '1 inaktives Mitglied passt auch' : `${count} inaktive Mitglieder passen auch`
+
 /** Voller Name, ohne einen die E-Mail-Adresse. */
 export function memberName({ firstName, lastName, email }: Pick<MemberAdminOverviewItem, 'firstName' | 'lastName' | 'email'>): string {
   return [firstName, lastName].filter(Boolean).join(' ') || email
@@ -34,14 +38,19 @@ export function memberRowDetails(member: MemberAdminOverviewItem, now: Date): Me
   return details
 }
 
+/** Kalendertage (Berliner Zeit) seit dem letzten Login, heute 0. `null`: noch nie eingeloggt. */
+export function daysSinceLogin(lastLoginAt: string | null, now: Date): number | null {
+  if (!lastLoginAt) return null
+  return -daysUntilDeadline(new Date(lastLoginAt), now)!
+}
+
 /** Immer „Login“, nie „zuletzt da“: Gemerkt wird nur der Login per Link. */
 function loginLabel(lastLoginAt: string | null, now: Date): string {
-  if (!lastLoginAt) return 'Noch nie eingeloggt'
-  const at = new Date(lastLoginAt)
-  const days = -daysUntilDeadline(at, now)!
+  const days = daysSinceLogin(lastLoginAt, now)
+  if (lastLoginAt === null || days === null) return 'Noch nie eingeloggt'
   if (days <= 0) return 'Login heute'
   if (days === 1) return 'Login gestern'
-  return days < 14 ? `Login vor ${days} Tagen` : `Login am ${shortDateLabel(at)}`
+  return days < 14 ? `Login vor ${days} Tagen` : `Login am ${shortDateLabel(new Date(lastLoginAt))}`
 }
 
 /** „Push auf 2 Geräten“, für Screenreader. */

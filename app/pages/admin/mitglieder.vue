@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { filterMembers } from '~~/shared/utils/member-filter'
+import { activeMemberFilters, filterMembers, hiddenInactiveCount, noMemberFilters } from '~~/shared/utils/member-filter'
 import { sortMembers } from '~~/shared/utils/member-sort'
 
 definePageMeta({ title: 'Mitglieder', layout: 'subpage' })
@@ -12,55 +12,30 @@ const back = useBackLink({ to: '/profil', label: 'Profil' })
 const { loaded, members, today, status, refresh } = useMemberList()
 const { filter, change: changeFilter, search, sheetOpen } = useMemberFilter(useTemplateRef('list'))
 
-// ─── Filter bis #416 ──────────────────────────────────────────────────────────
-// Rolle, Push und Sync gelten nur auf dieser Seite und stehen noch nicht in der Adresse.
-const ALL = 'all'
-const role = ref(ALL)
-const push = ref(ALL)
-const sync = ref(ALL)
+const filterBar = useTemplateRef('filterBar')
+const activeFilters = computed(() => activeMemberFilters(filter.value))
+const activeFiltersHeight = ref(0)
 
-const selects = [
-  { label: 'Rolle', model: role, items: [
-    { value: ALL, label: 'Alle' },
-    { value: 'member', label: 'Mitglied' },
-    { value: 'admin', label: 'Admin' },
-    { value: 'superuser', label: 'Superuser' },
-  ] },
-  { label: 'Push', model: push, items: [
-    { value: ALL, label: 'Alle' },
-    { value: 'on', label: 'An' },
-    { value: 'off', label: 'Aus' },
-  ] },
-  { label: 'Campai-Sync', model: sync, items: [
-    { value: ALL, label: 'Alle' },
-    { value: 'synced', label: 'Aktuell' },
-    { value: 'stale', label: 'Veraltet' },
-    { value: 'never', label: 'Nie' },
-  ] },
-]
-
-const matchesSelects = (member: MemberAdminOverviewItem) =>
-  (role.value === ALL || member.role === role.value)
-  && (push.value === ALL || (push.value === 'on') === (member.pushDeviceCount > 0))
-  && (sync.value === ALL || member.syncState === sync.value)
-
-/** Die Sortierung bleibt. */
+/** Filter und Suche, die Sortierung bleibt. */
 function resetFilter() {
-  selects.forEach(({ model }) => model.value = ALL)
+  changeFilter({ ...filter.value, ...noMemberFilters, search: '' })
+  // Schließt das leere Suchfeld in der Kopfleiste.
   search.value = null
 }
 
 const visibleMembers = computed(() => members.value
-  ? sortMembers(filterMembers(members.value, filter.value).filter(matchesSelects), filter.value.sort, filter.value.direction)
+  ? sortMembers(filterMembers(members.value, filter.value, today.value), filter.value.sort, filter.value.direction)
   : null)
+const hiddenInactive = computed(() => hiddenInactiveCount(members.value ?? [], filter.value, today.value))
 
 // ─── Sheets ───────────────────────────────────────────────────────────────────
+const filterOpen = ref(false)
 const sortOpen = ref(false)
 const selected = shallowRef<MemberAdminOverviewItem | null>(null)
 const memberOpen = ref(false)
 
-// Auch beim Sheet zur Person muss die Adresse warten: Die Suche kann noch auf ihre Verzögerung warten.
-watch(() => sortOpen.value || memberOpen.value, open => sheetOpen.value = open)
+// Auch bei Sortierung und Person muss die Adresse warten: Die Suche kann noch auf ihre Verzögerung warten.
+watch(() => filterOpen.value || sortOpen.value || memberOpen.value, open => sheetOpen.value = open)
 
 async function openMember(member: MemberAdminOverviewItem) {
   selected.value = member
@@ -73,8 +48,14 @@ await loaded
 </script>
 
 <template>
-  <div class="[--member-list-top:var(--app-top-bar-height)] lg:[--member-list-top:calc(var(--ui-header-height)+3.75rem)]">
-    <!-- Über der Liste (`--member-list-top`) kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Suche. -->
+  <div
+    class="[--member-filters-top:var(--app-top-bar-height)] lg:[--member-filters-top:calc(var(--ui-header-height)+3.75rem)]"
+    :style="{ '--member-list-top': `calc(var(--member-filters-top) + ${activeFiltersHeight}px)` }"
+  >
+    <!--
+      Über der Liste kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile
+      (`--member-filters-top`), darunter die gesetzten Filter (`--member-list-top`).
+    -->
     <AppTopBar
       v-model:search="search"
       title="Mitglieder"
@@ -94,48 +75,42 @@ await loaded
       </template>
     </AppTopBar>
 
-    <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
-    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
-      <!-- Die Schnellfilter kommen mit #416, bis dahin zeigt die Leiste nur am Desktop das Suchfeld. -->
-      <AppFilterBar
-        :options="[]"
-        options-label="Schnellfilter"
-        :selected="null"
-        :search="filter.search"
-        search-label="Mitglieder suchen"
-        search-placeholder="Name oder E-Mail"
-        @update:search="changeFilter({ ...filter, search: $event })"
+    <!-- Leerraum am Seitenende, mobil für die Filterleiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) pb-14">
+      <MemberFilterBar
+        ref="filterBar"
+        :filter="filter"
+        @change="changeFilter"
+        @open-sheet="filterOpen = true"
       />
-
-      <div class="grid grid-cols-3 gap-2 pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-1 pl-[max(1rem,env(safe-area-inset-left))] lg:px-4 lg:pt-1">
-        <UFormField
-          v-for="{ label, model, items } in selects"
-          :key="label"
-          :label="label"
-          class="min-w-0"
-          :ui="{ label: 'text-sm font-semibold text-muted' }"
-        >
-          <USelect
-            v-model="model.value"
-            :items="items"
-            class="h-11 w-full lg:h-9"
-          />
-        </UFormField>
-      </div>
-
+      <AppActiveFilters
+        v-model:height="activeFiltersHeight"
+        :filters="activeFilters"
+        :return-focus="() => filterBar?.focusTarget()"
+        class="top-(--member-filters-top)"
+        @remove="changeFilter({ ...filter, [$event]: noMemberFilters[$event] })"
+      />
       <MemberList
         ref="list"
         :members="visibleMembers"
         :today="today"
         :filter="filter"
+        :hidden-inactive="hiddenInactive"
         :failed="status === 'error'"
         @select="openMember"
         @open-sort="sortOpen = true"
+        @show-inactive="changeFilter({ ...filter, membershipStatus: 'all' })"
         @reset-filter="resetFilter"
         @retry="refresh()"
       />
     </div>
 
+    <MemberFilterSheet
+      v-model:open="filterOpen"
+      :filter="filter"
+      :count="visibleMembers?.length ?? null"
+      @change="changeFilter"
+    />
     <MemberSortSheet
       v-model:open="sortOpen"
       :filter="filter"

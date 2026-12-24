@@ -1,7 +1,9 @@
 <script setup lang="ts">
-/** Öffnet die weiteren Filter: mobil nur das Icon (44 × 44 px), am Desktop mit Text. */
+/** Öffnet das Filter-Sheet einer Liste: mobil nur das Icon (44 × 44 px), am Desktop mit Text. */
 defineProps<{
-  /** Gesetzte weitere Filter, ohne Art und Suche. */
+  /** Für Screenreader, etwa „Weitere Filter“ */
+  label: string
+  /** So viele Filter aus dem Sheet sind gesetzt. */
   count: number
 }>()
 </script>
@@ -10,7 +12,7 @@ defineProps<{
   <button
     type="button"
     aria-haspopup="dialog"
-    :aria-label="count ? `Weitere Filter, ${count} aktiv` : 'Weitere Filter'"
+    :aria-label="count ? `${label}, ${count} aktiv` : label"
     class="relative flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-default transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none lg:h-9 lg:w-auto lg:gap-1.5 lg:rounded-md lg:px-2.5 lg:hover:bg-muted"
   >
     <UIcon

@@ -51,7 +51,8 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface`. Den Verlauf, der mobil den Text darunter verdeckt, bringt es mit |
 | Datum eines Events als Kalenderblatt | `EventDateTile`, groß neben einem Titel oder `small` in Listen. Inhalt aus `eventDateBlock` (mit den Zeilen daneben) oder `eventDateTile`; das volle Datum als `sr-only` dazu |
 | Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations`, `useThreadList`, `useLadvTodos` und `useMemberList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
-| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
+| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. `selected` ist ein Wert oder, wenn mehrere zusammen gelten, ein Array. Vorbilder `EventFilterBar`, `ThreadsThreadFilterBar` und, mit mehreren, `MemberFilterBar` |
+| Weitere Filter in einem Sheet | `AppFilterButton` im Slot von `AppFilterBar` öffnet es und zählt die gesetzten, `AppFilterGroup` ist je Filter eine Überschrift mit seinen Werten, `AppActiveFilters` zeigt die gesetzten über der Liste zum Entfernen. Der Hauptbutton im Sheet nennt die Trefferzahl. Vorbilder `EventFilterSheet` und `MemberFilterSheet` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts`, `useThreadFilter` mit `thread-filter.ts` und, mit Sortierung, `useMemberFilter` mit `member-filter.ts`. Nur nach Art: `useCategoryFilter` |
 | „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList`, `useMyRegistrations` oder `useThreadList` (alle `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum (`EventForm`, LADV-Import) und die Event-Seite nehmen `useToday` direkt. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
@@ -97,7 +98,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
 - Wechselt die Session ohne Neuladen der App, leert `list-session.client.ts` alle Listen aus `useCachedList`.
 - Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
-- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`.
+- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`, bei den Mitgliedern `--member-filters-top` und `--member-list-top`.
 
 ## Stolperfallen
 

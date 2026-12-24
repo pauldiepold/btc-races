@@ -19,7 +19,7 @@ export function findByLadvId(db: AppDb, ladvId: number): Promise<EventRow | unde
   return db.query.events.findFirst({ where: eq(schema.events.ladvId, ladvId) })
 }
 
-/** Events, die der nächtliche Abgleich mit LADV erfasst: alle aus LADV, die noch nicht vergangen sind. */
+/** Events, die der LADV-Sync erfasst: alle aus LADV, die noch nicht vergangen sind. */
 export function loadEventsForLadvSync(db: AppDb, now: Date = new Date()) {
   return db.query.events.findMany({
     where: and(isNotNull(schema.events.ladvId), gte(lastDayColumn, berlinDay(now))),

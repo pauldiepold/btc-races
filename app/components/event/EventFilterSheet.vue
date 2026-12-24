@@ -71,35 +71,14 @@ const countLabel = computed(() => {
     </p>
 
     <div class="mt-4 mb-2.5 flex flex-col gap-5">
-      <div
+      <AppFilterGroup
         v-for="group in toggleGroups"
         :key="group.key"
-        role="group"
-        :aria-labelledby="`${id}-${group.key}`"
-      >
-        <p
-          :id="`${id}-${group.key}`"
-          class="mb-2 text-sm font-semibold text-muted"
-        >
-          {{ group.title }}
-        </p>
-        <div class="flex gap-2">
-          <UButton
-            v-for="option in group.options"
-            :key="option.value"
-            :label="option.label"
-            :aria-pressed="filter[group.key] === option.value"
-            color="neutral"
-            variant="outline"
-            block
-            class="h-11 min-w-0 flex-1 text-base font-semibold"
-            :class="filter[group.key] === option.value
-              ? 'bg-(--accent-bg) text-(--accent-text) ring-primary hover:bg-(--accent-bg) active:bg-(--accent-bg)'
-              : 'bg-transparent'"
-            @click="set({ [group.key]: filter[group.key] === option.value ? null : option.value })"
-          />
-        </div>
-      </div>
+        :title="group.title"
+        :options="group.options"
+        :selected="filter[group.key]"
+        @toggle="set({ [group.key]: filter[group.key] === $event ? null : $event })"
+      />
 
       <div
         v-if="selects.length"

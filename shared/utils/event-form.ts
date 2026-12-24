@@ -271,7 +271,7 @@ export type EventFormPatch = Partial<ReturnType<typeof eventFields>> & { endTime
 
 /**
  * Was sich gegenüber dem gespeicherten Event geändert hat. Nur das geht an den Server, sonst
- * überschriebe das Formular, was andere oder der LADV-Abgleich inzwischen geändert haben.
+ * überschriebe das Formular, was andere oder der LADV-Sync inzwischen geändert haben.
  */
 export function eventPatch(values: EventFormValues, event: EditableEvent, options: { canSetPriority: boolean }): EventFormPatch {
   const saved = eventFormValues(event)

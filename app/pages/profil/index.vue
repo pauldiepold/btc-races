@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ladvTodosSummary } from '~~/shared/utils/ladv-todos'
+import { notificationFailuresLabel } from '~~/shared/utils/notification-job-list'
+
 definePageMeta({ title: 'Profil', layout: 'subpage' })
 
 useHead({ title: 'Profil | Berlin Track Club' })
@@ -21,6 +24,20 @@ const pushDescription = computed(() => {
   if (!isStateKnown.value) return 'Push und E-Mail'
   return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
 })
+
+const ladvTodos = isAdmin.value ? useLadvTodos({ extra: true }) : undefined
+/** Beim ersten Laden und bei Fehlern ohne Zahl. */
+const ladvTodosLine = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
+  ? ladvTodosSummary(ladvTodos.todos.value, ladvTodos.today.value)
+  : { text: 'Offene An- und Abmeldungen', overdue: false },
+)
+
+const notifications = isSuperuser.value ? useNotificationSummary() : undefined
+/** Ohne Fehler, beim ersten Laden und wenn das scheitert, bleibt es beim festen Text. */
+const notificationFailures = computed(() => notifications?.summary.value && !notifications.outdated.value
+  ? notificationFailuresLabel(notifications.summary.value.recentFailures)
+  : null,
+)
 
 const logoutOpen = ref(false)
 const managementId = useId()
@@ -119,18 +136,43 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
         </h2>
         <div :class="rowsClass">
           <AppListRow
-            icon="i-ph-shield-check"
-            title="Admin"
-            description="LADV-Todos, Avatare, API-Sync"
-            to="/admin"
+            icon="i-ph-list-checks"
+            title="LADV-Todos"
+            :description="ladvTodosLine.overdue ? undefined : ladvTodosLine.text"
+            to="/admin/ladv-todos"
+            class="min-h-16"
+          >
+            <span
+              v-if="ladvTodosLine.overdue"
+              class="block text-sm text-(--status-negative)"
+            >{{ ladvTodosLine.text }}</span>
+          </AppListRow>
+          <AppListRow
+            v-if="isSuperuser"
+            icon="i-ph-users"
+            title="Mitglieder"
+            description="Rollen, Logins und Push"
+            to="/admin/mitglieder"
             class="min-h-16"
           />
           <AppListRow
             v-if="isSuperuser"
-            icon="i-ph-key"
-            title="Superuser"
-            description="Mitglieder und Benachrichtigungen"
-            to="/superuser/notifications"
+            icon="i-ph-paper-plane-tilt"
+            title="Versand"
+            :description="notificationFailures ? undefined : 'Push und E-Mails an Mitglieder'"
+            to="/admin/versand"
+            class="min-h-16"
+          >
+            <span
+              v-if="notificationFailures"
+              class="block text-sm text-(--status-negative)"
+            >{{ notificationFailures }}</span>
+          </AppListRow>
+          <AppListRow
+            icon="i-ph-gear"
+            title="System"
+            description="Campai-Sync, LADV-Sync und Profilbilder"
+            to="/admin/system"
             class="min-h-16"
           />
         </div>

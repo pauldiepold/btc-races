@@ -6,14 +6,15 @@
  * ganz. Den Leerraum am Seitenende (mobil) und die Oberkante der Liste (Desktop) stellt die
  * Seite ein.
  */
-defineProps<{
+const props = defineProps<{
   /** Suchbegriff, für `v-model:search`. Ohne Angabe gibt es kein Suchfeld. */
   search?: string
-  /** Höchstens einer ist gewählt. Mit `iconOnly` steht mobil nur das Icon da, `label` bleibt die Beschriftung. */
+  /** Mit `iconOnly` steht mobil nur das Icon da, `label` bleibt die Beschriftung. */
   options: readonly { value: T, label: string, icon?: string, iconOnly?: boolean }[]
   /** Name der Gruppe für Screenreader */
   optionsLabel: string
-  selected: T | null
+  /** Der gewählte Eintrag, bei Filtern, die zusammen gelten, alle gewählten */
+  selected: T | null | readonly T[]
   /** Beschriftung des Suchfelds */
   searchLabel?: string
   searchPlaceholder?: string
@@ -29,6 +30,8 @@ defineSlots<{
   /** Weitere Buttons hinter den Einträgen */
   default?: () => unknown
 }>()
+
+const isSelected = (value: T) => Array.isArray(props.selected) ? props.selected.includes(value) : props.selected === value
 
 const searchField = useTemplateRef('searchField')
 
@@ -58,10 +61,10 @@ const { visible: navVisible, typing } = useNavBarVisibility()
           v-for="{ value, label, icon, iconOnly } in options"
           :key="value"
           type="button"
-          :aria-pressed="selected === value"
+          :aria-pressed="isSelected(value)"
           class="flex h-11 items-center justify-center gap-[5px] rounded-full text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none lg:h-9 lg:flex-none lg:gap-1.5 lg:rounded-md lg:border lg:px-[11px]"
           :class="[
-            selected === value
+            isSelected(value)
               ? 'bg-(--accent-bg-strong) text-(--accent-text) lg:border-primary lg:bg-(--accent-bg)'
               : 'text-default lg:border-accented lg:hover:bg-muted',
             iconOnly ? 'max-lg:w-14 max-lg:shrink-0' : 'flex-auto px-1.5',

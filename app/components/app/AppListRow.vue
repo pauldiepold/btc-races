@@ -6,7 +6,7 @@ import { NuxtLink } from '#components'
  * sonst reine Anzeige ohne Pfeil. Trennlinien setzt die Umgebung (`divide-y`).
  * Inhalt der Slots nur als Fließelemente (`span`), er liegt oft in einem Button.
  */
-const { chevron = true, iconTone = 'muted' } = defineProps<{
+const { chevron = true, iconTone = 'muted', expanded = undefined } = defineProps<{
   title: string
   /** Kleine Zeile über dem Titel. */
   label?: string
@@ -24,6 +24,10 @@ const { chevron = true, iconTone = 'muted' } = defineProps<{
   destructive?: boolean
   /** Pfeil am Ende; aus für Aktionen, nach denen man an Ort und Stelle bleibt. */
   chevron?: boolean
+  /** Die Zeile klappt etwas direkt unter sich auf: Der Pfeil zeigt dann nach unten. */
+  expanded?: boolean
+  /** Icon und Zeilenende stehen oben statt in der Mitte, wenn die Zeile nach unten wächst. */
+  alignTop?: boolean
   /** Die Aktion läuft: Icon dreht sich, die Zeile ist so lange gesperrt. */
   loading?: boolean
   onClick?: (event: MouseEvent) => void
@@ -52,8 +56,10 @@ defineSlots<{
     :type="!to && onClick ? 'button' : undefined"
     :disabled="!to && onClick && loading ? true : undefined"
     :aria-busy="loading || undefined"
-    class="relative flex w-full items-center gap-3 px-4 text-left"
+    :aria-expanded="expanded"
+    class="relative flex w-full gap-3 px-4 text-left"
     :class="[
+      alignTop ? 'items-start' : 'items-center',
       destructive ? 'text-error' : 'text-default',
       light ? 'min-h-12' : 'min-h-13',
       !light && (label || description || $slots.leading) ? 'py-3' : 'py-2',
@@ -66,7 +72,7 @@ defineSlots<{
         v-if="icon"
         :name="loading ? 'i-ph-circle-notch' : icon"
         class="shrink-0"
-        :class="[light ? 'size-5' : 'size-[22px]', destructive ? '' : iconTone === 'accent' ? 'text-primary' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
+        :class="[light ? 'size-5' : 'size-[22px]', alignTop ? 'mt-0.5' : '', destructive ? '' : iconTone === 'accent' ? 'text-primary' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
       />
     </slot>
     <span class="min-w-0 flex-1 wrap-anywhere">
@@ -92,7 +98,7 @@ defineSlots<{
       v-if="chevron && (to || onClick)"
       :name="to && external ? 'i-ph-arrow-up-right' : 'i-ph-caret-right'"
       class="shrink-0 text-muted"
-      :class="light ? 'size-4' : 'size-[18px]'"
+      :class="[light ? 'size-4' : 'size-[18px]', expanded === undefined ? '' : 'transition-transform duration-200 ease-out motion-reduce:transition-none', expanded ? 'rotate-90' : '']"
     />
   </component>
 </template>

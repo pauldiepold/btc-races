@@ -73,9 +73,10 @@ await loaded
           class="lg:hidden"
           @click="openSearch"
         />
-        <EventFilterButton
+        <AppFilterButton
           v-if="!loggedIn"
           ref="topBarFilterButton"
+          label="Weitere Filter"
           :count="activeCompetitionFilters(filter).length"
           class="lg:hidden"
           @click="filterSheetOpen = true"

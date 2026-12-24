@@ -1,28 +1,12 @@
 import type { db as hubDb } from 'hub:db'
-import { asc, count, eq } from 'drizzle-orm'
+import { asc, count, desc, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { memberSyncState, type MemberSyncState } from '~~/shared/utils/member-sync-state'
+import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
+import { memberSyncState } from '~~/shared/utils/member-sync-state'
+import { VALID_REGISTRATION_STATUSES } from '~~/shared/utils/registration'
 
 type AppDb = typeof hubDb
-
-export type MemberAdminOverviewItem = {
-  id: number
-  firstName: string | null
-  lastName: string | null
-  email: string
-  avatarUrl: string | null
-  role: 'member' | 'admin' | 'superuser'
-  membershipStatus: 'active' | 'inactive' | null
-  membershipNumber: string | null
-  sections: string[] | null
-  hasLadvStartpass: boolean
-  syncState: MemberSyncState
-  lastSyncedAt: string | null
-  lastLoginAt: string | null
-  pushDeviceCount: number
-  registrationCount: number
-}
 
 export async function getMemberAdminOverview(
   db: AppDb,
@@ -42,6 +26,7 @@ export async function getMemberAdminOverview(
   const regRows = await db
     .select({ userId: schema.registrations.userId, n: count() })
     .from(schema.registrations)
+    .where(inArray(schema.registrations.status, [...VALID_REGISTRATION_STATUSES]))
     .groupBy(schema.registrations.userId)
   const regByUser = new Map(regRows.map(r => [r.userId, r.n]))
 
@@ -64,14 +49,7 @@ export async function getMemberAdminOverview(
   }))
 }
 
-export type MemberRegistrationItem = {
-  eventId: number
-  eventSlug: string
-  eventName: string
-  eventDate: string | null
-  status: string
-}
-
+/** Alle Anmeldungen mit Status, auch abgemeldete: neuestes Event zuerst, ohne Datum zuletzt. */
 export async function getMemberRegistrations(
   db: AppDb,
   userId: number,
@@ -86,7 +64,7 @@ export async function getMemberRegistrations(
     .from(schema.registrations)
     .innerJoin(schema.events, eq(schema.registrations.eventId, schema.events.id))
     .where(eq(schema.registrations.userId, userId))
-    .orderBy(asc(schema.events.date))
+    .orderBy(desc(schema.events.date), desc(schema.events.id))
 
   return rows.map(r => ({ ...r, eventSlug: encodeEventId(r.eventId) }))
 }

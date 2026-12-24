@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { devicePushState } from '~~/shared/utils/push-state'
+import { devicePushState, pushAfterInstall } from '~~/shared/utils/push-state'
 
 const off = {
   known: true,
@@ -54,5 +54,29 @@ describe('devicePushState', () => {
       const changes = cases.slice(index).map(([, change]) => change)
       expect(devicePushState(Object.assign({}, on, ...changes))).toBe(state)
     })
+  })
+})
+
+describe('pushAfterInstall', () => {
+  it('leaves guests out, they have no notification settings', () => {
+    expect(pushAfterInstall({ loggedIn: false, state: 'off', enabled: false })).toBeNull()
+    expect(pushAfterInstall({ loggedIn: false, state: 'on', enabled: true })).toBeNull()
+  })
+
+  it.each(['unknown', 'install', 'unsupported', 'blocked', 'off'] as const)('leads members to the settings while push is %s', (state) => {
+    expect(pushAfterInstall({ loggedIn: true, state, enabled: false })).toBe('todo')
+  })
+
+  it('is done once push is on', () => {
+    expect(pushAfterInstall({ loggedIn: true, state: 'on', enabled: true })).toBe('done')
+  })
+
+  it('stays done while an enabled device is checked against the server', () => {
+    expect(pushAfterInstall({ loggedIn: true, state: 'busy', enabled: true })).toBe('done')
+    expect(pushAfterInstall({ loggedIn: true, state: 'busy', enabled: false })).toBe('todo')
+  })
+
+  it('leads to the settings when the server does not know the device', () => {
+    expect(pushAfterInstall({ loggedIn: true, state: 'disconnected', enabled: true })).toBe('todo')
   })
 })

@@ -9,7 +9,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo und an leeren Listen. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. „Als Nächstes“ bei Meine Anmeldungen zeigt dasselbe Blatt. In der Beiträge-Liste sind kommende Blätter grau: In Listen steht wenig Farbe. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo, an leeren Listen und in den Bahnen von `AppHeroPage`. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage, außerdem der Fortschrittsbalken beim Laden der Profilbilder unter „System“. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. „Als Nächstes“ bei Meine Anmeldungen zeigt dasselbe Blatt. In der Beiträge-Liste sind kommende Blätter grau: In Listen steht wenig Farbe. Bei den Mitgliedern hebt Akzentfarbe Admins und Superuser hervor, mit einem Ring am Profilbild und der Rolle als Text. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Animationen antworten auf einen Tipp:** Sie laufen einmal, nie beim Laden oder dauerhaft, und verzögern weder Navigation noch Speichern. Möglichst nur `transform` und `opacity`. Bei „Bewegung reduzieren“ entfallen sie.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
@@ -23,7 +23,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - Kleine graue Schrift auf farbiger oder grauer Fläche: `text-(--surface-text-muted)`. `text-muted` hat dort im hellen Modus zu wenig Kontrast.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
-- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. Admin- und Superuser-Seiten sind noch nicht umgestellt. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
+- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
 - Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß bleiben Titel, die einen ganzen Teil der Seite einleiten, etwa „Kommentare“ und „Details“ auf der Event-Seite.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
@@ -32,27 +32,32 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Aufgabe | Baustein |
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
-| Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
+| Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink`. Ohne `title` zeigt die Leiste nur Zurück, die h1 bringt dann `AppHeroPage` |
 | Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, mobil mit Logo davor, kein Zurück. „Erstellen“ als `AppTopBarButton` mit `primary`: gelb, mobil als Kreis. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
-| Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab, `icon-tone="accent"` färbt das Icon, `light` ist die leichtere Form für Aufzählungen von Links (Vorbild `EventDetails`). Ist nur ein Teil des Titels hervorgehoben, den Slot `title` nehmen |
+| Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab, `icon-tone="accent"` färbt das Icon, `light` ist die leichtere Form für Aufzählungen von Links (Vorbild `EventDetails`). Klappt die Zeile etwas unter sich auf, `expanded` setzen (Vorbild `NotificationJobSheet`). Wächst sie nach unten, etwa um ein Ergebnis, `align-top` setzen. Ist nur ein Teil des Titels hervorgehoben, den Slot `title` nehmen |
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot. Leere Liste und keine Treffer mit `accent` (Icon auf zartgelber Fläche), bei Fehlern `role="alert"` und grau |
+| Seite mit einer einzigen Aussage (Fehlerseite, Login) | `AppHeroPage`: Laufbahnen, darin `sign` („404“), `icon` oder ohne beides das Logo, darunter Titel (die h1), Text und im Slot Felder und Buttons mit `h-12`. Die Bahnen sind reiner Schmuck, für Screenreader unsichtbar, und stehen still. Bei wenig Höhe und offener Tastatur werden sie kleiner. Den Platz darüber (`--app-top-bar-height` oder `AppTopBar`) bringt die Seite mit. Vorbilder `app/error.vue`, mit Zurück und Formular `app/pages/login/index.vue` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
-| Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
+| Rückfrage vor einem endgültigen Schritt | `AppConfirm`, was schiefging als `problem`. `useConfirmedAction` führt die Aktion dahinter aus und hält die Rückfrage so lange offen (Vorbild `AdminTestPushRow`) |
+| Aktion mit Button in der Zeile, Ergebnis oder Fehler darunter | `AdminActionRow` mit `useRowAction`, auch für „Nochmal“ nach einem Fehler (Vorbild `AdminLadvSyncRow`) |
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
 | Datum oder Uhrzeit eingeben | `AppDateField` als Feld, `AppDateRow` als Zeile mit Wert |
 | Einen von wenigen Werten wählen, ohne dass die Möglichkeiten Platz brauchen | `AppChoiceRow`: Zeile mit Wert, die Auswahl im Sheet; Einträge als `options`, der mit `null` heißt „nichts gewählt“ |
+| Zwischen zwei bis drei kurzen Möglichkeiten umschalten, die immer zu sehen sind | `AppSegmentedControl` mit `options` (auch mit `icon`) und `label` für Screenreader, `null` heißt „noch nichts gewählt“. Vorbilder `app/pages/installieren.vue` und `AppColorModeSelect` |
 | Etwas ein- und ausschalten | `AppSwitchRow`: Die ganze Zeile schaltet um; `icon` und `description` wie bei `AppListRow`, anderer Text kommt in den Slot |
 | Eingabe als Entwurf auf dem Gerät | `useFormDraft` mit eigenem Schlüssel und eigenen `DraftRules`, dazu `AppDraftNotice` über den Feldern. Vorbilder `useEventDraft` mit `event-draft.ts` (nur geänderte Felder, auf den aktuellen Stand gelegt) und `useThreadDraft` mit `thread-draft.ts` (ganzer Text, mit Hinweis auf fremde Änderungen). Eine neue Art in `DRAFT_KINDS` eintragen. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface`. Den Verlauf, der mobil den Text darunter verdeckt, bringt es mit |
 | Datum eines Events als Kalenderblatt | `EventDateTile`, groß neben einem Titel oder `small` in Listen. Inhalt aus `eventDateBlock` (mit den Zeilen daneben) oder `eventDateTile`; das volle Datum als `sr-only` dazu |
-| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
-| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
-| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts`. Nur nach Art: `useCategoryFilter` |
-| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList`, `useMyRegistrations` oder `useThreadList` (alle `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum (`EventForm`, LADV-Import) und die Event-Seite nehmen `useToday` direkt. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations`, `useThreadList`, `useLadvTodos`, `useMemberList` und, vom Server gefiltert, `useNotificationJobList`; genauso ein einzelner Stand (`useSystemStatus`). Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. `selected` ist ein Wert oder, wenn mehrere zusammen gelten, ein Array. Vorbilder `EventFilterBar`, `ThreadsThreadFilterBar` und, mit mehreren, `MemberFilterBar` |
+| Weitere Filter in einem Sheet | `AppFilterButton` im Slot von `AppFilterBar` öffnet es und zählt die gesetzten, `AppFilterGroup` ist je Filter eine Überschrift mit seinen Werten (bis vier in einer Zeile, mehr brechen um), `AppActiveFilters` zeigt die gesetzten über der Liste zum Entfernen. Der Hauptbutton im Sheet nennt die Trefferzahl. Vorbilder `EventFilterSheet`, `MemberFilterSheet` und `NotificationJobFilterSheet` |
+| Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts`, `useThreadFilter` mit `thread-filter.ts` und, mit Sortierung, `useMemberFilter` mit `member-filter.ts`. Nur nach Art: `useCategoryFilter` |
+| „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList`, `useMyRegistrations`, `useThreadList`, `useLadvTodos` oder `useMemberList` (alle `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum (`EventForm`, LADV-Import) und die Event-Seite nehmen `useToday` direkt. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
+| Wochentag und Tag eines Events als Spalte links | `EventDayColumn`, „Heute“ in Gelb, mit `show-month` samt Monat; Breite per `class`. Steckt in `EventRowBase` |
 | Event als Zeile zeigen | `EventRowBase` (Vorbilder `EventListRow` und `MyRegistrationRow`), nach Monaten in `EventMonthSections`, Platzhalter `EventMonthSkeleton`; ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
@@ -61,7 +66,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Push erklären oder erlauben | `PushModal`, wählt den Fall für das Gerät selbst. Nicht in etwas einhängen, das nach dem Aktivieren verschwindet |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
-| Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`) |
+| Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`). Eine neue Seite auf dem Weg zum Login gehört in `LOGIN_PAGES` (`login-redirect.ts`): Damit ist sie öffentlich und nie Rücksprungziel. Die E-Mail-Adresse geht nur über `useSentLinkEmail` weiter, nie über die URL |
 
 Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
 
@@ -73,26 +78,30 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 2. `AppTopBar` als erstes Element. Mit großem Titel auf der Seite dessen Element als `titleElement` übergeben (`null`, solange er lädt). Ohne `titleElement` ist der Titel der Leiste die h1.
 3. Inhalt in eine zentrierte Spalte mit `max-w-(--app-column-width)`, Themen als `section` mit Namen: `aria-labelledby` auf die Überschrift (`useId`), ohne Überschrift `aria-label`.
 4. Einzelheiten und Formulare in ein `AppSheet`: Hauptbutton in den Slot `footer`. Der Slot meldet `keyboardOpen`; blende damit bei offener Tastatur Nebensächliches aus.
-5. Texte und Zustände als reine Funktionen nach `shared/utils/`, test-first (`docs/agents/testing.md`).
-6. Prüfen: 360 px, hell und dunkel, Desktop, Quer- und Hochformat am iPhone, Tastatur offen, Zurück-Geste bei jedem Sheet, Gast und alle Rollen.
+5. Eine Seite der Verwaltung kommt mit ihrer Rolle in `ADMIN_PAGES` (`shared/utils/admin-pages.ts`). Daraus lesen die Middleware, das Benutzermenü und die Zurück-Logik; die Zeile im Profil kommt von Hand dazu. Jeder Endpunkt prüft die Rolle selbst.
+6. Texte und Zustände als reine Funktionen nach `shared/utils/`, test-first (`docs/agents/testing.md`).
+7. Prüfen: 360 px, hell und dunkel, Desktop, Quer- und Hochformat am iPhone, Tastatur offen, Zurück-Geste bei jedem Sheet, Gast und alle Rollen.
 
 ## Filter in der Adresse
 
 - Der Filter gilt sofort, die Adresse zieht nach und ersetzt den Verlaufseintrag. Bei offenem Sheet wartet sie bis nach dem Schließen, sonst verschwindet sie mit dessen Eintrag. Beim Tippen wartet sie 300 ms.
+- Hat die Seite weitere Sheets, etwa für die Sortierung oder zu einer Zeile, `sheetOpen` auch bei ihnen setzen (Vorbild `app/pages/admin/mitglieder.vue`). Sonst landet eine eben getippte Suche in deren Verlaufseintrag und geht beim Schließen verloren.
 - Änderungen nur über `change` aus `useListFilter`: Es richtet auch den Listenanfang aus und schaltet dafür das Scroll Anchoring von Chrome ab.
 - Verlässt man die Seite vorher, die Adresse mit `router.options.history.replace()` in `beforeResolve` nachholen. `router.replace` bräche den Seitenwechsel ab. Den Guard in `onMounted` anmelden, damit er nach dem von `sheet-history` läuft.
 - Unbekannte und widersprüchliche Werte aus der Adresse still verwerfen, das macht `parse` (Vorbild `parseEventFilter`).
 
 ## Liste im Speicher
 
-- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge).
+- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge, LADV-Todos). Ist sie auf einer Seite nur Zusatz, etwa als Zahl im Profil: ohne `staleTitle`, dann gibt es keinen Toast, und `outdated` sagt, wann ein fester Text ohne Zahl hingehört.
+- Filtert der Server, liegt je Filter eine eigene Liste im Speicher. Die Komponente mit der Liste lädt dann selbst und bekommt den Filter als `:key` (Vorbild `NotificationJobList`). „Ältere laden“ fragt mit höherem `limit` alles noch einmal ab, so stimmt auch der Stand der oberen Zeilen. `query` als Funktion darf nur lesen, was den Seitenbesuch überdauert (`useState`).
+- Lädt eine Liste neben etwas, das über ihr erscheinen kann, hält sie ihre Platzhalter, bis beides feststeht (`hold` in `NotificationJobList`).
 - Auf der Seite selbst mit `update` neu laden. `refresh` leert bei einem Fehler die Liste und ist nur für „Erneut versuchen“ ohne Liste.
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
 - Den aktuellen Stand mit `readCachedData` lesen. `payload.data` kennt nur, was `useAsyncData` selbst geladen hat.
 - Wechselt die Session ohne Neuladen der App, leert `list-session.client.ts` alle Listen aus `useCachedList`.
 - Der Browser kann eine Seite samt Speicher für Zurück einfrieren. `useLogout` verbirgt sie deshalb und lädt sie neu, wenn sie wiederkommt.
-- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`.
+- Klebendes über der Liste erhöht `--event-filters-top`. Daraus und aus der Höhe der aktiven Filter wird `--event-list-top`, die Oberkante der Monate. Bei den Beiträgen heißt sie `--thread-list-top`, bei den Mitgliedern `--member-filters-top` und `--member-list-top`, beim Versand `--job-filters-top` und `--job-list-top`.
 
 ## Stolperfallen
 
@@ -101,6 +110,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `plugins/sheet-history.client.ts` muss vor dem Router-Plugin laufen (`order`), sonst verlässt Zurück die Seite.
 - Bei offenem Sheet schließt `router.back()` nur das Sheet. Soll es samt Seite zurückgehen (Beitrag gelöscht), `$sheetHistory.leavePage()` nehmen. `navigateTo` räumt die Einträge selbst weg.
 - Öffnet ein Sheet aus einem anderen, das dabei schließt, braucht es `returnFocus`. Als Ziel nie einen inaktiven Reiter nehmen: `UTabs` wechselt sonst dorthin.
+- Verschwindet mit dem Speichern die angetippte Zeile, führt `returnFocus` zur nächsten, sonst zur Überschrift (`focusTarget` aus `AppTopBar`). Schließt man das Sheet, bevor die Zeile weg ist, muss die Seite den Fokus nachziehen. Vorbild für beides `app/pages/admin/ladv-todos.vue`.
 - Sheets je Person mit `:key` einhängen und erst nach `nextTick` öffnen (Vorbild `openCoach`), sonst schließt ein noch laufendes Speichern die nächste Ansicht.
 - Beim Schließen eines Sheets stellt der Browser sonst den Scroll-Stand von vor dem Öffnen her. `sheet-history.client.ts` setzt deshalb `history.scrollRestoration` auf `manual` und erst zwei Frames nach `popstate` zurück. Der Wert gilt je Verlaufseintrag.
 
@@ -120,8 +130,12 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, auch nicht für sanftes Scrollen aus dem Code. Dort vorher `prefersReducedMotion()` fragen (Vorbilder `MobileNavBar` und `glow` in `RegistrationBar`).
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
-- `theme-color` folgt in `app.vue` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.
+- `theme-color` folgt in `useAppHead` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.
 - Schrift auf Gelb kommt für `UButton` und `UCheckbox` aus `app.config.ts`, sonst `text-on-primary`.
+
+**Fehlerseite**
+- `app/error.vue` ersetzt `app.vue` samt Layout. Sie lädt keine Daten, fragt keine Session ab und zeigt nie die Meldung aus `error`. Angaben im `head`, die überall gelten, gehören deshalb in `useAppHead`.
+- Eine unbekannte Adresse lädt der Browser auch aus der App heraus ganz neu, `history.state.back` ist dann leer. `hasPreviousPage` nimmt dafür den `referrer`.
 
 **Daten und Zurück**
 - Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.
@@ -146,10 +160,12 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 **Push und Benachrichtigungen**
 - Eine neue Art von Benachrichtigung braucht einen Platz in genau einem Thema (`notification-topics.ts`), dort stehen auch alle Texte. Ein Test prüft das.
 - Safari ohne installierte App meldet Push als nicht unterstützt: `needsInstallFirst` immer vor der Unterstützung prüfen. Ein iPad meldet sich als Mac, deshalb `device` nehmen, nicht den User-Agent.
+- Der Server kennt weder die installierte App noch Push. Beides erst nach dem Einhängen auswerten, sonst passt das HTML beim Hydrieren nicht. Was in der installierten App anders ist, tauscht bis dahin das CSS über `display-mode: standalone`, damit nichts springt (Vorbild `app/pages/installieren.vue`).
 - `Notification.requestPermission()` zuerst und noch im Tipp aufrufen. Nur so ist „abgelehnt“ von „geschlossen“ zu unterscheiden.
 
 **Icons**
 - Namen in `.vue`-Dateien schreiben, nicht in `.ts`: Nur dort findet sie der Scan für das Client-Bundle, sonst lädt das Icon erst nach.
+- Das Nachladen klappt nur eingeloggt, Gäste bekommen 401. Eine neue Sammlung braucht deshalb ihr Paket `@iconify-json/…`, sonst lässt der Scan ihre Icons ohne Meldung weg.
 
 **Texte**
 - „Thread“ ist ein interner Begriff. In der Oberfläche, in E-Mails und Pushes heißt es Beitrag, Event oder Kommentare (GLOSSARY.md).

@@ -1,13 +1,20 @@
-import { loginPath } from '~~/shared/utils/login-redirect'
+import { canOpenPath } from '~~/shared/utils/admin-pages'
+import { isLoginPage, loginPath } from '~~/shared/utils/login-redirect'
 
 export default defineNuxtRouteMiddleware((to) => {
+  // Unbekannte Adressen: 404 statt Login, auch für Gäste
+  if (to.matched.length === 0) return
+
+  // Der erste Aufruf zeigt schon die Fehlerseite (`error.vue`). Fehlt dabei die Session, etwa weil
+  // die Datenbank nicht antwortet, führte die Weiterleitung sonst zum Login.
+  if ((import.meta.server || useNuxtApp().isHydrating) && useError().value) return
+
   const { loggedIn, user } = useUserSession()
 
   // Öffentlich zugängliche Seiten
   if (
     to.path === '/'
-    || to.path === '/login'
-    || to.path === '/link-gesendet'
+    || isLoginPage(to.path)
     || to.path === '/anmeldung-bestaetigt'
     || to.path === '/installieren'
   ) {
@@ -24,15 +31,7 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(loginPath(to))
   }
 
-  const role = user.value?.role
-
-  // /superuser nur für Superuser
-  if (to.path.startsWith('/superuser') && role !== 'superuser') {
-    return navigateTo('/')
-  }
-
-  // /admin nur für Admins und Superuser
-  if (to.path.startsWith('/admin') && role !== 'admin' && role !== 'superuser') {
+  if (!canOpenPath(to.path, user.value?.role)) {
     return navigateTo('/')
   }
 })

@@ -18,7 +18,10 @@ describe('activeNavTab', () => {
     ['/profil', 'profil'],
     ['/profil/benachrichtigungen', 'profil'],
     ['/admin', 'profil'],
-    ['/admin/sync', 'profil'],
+    ['/admin/ladv-todos', 'profil'],
+    ['/admin/mitglieder', 'profil'],
+    ['/admin/versand', 'profil'],
+    ['/admin/system', 'profil'],
     ['/superuser', 'profil'],
     ['/superuser/members', 'profil'],
     ['/installieren', 'profil'],
@@ -26,7 +29,7 @@ describe('activeNavTab', () => {
     expect(activeNavTab(path)).toBe(tab)
   })
 
-  it.each(['/login', '/link-gesendet', '/anmeldung-bestaetigt', '/a/b/c'])('%s → kein Tab', (path) => {
+  it.each(['/login', '/login/abgelaufen', '/link-gesendet', '/anmeldung-bestaetigt', '/a/b/c'])('%s → kein Tab', (path) => {
     expect(activeNavTab(path)).toBeNull()
   })
 

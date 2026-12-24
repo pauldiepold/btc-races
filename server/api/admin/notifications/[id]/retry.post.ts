@@ -4,7 +4,7 @@ import { requireSuperuser } from '~~/server/utils/auth'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
 
 /**
- * Admin-Retry: Fehlgeschlagene Zustellungen gehen beim nächsten Queue-Lauf erneut
+ * Admin-Retry: Endgültig gescheiterte Zustellungen gehen beim nächsten Queue-Lauf erneut
  * raus, bereits gesendete nie.
  */
 export default defineEventHandler(async (event) => {

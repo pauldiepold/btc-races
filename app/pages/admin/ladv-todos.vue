@@ -1,221 +1,191 @@
 <script setup lang="ts">
 import type { LadvTodo } from '~~/shared/types/events'
-import { createLatestLoader } from '~~/shared/utils/latest-loader'
-import { daysUntilDeadline, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
+import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv'
+import { groupLadvTodos, ladvTodoSteps, nextLadvTodo, type LadvTodoGroup } from '~~/shared/utils/ladv-todos'
+import { personName } from '~~/shared/utils/person-name'
 
-definePageMeta({ layout: 'admin', title: 'Admin — LADV-Todos' })
+definePageMeta({ title: 'LADV-Todos', layout: 'subpage' })
 
-const { data: todos, refresh, status } = await useFetch<LadvTodo[]>('/api/admin/ladv-todos')
+useHead({ title: 'LADV-Todos | Berlin Track Club' })
 
-// Anders als `refresh` behält das bei einem Fehler die Liste.
-const reloadTodos = createLatestLoader({
-  load: () => $fetch<LadvTodo[]>('/api/admin/ladv-todos'),
-  apply: (data) => { todos.value = data },
-})
+const back = useBackLink({ to: '/profil', label: 'Profil' })
 
-function reload() {
-  refreshEventLists()
-  return reloadTodos()
+const { loaded, todos, today, status, refresh, reloadAfterSave } = useLadvTodos()
+const groups = computed(() => todos.value && groupLadvTodos(todos.value))
+const headingId = useId()
+
+const DEADLINE_CLASSES: Record<DeadlineUrgency, string> = {
+  expired: 'font-semibold text-error',
+  soon: 'font-semibold text-warning',
+  normal: 'text-muted',
+  none: '',
 }
 
+// ─── Coach-Ansicht ────────────────────────────────────────────────────────────
 const coachTodo = ref<LadvTodo | null>(null)
 const coachOpen = ref(false)
+/** Reihenfolge der Zeilen beim Antippen. */
+let shown: number[] = []
+
+const registrationIds = (shownGroups: LadvTodoGroup[] | undefined) =>
+  shownGroups?.flatMap(group => group.todos.map(todo => todo.registrationId)) ?? []
 
 async function openCoach(todo: LadvTodo) {
   coachTodo.value = todo
+  shown = registrationIds(groups.value)
   // Die Coach-Ansicht erst für diese Person einhängen, dann öffnen.
   await nextTick()
   coachOpen.value = true
 }
 
-// Mit dem Todo verschwindet auch der Button, der die Coach-Ansicht geöffnet hat.
-const refreshButton = useTemplateRef('refreshButton')
-const coachReturnFocus = () => todos.value?.some(t => t.registrationId === coachTodo.value?.registrationId)
-  ? null
-  : refreshButton.value?.$el as HTMLElement | undefined
+const topBar = useTemplateRef('topBar')
+const list = useTemplateRef<HTMLElement>('list')
 
-const columns = [
-  { key: 'action', label: '' },
-  { key: 'deadline', label: 'Meldefrist' },
-  { key: 'person', label: 'Person' },
-  { key: 'event', label: 'Event' },
-  { key: 'date', label: 'Datum' },
-  { key: 'type', label: 'Typ' },
-  { key: 'diff', label: 'Änderungen' },
-]
-
-const urgencyTextClass: Record<DeadlineUrgency, string> = {
-  expired: 'text-error',
-  soon: 'text-warning',
-  normal: 'text-highlighted',
-  none: 'text-muted',
+/** Die Zeile selbst. Ist ihr Todo erledigt, die nächste, sonst der Titel. `order`: Reihenfolge, als sie noch da war. */
+function focusTarget(registrationId: number, order: number[]) {
+  const open = registrationIds(groups.value)
+  const target = open.includes(registrationId) ? registrationId : nextLadvTodo(order, registrationId, open)
+  return list.value?.querySelector<HTMLElement>(`[data-registration="${target}"]`) ?? topBar.value?.focusTarget()
 }
 
-function shortName(todo: LadvTodo): string {
-  const first = todo.firstName?.trim() || ''
-  const lastInitial = todo.lastName?.trim()?.[0] || ''
-  if (!first && !lastInitial) return 'Unbekannt'
-  return lastInitial ? `${first} ${lastInitial}.` : first
-}
+const coachReturnFocus = () => focusTarget(coachTodo.value!.registrationId, shown)
 
-function deadlineRelative(deadline: string | null): string | null {
-  const diff = daysUntilDeadline(deadline)
-  if (diff === null) return null
-  if (diff === 0) return 'heute'
-  if (diff === 1) return 'morgen'
-  if (diff > 1) return `in ${diff} Tagen`
-  if (diff === -1) return 'gestern abgelaufen'
-  return `abgelaufen seit ${-diff} T`
-}
+// Schließt man das Sheet, während es noch speichert oder neu lädt, liegt der Fokus schon wieder
+// auf der Zeile, wenn sie verschwindet.
+watch(groups, async (_, previous) => {
+  const focused = document.activeElement
+  const registrationId = focused instanceof HTMLElement && Number(focused.dataset.registration)
+  if (!registrationId) return
+  await nextTick()
+  if (document.activeElement === document.body) {
+    focusTarget(registrationId, registrationIds(previous))?.focus({ preventScroll: true })
+  }
+})
+
+await loaded
 </script>
 
 <template>
   <div>
-    <div class="mb-8 flex items-center justify-between gap-4">
-      <p class="text-sm text-muted">
-        Offene LADV-An- und Abmeldungen über alle Events
-      </p>
-      <UButton
-        ref="refreshButton"
-        icon="i-ph-arrows-clockwise"
-        label="Aktualisieren"
-        color="neutral"
-        variant="outline"
-        size="sm"
-        :loading="status === 'pending'"
-        @click="refresh()"
-      />
-    </div>
+    <AppTopBar
+      ref="topBar"
+      title="LADV-Todos"
+      large-title
+      :back-label="back.label.value"
+      :back-to="back.to.value"
+      @back="back.goBack"
+    />
 
-    <!-- Laden -->
-    <div
-      v-if="status === 'pending'"
-      class="space-y-3"
-    >
-      <USkeleton
-        v-for="i in 5"
-        :key="i"
-        class="h-14 w-full"
-      />
-    </div>
+    <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
+      <!-- Ändern sich Höhen, `RegistrationLadvTodosSkeleton` nachziehen. -->
+      <div
+        v-if="groups?.length"
+        ref="list"
+      >
+        <section
+          v-for="{ event, todos: eventTodos } in groups"
+          :key="event.eventId"
+          :aria-labelledby="`${headingId}-${event.eventId}`"
+          class="pb-1 not-first:mt-3 not-first:border-t not-first:border-accented"
+        >
+          <div class="relative flex gap-3.5 px-4 pt-4.5">
+            <EventDayColumn
+              :date="event.eventDate"
+              :today="today"
+              show-month
+              class="w-10"
+            />
+            <div class="min-w-0 flex-1 pb-1">
+              <h2
+                :id="`${headingId}-${event.eventId}`"
+                class="text-[17px] leading-[23px] tracking-normal wrap-break-word"
+              >
+                <!-- Die Tippfläche reicht über den ganzen Kopf, der LADV-Button liegt darüber. -->
+                <NuxtLink
+                  :to="`/${event.eventId}`"
+                  class="outline-none after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                >{{ event.eventName }}</NuxtLink>
+              </h2>
+              <p
+                v-if="event.registrationDeadline"
+                class="mt-0.5 text-sm leading-5"
+                :class="DEADLINE_CLASSES[deadlineUrgency(event.registrationDeadline, today)]"
+              >
+                Meldeschluss {{ deadlineCountdown(event.registrationDeadline, today) }}
+              </p>
+            </div>
+            <UButton
+              v-if="event.ladvId"
+              :to="ladvMeldungLinks(event.ladvId).entry"
+              target="_blank"
+              label="LADV"
+              :aria-label="`LADV-Meldung für ${event.eventName} (öffnet in neuem Tab)`"
+              trailing-icon="i-ph-arrow-up-right"
+              color="neutral"
+              variant="outline"
+              class="relative h-9 shrink-0 self-start bg-transparent font-semibold after:absolute after:-inset-1"
+            />
+          </div>
 
-    <!-- Leer -->
-    <div
-      v-else-if="!todos?.length"
-      class="text-center py-20 text-muted space-y-3"
-    >
-      <UIcon
-        name="i-ph-check-circle"
-        class="size-12 mx-auto text-success opacity-60"
-      />
-      <p class="font-medium text-highlighted">
-        Keine offenen Todos
-      </p>
-      <p class="text-sm">
-        Alle LADV-Aktionen sind erledigt.
-      </p>
-    </div>
-
-    <!-- Tabelle -->
-    <div
-      v-else
-      class="rounded-md border border-default overflow-hidden overflow-x-auto"
-    >
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="bg-elevated border-b border-default">
-            <th
-              v-for="col in columns"
-              :key="col.key"
-              class="px-2 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
+          <ul>
+            <li
+              v-for="(todo, i) in eventTodos"
+              :key="todo.registrationId"
+              class="*:gap-3.5"
             >
-              {{ col.label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-default">
-          <tr
-            v-for="todo in todos"
-            :key="`${todo.registrationId}:${todo.type}`"
-            class="hover:bg-elevated/50 transition-colors"
-          >
-            <!-- Aktion -->
-            <td class="px-2 py-3">
-              <UButton
-                label="Details"
-                color="primary"
-                variant="soft"
-                size="xs"
-                trailing-icon="i-ph-arrow-right"
+              <!-- Die Trennlinie beginnt am Text. -->
+              <AppListRow
+                :title="personName(todo)"
+                :data-registration="todo.registrationId"
                 aria-haspopup="dialog"
+                :class="{ 'before:absolute before:top-0 before:right-4 before:left-17.5 before:h-px before:bg-(--ui-border-accented)': i }"
                 @click="openCoach(todo)"
-              />
-            </td>
-
-            <!-- Meldefrist -->
-            <td class="px-2 py-3 whitespace-nowrap">
-              <div
-                v-if="todo.registrationDeadline"
-                class="leading-tight"
-                :class="urgencyTextClass[deadlineUrgency(todo.registrationDeadline)]"
               >
-                <div class="text-sm font-medium">
-                  {{ formatDate(todo.registrationDeadline) }}
-                </div>
-                <div class="text-xs opacity-80">
-                  {{ deadlineRelative(todo.registrationDeadline) }}
-                </div>
-              </div>
-              <span
-                v-else
-                class="text-muted"
-              >–</span>
-            </td>
+                <template #leading>
+                  <RegistrationAvatar
+                    :person="todo"
+                    class="size-10 text-sm"
+                  />
+                </template>
+                <span
+                  v-for="step in ladvTodoSteps(todo.diff)"
+                  :key="step.type"
+                  class="block text-sm text-muted"
+                ><span
+                  class="font-semibold"
+                  :class="step.type === 'remove' ? 'text-(--status-negative)' : 'text-default'"
+                >{{ step.action }}</span> {{ step.text }}</span>
+              </AppListRow>
+            </li>
+          </ul>
+        </section>
+      </div>
 
-            <!-- Person -->
-            <td class="px-2 py-3 font-medium text-highlighted whitespace-nowrap">
-              {{ shortName(todo) }}
-            </td>
+      <AppEmptyState
+        v-else-if="groups"
+        accent
+        icon="i-ph-check-circle"
+        title="Alles gemeldet"
+        description="In LADV ist nichts zu tun."
+      />
 
-            <!-- Event -->
-            <td class="px-2 py-3">
-              <NuxtLink
-                :to="`/${todo.eventId}`"
-                class="font-medium text-highlighted hover:text-primary transition-colors"
-              >
-                {{ todo.eventName }}
-              </NuxtLink>
-            </td>
+      <AppEmptyState
+        v-else-if="status === 'error'"
+        role="alert"
+        icon="i-ph-wifi-slash"
+        title="LADV-Todos konnten nicht geladen werden"
+        description="Prüfe deine Verbindung und versuche es noch einmal."
+      >
+        <UButton
+          label="Erneut versuchen"
+          class="h-11 px-4 text-base font-bold"
+          @click="refresh()"
+        />
+      </AppEmptyState>
 
-            <!-- Datum -->
-            <td class="px-2 py-3 text-muted whitespace-nowrap">
-              {{ formatDate(todo.eventDate) ?? '–' }}
-            </td>
-
-            <!-- Typ -->
-            <td class="px-2 py-3">
-              <UBadge
-                :label="todo.type === 'register' ? 'Anmelden' : 'Abmelden'"
-                :color="todo.type === 'register' ? 'info' : 'error'"
-                variant="subtle"
-                size="sm"
-              />
-            </td>
-
-            <!-- Diff -->
-            <td class="px-2 py-3">
-              <div class="flex flex-wrap gap-1">
-                <LadvBadge
-                  v-for="entry in todo.diff"
-                  :key="`${entry.discipline}:${entry.ageClass}`"
-                  :discipline="entry.discipline"
-                  :age-class="entry.ageClass"
-                />
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <RegistrationLadvTodosSkeleton v-else />
     </div>
 
     <RegistrationCoachSheet
@@ -225,7 +195,7 @@ function deadlineRelative(deadline: string | null): string | null {
       :registration-id="coachTodo.registrationId"
       :person="coachTodo"
       :event-name="coachTodo.eventName"
-      :reload="reload"
+      :reload="reloadAfterSave"
       :return-focus="coachReturnFocus"
     />
   </div>

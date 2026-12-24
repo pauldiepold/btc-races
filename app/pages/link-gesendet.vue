@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
 
-definePageMeta({
-  title: 'Anmelde-Link gesendet',
-  colorMode: 'dark',
-})
+definePageMeta({ title: 'Link gesendet', layout: 'subpage', mobileNav: false })
+
+useSeoMeta({ title: 'Link gesendet | Berlin Track Club' })
 
 const { loggedIn, fetch: refreshSession } = useUserSession()
 const { pollClaim } = useLoginClaim()
 const route = useRoute()
 const loginTo = useLoginLink()
+const back = useBackLink(() => ({ to: loginTo.value, label: 'Login' }))
+
+const sentLinkEmail = useSentLinkEmail()
+const text = computed(() => sentLinkEmail.value
+  ? `Der Link ging an ${sentLinkEmail.value} und gilt 15 Minuten. Nichts da? Sieh auch im Spam nach.`
+  : 'Der Link ist unterwegs und gilt 15 Minuten.')
 
 const claimId = typeof route.query.claim === 'string' ? route.query.claim : null
-const isPolling = ref(false)
-const claimExpired = ref(false)
+const isPolling = ref(!!claimId)
 let stopPolling: (() => void) | null = null
 
 async function handleLoggedIn() {
@@ -30,18 +34,18 @@ watch(loggedIn, (isLoggedIn) => {
 
 onMounted(() => {
   if (!claimId) return
-  isPolling.value = true
   stopPolling = pollClaim(claimId, async (res) => {
     if (res.status === 'ready') {
       isPolling.value = false
       await refreshSession()
-      await navigateTo(res.redirect || '/')
+      await navigateTo(safeRedirectPath(res.redirect) ?? '/')
     }
     else if (res.status === 'expired') {
       isPolling.value = false
-      claimExpired.value = true
       stopPolling?.()
       stopPolling = null
+      // Ersetzt diese Seite: Mit Zurück käme man sonst wieder zum abgelaufenen Link.
+      await navigateTo(refusedLoginPath({ reason: 'expired', redirect: route.query.redirect }), { replace: true })
     }
   })
 })
@@ -49,100 +53,41 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopPolling?.()
   stopPolling = null
+  sentLinkEmail.value = null
 })
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 p-4">
-    <UPageCard class="w-full max-w-md">
-      <div class="flex flex-col items-center gap-4 text-center">
+  <div>
+    <AppTopBar
+      line-on-scroll
+      :back-label="back.label.value"
+      :back-to="back.to.value"
+      @back="back.goBack"
+    />
+    <AppHeroPage
+      icon="i-ph-paper-plane-tilt-bold"
+      title="Schau in dein Postfach"
+      :text="text"
+    >
+      <p
+        v-if="isPolling"
+        class="mb-2 flex items-center justify-center gap-2 text-sm font-semibold text-(--accent-text)"
+      >
         <UIcon
-          name="i-ph-paper-plane-tilt-bold"
-          class="size-16 text-primary anim-icon"
+          name="i-ph-circle-notch"
+          class="size-4.5 shrink-0 animate-spin"
         />
-        <h2
-          class="text-2xl font-bold font-display anim-item"
-          style="--delay: 80ms"
-        >
-          Anmelde-Link gesendet
-        </h2>
-        <p
-          class="text-muted anim-item"
-          style="--delay: 140ms"
-        >
-          Wir haben dir einen Anmelde-Link per E-Mail zugeschickt. Klicke auf den Link in der E-Mail, um dich anzumelden.
-        </p>
-        <p
-          v-if="isPolling"
-          class="text-sm text-primary anim-item"
-          style="--delay: 190ms"
-        >
-          Die App wartet auf deine Bestätigung – du kannst einfach in der Mail auf den Link tippen und zurück zur App wechseln.
-        </p>
-        <p
-          v-else-if="claimExpired"
-          class="text-sm text-error anim-item"
-          style="--delay: 190ms"
-        >
-          Der Anmelde-Link ist abgelaufen. Bitte fordere einen neuen an.
-        </p>
-        <p
-          v-else
-          class="text-sm text-dimmed anim-item"
-          style="--delay: 190ms"
-        >
-          Der Link ist 15 Minuten gültig.
-        </p>
-        <UButton
-          :to="loginTo"
-          color="neutral"
-          variant="outline"
-          class="mt-4 anim-item"
-          style="--delay: 240ms"
-        >
-          Zurück zum Login
-        </UButton>
-      </div>
-    </UPageCard>
+        Die App wartet auf deinen Tipp in der Mail
+      </p>
+      <UButton
+        :to="loginTo"
+        label="Andere Adresse verwenden"
+        color="neutral"
+        variant="outline"
+        block
+        class="h-12 bg-transparent text-base font-bold"
+      />
+    </AppHeroPage>
   </div>
 </template>
-
-<style scoped>
-@keyframes fly-in {
-  from {
-    opacity: 0;
-    transform: translate(8px, -8px) rotate(-12deg) scale(0.82);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.anim-icon {
-  animation: fly-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.anim-item {
-  animation: slide-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anim-icon,
-  .anim-item {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-  }
-}
-</style>

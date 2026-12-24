@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql, type SQL } from 'drizzle-orm'
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
@@ -21,6 +22,16 @@ const SEND_TIMEOUT_MS = 15_000
 const IN_FLIGHT_LEASE_MS = 5 * 60 * 1000
 /** D1 erlaubt max. 100 gebundene Parameter pro Query. */
 const INSERT_CHUNK_SIZE = 15 // 5 Parameter pro Zeile, mit Puffer
+
+/**
+ * Endgültig gescheitert: Die Queue versucht es nicht noch einmal. Das macht sie nur, solange
+ * Versuche übrig sind und der Versand läuft (`claimDeliveries`). Im Altbestand sind auch
+ * Versände abgeschlossen, deren Zustellungen noch Versuche übrig hätten.
+ */
+export const isFinalFailure = (jobStatus: AnySQLiteColumn) => and(
+  eq(schema.notificationDeliveries.status, 'failed'),
+  or(gte(schema.notificationDeliveries.attempts, MAX_ATTEMPTS), inArray(jobStatus, ['done', 'failed'])),
+)
 
 export interface ProcessQueueOptions {
   /** Transport einer einzelnen Zustellung. Wirft bei Fehlschlag. */
@@ -69,49 +80,56 @@ export async function processQueue(db: NotifyDb, options: ProcessQueueOptions): 
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY
 
-  const prepared = await prepareNewJobs(db, now)
+  const { prepared, withoutDeliveries } = await prepareNewJobs(db, now)
   await failStuckDeliveries(db, now)
   const claimed = await claimDeliveries(db, now, batchSize)
   const counts = await sendClaimedDeliveries(db, claimed, options.sendDelivery, concurrency)
-  const completed = await completeFinishedJobs(db, now)
+  const completed = withoutDeliveries + await completeFinishedJobs(db, now)
 
   return { prepared, ...counts, completed }
 }
 
 /**
- * Admin-Retry eines Jobs. Bereits gesendete Zustellungen bleiben unangetastet:
- * nur `failed`-Zustellungen gehen erneut in den Versand. Scheiterte schon das
- * Anlegen der Zustellungen, wird der Job komplett neu vorbereitet.
+ * Admin-Retry eines Jobs. Zurückgesetzt werden nur endgültig gescheiterte Zustellungen: Gesendetes
+ * geht nie erneut raus, und was die Queue noch selbst versucht, behält Versuche und Wartezeit.
+ * Scheiterte schon das Anlegen, beginnt der Job von vorn, auch wenn ein Teil der Zustellungen
+ * schon angelegt war. Sonst ginge er nur an diesen Teil.
+ * Läuft der Job noch und ist nichts endgültig gescheitert, ändert sich nichts.
  *
  * @returns `false`, wenn der Job nicht existiert.
  */
 export async function retryJob(db: NotifyDb, jobId: number): Promise<boolean> {
-  const job = await db.query.notificationJobs.findFirst({
-    where: eq(schema.notificationJobs.id, jobId),
-  })
-  if (!job) return false
+  const jobs = schema.notificationJobs
+  const deliveries = schema.notificationDeliveries
 
-  const [deliveryCount] = await db.select({ count: sql<number>`count(*)` })
-    .from(schema.notificationDeliveries)
-    .where(eq(schema.notificationDeliveries.jobId, jobId))
+  const ofJob = (condition: SQL | undefined) => db.select({ id: deliveries.id })
+    .from(deliveries)
+    .innerJoin(jobs, eq(jobs.id, deliveries.jobId))
+    .where(and(eq(deliveries.jobId, jobId), condition))
 
-  if (Number(deliveryCount?.count ?? 0) === 0) {
-    await db.update(schema.notificationJobs)
+  // In einer Transaktion: Zurückgesetzte Zustellungen eines abgeschlossenen Jobs nähme die Queue nie wieder auf.
+  const [found] = await db.batch([
+    db.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)),
+    // Von vorn nur, wenn noch keine Zustellung versucht wurde: Das Anlegen verwirft alle vorhandenen.
+    db.update(jobs)
       .set({ status: 'pending', attempts: 0, error: null, processedAt: null })
-      .where(eq(schema.notificationJobs.id, jobId))
-    return true
-  }
-
-  await db.update(schema.notificationDeliveries)
-    .set({ status: 'pending', attempts: 0, error: null, lastAttemptAt: null })
-    .where(and(
-      eq(schema.notificationDeliveries.jobId, jobId),
-      eq(schema.notificationDeliveries.status, 'failed'),
-    ))
-  await db.update(schema.notificationJobs)
-    .set({ status: 'processing', error: null })
-    .where(eq(schema.notificationJobs.id, jobId))
-  return true
+      .where(and(
+        eq(jobs.id, jobId),
+        eq(jobs.status, 'failed'),
+        notExists(ofJob(or(ne(deliveries.status, 'pending'), isNotNull(deliveries.lastAttemptAt)))),
+      )),
+    db.update(deliveries)
+      .set({ status: 'pending', attempts: 0, error: null, lastAttemptAt: null })
+      .where(inArray(deliveries.id, ofJob(isFinalFailure(jobs.status)))),
+    db.update(jobs)
+      .set({ status: 'processing', error: null })
+      .where(and(
+        eq(jobs.id, jobId),
+        inArray(jobs.status, ['done', 'failed']),
+        exists(ofJob(eq(deliveries.status, 'pending'))),
+      )),
+  ])
+  return found.length > 0
 }
 
 // ---------------------------------------------------------------------------
@@ -134,7 +152,8 @@ function parseStoredPayload(job: { type: NotificationType, payload: string }): S
   }
 }
 
-async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
+/** `withoutDeliveries`: Jobs, bei denen es nichts zu verschicken gab. Sie sind damit schon `done`. */
+async function prepareNewJobs(db: NotifyDb, now: Date): Promise<{ prepared: number, withoutDeliveries: number }> {
   // Lauf starb während des letzten Anlegeversuchs → aufgeben statt ewig `pending`.
   await db.update(schema.notificationJobs)
     .set({ status: 'failed', error: 'preparation aborted' })
@@ -160,6 +179,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
   })
 
   let prepared = 0
+  let withoutDeliveries = 0
   for (const job of eligible) {
     // Optimistisch beanspruchen: ein parallel laufender Lauf bekommt den Job nicht.
     const claimed = await db.update(schema.notificationJobs)
@@ -178,6 +198,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
         .set({ status: taskCount === 0 ? 'done' : 'processing', error: null, processedAt: now })
         .where(eq(schema.notificationJobs.id, job.id))
       prepared++
+      if (taskCount === 0) withoutDeliveries++
     }
     catch (e) {
       const giveUp = job.attempts + 1 >= MAX_ATTEMPTS
@@ -190,7 +211,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
         .where(eq(schema.notificationJobs.id, job.id))
     }
   }
-  return prepared
+  return { prepared, withoutDeliveries }
 }
 
 /** Inaktive Mitglieder erhalten keinerlei Notifications (ADR-0003). Max. ~90 IDs pro Aufruf (D1). */
@@ -389,10 +410,11 @@ async function sendClaimedDeliveries(
 
 async function completeFinishedJobs(db: NotifyDb, now: Date): Promise<number> {
   const d = schema.notificationDeliveries
+  const isOpen = or(eq(d.status, 'pending'), and(eq(d.status, 'failed'), lt(d.attempts, MAX_ATTEMPTS)))
   const rows = await db.select({
     jobId: schema.notificationJobs.id,
     total: sql<number>`count(${d.id})`,
-    open: sql<number>`coalesce(sum(case when ${d.status} = 'pending' or (${d.status} = 'failed' and ${d.attempts} < ${MAX_ATTEMPTS}) then 1 else 0 end), 0)`,
+    open: sql<number>`coalesce(sum(case when ${isOpen} then 1 else 0 end), 0)`,
     sent: sql<number>`coalesce(sum(case when ${d.status} = 'sent' then 1 else 0 end), 0)`,
     failed: sql<number>`coalesce(sum(case when ${d.status} = 'failed' then 1 else 0 end), 0)`,
   })
@@ -414,14 +436,21 @@ async function completeFinishedJobs(db: NotifyDb, now: Date): Promise<number> {
     }
     if (Number(row.open) > 0) continue
     const allFailed = Number(row.sent) === 0 && Number(row.failed) > 0
-    await db.update(schema.notificationJobs)
+    // Seit dem Lesen kann `retryJob` Zustellungen zurückgesetzt haben. In einem abgeschlossenen
+    // Job nähme die Queue sie nie wieder auf.
+    const closed = await db.update(schema.notificationJobs)
       .set({
         status: allFailed ? 'failed' : 'done',
         error: allFailed ? 'all deliveries failed' : null,
         processedAt: now,
       })
-      .where(eq(schema.notificationJobs.id, row.jobId))
-    completed++
+      .where(and(
+        eq(schema.notificationJobs.id, row.jobId),
+        eq(schema.notificationJobs.status, 'processing'),
+        notExists(db.select({ id: d.id }).from(d).where(and(eq(d.jobId, row.jobId), isOpen))),
+      ))
+      .returning({ id: schema.notificationJobs.id })
+    completed += closed.length
   }
   return completed
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atNoon, dayMonthLabel, dayRangeLabel, shortDateLabel, shortMonthLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
+import { atNoon, dayMonthLabel, dayRangeLabel, daysSince, shortDateLabel, shortMonthLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
 
 describe('atNoon', () => {
   it.each(['2026-01-01', '2026-03-29', '2026-10-25', '2026-12-31'])('keeps the calendar day in Berlin: %s', (day) => {
@@ -45,5 +45,20 @@ describe('dayRangeLabel', () => {
   ])('names both days %s', (_, first, last, short, withYear) => {
     expect(dayRangeLabel(first, last)).toBe(short)
     expect(dayRangeLabel(first, last, { year: true })).toBe(withYear)
+  })
+})
+
+describe('daysSince', () => {
+  // 00:30 am 26. Oktober in Berlin, am Tag nach der Zeitumstellung
+  const now = new Date('2026-10-25T23:30:00Z')
+
+  it.each([
+    ['the same day', '2026-10-25T23:10:00Z', 0],
+    ['minutes before midnight', '2026-10-25T22:50:00Z', 1],
+    ['before the clocks changed', '2026-10-24T12:00:00Z', 2],
+    ['the year before', '2025-10-26T12:00:00Z', 365],
+    ['a later day', '2026-10-27T12:00:00Z', -1],
+  ])('counts calendar days in Berlin: %s', (_, at, expected) => {
+    expect(daysSince(new Date(at), now)).toBe(expected)
   })
 })

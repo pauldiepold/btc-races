@@ -18,6 +18,10 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/beitraege/neu?raum=training', 'Neuer Beitrag'],
     ['/beitraege/42/bearbeiten', 'Beitrag bearbeiten'],
     ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
+    ['/admin/ladv-todos', 'LADV-Todos'],
+    ['/admin/mitglieder?suche=anna', 'Mitglieder'],
+    ['/admin/versand', 'Versand'],
+    ['/admin/system', 'System'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {
     expect(resolveBackLink({ previous, current: '/xyz789', fallback: eventFallback }))
       .toEqual({ kind: 'history', label })
@@ -84,10 +88,24 @@ describe('resolveBackLink – Fallback', () => {
     expect(resolveBackLink({ previous: '/xyz789?a=1', current: '/xyz789', fallback: eventFallback }).kind).toBe('fallback')
   })
 
-  it('unbekannter Vorgänger (z. B. Login, Admin, Bearbeiten) → Fallback', () => {
-    for (const previous of ['/login', '/admin/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
+  it('unbekannter Vorgänger (z. B. Login, alte Admin-Adresse, Bearbeiten) → Fallback', () => {
+    for (const previous of ['/login', '/login/abgelaufen', '/admin', '/admin/sync', '/admin/mitglieder/7', '/superuser/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
+  })
+})
+
+describe('resolveBackLink – Verwaltung', () => {
+  const fallback = { to: '/profil', label: 'Profil' }
+
+  it('Direkteinstieg → Profil', () => {
+    expect(resolveBackLink({ previous: null, current: '/admin/system', fallback }))
+      .toEqual({ kind: 'fallback', to: '/profil', label: 'Profil' })
+  })
+
+  it('aus dem Profil kommend → History-Zurück dorthin', () => {
+    expect(resolveBackLink({ previous: '/profil', current: '/admin/versand', fallback }))
+      .toEqual({ kind: 'history', label: 'Profil' })
   })
 })
 

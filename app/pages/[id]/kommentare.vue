@@ -15,7 +15,10 @@ const back = useBackLink({ to: `/${id}`, label: 'Zurück zum Event' })
 const router = useRouter()
 function openEvent() {
   if (isSamePath(window.history.state?.back, `/${id}`)) router.back()
-  else router.push(`/${id}`)
+  else {
+    markLeavingPage()
+    router.push(`/${id}`)
+  }
 }
 
 const { loaded: eventLoaded, event, reload: reloadEvent, reloadAfterChange, refresh: refreshEvent } = useEventDetail(id)

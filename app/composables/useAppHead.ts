@@ -1,3 +1,5 @@
+import { startupImagePath, STARTUP_SCREENS } from '~~/shared/data/startup-images'
+
 /** Angaben im `head`, die jede Ansicht braucht: `app.vue` und die Fehlerseite, die ohne sie auskommen muss. */
 export function useAppHead() {
   // Statusleiste in der Farbe der Kopfleiste (`--ui-bg`). Ändert sie sich, auch das Manifest in `nuxt.config.ts` nachziehen.
@@ -13,6 +15,11 @@ export function useAppHead() {
       { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { name: 'apple-mobile-web-app-title', content: 'Berlin Track Club' },
     ],
+    link: STARTUP_SCREENS.map(screen => ({
+      rel: 'apple-touch-startup-image',
+      href: startupImagePath(screen),
+      media: `screen and (device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: portrait)`,
+    })),
     htmlAttrs: {
       lang: 'de',
     },

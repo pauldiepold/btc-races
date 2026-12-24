@@ -19,7 +19,10 @@ const back = useBackLink({ to: path, label: 'Zurück zum Beitrag' })
 /** Zum Beitrag, ohne dass Zurück von dort wieder hierher führt. */
 async function leaveForPost() {
   if (import.meta.client && isSamePath(window.history.state?.back, path)) router.back()
-  else await navigateTo(path, { replace: true })
+  else {
+    if (import.meta.client) markLeavingPage()
+    await navigateTo(path, { replace: true })
+  }
 }
 
 const { loaded, thread, isMissing, refresh, reload, fromCache, applyEdit } = useThreadPost(id, { lazy: false })

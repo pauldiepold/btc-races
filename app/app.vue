@@ -25,7 +25,7 @@ const usesBottomEdge = computed(() => route.meta.mobileNav === false)
       duration: 3000,
       progress: false,
       // Unter der Kopfleiste, damit deren Knöpfe frei bleiben. Unten lägen Navigation, Anmelde-Leiste und Tastatur.
-      ui: { viewport: 'top-[calc(max(var(--ui-header-height),var(--app-top-bar-bottom))+0.5rem)] max-w-88' },
+      ui: { viewport: 'app-toaster top-[calc(max(var(--ui-header-height),var(--app-top-bar-bottom))+0.5rem)] max-w-88' },
     }"
   >
     <!-- Nicht `NuxtPwaAssets`: Das setzt ein eigenes `theme-color` und überschriebe die gewählte Darstellung. -->

@@ -81,6 +81,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => resizeObserver?.disconnect())
 
+const heading = useTemplateRef<HTMLElement>('heading')
+defineExpose({
+  /** Die Überschrift einer Unterseite, als Ziel für den Fokus, wenn das Bedienelement auf der Seite weg ist. */
+  focusTarget: () => heading.value,
+})
+
 const searchField = useTemplateRef('searchField')
 let searchTrigger: HTMLElement | null = null
 
@@ -170,7 +176,9 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
       >
         <h1
           v-if="title !== undefined"
-          class="truncate text-[17px] leading-tight font-semibold text-highlighted"
+          ref="heading"
+          tabindex="-1"
+          class="truncate text-[17px] leading-tight font-semibold text-highlighted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           :class="largeTitle ? 'lg:text-[30px] lg:leading-[1.15] lg:font-bold lg:tracking-[-0.025em] lg:text-default' : ''"
         >
           {{ title }}

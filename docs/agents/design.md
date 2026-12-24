@@ -23,7 +23,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - Kleine graue Schrift auf farbiger oder grauer Fläche: `text-(--surface-text-muted)`. `text-muted` hat dort im hellen Modus zu wenig Kontrast.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
-- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. Die Inhalte der Verwaltungsseiten (`/admin/…`) sind noch nicht umgestellt. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
+- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. Mitglieder, Versand und System (`/admin/…`) sind noch nicht umgestellt. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
 - Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß bleiben Titel, die einen ganzen Teil der Seite einleiten, etwa „Kommentare“ und „Details“ auf der Event-Seite.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 
@@ -50,11 +50,12 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
 | Schwebendes am unteren Rand | `AppFloating`, Fläche mit `floating-surface`. Den Verlauf, der mobil den Text darunter verdeckt, bringt es mit |
 | Datum eines Events als Kalenderblatt | `EventDateTile`, groß neben einem Titel oder `small` in Listen. Inhalt aus `eventDateBlock` (mit den Zeilen daneben) oder `eventDateTile`; das volle Datum als `sr-only` dazu |
-| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations` und `useThreadList`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
+| Daten über das Verlassen der Seite hinaus behalten | Listen: `useCachedList`, Vorbilder `useEventList`, `useMyRegistrations`, `useThreadList` und `useLadvTodos`. Ein Event: `useEventCache` (Detail, Kommentare, Bearbeiten). Ein Beitrag: `useThreadPost`. Für beide räumt `useRouteCache` auf, sobald man die genannten Seiten verlässt. Darunter liegt `useDataCache` |
 | Filterleiste einer Liste, am Desktop mit Suchfeld | `AppFilterBar`, Einträge als `options`, das Suchfeld über `v-model:search`; weitere Buttons in den Slot. Vorbilder `EventFilterBar` und `ThreadsThreadFilterBar` |
 | Filter in der Adresse | `useListFilter` mit eigenem `parse` und `toQuery` (Helfer in `filter-query.ts`), Vorbilder `useEventFilter` mit `event-filter.ts` und `useThreadFilter` mit `thread-filter.ts`. Nur nach Art: `useCategoryFilter` |
 | „Heute“, „Gestern“ und Fristen in Listen, die über Mitternacht offen bleiben | `today` aus `useEventList`, `useMyRegistrations` oder `useThreadList` (alle `useToday`), an die reinen Funktionen als `now` übergeben. Formulare mit Datum (`EventForm`, LADV-Import) und die Event-Seite nehmen `useToday` direkt. Die übrigen Seiten rechnen mit der Uhrzeit beim Rendern |
 | Chat eines Threads mit fester Eingabe | `ThreadsThreadChat`: `start` legt fest, ob die Seite am Anfang oder am Ende beginnt, Inhalt darüber in den Slot `intro`. Vorbilder Kommentar-Seite (Ende) und Beitrag (Anfang) |
+| Wochentag und Tag eines Events als Spalte links | `EventDayColumn`, „Heute“ in Gelb, mit `show-month` samt Monat; Breite per `class`. Steckt in `EventRowBase` |
 | Event als Zeile zeigen | `EventRowBase` (Vorbilder `EventListRow` und `MyRegistrationRow`), nach Monaten in `EventMonthSections`, Platzhalter `EventMonthSkeleton`; ohne `id` nicht antippbar, `show-month`, wo kein Monat darüber steht (`EventLadvPreview`) |
 | Statusfarben | `REGISTRATION_STATUS_CLASSES`, darunter die Tokens `--status-*` |
 | Disziplinen wählen | `RegistrationDisciplinePicker` mit `disciplineOptions` |
@@ -88,7 +89,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 
 ## Liste im Speicher
 
-- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge).
+- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge, LADV-Todos). Ist sie auf einer Seite nur Zusatz, etwa als Zahl im Profil: ohne `staleTitle`, dann gibt es keinen Toast, und `outdated` sagt, wann ein fester Text ohne Zahl hingehört.
 - Auf der Seite selbst mit `update` neu laden. `refresh` leert bei einem Fehler die Liste und ist nur für „Erneut versuchen“ ohne Liste.
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.
@@ -104,6 +105,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - `plugins/sheet-history.client.ts` muss vor dem Router-Plugin laufen (`order`), sonst verlässt Zurück die Seite.
 - Bei offenem Sheet schließt `router.back()` nur das Sheet. Soll es samt Seite zurückgehen (Beitrag gelöscht), `$sheetHistory.leavePage()` nehmen. `navigateTo` räumt die Einträge selbst weg.
 - Öffnet ein Sheet aus einem anderen, das dabei schließt, braucht es `returnFocus`. Als Ziel nie einen inaktiven Reiter nehmen: `UTabs` wechselt sonst dorthin.
+- Verschwindet mit dem Speichern die angetippte Zeile, führt `returnFocus` zur nächsten, sonst zur Überschrift (`focusTarget` aus `AppTopBar`). Vorbild `app/pages/admin/ladv-todos.vue`.
 - Sheets je Person mit `:key` einhängen und erst nach `nextTick` öffnen (Vorbild `openCoach`), sonst schließt ein noch laufendes Speichern die nächste Ansicht.
 - Beim Schließen eines Sheets stellt der Browser sonst den Scroll-Stand von vor dem Öffnen her. `sheet-history.client.ts` setzt deshalb `history.scrollRestoration` auf `manual` und erst zwei Frames nach `popstate` zurück. Der Wert gilt je Verlaufseintrag.
 

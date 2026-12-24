@@ -14,8 +14,8 @@ interface CachedListOptions {
   key: string
   url: string
   query?: Record<string, string>
-  /** Titel des Toasts, wenn das Neuladen scheitert. */
-  staleTitle: string
+  /** Titel des Toasts, wenn das Neuladen scheitert. Ohne gibt es keinen: für Stellen, an denen die Liste nur Zusatz ist (`outdated`). */
+  staleTitle?: string
   /** Auch neu laden, wenn die App wieder nach vorn kommt. Sonst wird dann nur ein gescheiterter Versuch nachgeholt. */
   reloadOnForeground?: boolean
 }
@@ -38,7 +38,14 @@ export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForegrou
   const loaded = useFetch(url, { key, query, lazy: !returning, getCachedData }) as AsyncData<T | undefined, FetchError | undefined>
   const { data, status, refresh } = loaded
 
+  /** Lädt neu wie `update`, aber ohne Toast. `false`, wenn der gezeigte Stand älter als der Aufruf ist. */
   const reload = createReload(() => $fetch<T>(url, { query }) as Promise<T>)
+
+  /** Das letzte Neuladen ist gescheitert, zu sehen ist ein älterer Stand. */
+  const outdated = ref(false)
+  watch(data, () => {
+    outdated.value = false
+  })
 
   let left = false
   onBeforeUnmount(() => {
@@ -49,7 +56,9 @@ export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForegrou
   async function update() {
     // Noch nie geladen: `refresh` ersetzt auch eine Anfrage, die gerade läuft.
     if (!data.value) return refresh()
-    if (await reload() || left) return
+    if (await reload()) return
+    outdated.value = true
+    if (left || !staleTitle) return
     // Feste `id`: Wer ohne Netz hin und her wechselt, sammelt keine Toasts an.
     toast.add({
       id: `${key}-stale`,
@@ -80,5 +89,5 @@ export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForegrou
     document.removeEventListener('visibilitychange', onVisibilityChange)
   })
 
-  return { loaded, data, status, refresh, update }
+  return { loaded, data, status, outdated: readonly(outdated), refresh, update, reload }
 }

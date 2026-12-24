@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import type { EventBasics } from '~~/shared/types/events'
-import { atNoon, shortMonthLabel } from '~~/shared/utils/calendar-day'
-import { eventDayColumn, eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
+import { eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 
@@ -43,7 +42,6 @@ const STATUS_ICONS: Record<RegistrationStatus, { icon: string, label: string, cl
 }
 
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
-const day = computed(() => eventDayColumn(props.event.date, props.today))
 const when = computed(() => eventRowWhen(props.event))
 const location = computed(() => shortEventLocation(props.event.location))
 const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STATUS_ICONS[props.status] : null)
@@ -56,21 +54,12 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STA
     class="relative flex gap-3.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-default lg:px-4"
     :class="{ 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-accented': event.id }"
   >
-    <span class="w-[34px] shrink-0 pt-4 text-center font-display">
-      <!-- „Heute“ ist 4 px niedriger, die gelbe Fläche 4 px höher: So bleibt jede Zeile gleich hoch. -->
-      <span
-        class="-mx-1.5 block text-[13px] font-medium"
-        :class="day.isToday ? 'leading-[14px] text-(--accent-text)' : 'leading-[18px] text-muted'"
-      >{{ day.weekday }}</span>
-      <span
-        class="block text-2xl font-bold tabular-nums"
-        :class="day.isToday ? 'rounded-md bg-primary leading-8 text-on-primary' : 'leading-7'"
-      >{{ day.day }}</span>
-      <span
-        v-if="showMonth && event.date"
-        class="block text-[13px] leading-[18px] font-medium text-muted"
-      >{{ shortMonthLabel(atNoon(event.date)) }}</span>
-    </span>
+    <EventDayColumn
+      :date="event.date"
+      :today="today"
+      :show-month="showMonth"
+      class="w-[34px] pt-4"
+    />
 
     <span
       class="min-w-0 flex-1 py-4 text-sm leading-5 text-muted"

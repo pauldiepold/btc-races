@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ladvTodosSummary } from '~~/shared/utils/ladv-todos'
+
 definePageMeta({ title: 'Profil', layout: 'subpage' })
 
 useHead({ title: 'Profil | Berlin Track Club' })
@@ -21,6 +23,13 @@ const pushDescription = computed(() => {
   if (!isStateKnown.value) return 'Push und E-Mail'
   return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
 })
+
+const ladvTodos = isAdmin.value ? useLadvTodos({ extra: true }) : undefined
+/** Beim ersten Laden und bei Fehlern ohne Zahl. */
+const ladvTodosDescription = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
+  ? ladvTodosSummary(ladvTodos.todos.value, ladvTodos.today.value)
+  : 'Offene An- und Abmeldungen',
+)
 
 const logoutOpen = ref(false)
 const managementId = useId()
@@ -121,7 +130,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           <AppListRow
             icon="i-ph-list-checks"
             title="LADV-Todos"
-            description="Offene An- und Abmeldungen"
+            :description="ladvTodosDescription"
             to="/admin/ladv-todos"
             class="min-h-16"
           />

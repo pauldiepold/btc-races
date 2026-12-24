@@ -138,7 +138,8 @@ function openLogout() {
                     :name="ADMIN_PAGE_ICONS[page.path]"
                     class="size-5 shrink-0"
                   />
-                  {{ page.label }}
+                  <span class="flex-1">{{ page.label }}</span>
+                  <RegistrationLadvTodoCount v-if="page.path === '/admin/ladv-todos'" />
                 </NuxtLink>
               </div>
             </template>

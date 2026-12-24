@@ -1,5 +1,6 @@
 import type { NotificationJobListItem, NotificationSummary, NotificationType } from '../types/notifications'
 import { daysSince, shortDayMonthLabel, weekdayLabel, withYear } from './calendar-day'
+import { counted } from './counted'
 import { berlinDay } from './deadlines'
 
 /** Texte der Seite „Versand“ und ihrer Zeile im Profil. */
@@ -24,8 +25,6 @@ export const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>
   reminder_deadline_athlete: 'Meldeschluss, an Mitglieder',
   reminder_deadline_admin: 'Meldeschluss, an Admins',
 }
-
-const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export interface NotificationJobDay<T> {
   /** Kalendertag in Berlin, etwa „2026-12-21“ */

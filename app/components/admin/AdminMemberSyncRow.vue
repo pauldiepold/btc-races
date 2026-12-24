@@ -25,12 +25,11 @@ async function sync(confirmedDeactivations?: number) {
   }
 }
 
-const { loading, lines: resultLines, start } = useRowAction(async () => memberSyncLines(await sync()))
+const { loading, lines: resultLines, failed, start } = useRowAction(async () => memberSyncLines(await sync()))
 
 const lines = computed(() => props.missingMembers
   ? [...resultLines.value, { kind: 'warning' as const, text: missingMembersLabel(props.missingMembers) }]
   : resultLines.value)
-const failed = computed(() => resultLines.value.some(line => line.kind === 'error'))
 
 // ─── Notbremse übergehen ──────────────────────────────────────────────────────
 /** Steht fest, solange die Rückfrage offen ist: Genau diese Zahl wird bestätigt. */

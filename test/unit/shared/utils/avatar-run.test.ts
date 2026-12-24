@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadAvatars, UnreadableImageError } from '~~/shared/utils/avatar-run'
+import { avatarActionLabel, avatarCounts, emptyAvatarRun, loadAvatars, openAvatars, UnreadableImageError } from '~~/shared/utils/avatar-run'
 
 const person = (id: number) => ({ id })
 const names = (people: { id: number }[]) => people.map(({ id }) => id)
@@ -64,5 +64,36 @@ describe('loadAvatars', () => {
 
     expect(names(result.loaded)).toEqual([1])
     expect(load).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('what is left to load', () => {
+  const pending = (id: number, outdated = false) => ({ id, firstName: `P${id}`, lastName: null, outdated })
+  const known = ({ withoutImage = [], justLoaded = [] }: { withoutImage?: number[], justLoaded?: number[] } = {}) =>
+    ({ withoutImage: new Set(withoutImage), justLoaded: new Set(justLoaded) })
+  const avatars = { loaded: 17, pending: [pending(1), pending(2), pending(3, true), pending(4, true)] }
+
+  it('leaves out what was just loaded and what Campai does not have', () => {
+    expect(names(openAvatars(avatars.pending, known()))).toEqual([1, 2, 3, 4])
+    expect(names(openAvatars(avatars.pending, known({ withoutImage: [1], justLoaded: [3] })))).toEqual([2, 4])
+  })
+
+  it('counts missing and outdated avatars separately', () => {
+    expect(avatarCounts(avatars, known())).toEqual({ loaded: 17, missing: 2, outdated: 2, withoutImage: 0 })
+  })
+
+  it('counts what was just loaded as loaded, even before the server says so', () => {
+    expect(avatarCounts(avatars, known({ withoutImage: [1], justLoaded: [2, 3] })))
+      .toEqual({ loaded: 19, missing: 0, outdated: 1, withoutImage: 1 })
+  })
+
+  it('names the next step', () => {
+    const failed = (...ids: number[]) => ({ ...emptyAvatarRun<{ id: number }>(), failed: ids.map(id => ({ person: person(id), reason: 'Keine Verbindung' })) })
+
+    expect(avatarActionLabel([], emptyAvatarRun())).toBe('Alle geladen')
+    expect(avatarActionLabel([person(1), person(2)], emptyAvatarRun())).toBe('2 laden')
+    // Angehalten: Es sind auch welche offen, die noch gar nicht dran waren.
+    expect(avatarActionLabel([person(1), person(2)], failed(1))).toBe('2 laden')
+    expect(avatarActionLabel([person(1), person(2)], failed(1, 2))).toBe('Nochmal')
   })
 })

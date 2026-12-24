@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SyncLadvEventsResult, SyncMembersResult } from '~~/shared/types/system'
 import {
+  actionErrorMessage,
   avatarCountsLabel,
   avatarRunLines,
   createdThreadsLabel,
@@ -10,7 +11,6 @@ import {
   memberSyncLines,
   missingMembersLabel,
   pushReachLabel,
-  syncErrorMessage,
   testPushQuestion,
   testPushResultLabel,
 } from '~~/shared/utils/system-status'
@@ -99,18 +99,22 @@ describe('ladvSyncLines', () => {
   })
 })
 
-describe('syncErrorMessage', () => {
+describe('actionErrorMessage', () => {
   it('shows the message of the server when the source does not answer', () => {
     const error = { statusCode: 502, data: { message: 'Campai ist gerade nicht erreichbar.' } }
-    expect(syncErrorMessage(error)).toBe('Campai ist gerade nicht erreichbar.')
+    expect(actionErrorMessage(error)).toBe('Campai ist gerade nicht erreichbar.')
   })
 
   it.each([
     [{ statusCode: 500, data: { message: 'Server Error' } }],
+    [{ statusCode: 403, data: { message: 'Forbidden' } }],
     [{ statusCode: 502 }],
-    [new TypeError('Failed to fetch')],
-  ])('never shows technical messages (%o)', (error) => {
-    expect(syncErrorMessage(error)).toBe('Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.')
+  ])('neither shows technical messages nor blames the connection when the server answered (%o)', (error) => {
+    expect(actionErrorMessage(error)).toBe('Das hat nicht geklappt. Versuche es später noch einmal.')
+  })
+
+  it('points to the connection when no answer came', () => {
+    expect(actionErrorMessage(new TypeError('Failed to fetch'))).toBe('Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.')
   })
 })
 
@@ -164,8 +168,8 @@ describe('superuser actions', () => {
   })
 
   it('names the result of a test push, with expired and failed devices only if there are any', () => {
-    expect(testPushResultLabel({ subscriptions: 13, sent: 13, expired: 0, failed: 0 })).toBe('An 13 von 13 Geräten verschickt')
-    expect(testPushResultLabel({ subscriptions: 13, sent: 10, expired: 1, failed: 2 }))
+    expect(testPushResultLabel({ subscriptions: 13, users: 11, sent: 13, expired: 0, failed: 0 })).toBe('An 13 von 13 Geräten verschickt')
+    expect(testPushResultLabel({ subscriptions: 13, users: 11, sent: 10, expired: 1, failed: 2 }))
       .toBe('An 10 von 13 Geräten verschickt · 1 abgelaufen · 2 fehlgeschlagen')
   })
 

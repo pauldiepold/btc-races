@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import type { Client, InStatement } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { notify, type NotifyDb } from '~~/server/notifications/service'
 import { processQueue, retryJob, type OutgoingDelivery } from '~~/server/notifications/process'
@@ -190,6 +191,16 @@ describe('processQueue — Massenversand in Chunks', () => {
 })
 
 describe('processQueue — Robustheit', () => {
+  it('counts a job without recipients as completed', async () => {
+    const admin = await seedUser({ suffix: 'admin' })
+    const jobId = await announce([], admin.userId)
+
+    const result = await processQueue(db, { sendDelivery: recordingSender().sendDelivery, now: () => T0 })
+
+    expect(await loadJobStatus(testDb, jobId)).toBe('done')
+    expect(result).toEqual({ prepared: 1, sent: 0, failed: 0, skipped: 0, completed: 1 })
+  })
+
   it('gives up on a job whose preparation crashed on the last attempt', async () => {
     const admin = await seedUser({ suffix: 'admin' })
     const jobId = await announce(await seedUsers(1), admin.userId)
@@ -290,6 +301,42 @@ describe('retryJob — Admin-Retry', () => {
     }
 
     expect([...sender.sent].sort()).toEqual(members.map(m => `email:${m.userId}`).sort())
+    expect(await loadJobStatus(testDb, jobId)).toBe('done')
+  })
+
+  it('still sends what is retried while a run is closing the job', async () => {
+    const admin = await seedUser({ suffix: 'admin' })
+    const [broken] = await seedUsers(1)
+    const jobId = await announce([broken!], admin.userId)
+    const down = recordingSender({ failFor: () => true })
+    for (const minute of [0, 5]) await processQueue(db, { sendDelivery: down.sendDelivery, now: () => minutesLater(minute) })
+
+    // Nach dem dritten Fehlschlag liest der Lauf den Job als fertig. Bevor er ihn abschließt, kommt der Retry.
+    const client = (testDb.db as unknown as { $client: Client }).$client
+    const execute = client.execute.bind(client)
+    let lastAttemptFailed = false
+    vi.spyOn(client, 'execute').mockImplementation(async (statement: InStatement) => {
+      const sqlText = typeof statement === 'string' ? statement : statement.sql
+      if (lastAttemptFailed && sqlText.startsWith('update "notification_jobs"')) {
+        lastAttemptFailed = false
+        await retryJob(db, jobId)
+      }
+      return execute(statement)
+    })
+    const { completed } = await processQueue(db, {
+      sendDelivery: async () => {
+        lastAttemptFailed = true
+        throw new Error('provider down')
+      },
+      now: () => minutesLater(15),
+    })
+    expect(lastAttemptFailed).toBe(false)
+    expect(completed).toBe(0)
+
+    const up = recordingSender()
+    await processQueue(db, { sendDelivery: up.sendDelivery, now: () => minutesLater(16) })
+
+    expect(up.sent).toEqual([`email:${broken!.userId}`])
     expect(await loadJobStatus(testDb, jobId)).toBe('done')
   })
 

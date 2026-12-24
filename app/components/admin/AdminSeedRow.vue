@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Datenbank löschen und mit Testdaten füllen. Auf dem Live-Deployment nicht zeigen, der Server lehnt es dort auch ab. */
+/** Events, Anmeldungen und Mitglieder löschen und neu anlegen (`runSeed`). Auf dem Live-Deployment nicht zeigen, der Server lehnt es dort auch ab. */
 const { open, loading, problem, confirm } = useConfirmedAction({
   failedTitle: 'Testdaten wurden nicht angelegt',
   run: async () => {
@@ -15,16 +15,16 @@ const { open, loading, problem, confirm } = useConfirmedAction({
   <AppListRow
     icon="i-ph-database"
     title="Testdaten neu anlegen"
-    description="Löscht vorher die ganze Datenbank"
+    description="Löscht vorher Events, Anmeldungen und Mitglieder"
     destructive
     aria-haspopup="dialog"
     @click="open = true"
   />
   <AppConfirm
     v-model:open="open"
-    title="Datenbank löschen und neu füllen?"
-    description="Alle Events, Anmeldungen und Beiträge auf Preview gehen verloren. Danach stehen dort nur Testdaten."
-    confirm-label="Löschen und neu füllen"
+    title="Testdaten neu anlegen?"
+    description="Alle Events samt Kommentaren, Anmeldungen und Mitglieder auf Preview werden gelöscht und neu angelegt. Beiträge bleiben, aber ohne Autor."
+    confirm-label="Löschen und neu anlegen"
     destructive
     :loading="loading"
     :cancel-disabled="loading"

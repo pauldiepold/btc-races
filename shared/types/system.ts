@@ -41,6 +41,18 @@ export type PendingAvatar = {
   outdated: boolean
 }
 
+/** Alle mit Push verbundenen Geräte, ohne Blick auf die Einstellungen. */
+export type PushReach = { members: number, devices: number }
+
+/** Ergebnis eines Push an alle Geräte. */
+export type PushBroadcastStats = {
+  subscriptions: number
+  users: number
+  sent: number
+  expired: number
+  failed: number
+}
+
 /** Stand der Seite „System“ (`/api/admin/system-status`). */
 export type SystemStatus = {
   lastMemberSync: string | null
@@ -51,6 +63,6 @@ export type SystemStatus = {
   /** Nur für Superuser. */
   superuser: {
     eventsWithoutThread: number
-    push: { members: number, devices: number }
+    push: PushReach
   } | null
 }

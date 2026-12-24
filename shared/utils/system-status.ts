@@ -1,6 +1,7 @@
-import type { PendingAvatar, SyncLadvEventsResult, SyncMembersResult, SystemStatus } from '../types/system'
+import type { PendingAvatar, PushBroadcastStats, PushReach, SyncLadvEventsResult, SyncMembersResult } from '../types/system'
 import type { AvatarRun } from './avatar-run'
 import { daysSince, shortDayMonthLabel, timeLabel, withYear } from './calendar-day'
+import { counted } from './counted'
 import { berlinDay } from './deadlines'
 import { memberCountLabel } from './member-list'
 import { personName } from './person-name'
@@ -12,8 +13,6 @@ export interface ActionLine {
   kind: 'success' | 'warning' | 'error'
   text: string
 }
-
-const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 const joined = (...parts: (string | false)[]) => parts.filter(Boolean).join(' · ')
 
@@ -56,9 +55,11 @@ export function ladvSyncLines({ stats: { synced, updated, cancelled, errors } }:
 }
 
 /** Nur 502 trägt eine Meldung für die Oberfläche (Campai oder LADV antwortet nicht), alles andere ist technisch. */
-export function syncErrorMessage(err: unknown): string {
+export function actionErrorMessage(err: unknown): string {
   const { statusCode, data } = (err ?? {}) as { statusCode?: number, data?: { message?: string } }
-  return (statusCode === 502 && data?.message) || 'Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.'
+  // Ohne Status kam keine Antwort.
+  if (!statusCode) return 'Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.'
+  return (statusCode === 502 && data?.message) || 'Das hat nicht geklappt. Versuche es später noch einmal.'
 }
 
 /** „17 geladen · 2 fehlen · 1 veraltet“ */
@@ -93,8 +94,6 @@ export function avatarRunLines({ loaded, withoutImage, failed }: AvatarRun<Pendi
   return lines
 }
 
-type PushReach = NonNullable<SystemStatus['superuser']>['push']
-
 /** „11 Mitglieder auf 13 Geräten“ */
 export const pushReachLabel = ({ members, devices }: PushReach) =>
   `${memberCountLabel(members)} auf ${counted(devices, 'Gerät', 'Geräten')}`
@@ -102,15 +101,7 @@ export const pushReachLabel = ({ members, devices }: PushReach) =>
 export const testPushQuestion = ({ members, devices }: PushReach) =>
   `${memberCountLabel(members)} ${members === 1 ? 'bekommt' : 'bekommen'} sofort eine Test-Benachrichtigung auf ${counted(devices, 'Gerät', 'Geräten')}.`
 
-/** Zählung von `sendPushToAll`. */
-export interface TestPushStats {
-  subscriptions: number
-  sent: number
-  expired: number
-  failed: number
-}
-
-export function testPushResultLabel({ subscriptions, sent, expired, failed }: TestPushStats): string {
+export function testPushResultLabel({ subscriptions, sent, expired, failed }: PushBroadcastStats): string {
   return joined(
     `An ${sent} von ${counted(subscriptions, 'Gerät', 'Geräten')} verschickt`,
     expired > 0 && `${expired} abgelaufen`,

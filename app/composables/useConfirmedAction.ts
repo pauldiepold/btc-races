@@ -1,4 +1,4 @@
-import { syncErrorMessage } from '~~/shared/utils/system-status'
+import { actionErrorMessage } from '~~/shared/utils/system-status'
 
 /**
  * Aktion hinter einer Rückfrage (`AppConfirm`). Sie bleibt offen, bis die Aktion fertig ist, und
@@ -29,7 +29,7 @@ export function useConfirmedAction({ run, failedTitle }: {
     if (loading.value) return
     loading.value = true
     problem.value = ''
-    const message = await run().catch(syncErrorMessage)
+    const message = await run().catch(actionErrorMessage)
     loading.value = false
     if (!message) open.value = false
     else if (open.value && !left) problem.value = message

@@ -5,7 +5,7 @@ import type {
   NotificationChannel,
   NotificationJobDetails,
   NotificationJobListResponse,
-  NotificationJobState,
+  NotificationJobStateFilter,
   NotificationSummary,
   NotificationType,
 } from '~~/shared/types/notifications'
@@ -32,7 +32,7 @@ const finalFailures = (db: NotifyDb) => db.select({ id: deliveries.id })
   .where(and(eq(deliveries.jobId, jobs.id), isFinalFailure(jobs.status)))
 
 export interface NotificationJobQuery {
-  state: NotificationJobState | null
+  state: NotificationJobStateFilter | null
   type: NotificationType | null
   /** So viele der neuesten. „Ältere laden“ fragt mit einem höheren Wert alles noch einmal ab, damit auch der Stand der oberen stimmt. */
   limit: number

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SystemStatus } from '~~/shared/types/system'
+import { avatarActionLabel, avatarCounts, openAvatars } from '~~/shared/utils/avatar-run'
 import { avatarCountsLabel, avatarRunLines } from '~~/shared/utils/system-status'
 
 /** Fehlende und veraltete Profilbilder aus Campai laden, mit Fortschritt und Anhalten. */
@@ -16,7 +17,8 @@ const withoutImage = ref(new Set<number>())
 const justLoaded = ref(new Set<number>())
 watch(() => props.avatars, () => justLoaded.value.clear())
 
-const open = computed(() => props.avatars.pending.filter(({ id }) => !withoutImage.value.has(id) && !justLoaded.value.has(id)))
+const known = computed(() => ({ withoutImage: withoutImage.value, justLoaded: justLoaded.value }))
+const open = computed(() => openAvatars(props.avatars.pending, known.value))
 
 async function load() {
   await start(open.value)
@@ -25,23 +27,11 @@ async function load() {
   await props.reload()
 }
 
-const description = computed(() => {
-  if (running.value) return `${run.value.loaded.length} von ${total.value} geladen`
-  const outdated = open.value.filter(person => person.outdated).length
-  return avatarCountsLabel({
-    loaded: props.avatars.loaded + justLoaded.value.size,
-    missing: open.value.length - outdated,
-    outdated,
-    withoutImage: withoutImage.value.size,
-  })
-})
-
-const action = computed(() => {
-  if (running.value) return 'Anhalten'
-  if (!open.value.length) return 'Alle geladen'
-  const failed = new Set(run.value.failed.map(({ person }) => person.id))
-  return open.value.every(({ id }) => failed.has(id)) ? 'Nochmal' : `${open.value.length} laden`
-})
+const description = computed(() => running.value
+  ? `${run.value.loaded.length} von ${total.value} geladen`
+  : avatarCountsLabel(avatarCounts(props.avatars, known.value)),
+)
+const action = computed(() => running.value ? 'Anhalten' : avatarActionLabel(open.value, run.value))
 
 const processed = computed(() => run.value.loaded.length + run.value.withoutImage.length + run.value.failed.length)
 const lines = computed(() => running.value ? [] : avatarRunLines(run.value))

@@ -1,11 +1,10 @@
 import type { MemberAdminOverviewItem } from '../types/members'
 import { daysSince, shortDateLabel } from './calendar-day'
+import { counted } from './counted'
 
 /** Texte der Mitglieder-Liste und des Sheets zur Person. */
 
 const ROLE_LABELS = { member: 'Mitglied', admin: 'Admin', superuser: 'Superuser' } as const
-
-const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export const memberCountLabel = (count: number) => counted(count, 'Mitglied', 'Mitglieder')
 

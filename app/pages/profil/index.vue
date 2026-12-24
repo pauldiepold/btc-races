@@ -144,7 +144,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           >
             <span
               v-if="ladvTodosLine.overdue"
-              class="block text-sm text-error"
+              class="block text-sm text-(--status-negative)"
             >{{ ladvTodosLine.text }}</span>
           </AppListRow>
           <AppListRow

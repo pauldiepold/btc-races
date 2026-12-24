@@ -12,7 +12,7 @@ import type { NotifyDb, OutgoingDelivery, ResolvedActor } from './service'
 export type { OutgoingDelivery } from './service'
 
 /** Versuche pro Zustellung bzw. für das Anlegen der Zustellungen eines Jobs. */
-export const MAX_ATTEMPTS = 3
+const MAX_ATTEMPTS = 3
 /** Zustellungen pro Queue-Lauf, über alle Jobs hinweg. */
 const DEFAULT_BATCH_SIZE = 50
 /** Gleichzeitige Sendungen innerhalb eines Laufs (Workers: max. 6 offene Verbindungen). */
@@ -80,11 +80,11 @@ export async function processQueue(db: NotifyDb, options: ProcessQueueOptions): 
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY
 
-  const prepared = await prepareNewJobs(db, now)
+  const { prepared, withoutDeliveries } = await prepareNewJobs(db, now)
   await failStuckDeliveries(db, now)
   const claimed = await claimDeliveries(db, now, batchSize)
   const counts = await sendClaimedDeliveries(db, claimed, options.sendDelivery, concurrency)
-  const completed = await completeFinishedJobs(db, now)
+  const completed = withoutDeliveries + await completeFinishedJobs(db, now)
 
   return { prepared, ...counts, completed }
 }
@@ -152,7 +152,8 @@ function parseStoredPayload(job: { type: NotificationType, payload: string }): S
   }
 }
 
-async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
+/** `withoutDeliveries`: Jobs, bei denen es nichts zu verschicken gab. Sie sind damit schon `done`. */
+async function prepareNewJobs(db: NotifyDb, now: Date): Promise<{ prepared: number, withoutDeliveries: number }> {
   // Lauf starb während des letzten Anlegeversuchs → aufgeben statt ewig `pending`.
   await db.update(schema.notificationJobs)
     .set({ status: 'failed', error: 'preparation aborted' })
@@ -178,6 +179,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
   })
 
   let prepared = 0
+  let withoutDeliveries = 0
   for (const job of eligible) {
     // Optimistisch beanspruchen: ein parallel laufender Lauf bekommt den Job nicht.
     const claimed = await db.update(schema.notificationJobs)
@@ -196,6 +198,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
         .set({ status: taskCount === 0 ? 'done' : 'processing', error: null, processedAt: now })
         .where(eq(schema.notificationJobs.id, job.id))
       prepared++
+      if (taskCount === 0) withoutDeliveries++
     }
     catch (e) {
       const giveUp = job.attempts + 1 >= MAX_ATTEMPTS
@@ -208,7 +211,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<number> {
         .where(eq(schema.notificationJobs.id, job.id))
     }
   }
-  return prepared
+  return { prepared, withoutDeliveries }
 }
 
 /** Inaktive Mitglieder erhalten keinerlei Notifications (ADR-0003). Max. ~90 IDs pro Aufruf (D1). */
@@ -407,10 +410,11 @@ async function sendClaimedDeliveries(
 
 async function completeFinishedJobs(db: NotifyDb, now: Date): Promise<number> {
   const d = schema.notificationDeliveries
+  const isOpen = or(eq(d.status, 'pending'), and(eq(d.status, 'failed'), lt(d.attempts, MAX_ATTEMPTS)))
   const rows = await db.select({
     jobId: schema.notificationJobs.id,
     total: sql<number>`count(${d.id})`,
-    open: sql<number>`coalesce(sum(case when ${d.status} = 'pending' or (${d.status} = 'failed' and ${d.attempts} < ${MAX_ATTEMPTS}) then 1 else 0 end), 0)`,
+    open: sql<number>`coalesce(sum(case when ${isOpen} then 1 else 0 end), 0)`,
     sent: sql<number>`coalesce(sum(case when ${d.status} = 'sent' then 1 else 0 end), 0)`,
     failed: sql<number>`coalesce(sum(case when ${d.status} = 'failed' then 1 else 0 end), 0)`,
   })
@@ -432,14 +436,21 @@ async function completeFinishedJobs(db: NotifyDb, now: Date): Promise<number> {
     }
     if (Number(row.open) > 0) continue
     const allFailed = Number(row.sent) === 0 && Number(row.failed) > 0
-    await db.update(schema.notificationJobs)
+    // Seit dem Lesen kann `retryJob` Zustellungen zurückgesetzt haben. In einem abgeschlossenen
+    // Job nähme die Queue sie nie wieder auf.
+    const closed = await db.update(schema.notificationJobs)
       .set({
         status: allFailed ? 'failed' : 'done',
         error: allFailed ? 'all deliveries failed' : null,
         processedAt: now,
       })
-      .where(eq(schema.notificationJobs.id, row.jobId))
-    completed++
+      .where(and(
+        eq(schema.notificationJobs.id, row.jobId),
+        eq(schema.notificationJobs.status, 'processing'),
+        notExists(db.select({ id: d.id }).from(d).where(and(eq(d.jobId, row.jobId), isOpen))),
+      ))
+      .returning({ id: schema.notificationJobs.id })
+    completed += closed.length
   }
   return completed
 }

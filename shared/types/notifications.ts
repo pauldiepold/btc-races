@@ -25,8 +25,8 @@ export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skippe
 /** Fortschritt eines Versands (`notificationJobs.status`), siehe `processQueue`. */
 export type NotificationJobStatus = 'pending' | 'processing' | 'done' | 'failed'
 
-/** „Wartet“: noch nicht alles raus. „Fehlgeschlagen“: der Versand selbst oder mindestens eine Zustellung, endgültig. Beides zugleich ist möglich. */
-export type NotificationJobState = 'waiting' | 'failed'
+/** Filter „Stand“ im Versand, nicht der gespeicherte `NotificationJobStatus`. „Wartet“: noch nicht alles raus. „Fehlgeschlagen“: der Versand selbst oder mindestens eine Zustellung, endgültig. Beides zugleich ist möglich. */
+export type NotificationJobStateFilter = 'waiting' | 'failed'
 
 /** Ein Versand in der Liste der Verwaltung. */
 export interface NotificationJobListItem {

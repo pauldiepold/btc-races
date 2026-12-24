@@ -1,3 +1,5 @@
+import type { PendingAvatar, SystemStatus } from '../types/system'
+
 /** Profilbilder eines nach dem anderen laden, mit Fortschritt und Anhalten. */
 
 /** Die Datei kam an, ist aber kein lesbares Bild. */
@@ -42,6 +44,35 @@ export async function loadAvatars<T>(people: readonly T[], { load, isStopped, on
     onProgress?.(run)
   }
   return run
+}
+
+/** Was die Seite seit dem letzten Stand vom Server gelernt hat, je als IDs. */
+interface KnownAvatars {
+  /** Campai hat das Bild nicht. */
+  withoutImage: ReadonlySet<number>
+  /** Geladen, aber im Stand vom Server noch als fehlend geführt. */
+  justLoaded: ReadonlySet<number>
+}
+
+export const openAvatars = (pending: readonly PendingAvatar[], { withoutImage, justLoaded }: KnownAvatars) =>
+  pending.filter(({ id }) => !withoutImage.has(id) && !justLoaded.has(id))
+
+export function avatarCounts({ loaded, pending }: SystemStatus['avatars'], known: KnownAvatars) {
+  const open = openAvatars(pending, known)
+  const outdated = open.filter(person => person.outdated).length
+  return {
+    loaded: loaded + known.justLoaded.size,
+    missing: open.length - outdated,
+    outdated,
+    withoutImage: known.withoutImage.size,
+  }
+}
+
+/** Text des Buttons, solange kein Lauf läuft. `run` ist der letzte. */
+export function avatarActionLabel<T extends { id: number }>(open: readonly T[], run: AvatarRun<T>): string {
+  if (!open.length) return 'Alle geladen'
+  const failed = new Set(run.failed.map(({ person }) => person.id))
+  return open.every(({ id }) => failed.has(id)) ? 'Nochmal' : `${open.length} laden`
 }
 
 const statusCodeOf = (err: unknown) => (err as { statusCode?: number } | null)?.statusCode

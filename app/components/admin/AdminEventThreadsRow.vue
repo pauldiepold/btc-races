@@ -9,12 +9,11 @@ defineProps<{
 
 const emit = defineEmits<{ done: [] }>()
 
-const { loading, lines, start } = useRowAction(async () => {
+const { loading, lines, failed, start } = useRowAction(async () => {
   const { created } = await $fetch<{ created: number }>('/api/superuser/backfill-event-threads', { method: 'POST' })
   emit('done')
   return [{ kind: 'success', text: createdThreadsLabel(created) }]
 })
-const failed = computed(() => lines.value.some(line => line.kind === 'error'))
 </script>
 
 <template>

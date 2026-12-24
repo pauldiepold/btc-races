@@ -1,10 +1,10 @@
-import type { NotificationJobState, NotificationType } from '../types/notifications'
+import type { NotificationJobStateFilter, NotificationType } from '../types/notifications'
 import { compactQuery, firstQueryValue, type QueryValue } from './filter-query'
 import { NOTIFICATION_TYPE_LABELS } from './notification-job-list'
 
 /** Filter der Seite „Versand“, je Filter ein Wert, beide gelten zusammen. Gefiltert wird auf dem Server. */
 export interface NotificationJobFilter {
-  state: NotificationJobState | null
+  state: NotificationJobStateFilter | null
   type: NotificationType | null
 }
 
@@ -20,7 +20,7 @@ interface FilterOption<T> {
 }
 
 /** Schnellfilter, im Sheet derselbe Filter. */
-export const NOTIFICATION_JOB_STATES: readonly FilterOption<NotificationJobState>[] = [
+export const NOTIFICATION_JOB_STATES: readonly FilterOption<NotificationJobStateFilter>[] = [
   { value: 'waiting', name: 'wartet', label: 'Wartet' },
   { value: 'failed', name: 'fehlgeschlagen', label: 'Fehlgeschlagen' },
 ]
@@ -50,7 +50,7 @@ export const NOTIFICATION_JOB_FILTERS: readonly {
   key: NotificationJobFilterKey
   title: string
   param: string
-  options: readonly FilterOption<NotificationJobState | NotificationType>[]
+  options: readonly FilterOption<NotificationJobStateFilter | NotificationType>[]
 }[] = [
   { key: 'state', title: 'Stand', param: 'stand', options: NOTIFICATION_JOB_STATES },
   { key: 'type', title: 'Art', param: 'art', options: (Object.keys(NOTIFICATION_TYPE_LABELS) as NotificationType[])

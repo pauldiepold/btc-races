@@ -2,7 +2,7 @@ import type { db as hubDb } from 'hub:db'
 import { and, asc, count, countDistinct, isNotNull, max, ne, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { findEventIdsWithoutThread } from '~~/server/threads'
-import type { SystemStatus } from '~~/shared/types/system'
+import type { PushReach, SystemStatus } from '~~/shared/types/system'
 
 type AppDb = typeof hubDb
 
@@ -66,7 +66,7 @@ async function getAvatars(db: AppDb): Promise<SystemStatus['avatars']> {
 }
 
 /** Wie `sendPushToAll` alle verbundenen Geräte, ohne Blick auf die Einstellungen. */
-async function getPushReach(db: AppDb): Promise<{ members: number, devices: number }> {
+async function getPushReach(db: AppDb): Promise<PushReach> {
   const [row] = await db
     .select({ members: countDistinct(schema.pushSubscriptions.userId), devices: count() })
     .from(schema.pushSubscriptions)

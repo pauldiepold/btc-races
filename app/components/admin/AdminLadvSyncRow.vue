@@ -8,7 +8,7 @@ const props = defineProps<{
   reload: () => Promise<unknown>
 }>()
 
-const { loading, lines, start } = useRowAction(async () => {
+const { loading, lines, failed, start } = useRowAction(async () => {
   try {
     return ladvSyncLines(await $fetch<SyncLadvEventsResult>('/api/admin/sync-ladv-events', { method: 'POST' }))
   }
@@ -18,7 +18,6 @@ const { loading, lines, start } = useRowAction(async () => {
     props.reload()
   }
 })
-const failed = computed(() => lines.value.some(line => line.kind === 'error'))
 </script>
 
 <template>

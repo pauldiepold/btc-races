@@ -30,9 +30,9 @@ const sending = ref(false)
 async function sendNow() {
   sending.value = true
   try {
-    const { sent, failed, skipped } = await $fetch<{ sent: number, failed: number, skipped: number }>('/api/admin/notifications/process', { method: 'POST' })
+    const { sent, failed, skipped, completed } = await $fetch<Record<'sent' | 'failed' | 'skipped' | 'completed', number>>('/api/admin/notifications/process', { method: 'POST' })
     await updateAll()
-    if (waiting.value && !sent && !failed && !skipped) {
+    if (waiting.value && !sent && !failed && !skipped && !completed) {
       toast.add({
         title: 'Gerade ist nichts an der Reihe',
         description: 'Was gescheitert ist, wird nach ein paar Minuten von selbst noch einmal versucht.',

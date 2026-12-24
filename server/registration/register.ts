@@ -1,6 +1,7 @@
 import { isDeadlineExpired } from '~~/shared/utils/deadlines'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
+import { getComingStatus } from '~~/shared/utils/registration-ui'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
@@ -99,6 +100,7 @@ export async function registerMember(
   // sofern setLadv nicht gesetzt ist: der LADV-Stand wird ausschließlich vom Coach
   // gepflegt, nicht durch Self-Cancel/Reaktivierung.
   const now = new Date()
+  const committedAt = status === getComingStatus(dbEvent.type) ? now : null
   let registrationId: number
   let reactivated: boolean
 
@@ -108,6 +110,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ...(setLadv ? { ladvDisciplines: wishDisciplines } : {}),
+      committedAt,
       now,
     })
     registrationId = existing.id
@@ -121,6 +124,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ladvDisciplines: setLadv ? wishDisciplines : null,
+      committedAt,
       now,
     })
     reactivated = false

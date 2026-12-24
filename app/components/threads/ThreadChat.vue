@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { hasNewComment } from '~~/shared/utils/comment-polling'
 
@@ -20,6 +21,13 @@ const props = defineProps<{
   stale?: boolean
   /** Wo die Seite beim Öffnen steht. Bei `beginning` scrollt der Chat nicht selbst. Gilt beim Einhängen. */
   start: 'beginning' | 'end'
+  /** Nur bei Events: wer zugesagt hat, älteste zuerst. Steht zwischen den Kommentaren. */
+  commitments?: Commitment[]
+}>()
+
+const emit = defineEmits<{
+  /** Tipp auf eine Zeile mit Zusagen */
+  'select-commitments': []
 }>()
 
 defineSlots<{
@@ -150,6 +158,13 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
       class="flex-1 px-3 pb-4 [&_:is(button,textarea,a,[role=button])]:scroll-mt-40 [&_:is(button,textarea,a,[role=button])]:scroll-mb-28"
       :class="$slots.intro && !comments.length ? '' : 'pt-4'"
     >
+      <ThreadsCommentList
+        v-if="comments.length || commitments?.length"
+        :comments="comments"
+        :commitments="commitments ?? []"
+        :controller="controller"
+        @select-commitments="emit('select-commitments')"
+      />
       <p
         v-if="!comments.length"
         class="text-muted"
@@ -157,11 +172,6 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
       >
         Noch keine Kommentare. Schreib den ersten.
       </p>
-      <ThreadsCommentList
-        v-else
-        :comments="comments"
-        :controller="controller"
-      />
     </div>
 
     <!-- Über der angehefteten Zeile: Unter langem `intro` läge sie sonst auf dem Pfeil. -->

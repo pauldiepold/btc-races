@@ -95,6 +95,7 @@ export const registrations = sqliteTable('registrations', {
   notes: text(),
   wishDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[]>().notNull().default(sql`'[]'`),
   ladvDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[] | null>(),
+  committedAt: integer({ mode: 'timestamp' }), // „zugesagt am“: letzter Wechsel zur Zusage; null ohne Zusage und bei Zusagen aus der Zeit davor (dann gilt createdAt)
 
   ...timestamps(),
 }, t => [

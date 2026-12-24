@@ -48,6 +48,11 @@ export function getDisplayedStatuses(eventType: EventType): [RegistrationStatus,
   return eventTypeCapabilities[eventType].hasLadvStandManagement ? [...answers, 'canceled'] : answers
 }
 
+/** Der Status, der als Zusage zählt: „Ja“ oder „Angemeldet“. */
+export function getComingStatus(eventType: EventType): RegistrationStatus {
+  return getDisplayedStatuses(eventType)[0]
+}
+
 /**
  * Coach-Ansicht: was für eine Disziplin bei LADV zu tun oder schon erledigt ist; `null`, wenn
  * nichts zu sagen ist. Ohne Altersklasse ist die Disziplin nicht gewählt.

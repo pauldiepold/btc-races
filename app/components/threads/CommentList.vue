@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { buildCommentStream } from '~~/shared/utils/comment-stream'
+import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
 import type { CommentSelectKind } from '~~/shared/utils/comment-actions'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
 
-// Chat-Strom: `comments` aufsteigend (älteste oben). Folgen, Tage und Kopfzeilen
-// kommen aus `buildCommentStream`.
+// Chat-Strom: `comments` aufsteigend (älteste oben), dazwischen die Zusagen eines
+// Events. Folgen, Tage und Kopfzeilen kommen aus `buildCommentStream`.
 const props = defineProps<{
   comments: CommentWithAuthor[]
+  /** Zusagen eines Events, älteste zuerst. */
+  commitments: Commitment[]
   controller: ThreadCommentsController
 }>()
 
+const emit = defineEmits<{ 'select-commitments': [] }>()
+
+const ownUserId = computed(() => props.controller.user.value?.id ?? null)
 const stream = computed(() =>
-  buildCommentStream(props.comments, props.controller.user.value?.id ?? null, new Date()),
+  buildCommentStream(props.comments, ownUserId.value, new Date(), props.commitments),
 )
 
 // Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
@@ -60,7 +66,7 @@ function onDelete(id: number) {
   <ul>
     <template
       v-for="item in stream"
-      :key="item.type === 'day' ? `day-${item.key}` : item.comment.id"
+      :key="item.type === 'comment' ? item.comment.id : `${item.type}-${item.key}`"
     >
       <li
         v-if="item.type === 'day'"
@@ -68,6 +74,12 @@ function onDelete(id: number) {
       >
         {{ item.label }}
       </li>
+      <ThreadsCommitmentRow
+        v-else-if="item.type === 'commitments'"
+        :people="item.people"
+        :own-user-id="ownUserId"
+        @select="emit('select-commitments')"
+      />
       <ThreadsCommentItem
         v-else
         :entry="item"

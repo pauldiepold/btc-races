@@ -1,5 +1,6 @@
 import { isDeadlineExpired } from '~~/shared/utils/deadlines'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
+import { getComingStatus } from '~~/shared/utils/registration-ui'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { assertSelfOwnsRegistration, type Actor } from './actor'
 import { RegistrationError } from './errors'
@@ -67,7 +68,10 @@ export async function changeRegistrationStatus(
   }
 
   const now = new Date()
-  await updateRegistrationStatusField(db, registration.id, input.newStatus, now)
+  await updateRegistrationStatusField(db, registration.id, {
+    status: input.newStatus,
+    committedAt: input.newStatus === getComingStatus(dbEvent.type) ? now : null,
+  }, now)
 
   const decisions = decideStatusChangeNotifications(
     actor,

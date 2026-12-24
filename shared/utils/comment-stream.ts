@@ -1,12 +1,14 @@
+import type { Commitment } from '../types/events'
 import { isEmojiComment } from './emoji-comment'
 
 /**
  * Strom-Aufbau für die Kommentar-Darstellung (Chat-Layout).
  *
- * Reine Funktion: aufsteigende Kommentare → geordnete Liste aus Tages-Trennern
- * und Kommentar-Einträgen mit Darstellungs-Flags. Eine „Folge" (rein
- * darstellerisch) sind direkt aufeinanderfolgende Kommentare derselben Person
- * ohne Tageswechsel und mit höchstens 5 Minuten Abstand zum jeweils vorigen.
+ * Reine Funktion: aufsteigende Kommentare und Zusagen → geordnete Liste aus
+ * Tages-Trennern, Zusage-Zeilen und Kommentar-Einträgen mit Darstellungs-Flags.
+ * Eine „Folge" (rein darstellerisch) sind direkt aufeinanderfolgende Kommentare
+ * derselben Person ohne Tageswechsel, ohne Zusage dazwischen und mit höchstens
+ * 5 Minuten Abstand zum jeweils vorigen.
  *
  * Alle Datums-/Zeitformate laufen über `Intl` mit fester Zeitzone
  * Europe/Berlin — SSR (UTC) und Client rendern dadurch identisch.
@@ -43,7 +45,17 @@ export type StreamEntry<T extends StreamComment = StreamComment> = {
   largeEmoji: boolean
 }
 
-export type StreamItem<T extends StreamComment = StreamComment> = StreamDay | StreamEntry<T>
+export type StreamCommitment = Commitment
+
+/** Zusagen eines Tages ohne Kommentar dazwischen, älteste zuerst. */
+export type StreamCommitments = {
+  type: 'commitments'
+  /** Hängt an der Stelle, nicht an den Personen: Die Zeile bleibt dieselbe, wenn jemand dazukommt oder zurückzieht. */
+  key: string
+  people: StreamCommitment[]
+}
+
+export type StreamItem<T extends StreamComment = StreamComment> = StreamDay | StreamCommitments | StreamEntry<T>
 
 const dayKeyFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
@@ -126,26 +138,46 @@ function sameGroup(prev: StreamComment, cur: StreamComment): boolean {
   return b.getTime() - a.getTime() <= GROUP_GAP_MS
 }
 
+/** `comments` und `commitments` (nur bei Events) jeweils aufsteigend. Bei gleicher Zeit steht die Zusage zuerst. */
 export function buildCommentStream<T extends StreamComment>(
   comments: T[],
   currentUserId: number | null,
   now: Date,
+  commitments: StreamCommitment[] = [],
 ): StreamItem<T>[] {
   const items: StreamItem<T>[] = []
   let lastDayKey: string | null = null
+  let nextCommitment = 0
+
+  function startDay(date: Date) {
+    const key = dayKey(date)
+    if (key === lastDayKey) return
+    items.push({ type: 'day', key, label: dayLabel(date, now) })
+    lastDayKey = key
+  }
+
+  /** Alle noch offenen Zusagen bis zu diesem Zeitpunkt; `previous` ist der Kommentar davor. */
+  function addCommitments(until: number, previous: T | undefined) {
+    for (; nextCommitment < commitments.length; nextCommitment++) {
+      const commitment = commitments[nextCommitment]!
+      const committedAt = toDate(commitment.committedAt)
+      if (committedAt.getTime() > until) return
+      startDay(committedAt)
+      const last = items.at(-1)
+      if (last?.type === 'commitments') last.people.push(commitment)
+      else items.push({ type: 'commitments', key: `${lastDayKey}-${previous?.id ?? 'start'}`, people: [commitment] })
+    }
+  }
 
   comments.forEach((comment, i) => {
     const prev = comments[i - 1]
     const created = toDate(comment.createdAt)
 
-    const key = dayKey(created)
-    if (key !== lastDayKey) {
-      items.push({ type: 'day', key, label: dayLabel(created, now) })
-      lastDayKey = key
-    }
+    addCommitments(created.getTime(), prev)
+    startDay(created)
 
     const own = currentUserId !== null && comment.userId === currentUserId
-    const startsGroup = !prev || !sameGroup(prev, comment)
+    const startsGroup = !prev || items.at(-1)?.type !== 'comment' || !sameGroup(prev, comment)
     const deleted = comment.deletedAt !== null
     const pinned = !deleted && comment.pinnedAt !== null
     const edited = !deleted && comment.editedAt !== null
@@ -161,6 +193,7 @@ export function buildCommentStream<T extends StreamComment>(
       largeEmoji: !deleted && !pinned && isEmojiComment(comment.body),
     })
   })
+  addCommitments(Infinity, comments.at(-1))
 
   return items
 }

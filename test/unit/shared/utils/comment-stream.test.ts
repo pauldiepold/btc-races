@@ -4,6 +4,7 @@ import {
   postTimeLabel,
   sheetTimeLabel,
   type StreamComment,
+  type StreamCommitment,
   type StreamItem,
 } from '../../../../shared/utils/comment-stream'
 
@@ -304,5 +305,77 @@ describe('postTimeLabel', () => {
   it('nennt davor Wochentag und Datum, bei anderem Jahr mit Jahr', () => {
     expect(postTimeLabel('2025-12-08T17:20:00Z', NOW)).toBe('Mo, 8. Dez · 18:20')
     expect(postTimeLabel('2024-12-16T17:05:00Z', NOW)).toBe('Mo, 16. Dez 2024 · 18:05')
+  })
+})
+
+describe('Zusagen', () => {
+  const joined = (firstName: string, iso: string): StreamCommitment =>
+    ({ userId: nextId++, firstName, lastName: null, committedAt: new Date(iso) })
+
+  /** Lesbare Kurzform: Tage als „— Heute“, Zusagen als „✓ Robin+Noa“, Kommentare als Text. */
+  function outline(comments: StreamComment[], commitments: StreamCommitment[], now = NOW) {
+    return buildCommentStream(comments, 1, now, commitments).map((item) => {
+      if (item.type === 'day') return `— ${item.label}`
+      if (item.type === 'commitments') return `✓ ${item.people.map(p => p.firstName).join('+')}`
+      return item.comment.body
+    })
+  }
+
+  it('stehen an ihrer zeitlichen Stelle zwischen den Kommentaren', () => {
+    expect(outline(
+      [c(2, '2025-12-15T08:00:00Z', { body: 'früh' }), c(3, '2025-12-15T10:00:00Z', { body: 'spät' })],
+      [joined('Robin', '2025-12-15T09:00:00Z'), joined('Noa', '2025-12-15T10:30:00Z')],
+    )).toEqual(['— Heute', 'früh', '✓ Robin', 'spät', '✓ Noa'])
+  })
+
+  it('eines Tages ohne Kommentar dazwischen bilden eine Zeile', () => {
+    expect(outline(
+      [c(2, '2025-12-15T10:00:00Z', { body: 'Hallo' })],
+      [joined('Robin', '2025-12-15T07:00:00Z'), joined('Noa', '2025-12-15T09:00:00Z')],
+    )).toEqual(['— Heute', '✓ Robin+Noa', 'Hallo'])
+  })
+
+  it('verschiedener Tage bleiben getrennt, auch ohne Kommentar dazwischen, mit Berliner Tagesgrenze', () => {
+    expect(outline([], [
+      joined('Robin', '2025-12-14T22:59:00Z'),
+      joined('Noa', '2025-12-14T23:01:00Z'),
+    ])).toEqual(['— Gestern', '✓ Robin', '— Heute', '✓ Noa'])
+  })
+
+  it('geben Tagen ohne Kommentar einen Trenner', () => {
+    expect(outline(
+      [c(2, '2025-12-13T10:00:00Z', { body: 'alt' }), c(2, '2025-12-15T10:00:00Z', { body: 'neu' })],
+      [joined('Robin', '2025-12-14T10:00:00Z')],
+    )).toEqual(['— Sa, 13. Dez', 'alt', '— Gestern', '✓ Robin', '— Heute', 'neu'])
+  })
+
+  it('stehen bei gleicher Sekunde vor dem Kommentar', () => {
+    expect(outline(
+      [c(2, '2025-12-15T10:00:00Z', { body: 'Bin dabei!' })],
+      [joined('Robin', '2025-12-15T10:00:00Z')],
+    )).toEqual(['— Heute', '✓ Robin', 'Bin dabei!'])
+  })
+
+  it('beenden eine Folge', () => {
+    const comments = [c(2, '2025-12-15T10:00:00Z'), c(2, '2025-12-15T10:02:00Z'), c(2, '2025-12-15T10:03:00Z')]
+    const items = buildCommentStream(comments, 1, NOW, [joined('Robin', '2025-12-15T10:01:00Z')])
+    expect(entries(items).map(e => e.startsGroup)).toEqual([true, true, false])
+    expect(entries(items).map(e => e.timeLabel)).toEqual(['11:00', '11:02', null])
+  })
+
+  it('behalten den Schlüssel ihrer Zeile, wenn jemand dazukommt oder zurückzieht', () => {
+    const comments = [c(2, '2025-12-15T08:00:00Z'), c(3, '2025-12-15T10:00:00Z')]
+    const [robin, noa, kim] = [
+      joined('Robin', '2025-12-15T09:00:00Z'),
+      joined('Noa', '2025-12-15T09:10:00Z'),
+      joined('Kim', '2025-12-15T10:10:00Z'),
+    ]
+    const keys = (commitments: StreamCommitment[]) => buildCommentStream(comments, 1, NOW, commitments)
+      .flatMap(item => item.type === 'commitments' ? [item.key] : [])
+
+    const [first, second] = keys([robin, noa, kim])
+    expect(first).not.toBe(second)
+    expect(keys([noa, kim])).toEqual([first, second])
+    expect(keys([kim])).toEqual([second])
   })
 })

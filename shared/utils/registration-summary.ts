@@ -1,9 +1,10 @@
 import type { EventPublicRegistrationCounts } from '../types/events'
 import type { EventDays } from './event-days'
 import { eventTypeCapabilities } from './event-types/capabilities'
+import { personNames } from './person-names'
 import { isRegistrationLocked, type EventType, type RegistrationStatus } from './registration'
 import { ownFirst } from './registration-list'
-import { getDisplayedStatuses, REGISTRATION_STATUS_LABELS } from './registration-ui'
+import { getComingStatus, getDisplayedStatuses, REGISTRATION_STATUS_LABELS } from './registration-ui'
 
 type SummaryEvent = EventDays & { type: EventType, cancelledAt: Date | string | null }
 type Person = { userId: number, firstName: string | null, lastName: string | null, status: RegistrationStatus }
@@ -14,7 +15,7 @@ interface RegistrationHeadline {
   title: string
 }
 
-/** So viele Personen stehen mit Avatar in der Zeile und werden höchstens beim Namen genannt. */
+/** So viele Personen stehen mit Avatar in der Zeile. */
 const MAX_PEOPLE = 3
 
 /** Zeile „Anmeldungen“ der Event-Seite: „14 angemeldet“, „Du, Alex und 12 weitere“. */
@@ -27,9 +28,10 @@ export function registrationSummary<T extends Person>({ event, registrations, ow
   const counts: EventPublicRegistrationCounts = {}
   for (const { status } of registrations) counts[status] = (counts[status] ?? 0) + 1
 
-  const [comingStatus] = getDisplayedStatuses(event.type)
+  const comingStatus = getComingStatus(event.type)
   const coming = ownFirst(registrations.filter(r => r.status === comingStatus), ownUserId)
-  const names = nameList(coming.map(p => p.userId === ownUserId ? 'Du' : p.firstName || p.lastName || 'Unbekannt'))
+  const named = personNames(coming, ownUserId)
+  const names = named && [named.names, named.last].filter(Boolean).join(' und ')
 
   return {
     ...headline(event, counts, now),
@@ -57,7 +59,7 @@ function headline(event: SummaryEvent, counts: EventPublicRegistrationCounts, no
   const closed = isRegistrationLocked(event, now)
   if (!hasRegistrations(counts)) return { count: null, title: closed ? 'Keine Anmeldungen' : 'Noch keine Anmeldungen' }
 
-  const [comingStatus] = getDisplayedStatuses(event.type)
+  const comingStatus = getComingStatus(event.type)
   const coming = counts[comingStatus] ?? 0
   if (!coming) return { count: null, title: closed ? 'Niemand war angemeldet' : 'Noch niemand angemeldet' }
   if (!closed) return { count: coming, title: 'angemeldet' }
@@ -75,12 +77,4 @@ function otherAnswers(event: SummaryEvent, counts: EventPublicRegistrationCounts
     .filter(status => counts[status])
     .map(status => `${counts[status]} ${REGISTRATION_STATUS_LABELS[status].toLowerCase()}`)
     .join(', ') || null
-}
-
-/** Bis drei Namen alle, darüber zwei und „12 weitere“. „1 weitere“ kommt so nie vor. */
-function nameList(names: string[]): string | null {
-  if (!names.length) return null
-  const shown = names.length > MAX_PEOPLE ? [...names.slice(0, 2), `${names.length - 2} weitere`] : names
-  if (shown.length === 1) return shown[0]!
-  return `${shown.slice(0, -1).join(', ')} und ${shown.at(-1)}`
 }

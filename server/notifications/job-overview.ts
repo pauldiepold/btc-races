@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, desc, eq, exists, gte, inArray, notExists, or, sql } from 'drizzle-orm'
+import { and, asc, count, countDistinct, desc, eq, exists, gte, inArray, ne, notExists, or, sql } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import * as schema from '~~/server/db/schema'
 import type {
@@ -9,7 +9,7 @@ import type {
   NotificationSummary,
   NotificationType,
 } from '~~/shared/types/notifications'
-import { MAX_ATTEMPTS } from './process'
+import { isFinalFailure } from './process'
 import type { NotifyDb } from './service'
 
 const jobs = schema.notificationJobs
@@ -18,13 +18,12 @@ const deliveries = schema.notificationDeliveries
 const isWaiting = inArray(jobs.status, ['pending', 'processing'])
 
 /**
- * Endgültig gescheitert: Die Queue versucht es nicht noch einmal. Das macht sie nur, solange
- * Versuche übrig sind und der Versand läuft (`claimDeliveries`). Im Altbestand sind auch
- * Versände abgeschlossen, deren Zustellungen noch Versuche übrig hätten.
+ * Steht fest, wer den Versand bekommt? Bricht das Anlegen der Zustellungen ab, bleibt ein Teil
+ * von ihnen liegen. Er zählt nicht, `processQueue` und `retryJob` beginnen von vorn.
  */
-const isFinalFailure = (jobStatus: AnySQLiteColumn) => and(
-  eq(deliveries.status, 'failed'),
-  or(gte(deliveries.attempts, MAX_ATTEMPTS), inArray(jobStatus, ['done', 'failed'])),
+const isPrepared = (jobStatus: AnySQLiteColumn) => and(
+  ne(jobStatus, 'pending'),
+  or(ne(jobStatus, 'failed'), ne(deliveries.status, 'pending')),
 )
 
 /** Unterabfrage: die endgültig gescheiterten Zustellungen des Versands in der äußeren Abfrage. */
@@ -75,7 +74,7 @@ export async function listNotificationJobs(
     failedCount: sql<number>`count(case when ${isFinalFailure(page.status)} then 1 end)`,
   })
     .from(page)
-    .leftJoin(deliveries, eq(deliveries.jobId, page.id))
+    .leftJoin(deliveries, and(eq(deliveries.jobId, page.id), isPrepared(page.status)))
     .groupBy(page.id)
     .orderBy(desc(page.createdAt), desc(page.id))
 
@@ -106,7 +105,7 @@ export async function getNotificationJob(db: NotifyDb, id: number): Promise<Noti
     .from(deliveries)
     .innerJoin(jobs, eq(deliveries.jobId, jobs.id))
     .innerJoin(schema.users, eq(deliveries.recipientId, schema.users.id))
-    .where(eq(deliveries.jobId, id))
+    .where(and(eq(deliveries.jobId, id), isPrepared(jobs.status)))
     .orderBy(asc(deliveries.id))
 
   // Bei einer Nachricht an alle stehen in `_recipients` sehr viele Personen.
@@ -114,6 +113,7 @@ export async function getNotificationJob(db: NotifyDb, id: number): Promise<Noti
 
   return {
     id: job.id,
+    status: job.status,
     attempts: job.attempts,
     error: job.error,
     payload,

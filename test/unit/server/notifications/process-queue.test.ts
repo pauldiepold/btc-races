@@ -248,6 +248,63 @@ describe('retryJob — Admin-Retry', () => {
     expect(await loadJobStatus(testDb, jobId)).toBe('done')
   })
 
+  it('leaves deliveries alone that the queue still retries on its own', async () => {
+    const admin = await seedUser({ suffix: 'admin' })
+    const [broken, recent] = await seedUsers(2)
+    const jobId = await announce([broken!, recent!], admin.userId)
+    const sender = recordingSender({ failFor: () => true })
+    // Je Lauf eine Zustellung: die erste scheitert endgültig, die zweite erst einmal.
+    for (const minute of [0, 5, 15, 16]) {
+      await processQueue(db, { sendDelivery: sender.sendDelivery, batchSize: 1, now: () => minutesLater(minute) })
+    }
+    const before = await loadNotificationDeliveries(testDb)
+    expect(before).toMatchObject([{ status: 'failed', attempts: 3 }, { status: 'failed', attempts: 1 }])
+
+    await retryJob(db, jobId)
+
+    expect(await loadNotificationDeliveries(testDb)).toEqual([{ ...before[0], status: 'pending', attempts: 0, error: null }, before[1]])
+  })
+
+  /** Die Datenbank bricht nach den ersten 15 Zustellungen ab, bei jedem Versuch. */
+  async function failWhilePreparing(jobId: number) {
+    await testDb.db.run(`create trigger outage before insert on notification_deliveries
+      when (select count(*) from notification_deliveries) >= 15
+      begin select raise(abort, 'database unavailable'); end`)
+    for (let minute = 0; minute <= 20; minute++) {
+      await processQueue(db, { sendDelivery: recordingSender().sendDelivery, now: () => minutesLater(minute) })
+    }
+    expect(await loadJobStatus(testDb, jobId)).toBe('failed')
+    await testDb.db.run('drop trigger outage')
+  }
+
+  it('reaches every recipient exactly once when creating the deliveries broke off halfway', async () => {
+    const admin = await seedUser({ suffix: 'admin' })
+    const members = await seedUsers(20)
+    const jobId = await announce(members, admin.userId)
+    await failWhilePreparing(jobId)
+    const sender = recordingSender()
+
+    await retryJob(db, jobId)
+    for (const minute of [30, 31]) {
+      await processQueue(db, { sendDelivery: sender.sendDelivery, now: () => minutesLater(minute) })
+    }
+
+    expect([...sender.sent].sort()).toEqual(members.map(m => `email:${m.userId}`).sort())
+    expect(await loadJobStatus(testDb, jobId)).toBe('done')
+  })
+
+  it('does not restart a job whose deliveries are just being created', async () => {
+    const admin = await seedUser({ suffix: 'admin' })
+    const jobId = await announce(await seedUsers(1), admin.userId)
+    // Ein Lauf hat den Job beansprucht und ist noch nicht fertig.
+    await testDb.db.update(testDb.schema.notificationJobs).set({ attempts: 1, processedAt: T0 })
+
+    await retryJob(db, jobId)
+    const { prepared } = await processQueue(db, { sendDelivery: recordingSender().sendDelivery, now: () => T0 })
+
+    expect(prepared).toBe(0)
+  })
+
   it('reports an unknown job', async () => {
     expect(await retryJob(db, 999)).toBe(false)
   })

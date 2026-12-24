@@ -63,10 +63,11 @@ export interface NotificationDeliveryItem {
 /** Einzelheiten zu einem Versand. */
 export interface NotificationJobDetails {
   id: number
+  status: NotificationJobStatus
   /** Versuche, die Zustellungen anzulegen */
   attempts: number
   error: string | null
-  /** Ohne die Empfänger, die stehen in `deliveries`. */
+  /** Ohne die Empfänger, die stehen in `deliveries`, sobald die Zustellungen angelegt sind. */
   payload: Record<string, unknown>
   deliveries: NotificationDeliveryItem[]
 }

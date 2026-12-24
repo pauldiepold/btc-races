@@ -6,7 +6,7 @@ import { NuxtLink } from '#components'
  * sonst reine Anzeige ohne Pfeil. Trennlinien setzt die Umgebung (`divide-y`).
  * Inhalt der Slots nur als Fließelemente (`span`), er liegt oft in einem Button.
  */
-const { chevron = true, iconTone = 'muted' } = defineProps<{
+const { chevron = true, iconTone = 'muted', expanded = undefined } = defineProps<{
   title: string
   /** Kleine Zeile über dem Titel. */
   label?: string
@@ -24,6 +24,8 @@ const { chevron = true, iconTone = 'muted' } = defineProps<{
   destructive?: boolean
   /** Pfeil am Ende; aus für Aktionen, nach denen man an Ort und Stelle bleibt. */
   chevron?: boolean
+  /** Die Zeile klappt etwas direkt unter sich auf: Der Pfeil zeigt dann nach unten. */
+  expanded?: boolean
   /** Die Aktion läuft: Icon dreht sich, die Zeile ist so lange gesperrt. */
   loading?: boolean
   onClick?: (event: MouseEvent) => void
@@ -52,6 +54,7 @@ defineSlots<{
     :type="!to && onClick ? 'button' : undefined"
     :disabled="!to && onClick && loading ? true : undefined"
     :aria-busy="loading || undefined"
+    :aria-expanded="expanded"
     class="relative flex w-full items-center gap-3 px-4 text-left"
     :class="[
       destructive ? 'text-error' : 'text-default',
@@ -92,7 +95,7 @@ defineSlots<{
       v-if="chevron && (to || onClick)"
       :name="to && external ? 'i-ph-arrow-up-right' : 'i-ph-caret-right'"
       class="shrink-0 text-muted"
-      :class="light ? 'size-4' : 'size-[18px]'"
+      :class="[light ? 'size-4' : 'size-[18px]', expanded === undefined ? '' : 'transition-transform duration-200 ease-out motion-reduce:transition-none', expanded ? 'rotate-90' : '']"
     />
   </component>
 </template>

@@ -188,7 +188,7 @@ describe('getNotificationJob', () => {
     await runQueue({ fails: d => d.recipient.userId === clara.userId })
 
     const job = await getNotificationJob(db, jobId)
-    expect(job).toMatchObject({ id: jobId, attempts: 1, error: null, payload: { eventName: 'Bahntraining' } })
+    expect(job).toMatchObject({ id: jobId, status: 'processing', attempts: 1, error: null, payload: { eventName: 'Bahntraining' } })
     expect(job!.payload).not.toHaveProperty('_recipients')
     expect(job!.deliveries).toEqual([
       { channel: 'email', recipientId: ben.userId, recipientName: 'Ben Neuhaus', status: 'sent', error: null, sentAt: expect.any(String) },
@@ -197,6 +197,21 @@ describe('getNotificationJob', () => {
 
     await runQueue({ from: 1, minutes: UNTIL_GIVEN_UP, fails: () => true })
     expect((await getNotificationJob(db, jobId))!.deliveries).toMatchObject([{ status: 'sent' }, { status: 'failed' }])
+  })
+
+  it('does not count deliveries left over when creating them broke off halfway', async () => {
+    const members = []
+    for (let i = 0; i < 20; i++) members.push(await seedMember())
+    const jobId = await cancelEvent(members)
+    await testDb.db.run(`create trigger outage before insert on notification_deliveries
+      when (select count(*) from notification_deliveries) >= 15
+      begin select raise(abort, 'database unavailable'); end`)
+    await runQueue()
+    expect((await listNotificationJobs(db, all)).items).toMatchObject([{ status: 'pending', recipientCount: 0, deliveryCount: 0 }])
+
+    await runQueue({ from: 1, minutes: UNTIL_GIVEN_UP })
+    expect((await listNotificationJobs(db, all)).items).toMatchObject([{ status: 'failed', recipientCount: 0, deliveryCount: 0 }])
+    expect(await getNotificationJob(db, jobId)).toMatchObject({ status: 'failed', attempts: 3, error: expect.any(String), deliveries: [] })
   })
 
   it('knows no job with an unknown number', async () => {

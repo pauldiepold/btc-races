@@ -316,7 +316,7 @@ export function followEvent(values: EventFormValues, before: EventFormValues, af
   })
 }
 
-/** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt. */
+/** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt: `notifyEventChanged` entscheidet getrennt, immer beide ändern. */
 export function notifiedCount(
   values: EventFormValues,
   event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status'>[] },

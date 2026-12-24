@@ -41,12 +41,11 @@ pnpm db:migrate       # Migrationen lokal anwenden
 
 ### Verzeichnisstruktur
 - `app/` — Frontend (pages, components, middleware, emails, assets)
-  - `components/` — nach Domäne sortiert, nicht nach Seite: `event/`, `notification/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
-  - `layouts/` — `default` („Standard“), `subpage` („Unterseite“ mit `AppTopBar` statt Header/Footer/Push-Banner auf dem Handy)
+  - `components/` — nach Domäne sortiert, nicht nach Seite: `admin/`, `event/`, `member/`, `notification/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
+  - `layouts/` — `default` („Standard“), `subpage` („Unterseite“ mit `AppTopBar` statt Header und Footer auf dem Handy)
 - `server/` — Backend (api-routes, db-schema, tasks, email-service, external APIs)
-- `shared/` — Typen, die server- und clientseitig geteilt werden
+- `shared/` — server- und clientseitig geteilt: Typen (`types/`), reine Funktionen (`utils/`), feste Daten (`data/`)
 - `btc-races-v1/` — Altes Vorgänger-Projekt (eingefroren, nicht anfassen)
-- [`FEATURES.md`](./FEATURES.md) — Hochrangige Übersicht aller implementierten Features
 
 ### Datenbank (Drizzle + NuxtHub)
 
@@ -97,7 +96,15 @@ Committen nur auf Anweisung.
 - Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
 - Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
 - Kein `Co-Authored-By`.
-- Neue Features in [`FEATURES.md`](./FEATURES.md) nachtragen.
+
+## Wohin mit Wissen
+
+Es gibt keine Feature-Übersicht zum Nachtragen. Festgehalten wird nur, was der Code nicht selbst zeigt, an genau einer Stelle:
+
+- Fachbegriffe und Regeln der Domäne: `GLOSSARY.md`
+- Schwer umkehrbare Entscheidungen mit echten Alternativen: `docs/adr/`
+- UI-Regeln, die für mehrere Seiten gelten: `docs/agents/design.md` und die Dateien, auf die es verweist
+- Alles andere: als Kommentar an der Stelle im Code
 
 
 ## Neue E-Mail Templates
@@ -120,4 +127,4 @@ Single-context: `GLOSSARY.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/dom
 
 ### Design
 
-Vor jeder Arbeit an Seiten, Sheets oder Styles lesen: `docs/agents/design.md` (Prinzipien, App-Bausteine, Rezept für neue Seiten, Stolperfallen).
+Vor jeder Arbeit an Seiten, Sheets oder Styles lesen: `docs/agents/design.md` (Prinzipien, App-Bausteine, Rezept für neue Seiten, Stolperfallen). Für Listen und Zurück dazu `design-listen.md`, für Formulare `design-formulare.md`.

@@ -8,7 +8,9 @@ import { sheetTimeLabel } from '~~/shared/utils/comment-stream'
 
 // Aktionen für genau EINEN geöffneten Kommentar (pro Liste höchstens einer).
 // Hier als Bottom-Sheet (UDrawer); die Regeln kommen fertig als `actions`
-// (buildCommentActions).
+// (buildCommentActions). Nicht `AppSheet`: Es kommt auf Touch-Geräten immer von unten, und die
+// Seite scrollt nach seiner Höhe, damit der angetippte Kommentar darüber sichtbar bleibt.
+// Ändern sich Fläche, Ecken oder Griff von `AppSheet`, hier nachziehen.
 const props = defineProps<{
   /** Geöffneter Kommentar; `null` = geschlossen. */
   comment: CommentWithAuthor | null

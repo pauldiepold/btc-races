@@ -56,6 +56,9 @@ export interface ResolvedActor extends NotificationActor {
 /**
  * Validiert Payload gegen Registry-Schema und legt einen Notification-Job in die Queue.
  * Wirft bei Schema-Verletzung — Aufrufer (API-Route) sollte try/catch verwenden.
+ *
+ * Immer mit `await` aufrufen: Cloudflare Workers beenden mit der Antwort auch offene Promises, der
+ * Job ginge sonst verloren. Zugestellt wird später aus der Queue, gewartet wird nur auf das INSERT.
  */
 export async function notify<T extends NotificationType>(
   options: NotifyOptions<T>,

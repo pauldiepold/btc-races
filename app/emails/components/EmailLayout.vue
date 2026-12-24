@@ -41,12 +41,6 @@ body { margin: 0; }
   .page { padding: 32px 0 !important; }
 }`
 
-// Outlook am Handy macht aus Schwarz ein Grau, Bilder lässt es in Ruhe. `data-ogsb` setzt nur Outlook:
-// Gmail auf dem iPhone kehrt auch die weiße Schrift um, sie wäre auf dem Bild unlesbar. Eigener
-// Block, weil Gmail einen Block mit `url()` ganz verwerfen kann.
-const outlookCss = `
-.head[data-ogsb], [data-ogsb] .head { background-image: url('${siteUrl}/email/schwarz.png') !important; }`
-
 const styles = {
   body: { margin: '0', padding: '0', backgroundColor: COLOR.page },
   container: { maxWidth: '560px', margin: '0 auto', backgroundColor: COLOR.white },
@@ -92,7 +86,6 @@ const styles = {
         content="light"
       >
       <EStyle>{{ css }}</EStyle>
-      <EStyle>{{ outlookCss }}</EStyle>
     </EHead>
     <EBody :style="styles.body">
       <!-- Mit dieser id lässt die Textfassung die Vorschau weg. -->
@@ -110,10 +103,7 @@ const styles = {
           >
             <tbody>
               <tr>
-                <td
-                  class="head"
-                  :style="styles.head"
-                >
+                <td :style="styles.head">
                   <EImg
                     :src="`${siteUrl}/email/${image}.png`"
                     width="560"

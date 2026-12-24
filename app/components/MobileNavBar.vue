@@ -40,7 +40,7 @@ watch(activeTab, async () => {
   <!-- Ausgeblendet liegt die Leiste nur außerhalb des Bildes; Tastaturfokus holt sie zurück. -->
   <AppFloating
     :away="!visible"
-    class="z-40 lg:hidden"
+    class="mobile-nav z-40 lg:hidden"
   >
     <nav
       ref="nav"
@@ -63,8 +63,8 @@ watch(activeTab, async () => {
           <NuxtLink
             :to="item.to"
             :aria-current="activeTab === item.tab ? 'page' : undefined"
-            class="flex h-12 flex-col items-center justify-center gap-px rounded-full px-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            :class="activeTab === item.tab ? 'text-on-primary' : 'text-default'"
+            class="flex h-12 flex-col items-center justify-center gap-px rounded-full px-2 transition-colors active:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :class="activeTab === item.tab ? 'text-on-primary active:bg-black/10' : 'text-default active:bg-accented'"
           >
             <UIcon
               :name="activeTab === item.tab ? item.iconActive : item.icon"

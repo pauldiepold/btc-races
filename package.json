@@ -29,7 +29,8 @@
     "sync:members:preview": "bash scripts/remote-cron-request.sh btc-races-preview 'Mitglieder aus Campai abgleichen' https://develop.btc-races.pages.dev/api/cron/sync-members",
     "sync:members:prod": "bash scripts/remote-cron-request.sh btc-races-prod 'Mitglieder aus Campai abgleichen' https://btc-races.pages.dev/api/cron/sync-members",
     "db:login": "wrangler login --no-browser",
-    "emojis:build": "node scripts/build-emojis.ts"
+    "emojis:build": "node scripts/build-emojis.ts",
+    "startup-images:build": "node scripts/build-startup-images.ts"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

@@ -21,6 +21,14 @@ Hierher gehört nur, was für mehrere Seiten gilt. Was eine einzelne Stelle betr
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
+## Seitenübergänge
+
+Mobil gleiten Unterseiten von rechts herein und mit Zurück hinaus, samt Kopfleiste und schwebenden Leisten. Die Hauptnavigation bleibt stehen, wenn beide Seiten sie haben. Zwischen den vier Tab-Startseiten, beim Tipp auf einen Tab und rund um den Login wechselt die Seite ohne Bewegung, am Desktop immer.
+
+- Eine neue Seite muss dafür nichts tun. Die Regel ist `pageMotion` (`shared/utils/`), das Aussehen steht in `main.css`.
+- Führt eine Navigation nach oben, ohne `router.back()` zu nutzen, davor `markLeavingPage()` aufrufen. `useBackLink` tut das schon.
+- Solange die neue Seite lädt, steht das Bild still, höchstens 300 ms. Dann wechselt sie ohne Bewegung. Daten beim Vorwärtsgehen deshalb `lazy` laden, mit Platzhaltern.
+
 ## Ecken und Farben
 
 - Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen), `rounded-md` (Buttons, Felder, Karten, Chatblasen) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung der Sheets (`AppSheet`, `ThreadsCommentActions`).

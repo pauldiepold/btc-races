@@ -81,6 +81,11 @@ export default defineNuxtConfig({
     '/superuser/notifications': { redirect: { to: '/admin/versand', statusCode: 301 } },
   },
 
+  experimental: {
+    // Wann und wie eine Seite gleitet, entscheidet `page-motion.client.ts`.
+    viewTransition: true,
+  },
+
   compatibilityDate: '2025-12-29',
 
   nitro: {
@@ -190,6 +195,8 @@ export default defineNuxtConfig({
       description: 'Wettkampf & Trainingsverwaltung des Berlin Track Clubs',
       lang: 'de',
       theme_color: '#09090b',
+      // Startbildschirm auf Android, hell wie dunkel derselbe. Gleich dem Hintergrund der Icons, sonst
+      // steht das Logo in einem Kasten. Für das iPhone siehe `startup-images.ts`.
       background_color: '#18181b',
       display: 'standalone',
       start_url: '/',

@@ -3,7 +3,7 @@ import { resolveBackLink, type BackLinkTarget } from '~~/shared/utils/back-link'
 /**
  * Adapter für Zurück-Buttons: liest den In-App-Vorgänger aus dem History-State
  * von Vue Router und liefert Label, Ziel (nur beim Fallback) und Klick-Handler
- * (nur beim History-Zurück).
+ * (beim Fallback nur für die Bewegung, dorthin führt der Link).
  */
 export function useBackLink(fallback: MaybeRefOrGetter<BackLinkTarget>) {
   const route = useRoute()
@@ -29,6 +29,7 @@ export function useBackLink(fallback: MaybeRefOrGetter<BackLinkTarget>) {
 
   function goBack() {
     if (link.value.kind === 'history') router.back()
+    else markLeavingPage()
   }
 
   return { label, to, goBack }

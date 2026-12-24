@@ -21,7 +21,10 @@ const back = useBackLink({ to: path, label: 'Zurück zum Event' })
 /** Zum Event, ohne dass Zurück von dort wieder hierher führt. */
 async function leaveForEvent() {
   if (isSamePath(window.history.state?.back, path)) router.back()
-  else await navigateTo(path, { replace: true })
+  else {
+    markLeavingPage()
+    await navigateTo(path, { replace: true })
+  }
 }
 
 const preview = useEventListPreview(id)

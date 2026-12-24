@@ -319,3 +319,93 @@ h1, h2, h3, h4, .font-display {
 .dark {
   --surface-text-muted: var(--color-zinc-400);
 }
+
+/* ------------------------------------------------------------------ */
+/* Seitenübergänge (nur mobil): wann, entscheidet `page-motion.client.ts` */
+/* ------------------------------------------------------------------ */
+
+/* Bleibt stehen, während die Seite darunter gleitet */
+:root:active-view-transition-type(page-nav-stays) .mobile-nav {
+  view-transition-name: mobile-nav;
+}
+
+:root:active-view-transition-type(page-in, page-out) {
+  & .app-toaster {
+    view-transition-name: app-toaster;
+  }
+
+  /* Dunkelt die hintere Seite ab. Tipps gehen durch zur neuen. */
+  &::view-transition {
+    background-color: black;
+    pointer-events: none;
+  }
+
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    /* Einzeln: Aus der Kurzform ohne Namen macht der Build `none`. */
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+
+  /* Ohne eigene Bewegung: gleich der neue Stand, an seiner Stelle */
+  &::view-transition-group(mobile-nav),
+  &::view-transition-group(app-toaster),
+  &::view-transition-new(mobile-nav),
+  &::view-transition-new(app-toaster) {
+    animation: none;
+  }
+
+  &::view-transition-old(mobile-nav),
+  &::view-transition-old(app-toaster) {
+    display: none;
+  }
+}
+
+:root:active-view-transition-type(page-in) {
+  &::view-transition-old(root) {
+    animation-name: page-to-behind;
+  }
+
+  &::view-transition-new(root) {
+    animation-name: page-from-right;
+  }
+}
+
+:root:active-view-transition-type(page-out) {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation-name: page-to-right;
+  }
+
+  &::view-transition-new(root) {
+    animation-name: page-from-behind;
+  }
+}
+
+@keyframes page-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes page-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes page-to-behind {
+  to {
+    opacity: 0.7;
+    transform: translateX(-25%);
+  }
+}
+
+@keyframes page-from-behind {
+  from {
+    opacity: 0.7;
+    transform: translateX(-25%);
+  }
+}

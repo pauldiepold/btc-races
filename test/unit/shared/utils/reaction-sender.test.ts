@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
 
 /** Ein Server, dessen Antworten der Test einzeln gibt, und was der Client dabei zeigt. */
-function setup() {
+function setup({ saved = false } = {}) {
   const sent: string[] = []
   const events: string[] = []
   const answers: { resolve: () => void, reject: (error: Error) => void }[] = []
   let pending: ReactionChange[] = []
+  /** Jede Anzeige der Reaktion: die offene Änderung, sonst der gespeicherte Stand. */
+  const shown: boolean[] = []
+  const show = () => shown.push(pending.at(-1)?.active ?? saved)
   const text = (c: ReactionChange) => `${c.commentId} ${c.emoji} ${c.active ? 'an' : 'aus'}`
 
   const change = createReactionSender({
@@ -16,8 +19,13 @@ function setup() {
     },
     onPending: (changes) => {
       pending = changes
+      show()
     },
-    onSaved: c => events.push(`gespeichert: ${text(c)}`),
+    onSaved: (c) => {
+      saved = c.active
+      show()
+      events.push(`gespeichert: ${text(c)}`)
+    },
     onFailed: (c, error) => events.push(`${(error as Error).message}: ${text(c)}`),
   })
 
@@ -29,6 +37,7 @@ function setup() {
     change,
     sent,
     events,
+    shown,
     pending: () => pending.map(text),
     accept: (i: number) => settle(() => answers[i]!.resolve()),
     refuse: (i: number) => settle(() => answers[i]!.reject(new Error('Fehler'))),
@@ -36,7 +45,7 @@ function setup() {
 }
 
 describe('createReactionSender', () => {
-  it('zeigt die Änderung sofort und hält sie, bis sie gespeichert ist', async () => {
+  it('shows the change at once and keeps it until it is saved', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })
@@ -48,7 +57,7 @@ describe('createReactionSender', () => {
     expect(t.events).toEqual(['gespeichert: 1 👍 an'])
   })
 
-  it('nimmt sie bei einem Fehler zurück und meldet ihn', async () => {
+  it('takes the change back on an error and reports it', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })
@@ -58,7 +67,7 @@ describe('createReactionSender', () => {
     expect(t.events).toEqual(['Fehler: 1 👍 an'])
   })
 
-  it('schickt einen doppelten Tipp nur einmal', async () => {
+  it('sends a repeated tap only once', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })
@@ -68,7 +77,7 @@ describe('createReactionSender', () => {
     expect(t.sent).toEqual(['1 👍 an'])
   })
 
-  it('schickt die Umkehr erst nach der Antwort, damit sie sich nicht überholen', async () => {
+  it('sends the reversal only after the answer so that they cannot overtake each other', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })
@@ -85,7 +94,31 @@ describe('createReactionSender', () => {
     expect(t.events.at(-1)).toBe('gespeichert: 1 👍 aus')
   })
 
-  it('meldet keinen Fehler zu einer Änderung, die schon überholt ist', async () => {
+  it.each([true, false])('falls back to the saved change when its reversal fails (first change: %s)', async (active) => {
+    const t = setup({ saved: !active })
+
+    t.change({ commentId: 1, emoji: '👍', active })
+    t.change({ commentId: 1, emoji: '👍', active: !active })
+    await t.accept(0)
+    await t.refuse(1)
+
+    expect(t.pending()).toEqual([])
+    expect(t.shown.at(-1)).toBe(active)
+  })
+
+  it('does not flicker when the first change is saved before its reversal', async () => {
+    const t = setup()
+
+    t.change({ commentId: 1, emoji: '👍', active: true })
+    t.change({ commentId: 1, emoji: '👍', active: false })
+    await t.accept(0)
+    await t.accept(1)
+
+    expect(t.shown[0]).toBe(true)
+    expect(t.shown.slice(1)).not.toContain(true)
+  })
+
+  it('reports no error for a change that is already superseded', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })
@@ -96,7 +129,7 @@ describe('createReactionSender', () => {
     expect(t.events).toEqual(['gespeichert: 1 👍 aus'])
   })
 
-  it('behandelt andere Emojis und Kommentare unabhängig', async () => {
+  it('handles other emojis and comments independently', async () => {
     const t = setup()
 
     t.change({ commentId: 1, emoji: '👍', active: true })

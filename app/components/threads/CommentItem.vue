@@ -31,7 +31,7 @@ const own = computed(() => props.entry.own)
 
 /** Angeheftet gewinnt, auch beim eigenen Kommentar. */
 const bubbleClass = computed(() => {
-  if (props.entry.largeEmoji) return 'font-emoji text-[44px] leading-[52px]'
+  if (props.entry.largeEmoji) return 'font-emoji text-[44px] leading-13'
   const surface = props.entry.pinned ? 'bg-(--accent-bg)' : own.value ? 'bg-(--accent-bg-strong)' : 'bg-accented'
   return `px-3.25 pt-2 pb-2.25 text-base/5.5 text-default ${surface}`
 })

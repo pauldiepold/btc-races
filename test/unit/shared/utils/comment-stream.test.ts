@@ -1,10 +1,10 @@
+import type { Commitment } from '~~/shared/types/events'
 import { describe, it, expect } from 'vitest'
 import {
   buildCommentStream,
   postTimeLabel,
   sheetTimeLabel,
   type StreamComment,
-  type StreamCommitment,
   type StreamItem,
 } from '../../../../shared/utils/comment-stream'
 
@@ -311,11 +311,11 @@ describe('postTimeLabel', () => {
 })
 
 describe('Zusagen', () => {
-  const joined = (firstName: string, iso: string): StreamCommitment =>
+  const joined = (firstName: string, iso: string): Commitment =>
     ({ userId: nextId++, firstName, lastName: null, committedAt: new Date(iso) })
 
   /** Lesbare Kurzform: Tage als „— Heute“, Zusagen als „✓ Robin+Noa“, Kommentare als Text. */
-  function outline(comments: StreamComment[], commitments: StreamCommitment[], now = NOW) {
+  function outline(comments: StreamComment[], commitments: Commitment[], now = NOW) {
     return buildCommentStream(comments, 1, now, commitments).map((item) => {
       if (item.type === 'day') return `— ${item.label}`
       if (item.type === 'commitments') return `✓ ${item.people.map(p => p.firstName).join('+')}`
@@ -372,7 +372,7 @@ describe('Zusagen', () => {
       joined('Noa', '2025-12-15T09:10:00Z'),
       joined('Kim', '2025-12-15T10:10:00Z'),
     ]
-    const keys = (commitments: StreamCommitment[]) => buildCommentStream(comments, 1, NOW, commitments)
+    const keys = (commitments: Commitment[]) => buildCommentStream(comments, 1, NOW, commitments)
       .flatMap(item => item.type === 'commitments' ? [item.key] : [])
 
     const [first, second] = keys([robin, noa, kim])

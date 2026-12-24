@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { CommentAction, CommentSelectKind } from '~~/shared/utils/comment-actions'
-import type { QuickReaction } from '~~/shared/utils/comment-reactions'
+import { OWN_EMOJI_CLASS, type QuickReaction } from '~~/shared/utils/comment-reactions'
 import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
 
 // Desktop-Variante der Kommentar-Aktionen (Maus): Dropdown an der Blase statt
@@ -26,7 +26,7 @@ const emit = defineEmits<{
   react: [emoji: string, active: boolean, commentId: number]
 }>()
 
-const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
+const { confirming, skipFocusReturnAfter, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
 
 // Id beim Öffnen einfrieren: Das Menü meldet `close`, bevor die Lösch-Bestätigung
 // aufgeht — Auswahl und Bestätigung dürfen danach nicht mehr an `commentId` hängen.
@@ -112,7 +112,7 @@ const actionItems = computed<DropdownMenuItem[]>(() =>
         return
       }
       if (shownId.value === null) return
-      if (i.kind === 'reply' || i.kind === 'edit') skipNextFocusReturn()
+      skipFocusReturnAfter(i.kind)
       emit('select', i.kind, shownId.value)
     },
   })),
@@ -138,7 +138,7 @@ const reactionItems = computed<DropdownMenuItem[]>(() =>
     type: 'checkbox',
     label: emoji,
     checked: own,
-    class: own ? 'bg-(--accent-bg-strong) ring-2 ring-primary ring-inset' : 'data-highlighted:bg-accented',
+    class: own ? OWN_EMOJI_CLASS : 'data-highlighted:bg-accented',
     ui: {
       item: 'size-9 items-center justify-center rounded-full p-0 text-xl leading-none before:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid',
       itemWrapper: 'flex-none',
@@ -205,7 +205,7 @@ function react(emoji: string, active: boolean) {
 
 function confirmDelete() {
   if (shownId.value === null) return
-  skipNextFocusReturn()
+  skipFocusReturnAfter('delete')
   emit('delete', shownId.value)
   confirming.value = false
 }

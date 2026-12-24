@@ -2,7 +2,7 @@ import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
 import { quoteComment } from '~~/shared/utils/comment-quote'
-import { withReaction } from '~~/shared/utils/comment-reactions'
+import { canReact, withReactionChanges } from '~~/shared/utils/comment-reactions'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
 import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
 
@@ -165,20 +165,13 @@ export function useThreadComments(options: {
   }
 
   // ─── Reaktionen ─────────────────────────────────────────────────────────────
-  /** Jedes Mitglied, außer an gelöschten Kommentaren und in gelöschten Beiträgen. */
-  function canReact(c: CommentWithAuthor): boolean {
-    return !c.deletedAt && !!thread.value && !thread.value.deletedAt
+  function canReactTo(c: CommentWithAuthor): boolean {
+    return canReact(c, thread.value)
   }
 
   function withChanges(list: CommentWithAuthor[], changes: ReactionChange[]): CommentWithAuthor[] {
     const u = user.value
-    if (!u || !changes.length) return list
-    const me = { userId: u.id, name: formatActorName(u.firstName, u.lastName) }
-    return list.map((c) => {
-      const own = changes.filter(change => change.commentId === c.id)
-      if (!own.length || c.deletedAt) return c
-      return { ...c, reactions: own.reduce((all, { emoji, active }) => withReaction(all, emoji, me, active), c.reactions) }
-    })
+    return u ? withReactionChanges(list, changes, { userId: u.id, name: formatActorName(u.firstName, u.lastName) }) : list
   }
 
   const pendingReactions = shallowRef<ReactionChange[]>([])
@@ -204,7 +197,7 @@ export function useThreadComments(options: {
   /** Setzt oder entfernt die eigene Reaktion, sofort sichtbar. */
   function react(commentId: number, emoji: string, active: boolean) {
     const c = comments.value?.find(c => c.id === commentId)
-    if (c && canReact(c)) sendReaction({ commentId, emoji, active })
+    if (c && canReactTo(c)) sendReaction({ commentId, emoji, active })
   }
 
   /** Rohtext (Markdown) in die Zwischenablage. */
@@ -237,7 +230,7 @@ export function useThreadComments(options: {
     saveCommentEdit,
     deleteComment,
     shownComments,
-    canReact,
+    canReact: canReactTo,
     react,
   }
 }

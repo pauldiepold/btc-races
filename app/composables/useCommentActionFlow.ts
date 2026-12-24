@@ -1,12 +1,17 @@
+import type { CommentActionKind } from '~~/shared/utils/comment-actions'
+
+/** Bearbeiten, Löschen: Die Blase wird ersetzt. Reaktionen: Das nächste Sheet hat den Fokus. Antworten: das Eingabefeld. */
+const MOVES_FOCUS = new Set<CommentActionKind>(['reply', 'edit', 'reactions', 'delete'])
+
 // Gemeinsamer Ablauf von Sheet und Dropdown der Kommentar-Aktionen:
 // Lösch-Bestätigung und Fokus-Rückgabe an die Blase.
 export function useCommentActionFlow(anchor: () => HTMLElement | null) {
   const confirming = ref(false)
   let skipFocusReturn = false
 
-  /** Fokus nicht zurückgeben (Bearbeiten, Löschen: Blase wird ersetzt; Reaktionen: das nächste Sheet hat ihn; Antworten: das Eingabefeld). */
-  function skipNextFocusReturn() {
-    skipFocusReturn = true
+  /** Nach diesen Aktionen geht der Fokus woandershin als zurück an die Blase. */
+  function skipFocusReturnAfter(kind: CommentActionKind) {
+    if (MOVES_FOCUS.has(kind)) skipFocusReturn = true
   }
 
   function reset() {
@@ -24,5 +29,5 @@ export function useCommentActionFlow(anchor: () => HTMLElement | null) {
     if (el?.isConnected) el.focus({ preventScroll: true })
   }
 
-  return { confirming, skipNextFocusReturn, reset, returnFocus }
+  return { confirming, skipFocusReturnAfter, reset, returnFocus }
 }

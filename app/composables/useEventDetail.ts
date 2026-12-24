@@ -45,6 +45,15 @@ export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
 
   const reload = createReload(() => $fetch<EventResponse>(`/api/events/${id}`))
 
+  /** Nach jeder Änderung an Event oder Anmeldungen, auch wenn die Seite schon verlassen ist. */
+  async function reloadAfterChange(): Promise<boolean> {
+    refreshEventLists()
+    const reloaded = await reload()
+    // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
+    await nextTick()
+    return reloaded
+  }
+
   /** Nach dem Bearbeiten: Der neue Stand steht sofort da, auch wenn das nächste Neuladen scheitert. */
   function applyEdit({ endTime, ...changes }: EventFormPatch) {
     changeCachedData<EventResponse>(nuxtApp, key, current => ({
@@ -54,5 +63,5 @@ export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
     }) as EventResponse)
   }
 
-  return { loaded, event, status, error, refresh, reload, fromCache, applyEdit }
+  return { loaded, event, status, error, refresh, reload, reloadAfterChange, fromCache, applyEdit }
 }

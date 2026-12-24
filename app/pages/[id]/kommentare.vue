@@ -18,7 +18,7 @@ function openEvent() {
   else router.push(`/${id}`)
 }
 
-const { loaded: eventLoaded, event, reload: reloadEvent, refresh: refreshEvent } = useEventDetail(id)
+const { loaded: eventLoaded, event, reload: reloadEvent, reloadAfterChange, refresh: refreshEvent } = useEventDetail(id)
 const { loaded, thread, comments, commitments, refreshCommitments, commentCount, error, status, refresh, reload, fromCache } = useEventThread(id)
 await Promise.all([eventLoaded, loaded])
 
@@ -43,12 +43,9 @@ async function openRegistrations() {
   registrationsOpen.value = !!eventDetail.value
 }
 
-/** Nach einer Änderung aus dem Sheet heraus, wie auf der Event-Seite. */
+/** Nach einer Änderung aus dem Sheet heraus. */
 async function reloadRegistrations(): Promise<boolean> {
-  refreshEventLists()
-  const reloaded = await reloadEvent()
-  // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
-  await nextTick()
+  const [reloaded] = await Promise.all([reloadAfterChange(), refreshCommitments()])
   return reloaded
 }
 

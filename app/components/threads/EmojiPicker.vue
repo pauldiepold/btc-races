@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OWN_EMOJI_CLASS } from '~~/shared/utils/comment-reactions'
 import { searchEmojis, type CatalogEmoji } from '~~/shared/utils/emoji-catalog'
 import { emojiGridTarget } from '~~/shared/utils/emoji-grid'
 import { addRecentEmoji, readRecentEmojis } from '~~/shared/utils/recent-emojis'
@@ -157,7 +158,7 @@ function onClick(event: MouseEvent) {
       aria-label="Emoji suchen"
       placeholder="Emoji suchen"
       class="w-full shrink-0"
-      :ui="{ base: 'h-11 bg-accented pr-3 pl-[42px] text-base md:text-base', leadingIcon: 'text-muted' }"
+      :ui="{ base: 'h-11 bg-accented pr-3 pl-10.5 text-base md:text-base', leadingIcon: 'text-muted' }"
       @keydown="onSearchKeydown"
     />
     <p
@@ -199,7 +200,7 @@ function onClick(event: MouseEvent) {
         <span
           v-for="n in COLUMNS * 6"
           :key="n"
-          class="flex h-[43px] items-center justify-center"
+          class="flex h-10.75 items-center justify-center"
         >
           <USkeleton class="size-7 rounded-full" />
         </span>
@@ -242,8 +243,8 @@ function onClick(event: MouseEvent) {
               :tabindex="section.start + i === current ? 0 : -1"
               :aria-label="item.label"
               :aria-pressed="own.includes(item.emoji) || undefined"
-              class="flex h-[43px] items-center justify-center rounded-md font-emoji text-[28px] leading-none hover:bg-accented focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-              :class="own.includes(item.emoji) ? 'bg-(--accent-bg-strong) ring-2 ring-primary ring-inset' : ''"
+              class="flex h-10.75 items-center justify-center rounded-md font-emoji text-[28px] leading-none hover:bg-accented focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="own.includes(item.emoji) ? OWN_EMOJI_CLASS : ''"
             >
               {{ item.emoji }}
             </button>
@@ -269,7 +270,7 @@ function onClick(event: MouseEvent) {
       >
         <UIcon
           :name="ICONS[section.id]!"
-          class="size-[22px]"
+          class="size-5.5"
         />
       </button>
     </nav>

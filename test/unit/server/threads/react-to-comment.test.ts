@@ -62,7 +62,7 @@ async function reactionsOf(threadId: number, commentId: number, since?: Date): P
 }
 
 describe('addReaction', () => {
-  it('zeigt am Kommentar, wer womit reagiert hat', async () => {
+  it('shows on the comment who reacted with what', async () => {
     const { robin, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
@@ -71,7 +71,7 @@ describe('addReaction', () => {
     expect(comment!.reactions).toEqual([{ emoji: '👍', members: [{ userId: robin.userId, name: 'Robin T.' }] }])
   })
 
-  it('erlaubt mehrere verschiedene Emojis, auch am eigenen Kommentar', async () => {
+  it('allows several different emojis, also on your own comment', async () => {
     const { noa, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '👍' }, noa, { db })
@@ -80,7 +80,7 @@ describe('addReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['👍: Noa W.', '🎉: Noa W.'])
   })
 
-  it('zählt dasselbe Emoji einer Person nur einmal', async () => {
+  it('counts the same emoji of one person only once', async () => {
     const { robin, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
@@ -89,7 +89,7 @@ describe('addReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['👍: Robin T.'])
   })
 
-  it('ordnet Emojis und Mitglieder nach der ersten Vergabe', async () => {
+  it('orders emojis and members by when they were first added', async () => {
     const { noa, robin, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '🎉' }, robin, { db })
@@ -100,7 +100,7 @@ describe('addReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['🎉: Robin T., Noa W.', '👍: Robin T., Noa W.'])
   })
 
-  it('macht aus beiden Schreibweisen des Herzens eine', async () => {
+  it('treats both spellings of the heart as one', async () => {
     const { noa, robin, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '\u2764\uFE0F' }, noa, { db })
@@ -109,7 +109,7 @@ describe('addReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['\u2764\uFE0F: Noa W., Robin T.'])
   })
 
-  it('nimmt jedes angebotene Emoji an, in einheitlicher Schreibweise', async () => {
+  it('accepts every offered emoji and normalises its spelling', async () => {
     const { noa, robin, threadId, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '🥕' }, noa, { db })
@@ -120,7 +120,7 @@ describe('addReaction', () => {
   })
 
   // Zuletzt: Hautfarbe, Emoji 15.1 und 16.0. Die Auswahl bietet sie nicht an.
-  it.each(['', 'a', '1', '👍👍', '<b>', '👍🏽', '🐦\u200D🔥', '🫩'])('lehnt unbekannte Zeichen ab: „%s“', async (emoji) => {
+  it.each(['', 'a', '1', '👍👍', '<b>', '👍🏽', '🐦\u200D🔥', '🫩'])('rejects unknown characters: "%s"', async (emoji) => {
     const { robin, threadId, commentId } = await setup()
 
     await expect(addReaction({ commentId, emoji }, robin, { db })).rejects.toMatchObject({ code: 'emoji_not_allowed' })
@@ -129,7 +129,7 @@ describe('addReaction', () => {
 })
 
 describe('removeReaction', () => {
-  it('entfernt nur die eigene Reaktion mit diesem Emoji', async () => {
+  it('removes only your own reaction with this emoji', async () => {
     const { noa, robin, threadId, commentId } = await setup()
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
     await addReaction({ commentId, emoji: '👍' }, noa, { db })
@@ -140,7 +140,7 @@ describe('removeReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['👍: Noa W.', '🎉: Robin T.'])
   })
 
-  it('schadet doppelt nicht', async () => {
+  it('does no harm when repeated', async () => {
     const { robin, threadId, commentId } = await setup()
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
 
@@ -151,36 +151,36 @@ describe('removeReaction', () => {
   })
 })
 
-describe.each([['addReaction', addReaction], ['removeReaction', removeReaction]] as const)('%s: Grenzen', (_name, change) => {
-  it('geht nicht an einem gelöschten Kommentar', async () => {
+describe.each([['addReaction', addReaction], ['removeReaction', removeReaction]] as const)('%s: limits', (_name, change) => {
+  it('is refused on a deleted comment', async () => {
     const { noa, robin, threadId } = await setup()
     const commentId = await seedComment(threadId, noa, { deletedAt: PAST })
 
     await expect(change({ commentId, emoji: '👍' }, robin, { db })).rejects.toMatchObject({ code: 'comment_deleted' })
   })
 
-  it('geht nicht in einem gelöschten Beitrag', async () => {
+  it('is refused in a deleted thread', async () => {
     const { noa, robin } = await setup()
     const commentId = await seedComment(await seedThread(PAST), noa)
 
     await expect(change({ commentId, emoji: '👍' }, robin, { db })).rejects.toMatchObject({ code: 'thread_deleted' })
   })
 
-  it('meldet einen unbekannten Kommentar', async () => {
+  it('reports an unknown comment', async () => {
     const { robin } = await setup()
 
     await expect(change({ commentId: 9999, emoji: '👍' }, robin, { db })).rejects.toMatchObject({ code: 'comment_not_found' })
   })
 })
 
-describe('Reaktionen im Verlauf', () => {
+describe('reactions in the thread', () => {
   const SINCE = new Date('2026-01-03')
 
   async function rewindUpdatedAt() {
     await testDb.db.update(testDb.schema.comments).set({ updatedAt: PAST })
   }
 
-  it('kommen über das Polling-Delta an, unbeteiligte Kommentare nicht', async () => {
+  it('arrive with the polling delta, unaffected comments do not', async () => {
     const { noa, robin, threadId, commentId } = await setup()
     await seedComment(threadId, noa)
 
@@ -191,7 +191,7 @@ describe('Reaktionen im Verlauf', () => {
     expect(await reactionsOf(threadId, commentId, SINCE)).toEqual(['👍: Robin T.'])
   })
 
-  it('melden im Delta auch das Entfernen der letzten', async () => {
+  it('also report the removal of the last one in the delta', async () => {
     const { robin, threadId, commentId } = await setup()
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
     await rewindUpdatedAt()
@@ -201,7 +201,7 @@ describe('Reaktionen im Verlauf', () => {
     expect(await reactionsOf(threadId, commentId, SINCE)).toEqual([])
   })
 
-  it('verschwinden mit dem gelöschten Kommentar', async () => {
+  it('disappear with the deleted comment', async () => {
     const { noa, robin, threadId, commentId } = await setup()
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
 
@@ -210,7 +210,7 @@ describe('Reaktionen im Verlauf', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual([])
   })
 
-  it('lassen Letzte Aktivität, „bearbeitet“ und Anzahl unberührt', async () => {
+  it('leave last activity, edited marker and comment count untouched', async () => {
     const { robin, threadId, commentId } = await setup()
     const before = await listThreads({ db })
 
@@ -224,7 +224,7 @@ describe('Reaktionen im Verlauf', () => {
     expect(comment!.editedAt).toBeNull()
   })
 
-  it('benachrichtigen niemanden', async () => {
+  it('notify nobody', async () => {
     const { robin, commentId } = await setup()
 
     await addReaction({ commentId, emoji: '👍' }, robin, { db })
@@ -232,7 +232,7 @@ describe('Reaktionen im Verlauf', () => {
     expect(await testDb.db.select().from(testDb.schema.notificationJobs)).toEqual([])
   })
 
-  it('bleiben bei vielen Kommentaren innerhalb der Grenze von D1', async () => {
+  it('stay within the D1 parameter limit with many comments', async () => {
     const { noa, robin, threadId } = await setup()
     for (let i = 0; i < D1_MAX_PARAMS; i++) {
       await addReaction({ commentId: await seedComment(threadId, noa), emoji: '👍' }, robin, { db })

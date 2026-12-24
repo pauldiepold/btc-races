@@ -51,14 +51,12 @@ export type StreamEntry<T extends StreamComment = StreamComment> = {
   largeEmoji: boolean
 }
 
-export type StreamCommitment = Commitment
-
 /** Zusagen eines Tages ohne Kommentar dazwischen, älteste zuerst. */
 export type StreamCommitments = {
   type: 'commitments'
   /** Hängt an der Stelle, nicht an den Personen: Die Zeile bleibt dieselbe, wenn jemand dazukommt oder zurückzieht. */
   key: string
-  people: StreamCommitment[]
+  people: Commitment[]
 }
 
 export type StreamItem<T extends StreamComment = StreamComment> = StreamDay | StreamCommitments | StreamEntry<T>
@@ -149,7 +147,7 @@ export function buildCommentStream<T extends StreamComment>(
   comments: T[],
   currentUserId: number | null,
   now: Date,
-  commitments: StreamCommitment[] = [],
+  commitments: Commitment[] = [],
 ): StreamItem<T>[] {
   const items: StreamItem<T>[] = []
   const byId = new Map(comments.map(c => [c.id, c]))

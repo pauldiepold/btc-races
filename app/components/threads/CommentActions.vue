@@ -43,7 +43,7 @@ const open = computed({
   },
 })
 useSheetHistory(open)
-const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
+const { confirming, skipFocusReturnAfter, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
 const content = useTemplateRef<HTMLElement>('content')
 /** Zweiter Schritt im selben Sheet: alle Emojis. „Zurück“ schließt es ganz. */
 const picking = ref(false)
@@ -133,7 +133,7 @@ function pick(kind: CommentActionKind) {
   }
   const c = shown.value
   if (!c) return
-  if (kind === 'reply' || kind === 'edit' || kind === 'reactions') skipNextFocusReturn()
+  skipFocusReturnAfter(kind)
   emit('select', kind, c.id)
 }
 
@@ -144,7 +144,7 @@ function react(emoji: string, active: boolean) {
 function confirmDelete() {
   const c = shown.value
   if (!c) return
-  skipNextFocusReturn()
+  skipFocusReturnAfter('delete')
   emit('delete', c.id)
 }
 

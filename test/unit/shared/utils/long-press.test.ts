@@ -17,7 +17,7 @@ describe('createLongPress', () => {
     vi.useRealTimers()
   })
 
-  it('meldet langes Drücken noch während der Finger liegt, genau einmal', () => {
+  it('reports a long press while the finger is still down, exactly once', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -28,7 +28,7 @@ describe('createLongPress', () => {
     expect(onLongPress.mock.calls).toEqual([['👍']])
   })
 
-  it('ein kurzer Tipp bleibt ein Tipp', () => {
+  it('keeps a short tap a tap', () => {
     const { press, onLongPress, onEnd } = setup()
 
     press.start('👍', AT)
@@ -41,7 +41,7 @@ describe('createLongPress', () => {
     expect(onLongPress).not.toHaveBeenCalled()
   })
 
-  it('wandert der Finger, ist es Scrollen', () => {
+  it('treats a moving finger as scrolling', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -51,7 +51,7 @@ describe('createLongPress', () => {
     expect(onLongPress).not.toHaveBeenCalled()
   })
 
-  it('leichtes Zittern bricht nicht ab', () => {
+  it('tolerates slight trembling', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -61,7 +61,7 @@ describe('createLongPress', () => {
     expect(onLongPress).toHaveBeenCalledOnce()
   })
 
-  it('übernimmt der Browser die Geste, passiert nichts', () => {
+  it('does nothing when the browser takes over the gesture', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -71,7 +71,7 @@ describe('createLongPress', () => {
     expect(onLongPress).not.toHaveBeenCalled()
   })
 
-  it('will das System vorher sein Kontextmenü öffnen, gilt das als langes Drücken', () => {
+  it('counts an earlier system context menu as a long press', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -82,7 +82,7 @@ describe('createLongPress', () => {
     expect(onLongPress).toHaveBeenCalledOnce()
   })
 
-  it('gilt nach dem Loslassen kurz weiter, damit der folgende Klick nicht zählt', () => {
+  it('stays active briefly after release so that the following click is ignored', () => {
     const { press, onEnd } = setup()
 
     press.start('👍', AT)
@@ -97,7 +97,7 @@ describe('createLongPress', () => {
     expect(onEnd).toHaveBeenCalledOnce()
   })
 
-  it('ein neuer Tipp direkt danach zählt wieder', () => {
+  it('counts a new tap right afterwards again', () => {
     const { press, onLongPress } = setup()
 
     press.start('👍', AT)
@@ -111,7 +111,7 @@ describe('createLongPress', () => {
     expect(onLongPress).toHaveBeenCalledOnce()
   })
 
-  it('stop beendet alles sofort', () => {
+  it('ends everything immediately on stop', () => {
     const { press, onLongPress, onEnd } = setup()
 
     press.start('👍', AT)

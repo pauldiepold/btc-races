@@ -14,7 +14,7 @@ export function createReactionSender(options: {
   send: (change: ReactionChange) => Promise<unknown>
   /** Änderungen, die der Server noch nicht bestätigt hat. Sie gelten schon in der Anzeige. */
   onPending: (changes: ReactionChange[]) => void
-  /** Läuft, bevor die Änderung aus `onPending` verschwindet. */
+  /** Der Server hat die Änderung. Läuft, bevor sie aus `onPending` verschwindet oder ihre Umkehr losgeht. */
   onSaved: (change: ReactionChange) => void
   onFailed: (change: ReactionChange, error: unknown) => void
 }) {
@@ -29,10 +29,12 @@ export function createReactionSender(options: {
       failure = { error }
     }
 
+    // Auch wenn schon die Umkehr wartet: Scheitert sie, gilt dieser Stand.
+    if (!failure) options.onSaved(change)
+
     const latest = wishes.get(key)!
     if (latest.active !== change.active) return run(key, latest)
 
-    if (!failure) options.onSaved(change)
     wishes.delete(key)
     options.onPending([...wishes.values()])
     if (failure) options.onFailed(change, failure.error)

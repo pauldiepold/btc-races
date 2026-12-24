@@ -1,5 +1,6 @@
 import type { CommentReaction, ReactionMember } from '../types/threads'
 import { QUICK_REACTIONS } from './reaction-emojis'
+import type { ReactionChange } from './reaction-sender'
 import { ownFirst } from './registration-list'
 
 /** Etikett unter einem Kommentar: ein Emoji mit Anzahl. */
@@ -11,6 +12,16 @@ export type ReactionTag = {
   names: string[]
   /** Für Screenreader: „👍, 3 Reaktionen, auch von dir“. */
   label: string
+}
+
+/** Fläche eines Emojis, mit dem man selbst reagiert hat: im Sheet, im Menü und in der Auswahl. */
+export const OWN_EMOJI_CLASS = 'bg-(--accent-bg-strong) ring-2 ring-primary ring-inset'
+
+type Deletable = { deletedAt: Date | string | null }
+
+/** Jedes Mitglied darf, außer an gelöschten Kommentaren und in gelöschten Beiträgen. */
+export function canReact(comment: Deletable, thread: Deletable | null | undefined): boolean {
+  return !comment.deletedAt && !!thread && !thread.deletedAt
 }
 
 function isOwn(reaction: CommentReaction | undefined, ownUserId: number | null): boolean {
@@ -62,4 +73,18 @@ export function withReaction(
       return { emoji, members: active ? [...others, member] : others }
     })
     .filter(reaction => reaction.members.length > 0)
+}
+
+/** Die Kommentare, nachdem `member` die Änderungen gemacht hat. Gelöschte bleiben, wie sie sind. */
+export function withReactionChanges<T extends Deletable & { id: number, reactions: CommentReaction[] }>(
+  comments: T[],
+  changes: readonly ReactionChange[],
+  member: ReactionMember,
+): T[] {
+  if (!changes.length) return comments
+  return comments.map((comment) => {
+    const own = changes.filter(change => change.commentId === comment.id)
+    if (!own.length || comment.deletedAt) return comment
+    return { ...comment, reactions: own.reduce((all, { emoji, active }) => withReaction(all, emoji, member, active), comment.reactions) }
+  })
 }

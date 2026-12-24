@@ -18,7 +18,8 @@ export default defineEventHandler(async (event) => {
   // Die Session gilt in diesem Browser und liegt mit Claim zusätzlich für die iPhone-App bereit,
   // die sie per Polling übernimmt.
   const session = { user: result.user, loggedInAt: new Date().toISOString() }
-  await setUserSession(event, session)
+  // Nicht `setUserSession`: Das übernimmt Angaben einer noch bestehenden Session, auch von einer anderen Person.
+  await replaceUserSession(event, session)
   if (!claimId) return sendRedirect(event, redirect ?? '/')
 
   await kv.setItem(

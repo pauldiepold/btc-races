@@ -4,6 +4,7 @@ import type { EventBasics } from '~~/shared/types/events'
 import { eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
+import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
 
 /**
  * Zeile eines Events mit Datumsspalte (erster Tag), Name, Status-Icon, Startzeit oder Zeitraum, Ort und Angaben. Was darin
@@ -33,18 +34,20 @@ defineSlots<{
   badge?: () => unknown
 }>()
 
-const STATUS_ICONS: Record<RegistrationStatus, { icon: string, label: string, class: string }> = {
-  registered: { icon: 'i-ph-check-circle-fill', label: 'Angemeldet', class: 'text-(--status-positive)' },
-  yes: { icon: 'i-ph-check-circle-fill', label: 'Dabei', class: 'text-(--status-positive)' },
-  maybe: { icon: 'i-ph-question-fill', label: 'Vielleicht', class: 'text-muted' },
-  canceled: { icon: 'i-ph-x-circle-fill', label: 'Abgemeldet', class: 'text-muted' },
-  no: { icon: 'i-ph-x-circle-fill', label: 'Nicht dabei', class: 'text-muted' },
+const STATUS_ICONS: Record<RegistrationStatus, { icon: string, class: string }> = {
+  registered: { icon: 'i-ph-check-circle-fill', class: 'text-(--status-positive)' },
+  yes: { icon: 'i-ph-check-circle-fill', class: 'text-(--status-positive)' },
+  maybe: { icon: 'i-ph-question-fill', class: 'text-muted' },
+  canceled: { icon: 'i-ph-x-circle-fill', class: 'text-muted' },
+  no: { icon: 'i-ph-x-circle-fill', class: 'text-muted' },
 }
 
 const category = computed(() => eventTypeCapabilities[props.event.type].category)
 const when = computed(() => eventRowWhen(props.event))
 const location = computed(() => shortEventLocation(props.event.location))
-const statusIcon = computed(() => !props.event.cancelledAt && props.status ? STATUS_ICONS[props.status] : null)
+const statusIcon = computed(() => !props.event.cancelledAt && props.status
+  ? { ...STATUS_ICONS[props.status], label: REGISTRATION_LIST_LABELS[props.status] }
+  : null)
 </script>
 
 <template>

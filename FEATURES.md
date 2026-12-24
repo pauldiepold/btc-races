@@ -132,7 +132,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Seed-Endpunkte (`POST /api/superuser/seed`, `POST /api/cron/seed` mit Cron-Token) für Entwicklungs- und Preview-Daten, auf dem Live-Deployment serverseitig gesperrt (403) — #409
 - Superuser-Aktionen unter `/admin/system`, für Admins unsichtbar: Seed (nicht auf Prod), Test-Push an alle, Kommentarbereiche für vorhandene Events — #408
-- Mitglieder (`/admin/mitglieder`): Liste mit Filtern, Sortierung und Anmeldungen je Person
+- Mitglieder (`/admin/mitglieder`): eine Zeile je Mitglied mit Rolle, Auffälligkeiten („Inaktiv“, „Sync veraltet“, „Nicht in Campai“), letztem Login, Zahl der gültigen Anmeldungen (`registered`, `yes`, `maybe`, auch vergangene) und Glocke bei Push. Darüber Trefferzahl, Zahl mit Push und die Sortierung in einem eigenen Sheet, ein zweiter Tipp dreht sie um. Suche in Name und E-Mail; Suche und Sortierung stehen in der Adresse (`shared/utils/member-filter.ts`). Ein Tipp öffnet alle Angaben samt Sektionen und allen Anmeldungen mit Status, neueste zuerst (`MemberSheet`). Die Filter nach Rolle, Push und Campai-Sync gelten nur bis zum Verlassen der Seite. Die Liste bleibt im Speicher (`useMemberList`), Texte in `shared/utils/member-list.ts` — #415
 
 ---
 

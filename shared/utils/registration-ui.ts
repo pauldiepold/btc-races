@@ -13,6 +13,13 @@ export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
   no: 'Nein',
 }
 
+/** Status in Listen, ohne die Frage dazu: „Dabei“ statt „Ja“. */
+export const REGISTRATION_LIST_LABELS: Record<RegistrationStatus, string> = {
+  ...REGISTRATION_STATUS_LABELS,
+  yes: 'Dabei',
+  no: 'Nicht dabei',
+}
+
 /** Label des Buttons, der in diesen Status führt */
 export const REGISTRATION_ACTION_LABELS: Record<RegistrationStatus, string> = {
   registered: 'Anmelden',

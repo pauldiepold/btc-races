@@ -68,6 +68,8 @@ Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin,
 - `competition`: `registered ↔ maybe ↔ no`
 - `training` / `social`: `yes ↔ maybe ↔ no`
 
+**Gültige Anmeldung** — Status `registered`, `yes` oder `maybe` (`VALID_REGISTRATION_STATUSES`), auch bei vergangenen Events. Nur diese zählen in der Mitglieder-Liste.
+
 Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registered`, sonst → `yes`.
 
 **Wunschstand** *(`wishDisciplines`)* — Liste der Disziplinen + Altersklassen, die der Athlet zu starten wünscht. Nur bei `ladv` befüllt. **Wird nur vom Athleten direkt gepflegt** (oder indirekt vom Coach über LADV-Stand-Harmonisierung, siehe unten).

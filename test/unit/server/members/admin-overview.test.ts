@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { getMemberAdminOverview, getMemberRegistrations } from '~~/server/members/admin-overview'
 import { encodeEventId } from '~~/server/utils/sqids'
+import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 const NOW = new Date('2026-05-30T12:00:00Z')
@@ -42,12 +43,12 @@ async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
   return user.id
 }
 
-async function seedEvent(createdBy: number, opts: { name?: string, date?: string } = {}): Promise<number> {
+async function seedEvent(createdBy: number, opts: { name?: string, date?: string | null } = {}): Promise<number> {
   const { schema } = testDb
   const [event] = await db.insert(schema.events).values({
     type: 'ladv',
     name: opts.name ?? 'Test-Event',
-    date: opts.date ?? '2026-07-01',
+    date: opts.date === undefined ? '2026-07-01' : opts.date,
     registrationDeadline: '2026-06-20',
     createdBy,
   }).returning()
@@ -64,13 +65,9 @@ async function seedPushDevice(userId: number, endpoint: string): Promise<void> {
   })
 }
 
-async function seedRegistration(eventId: number, userId: number): Promise<void> {
+async function seedRegistration(eventId: number, userId: number, status: RegistrationStatus = 'registered'): Promise<void> {
   const { schema } = testDb
-  await db.insert(schema.registrations).values({
-    eventId,
-    userId,
-    status: 'registered',
-  })
+  await db.insert(schema.registrations).values({ eventId, userId, status })
 }
 
 describe('getMemberAdminOverview', () => {
@@ -106,15 +103,18 @@ describe('getMemberAdminOverview', () => {
     expect(item.pushDeviceCount).toBe(2)
   })
 
-  it('counts event registrations per member', async () => {
+  it('counts only valid registrations, past events included', async () => {
     const userId = await seedUser()
-    const e1 = await seedEvent(userId)
-    const e2 = await seedEvent(userId)
-    await seedRegistration(e1, userId)
-    await seedRegistration(e2, userId)
+    const otherId = await seedUser()
+    const statuses: RegistrationStatus[] = ['registered', 'yes', 'maybe', 'canceled', 'no']
+    for (const status of statuses) await seedRegistration(await seedEvent(userId), userId, status)
+    await seedRegistration(await seedEvent(userId, { date: '2024-03-01' }), userId, 'yes')
+    await seedRegistration(await seedEvent(userId), otherId, 'canceled')
 
-    const [item] = await getMemberAdminOverview(db, NOW)
-    expect(item.registrationCount).toBe(2)
+    const counts = new Map((await getMemberAdminOverview(db, NOW)).map(m => [m.id, m.registrationCount]))
+
+    expect(counts.get(userId)).toBe(4)
+    expect(counts.get(otherId)).toBe(0)
   })
 
   it('orders members by last name, then first name', async () => {
@@ -128,17 +128,25 @@ describe('getMemberAdminOverview', () => {
 })
 
 describe('getMemberRegistrations', () => {
-  it('lists the events a member is registered for, soonest first', async () => {
+  it('lists every registration with its status, newest event first and undated ones last', async () => {
     const userId = await seedUser()
-    const later = await seedEvent(userId, { name: 'Spätes Event', date: '2026-08-15' })
     const sooner = await seedEvent(userId, { name: 'Frühes Event', date: '2026-07-01' })
+    const undated = await seedEvent(userId, { name: 'Ohne Datum', date: null })
+    const later = await seedEvent(userId, { name: 'Spätes Event', date: '2026-08-15' })
+    const past = await seedEvent(userId, { name: 'Vergangenes Event', date: '2025-01-10' })
+    await seedRegistration(sooner, userId, 'canceled')
+    await seedRegistration(undated, userId, 'maybe')
     await seedRegistration(later, userId)
-    await seedRegistration(sooner, userId)
+    await seedRegistration(past, userId, 'no')
 
     const regs = await getMemberRegistrations(db, userId)
 
-    expect(regs.map(r => r.eventName)).toEqual(['Frühes Event', 'Spätes Event'])
-    expect(regs[0]).toMatchObject({ eventId: sooner, status: 'registered' })
+    expect(regs.map(r => [r.eventName, r.status])).toEqual([
+      ['Spätes Event', 'registered'],
+      ['Frühes Event', 'canceled'],
+      ['Vergangenes Event', 'no'],
+      ['Ohne Datum', 'maybe'],
+    ])
   })
 
   it('exposes the encoded event id for linking to the event detail page', async () => {

@@ -1,6 +1,7 @@
 import type { db as hubDb } from 'hub:db'
 import { eq, inArray, isNotNull } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import type { SyncMembersResult, SyncMembersStatus } from '~~/shared/types/system'
 import type { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from './chunk'
 import { resolveRole } from './sections'
@@ -8,29 +9,6 @@ import { resolveRole } from './sections'
 type AppDb = typeof hubDb
 
 export type ActiveMemberSource = Pick<CampaiContactsService, 'getActiveMembers'>
-
-/**
- * `completed`: Der ganze Bestand ist abgeglichen.
- * `braked`: Die Notbremse hat gegriffen, fehlende aktive Mitglieder bleiben aktiv.
- * `empty`: Campai hat keine Mitglieder geliefert, der Sync hat nichts geändert.
- */
-export type SyncMembersStatus = 'completed' | 'braked' | 'empty'
-
-export type SyncMembersResult = {
-  status: SyncMembersStatus
-  /** Das Ergebnis als Satz. */
-  result: string
-  stats: {
-    created: number
-    updated: number
-    skipped: number
-    /** Nur Mitglieder, die vorher aktiv waren. */
-    deactivated: number
-    /** Größer als 0: Die Notbremse hat gegriffen, so viele aktive Mitglieder fehlen in Campai. */
-    notDeactivated: number
-    duration: string
-  }
-}
 
 export type SyncMembersOptions = {
   /**

@@ -43,6 +43,7 @@ export {
   canPinComment,
 } from './rules'
 
+export { findEventIdsWithoutThread } from './persistence'
 export type { AppDb, ThreadRow, ThreadInsert } from './persistence'
 
 export { createThread } from './create-thread'

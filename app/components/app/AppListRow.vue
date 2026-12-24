@@ -26,6 +26,8 @@ const { chevron = true, iconTone = 'muted', expanded = undefined } = defineProps
   chevron?: boolean
   /** Die Zeile klappt etwas direkt unter sich auf: Der Pfeil zeigt dann nach unten. */
   expanded?: boolean
+  /** Icon und Zeilenende stehen oben statt in der Mitte, wenn die Zeile nach unten wächst. */
+  alignTop?: boolean
   /** Die Aktion läuft: Icon dreht sich, die Zeile ist so lange gesperrt. */
   loading?: boolean
   onClick?: (event: MouseEvent) => void
@@ -55,8 +57,9 @@ defineSlots<{
     :disabled="!to && onClick && loading ? true : undefined"
     :aria-busy="loading || undefined"
     :aria-expanded="expanded"
-    class="relative flex w-full items-center gap-3 px-4 text-left"
+    class="relative flex w-full gap-3 px-4 text-left"
     :class="[
+      alignTop ? 'items-start' : 'items-center',
       destructive ? 'text-error' : 'text-default',
       light ? 'min-h-12' : 'min-h-13',
       !light && (label || description || $slots.leading) ? 'py-3' : 'py-2',
@@ -69,7 +72,7 @@ defineSlots<{
         v-if="icon"
         :name="loading ? 'i-ph-circle-notch' : icon"
         class="shrink-0"
-        :class="[light ? 'size-5' : 'size-[22px]', destructive ? '' : iconTone === 'accent' ? 'text-primary' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
+        :class="[light ? 'size-5' : 'size-[22px]', alignTop ? 'mt-0.5' : '', destructive ? '' : iconTone === 'accent' ? 'text-primary' : 'text-muted', loading ? 'animate-spin motion-reduce:animate-none' : '']"
       />
     </slot>
     <span class="min-w-0 flex-1 wrap-anywhere">

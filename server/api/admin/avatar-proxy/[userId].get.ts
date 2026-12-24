@@ -17,12 +17,12 @@ export default defineEventHandler(async (event) => {
   if (!user) throw createError({ statusCode: 404, statusMessage: 'User nicht gefunden' })
   if (!user.avatarUrl) throw createError({ statusCode: 404, statusMessage: 'Kein Avatar-URL vorhanden' })
 
-  const response = await fetch(user.avatarUrl)
-  if (response.status === 404) {
+  const response = await fetch(user.avatarUrl).catch(() => null)
+  if (response?.status === 404) {
     throw createError({ statusCode: 404, statusMessage: 'Avatar nicht mehr bei Campai vorhanden' })
   }
-  if (!response.ok) {
-    throw createError({ statusCode: 502, statusMessage: `Campai-Avatar konnte nicht geladen werden (${response.status})` })
+  if (!response?.ok) {
+    throw createError({ statusCode: 502, statusMessage: `Campai-Avatar konnte nicht geladen werden (${response?.status ?? 'keine Antwort'})` })
   }
 
   const buffer = await response.arrayBuffer()

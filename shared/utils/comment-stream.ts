@@ -1,3 +1,5 @@
+import { isEmojiComment } from './emoji-comment'
+
 /**
  * Strom-Aufbau für die Kommentar-Darstellung (Chat-Layout).
  *
@@ -17,6 +19,7 @@ const GROUP_GAP_MS = 5 * 60 * 1000
 export type StreamComment = {
   id: number
   userId: number | null
+  body: string
   createdAt: Date | string
   editedAt: Date | string | null
   pinnedAt: Date | string | null
@@ -29,12 +32,15 @@ export type StreamEntry<T extends StreamComment = StreamComment> = {
   type: 'comment'
   comment: T
   own: boolean
-  showName: boolean
-  showAvatar: boolean
-  showMeta: boolean
+  /** Erster einer Folge: Die Kopfzeile steht darüber. */
   startsGroup: boolean
-  /** z. B. „Angeheftet · 09:41 · bearbeitet"; `null`, wenn `showMeta` false. */
-  metaLabel: string | null
+  /** Uhrzeit für die Kopfzeile, z. B. „09:41 · bearbeitet“; `null` ohne Kopfzeile. */
+  timeLabel: string | null
+  /** „bearbeitet“ gehört unter die Blase, weil die Kopfzeile zu einem früheren Kommentar gehört. */
+  editedBelow: boolean
+  pinned: boolean
+  /** Nur Emojis: groß und ohne Blase. Angeheftet behält der Kommentar sie, sonst fehlte die Farbe. */
+  largeEmoji: boolean
 }
 
 export type StreamItem<T extends StreamComment = StreamComment> = StreamDay | StreamEntry<T>
@@ -130,7 +136,6 @@ export function buildCommentStream<T extends StreamComment>(
 
   comments.forEach((comment, i) => {
     const prev = comments[i - 1]
-    const next = comments[i + 1]
     const created = toDate(comment.createdAt)
 
     const key = dayKey(created)
@@ -141,28 +146,19 @@ export function buildCommentStream<T extends StreamComment>(
 
     const own = currentUserId !== null && comment.userId === currentUserId
     const startsGroup = !prev || !sameGroup(prev, comment)
-    const endsGroup = !next || !sameGroup(comment, next)
     const deleted = comment.deletedAt !== null
     const pinned = !deleted && comment.pinnedAt !== null
     const edited = !deleted && comment.editedAt !== null
-    const showMeta = endsGroup || pinned || edited
-
-    let metaLabel: string | null = null
-    if (showMeta) {
-      metaLabel = [pinned ? 'Angeheftet' : null, formatTime(created), edited ? 'bearbeitet' : null]
-        .filter(Boolean)
-        .join(' · ')
-    }
 
     items.push({
       type: 'comment',
       comment,
       own,
-      showName: startsGroup && !own,
-      showAvatar: endsGroup && !own,
-      showMeta,
       startsGroup,
-      metaLabel,
+      timeLabel: startsGroup ? `${formatTime(created)}${edited ? ' · bearbeitet' : ''}` : null,
+      editedBelow: edited && !startsGroup,
+      pinned,
+      largeEmoji: !deleted && !pinned && isEmojiComment(comment.body),
     })
   })
 

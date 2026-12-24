@@ -139,7 +139,7 @@ onBeforeUnmount(() => navigator.serviceWorker?.removeEventListener('message', on
         <!-- `inert`: Was man hier schon tippte, ginge beim Wechsel zum Chat verloren. -->
         <div
           inert
-          class="sticky bottom-0 mt-auto border-t border-default bg-default pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]"
+          class="sticky bottom-0 mt-auto border-t border-default bg-default pt-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.375rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]"
         >
           <ThreadsCommentComposer :submit="async () => false" />
         </div>

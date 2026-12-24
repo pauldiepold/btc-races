@@ -244,9 +244,9 @@ h1, h2, h3, h4, .font-display {
 :root {
   /* #ffb700 ist auf Weiß nicht lesbar */
   --accent-text: var(--color-yellow-900);
-  /* Hinter der Priorität, gewählt im Sheet */
+  /* Hinter der Priorität, gewählt im Sheet, angehefteter Kommentar im Chat */
   --accent-bg: #fff4d1;
-  /* Gewählt auf einer schwebenden Leiste */
+  /* Gewählt auf einer schwebenden Leiste, eigener Kommentar im Chat */
   --accent-bg-strong: #ffe9b0;
 }
 
@@ -313,17 +313,4 @@ h1, h2, h3, h4, .font-display {
 
 .dark {
   --surface-text-muted: var(--color-zinc-400);
-}
-
-/* ------------------------------------------------------------------ */
-/* Chat                                                                 */
-/* ------------------------------------------------------------------ */
-
-:root {
-  /* Eigene Sprechblase */
-  --own-bubble-bg: #ffe9b0;
-}
-
-.dark {
-  --own-bubble-bg: #3a2c08;
 }

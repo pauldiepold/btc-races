@@ -9,12 +9,14 @@ import {
 
 // Referenz „jetzt": Mo 15.12.2025 12:00 Berliner Zeit (MEZ = UTC+1)
 const NOW = new Date('2025-12-15T11:00:00Z')
+const LATER = new Date('2025-12-15T10:30:00Z')
 
 let nextId = 1
 function c(userId: number | null, iso: string, extra: Partial<StreamComment> = {}): StreamComment {
   return {
     id: nextId++,
     userId,
+    body: 'Hallo',
     createdAt: new Date(iso),
     editedAt: null,
     pinnedAt: null,
@@ -39,9 +41,6 @@ describe('Folgen-Grenzen', () => {
       c(2, '2025-12-15T10:02:00Z'),
     ]))
     expect(e.map(x => x.startsGroup)).toEqual([true, false, false])
-    expect(e.map(x => x.showName)).toEqual([true, false, false])
-    expect(e.map(x => x.showAvatar)).toEqual([false, false, true])
-    expect(e.map(x => x.showMeta)).toEqual([false, false, true])
   })
 
   it('beendet die Folge bei Personenwechsel', () => {
@@ -50,7 +49,6 @@ describe('Folgen-Grenzen', () => {
       c(3, '2025-12-15T10:01:00Z'),
     ]))
     expect(e.map(x => x.startsGroup)).toEqual([true, true])
-    expect(e.map(x => x.showAvatar)).toEqual([true, true])
   })
 
   it('beendet die Folge bei mehr als 5 Minuten Abstand', () => {
@@ -105,31 +103,43 @@ describe('gelöschte Kommentare', () => {
       c(2, '2025-12-15T10:02:00Z'),
     ]))
     expect(e.map(x => x.startsGroup)).toEqual([true, false, false])
-    expect(e.map(x => x.showAvatar)).toEqual([false, false, true])
   })
 
-  it('zeigen am Folgenende die Uhrzeit, aber nicht „bearbeitet“', () => {
+  it('zeigen am Folgenanfang die Uhrzeit, aber nicht „bearbeitet“', () => {
     const e = entries(build([
       c(2, '2025-12-15T10:00:00Z', {
         editedAt: new Date('2025-12-15T10:01:00Z'),
         deletedAt: new Date('2025-12-15T10:02:00Z'),
       }),
     ]))
-    expect(e[0]!.metaLabel).toBe('11:00')
+    expect(e[0]!.timeLabel).toBe('11:00')
+  })
+
+  it('zeigen auch später in der Folge kein „bearbeitet“', () => {
+    const e = entries(build([
+      c(2, '2025-12-15T10:00:00Z'),
+      c(2, '2025-12-15T10:01:00Z', { editedAt: LATER, deletedAt: LATER }),
+    ]))
+    expect(e[1]!.editedBelow).toBe(false)
+  })
+
+  it('gelten nicht mehr als angeheftet oder als Emoji-Kommentar', () => {
+    const e = entries(build([
+      c(2, '2025-12-15T10:00:00Z', { body: '🎉', pinnedAt: LATER, deletedAt: LATER }),
+    ]))
+    expect(e[0]!.pinned).toBe(false)
+    expect(e[0]!.largeEmoji).toBe(false)
   })
 })
 
 describe('eigene Kommentare', () => {
-  it('zeigen nie Name oder Avatar, markieren own', () => {
+  it('sind markiert und bilden Folgen wie andere', () => {
     const e = entries(build([
       c(1, '2025-12-15T10:00:00Z'),
       c(1, '2025-12-15T10:01:00Z'),
     ]))
     expect(e.map(x => x.own)).toEqual([true, true])
-    expect(e.map(x => x.showName)).toEqual([false, false])
-    expect(e.map(x => x.showAvatar)).toEqual([false, false])
-    expect(e.map(x => x.startsGroup)).toEqual([true, false])
-    expect(e.map(x => x.showMeta)).toEqual([false, true])
+    expect(e.map(x => x.timeLabel)).toEqual(['11:00', null])
   })
 
   it('markiert fremde nicht als own', () => {
@@ -137,53 +147,68 @@ describe('eigene Kommentare', () => {
   })
 })
 
-describe('Zeitzeile (showMeta / metaLabel)', () => {
-  it('zeigt Uhrzeit in Berliner Zeit unter der letzten Blase', () => {
-    const e = entries(build([c(2, '2025-12-15T08:41:00Z')]))
-    expect(e[0]!.metaLabel).toBe('09:41')
+describe('Kopfzeile', () => {
+  it('zeigt die Uhrzeit in Berliner Zeit', () => {
+    expect(entries(build([c(2, '2025-12-15T08:41:00Z')]))[0]!.timeLabel).toBe('09:41')
   })
 
   it('verwendet Sommerzeit im Sommer', () => {
     const e = entries(build([c(2, '2025-07-01T07:41:00Z')], 1, new Date('2025-07-01T10:00:00Z')))
-    expect(e[0]!.metaLabel).toBe('09:41')
+    expect(e[0]!.timeLabel).toBe('09:41')
   })
 
-  it('hat keine Zeitzeile bei Kommentaren mitten in der Folge', () => {
+  it('steht einmal je Folge, mit der Uhrzeit des ersten Kommentars', () => {
     const e = entries(build([
-      c(2, '2025-12-15T10:00:00Z'),
-      c(2, '2025-12-15T10:01:00Z'),
+      c(2, '2025-12-15T08:41:00Z'),
+      c(2, '2025-12-15T08:42:00Z'),
+      c(2, '2025-12-15T08:43:00Z'),
+      c(3, '2025-12-15T08:44:00Z'),
     ]))
-    expect(e[0]!.showMeta).toBe(false)
-    expect(e[0]!.metaLabel).toBeNull()
+    expect(e.map(x => x.timeLabel)).toEqual(['09:41', null, null, '09:44'])
   })
 
-  it('zeigt bei angeheftetem Kommentar mitten in der Folge eine Zeitzeile', () => {
+  it('nennt „bearbeitet“ hinter der Uhrzeit, wenn es den ersten Kommentar betrifft', () => {
     const e = entries(build([
-      c(2, '2025-12-15T08:41:00Z', { pinnedAt: new Date('2025-12-15T09:00:00Z') }),
+      c(2, '2025-12-15T08:41:00Z', { editedAt: LATER }),
       c(2, '2025-12-15T08:42:00Z'),
     ]))
-    expect(e[0]!.showMeta).toBe(true)
-    expect(e[0]!.metaLabel).toBe('Angeheftet · 09:41')
-    expect(e[1]!.showMeta).toBe(true)
-    expect(e[1]!.metaLabel).toBe('09:42')
+    expect(e.map(x => x.timeLabel)).toEqual(['09:41 · bearbeitet', null])
+    expect(e.map(x => x.editedBelow)).toEqual([false, false])
   })
 
-  it('zeigt bei bearbeitetem Kommentar mitten in der Folge eine Zeitzeile', () => {
+  it('bleibt unberührt, wenn ein späterer Kommentar bearbeitet wurde: der trägt es selbst', () => {
     const e = entries(build([
-      c(2, '2025-12-15T08:41:00Z', { editedAt: new Date('2025-12-15T09:00:00Z') }),
-      c(2, '2025-12-15T08:42:00Z'),
+      c(2, '2025-12-15T08:41:00Z'),
+      c(2, '2025-12-15T08:42:00Z', { editedAt: LATER }),
     ]))
-    expect(e[0]!.metaLabel).toBe('09:41 · bearbeitet')
+    expect(e.map(x => x.timeLabel)).toEqual(['09:41', null])
+    expect(e.map(x => x.editedBelow)).toEqual([false, true])
+  })
+})
+
+describe('Angeheftet', () => {
+  it('ist markiert, auch am eigenen Kommentar', () => {
+    const e = entries(build([
+      c(2, '2025-12-15T08:41:00Z', { pinnedAt: LATER }),
+      c(1, '2025-12-15T08:42:00Z', { pinnedAt: LATER }),
+      c(1, '2025-12-15T08:43:00Z'),
+    ]))
+    expect(e.map(x => x.pinned)).toEqual([true, true, false])
+  })
+})
+
+describe('Emoji-Kommentare', () => {
+  it('stehen groß', () => {
+    const e = entries(build([
+      c(2, '2025-12-15T08:41:00Z', { body: '🎉🥳' }),
+      c(2, '2025-12-15T08:42:00Z', { body: 'Super 🎉' }),
+    ]))
+    expect(e.map(x => x.largeEmoji)).toEqual([true, false])
   })
 
-  it('kombiniert angeheftet und bearbeitet', () => {
-    const e = entries(build([
-      c(2, '2025-12-15T08:41:00Z', {
-        pinnedAt: new Date('2025-12-15T09:00:00Z'),
-        editedAt: new Date('2025-12-15T09:00:00Z'),
-      }),
-    ]))
-    expect(e[0]!.metaLabel).toBe('Angeheftet · 09:41 · bearbeitet')
+  it('bleiben angeheftet in ihrer Blase', () => {
+    const e = entries(build([c(2, '2025-12-15T08:41:00Z', { body: '🎉', pinnedAt: LATER })]))
+    expect(e[0]!.largeEmoji).toBe(false)
   })
 })
 
@@ -247,7 +272,7 @@ describe('Ergebnisform', () => {
 
   it('akzeptiert ISO-Strings als Datum (JSON über die Leitung)', () => {
     const e = entries(build([c(2, '2025-12-15T08:41:00Z', { createdAt: '2025-12-15T08:41:00Z' as unknown as Date })]))
-    expect(e[0]!.metaLabel).toBe('09:41')
+    expect(e[0]!.timeLabel).toBe('09:41')
   })
 })
 

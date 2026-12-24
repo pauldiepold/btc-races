@@ -4,8 +4,8 @@ import type { CommentWithAuthor } from '~~/shared/types/threads'
 import type { CommentSelectKind } from '~~/shared/utils/comment-actions'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
 
-// Chat-Strom: `comments` aufsteigend (älteste oben). Gruppen, Tages-Trenner und
-// Zeitzeilen kommen aus `buildCommentStream`.
+// Chat-Strom: `comments` aufsteigend (älteste oben). Folgen, Tage und Kopfzeilen
+// kommen aus `buildCommentStream`.
 const props = defineProps<{
   comments: CommentWithAuthor[]
   controller: ThreadCommentsController
@@ -64,14 +64,9 @@ function onDelete(id: number) {
     >
       <li
         v-if="item.type === 'day'"
-        class="flex items-center gap-3 my-4 first:mt-0"
-        role="separator"
+        class="mt-5.5 -mb-1 text-center text-[13px] leading-4.5 font-semibold text-muted first:mt-0"
       >
-        <span class="h-px flex-1 bg-(--ui-border)" />
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">
-          {{ item.label }}
-        </span>
-        <span class="h-px flex-1 bg-(--ui-border)" />
+        {{ item.label }}
       </li>
       <ThreadsCommentItem
         v-else

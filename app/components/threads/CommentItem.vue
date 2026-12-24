@@ -6,7 +6,7 @@ const props = defineProps<{
   entry: StreamEntry<CommentWithAuthor>
   editing: boolean
   saving: boolean
-  /** Die Aktionen dieses Kommentars sind gerade geöffnet (Rahmen in Primary). */
+  /** Die Aktionen dieses Kommentars sind gerade geöffnet (Ring in Primary). */
   open: boolean
 }>()
 
@@ -18,6 +18,13 @@ const emit = defineEmits<{
 
 const comment = computed(() => props.entry.comment)
 const own = computed(() => props.entry.own)
+
+/** Angeheftet gewinnt, auch beim eigenen Kommentar. */
+const bubbleClass = computed(() => {
+  if (props.entry.largeEmoji) return 'text-[44px] leading-[52px]'
+  const surface = props.entry.pinned ? 'bg-(--accent-bg)' : own.value ? 'bg-(--accent-bg-strong)' : 'bg-accented'
+  return `px-3.25 pt-2 pb-2.25 text-base/5.5 text-default ${surface}`
+})
 
 const finePointer = useFinePointer()
 const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
@@ -50,47 +57,47 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
 
 <template>
   <li
-    class="flex flex-col"
-    :class="[own ? 'items-end' : 'items-start', entry.startsGroup ? 'mt-3.5 first:mt-0' : 'mt-0.5']"
+    class="flex gap-2.5"
+    :class="[own ? 'justify-end' : '', entry.startsGroup ? 'mt-4.5 first:mt-0' : 'mt-0.75']"
   >
-    <div
-      v-if="entry.showName"
-      class="flex items-center gap-1.5 mb-1 pl-9"
-    >
-      <span class="text-xs font-medium text-default">
-        {{ comment.authorName ?? 'Unbekannt' }}
-      </span>
+    <template v-if="!own">
+      <UAvatar
+        v-if="entry.startsGroup"
+        :src="comment.authorAvatarUrl ?? undefined"
+        :alt="comment.authorName ?? 'Unbekannt'"
+        class="mt-px size-8.5 shrink-0 bg-(--ui-border) text-xs text-default"
+        :class="{ 'ring-2 ring-primary': comment.authorIsAdmin }"
+        :ui="{ fallback: 'font-bold text-inherit' }"
+      />
       <span
-        v-if="comment.authorIsAdmin"
-        class="text-xs font-semibold text-(--accent-text)"
-      >
-        Admin
-      </span>
-    </div>
+        v-else
+        class="w-8.5 shrink-0"
+        aria-hidden="true"
+      />
+    </template>
 
     <div
-      class="flex items-end gap-2 w-full"
-      :class="own ? 'justify-end' : 'justify-start'"
+      class="flex min-w-0 flex-1 flex-col"
+      :class="own ? 'items-end' : 'items-start'"
     >
-      <template v-if="!own">
-        <UAvatar
-          v-if="entry.showAvatar"
-          :src="comment.authorAvatarUrl ?? undefined"
-          :alt="comment.authorName ?? 'Unbekannt'"
-          class="size-7 shrink-0"
-          :class="comment.authorIsAdmin ? 'ring-2 ring-primary' : ''"
-        />
-        <span
-          v-else
-          class="size-7 shrink-0"
-          aria-hidden="true"
-        />
-      </template>
+      <p
+        v-if="entry.startsGroup"
+        class="mb-1 flex max-w-full items-center gap-1.5 text-sm leading-5"
+      >
+        <template v-if="!own">
+          <span class="truncate font-bold">{{ comment.authorName ?? 'Unbekannt' }}</span>
+          <span
+            v-if="comment.authorIsAdmin"
+            class="shrink-0 font-bold text-(--accent-text)"
+          >Admin</span>
+        </template>
+        <span class="shrink-0 text-[13px] text-muted">{{ entry.timeLabel }}</span>
+      </p>
 
       <!-- Tombstone: gelöschter Kommentar -->
       <div
         v-if="comment.deletedAt"
-        class="text-xs italic text-dimmed rounded-sm px-3.5 py-2.5 bg-elevated/50 border border-dashed border-default max-w-[78%]"
+        class="rounded-md border border-dashed border-accented px-3.25 pt-2 pb-2.25 text-base/5.5 text-muted italic"
       >
         Kommentar gelöscht
       </div>
@@ -134,24 +141,30 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
         tabindex="0"
         :aria-haspopup="finePointer ? 'menu' : 'dialog'"
         :aria-expanded="open"
-        class="max-w-[78%] cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="relative max-w-[min(100%,--spacing(75))] cursor-pointer rounded-md transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        :class="[bubbleClass, open ? 'ring-1 ring-primary' : '']"
         @click="onBubbleClick"
         @keydown="onBubbleKeydown"
       >
+        <span
+          v-if="entry.pinned"
+          class="sr-only"
+        >Angeheftet:</span>
+        <template v-if="entry.largeEmoji">
+          {{ comment.body }}
+        </template>
         <ThreadsMarkdownBody
+          v-else
           :source="comment.body"
-          class="text-sm rounded-sm px-3.5 py-2.5 border text-default transition-colors"
-          :class="[own ? 'bg-(--own-bubble-bg)' : 'bg-elevated', open ? 'border-primary' : own ? 'border-primary/25' : 'border-default']"
         />
       </div>
-    </div>
 
-    <span
-      v-if="entry.metaLabel"
-      class="text-xs text-muted mt-1"
-      :class="own ? 'pr-1' : 'pl-9'"
-    >
-      {{ entry.metaLabel }}
-    </span>
+      <span
+        v-if="entry.editedBelow"
+        class="mt-1 text-xs text-muted"
+      >
+        bearbeitet
+      </span>
+    </div>
   </li>
 </template>

@@ -16,14 +16,14 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 
 ## Ecken und Farben
 
-- Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen, Chatblasen), `rounded-md` (Buttons, Felder, Karten) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
+- Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen), `rounded-md` (Buttons, Felder, Karten, Chatblasen) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
 - Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
 - Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad und Zeilenhöhe der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
-- Farben nur über Tokens. Ausnahme ist das Logo mit `text-yellow-500`: Es bleibt in beiden Modi gelb. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`.
+- Farben nur über Tokens. Ausnahme ist das Logo mit `text-yellow-500`: Es bleibt in beiden Modi gelb. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`. Im Chat liegt der eigene Kommentar auf `--accent-bg-strong`, ein angehefteter, auch ein eigener, auf `--accent-bg`.
 - Kleine graue Schrift auf farbiger oder grauer Fläche: `text-(--surface-text-muted)`. `text-muted` hat dort im hellen Modus zu wenig Kontrast.
 - Orange über `--status-tentative`, in Nuxt UI `warning`. Beide sind dieselbe Farbe. In der Event-Liste ist nur der nahe Meldeschluss orange, „Vielleicht“ bleibt dort ein graues Icon.
 - Tastaturfokus immer in voller Akzentfarbe: `focus-visible:outline-2 focus-visible:outline-primary`, dazu ein `outline-offset`, der nichts abschneidet. Nie `ring-primary` oder Deckkraft, das ist auf Weiß nicht zu sehen. Für Nuxt UI steht es in `app.config.ts`. Eine Komponente, die dort fehlt, zeigt den schwachen Rahmen von Nuxt UI und muss ergänzt werden.
-- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Ebenso die Tagestrenner im Chat. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
+- **Linien im Inhalt** sind `border-accented` bzw. `divide-accented`: zwischen Zeilen, um Blöcke von Zeilen, in Sheets und Formularen. **Linien des Rahmens** bleiben `border-default`: Kopfleiste, klebende Leisten und Fußbereiche, Chat-Eingabe, Desktop-Header. Die Tage im Chat stehen ohne Linie. `--ui-border` selbst nicht ändern, daran hängen auch Avatare und Platzhalter.
 - Abschnittstitel über Zeilen sehen aus wie die Monate: `h2` mit `text-sm leading-5 tracking-normal text-muted`. Groß bleiben Titel, die einen ganzen Teil der Seite einleiten, etwa „Kommentare“ und „Details“ auf der Event-Seite.
 - Gewählte Filter tragen `aria-pressed`, nicht nur eine Farbe.
 

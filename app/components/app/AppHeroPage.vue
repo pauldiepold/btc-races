@@ -78,7 +78,7 @@ const area = useAreaAboveKeyboard(ref(true))
       </h1>
       <p
         v-if="text"
-        class="mt-2 text-center text-pretty text-muted"
+        class="mt-2 text-center text-pretty wrap-anywhere text-muted"
       >
         {{ text }}
       </p>

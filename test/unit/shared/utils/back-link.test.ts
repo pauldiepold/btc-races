@@ -89,7 +89,7 @@ describe('resolveBackLink – Fallback', () => {
   })
 
   it('unbekannter Vorgänger (z. B. Login, alte Admin-Adresse, Bearbeiten) → Fallback', () => {
-    for (const previous of ['/login', '/admin', '/admin/sync', '/admin/mitglieder/7', '/superuser/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
+    for (const previous of ['/login', '/login/abgelaufen', '/admin', '/admin/sync', '/admin/mitglieder/7', '/superuser/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
   })

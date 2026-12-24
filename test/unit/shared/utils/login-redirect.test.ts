@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { loginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { isLoginPage, loginPath, readRefusedLogin, refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 describe('safeRedirectPath', () => {
   it.each([
@@ -32,7 +32,7 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath(value)).toBeUndefined()
   })
 
-  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1'])('refuses %s, where a member has nothing to do', (path) => {
+  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1', '/login/abgelaufen?redirect=%2F'])('refuses %s, where a member has nothing to do', (path) => {
     expect(safeRedirectPath(path)).toBeUndefined()
   })
 })
@@ -48,7 +48,53 @@ describe('loginPath', () => {
       .toBe('/login?redirect=%2F%3Fwrc%3D1')
   })
 
+  it('keeps the destination after an expired link', () => {
+    expect(loginPath({ path: '/login/abgelaufen', fullPath: '/login/abgelaufen?redirect=/abc123', query: { redirect: '/abc123' } }))
+      .toBe('/login?redirect=%2Fabc123')
+  })
+
   it('needs no destination on the login page without one', () => {
     expect(loginPath({ path: '/login', fullPath: '/login', query: {} })).toBe('/login')
+  })
+})
+
+describe('isLoginPage', () => {
+  it.each(['/login', '/link-gesendet', '/login/abgelaufen'])('knows %s', (path) => {
+    expect(isLoginPage(path)).toBe(true)
+  })
+
+  it.each(['/', '/login/anderes', '/profil', '/abc123'])('does not claim %s', (path) => {
+    expect(isLoginPage(path)).toBe(false)
+  })
+})
+
+describe('refusedLoginPath and readRefusedLogin', () => {
+  /** Wie der Router die Adresse liest. */
+  function open(path: string) {
+    const { pathname, searchParams } = new URL(path, 'https://app.example')
+    return { pathname, ...readRefusedLogin(Object.fromEntries(searchParams)) }
+  }
+
+  it('leads to the expired page and remembers the destination', () => {
+    expect(refusedLoginPath({ reason: 'expired', redirect: '/?suche=a&art=training' }))
+      .toBe('/login/abgelaufen?redirect=%2F%3Fsuche%3Da%26art%3Dtraining')
+    expect(refusedLoginPath({ reason: 'expired' })).toBe('/login/abgelaufen')
+  })
+
+  it.each([
+    ['a foreign address', '//evil.example'],
+    ['a login page', '/login/abgelaufen'],
+  ])('drops %s as destination', (_, redirect) => {
+    expect(refusedLoginPath({ reason: 'expired', redirect })).toBe('/login/abgelaufen')
+  })
+
+  it('knows why the login was refused and whether the link came from the app', () => {
+    expect(open(refusedLoginPath({ reason: 'expired' }))).toEqual({ pathname: '/login/abgelaufen', reason: 'expired', fromApp: false })
+    expect(open(refusedLoginPath({ reason: 'expired', fromApp: true }))).toMatchObject({ reason: 'expired', fromApp: true })
+    expect(open(refusedLoginPath({ reason: 'inactive' }))).toMatchObject({ reason: 'inactive', fromApp: false })
+  })
+
+  it('treats unknown values like an expired link', () => {
+    expect(readRefusedLogin({ grund: 'x', app: ['1', '1'] })).toEqual({ reason: 'expired', fromApp: false })
   })
 })

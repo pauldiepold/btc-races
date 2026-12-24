@@ -30,6 +30,7 @@ describe('hasPreviousPage', () => {
   it('does not lead back to a login page, which would only forward again', () => {
     expect(hasPreviousPage({ ...start, routerBack: '/link-gesendet?redirect=%2Fgibt', historyLength: 3 })).toBe(false)
     expect(hasPreviousPage({ ...start, referrer: `${origin}/login`, historyLength: 3 })).toBe(false)
+    expect(hasPreviousPage({ ...start, routerBack: '/login/abgelaufen?redirect=%2Fgibt', historyLength: 3 })).toBe(false)
   })
 
   it('does not lead back to the page that just failed', () => {

@@ -15,6 +15,7 @@ describe('classifyPath', () => {
   it('reserviertes Segment mit Tiefe', () => {
     expect(classifyPath('/beitraege')).toEqual({ kind: 'reserved', segment: 'beitraege', depth: 1 })
     expect(classifyPath('/admin/mitglieder')).toEqual({ kind: 'reserved', segment: 'admin', depth: 2 })
+    expect(classifyPath('/login/abgelaufen')).toEqual({ kind: 'reserved', segment: 'login', depth: 2 })
   })
 
   it('alte Adressen, die nur weiterleiten, sind nie ein Event', () => {

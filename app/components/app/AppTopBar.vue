@@ -9,9 +9,11 @@
  * Hauptseite: Zurück über dem großen Titel, beides scrollt mit.
  * Mit `v-model:search` hat sie mobil ein Suchfeld, das Titel und Aktionen ersetzt. Am
  * Desktop zeigt die Seite stattdessen ein eigenes.
+ * Ohne `title` zeigt sie nur Zurück, ohne Linie. Die Überschrift bringt dann die Seite mit
+ * (`AppHeroPage`).
  */
 const props = defineProps<{
-  title: string
+  title?: string
   /** Kleine Zeile unter dem Titel, nur ohne `titleElement`. */
   subtitle?: string
   /** Macht Titel und Untertitel antippbar. Den Wechsel übernimmt der Aufrufer über `subtitle`. */
@@ -51,7 +53,7 @@ const barHeight = ref(0)
 const scrolledPast = ref(false)
 const isMainPage = computed(() => props.backLabel === undefined)
 const isHeading = computed(() => !isMainPage.value && props.titleElement === undefined)
-const titleVisible = computed(() => isHeading.value || scrolledPast.value)
+const titleVisible = computed(() => (isHeading.value && props.title !== undefined) || scrolledPast.value)
 
 const scrolled = ref(false)
 if (props.lineOnScroll) {
@@ -167,6 +169,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
         :class="largeTitle ? 'lg:max-w-full lg:flex-none lg:px-2.5' : ''"
       >
         <h1
+          v-if="title !== undefined"
           class="truncate text-[17px] leading-tight font-semibold text-highlighted"
           :class="largeTitle ? 'lg:text-[30px] lg:leading-[1.15] lg:font-bold lg:tracking-[-0.025em] lg:text-default' : ''"
         >

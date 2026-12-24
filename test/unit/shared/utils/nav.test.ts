@@ -29,7 +29,7 @@ describe('activeNavTab', () => {
     expect(activeNavTab(path)).toBe(tab)
   })
 
-  it.each(['/login', '/link-gesendet', '/anmeldung-bestaetigt', '/a/b/c'])('%s → kein Tab', (path) => {
+  it.each(['/login', '/login/abgelaufen', '/link-gesendet', '/anmeldung-bestaetigt', '/a/b/c'])('%s → kein Tab', (path) => {
     expect(activeNavTab(path)).toBeNull()
   })
 

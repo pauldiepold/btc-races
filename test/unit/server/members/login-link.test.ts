@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { redeemLoginLink } from '~~/server/members/login-link'
+import { createTestDb, type TestDb } from '../../../helpers/test-db'
+
+const MINUTE = 60 * 1000
+
+describe('redeemLoginLink', () => {
+  let testDb: TestDb
+
+  beforeEach(async () => {
+    testDb = await createTestDb()
+  })
+
+  afterEach(async () => {
+    await testDb.cleanup()
+  })
+
+  type NewMember = Partial<typeof testDb.schema.users.$inferInsert>
+
+  async function seedMember(member: NewMember = {}) {
+    const [row] = await testDb.db.insert(testDb.schema.users)
+      .values({ email: 'kim@example.com', firstName: 'Kim', lastName: 'Lauf', membershipStatus: 'active', ...member })
+      .returning()
+    return row!.id
+  }
+
+  const sendLink = (token: string, userId: number, validFor = 15 * MINUTE) =>
+    testDb.db.insert(testDb.schema.authTokens).values({ token, userId, expiresAt: new Date(Date.now() + validFor) })
+
+  async function lastLoginOf(id: number) {
+    const member = await testDb.db.query.users.findFirst({ where: (users, { eq }) => eq(users.id, id) })
+    return member!.lastLoginAt
+  }
+
+  it('logs a member in with a valid link', async () => {
+    const id = await seedMember({ role: 'admin', sections: ['Lauf'], avatarSmall: 'base64', hasLadvStartpass: 1, birthday: new Date('1990-05-17'), gender: 'w' })
+    await sendLink('valid', id)
+
+    expect(await redeemLoginLink(testDb.db, 'valid')).toEqual({
+      status: 'valid',
+      user: {
+        id,
+        email: 'kim@example.com',
+        firstName: 'Kim',
+        lastName: 'Lauf',
+        role: 'admin',
+        sections: ['Lauf'],
+        avatarUrl: `/api/avatar/${id}`,
+        hasLadvStartpass: true,
+        birthYear: 1990,
+        gender: 'w',
+      },
+    })
+  })
+
+  it('works only once', async () => {
+    await sendLink('once', await seedMember())
+
+    expect(await redeemLoginLink(testDb.db, 'once')).toMatchObject({ status: 'valid' })
+    expect(await redeemLoginLink(testDb.db, 'once')).toEqual({ status: 'expired' })
+  })
+
+  it('logs in only once when a link is opened twice at the same moment', async () => {
+    await sendLink('twice', await seedMember())
+
+    const results = await Promise.all([redeemLoginLink(testDb.db, 'twice'), redeemLoginLink(testDb.db, 'twice')])
+    expect(results.map(({ status }) => status).sort()).toEqual(['expired', 'valid'])
+  })
+
+  it('leaves the other links of a member untouched', async () => {
+    const id = await seedMember()
+    await sendLink('first', id)
+    await sendLink('second', id)
+    await redeemLoginLink(testDb.db, 'first')
+
+    expect(await redeemLoginLink(testDb.db, 'second')).toMatchObject({ status: 'valid' })
+  })
+
+  it.each([
+    ['an expired link', 'old'],
+    ['an invented link', 'invented'],
+    ['a link without a token', ''],
+  ])('refuses %s', async (_, token) => {
+    const id = await seedMember()
+    await sendLink('old', id, -MINUTE)
+    await sendLink('current', id)
+
+    expect(await redeemLoginLink(testDb.db, token)).toEqual({ status: 'expired' })
+  })
+
+  it.each([
+    ['inactive', 'inactive' as const],
+    ['unknown', null],
+  ])('tells a member whose membership is %s, without logging them in', async (_, membershipStatus) => {
+    const id = await seedMember({ membershipStatus })
+    await sendLink('valid', id)
+
+    expect(await redeemLoginLink(testDb.db, 'valid')).toEqual({ status: 'inactive' })
+    expect(await lastLoginOf(id)).toBeNull()
+  })
+
+  it('does not tell an inactive member anything for an expired link', async () => {
+    await sendLink('old', await seedMember({ membershipStatus: 'inactive' }), -MINUTE)
+
+    expect(await redeemLoginLink(testDb.db, 'old')).toEqual({ status: 'expired' })
+  })
+
+  it('remembers the last login of the member, and of nobody else', async () => {
+    const other = await seedMember({ email: 'other@example.com' })
+    const id = await seedMember()
+    await sendLink('valid', id)
+    const before = Math.floor(Date.now() / 1000) * 1000
+
+    await redeemLoginLink(testDb.db, 'valid')
+
+    expect((await lastLoginOf(id))!.getTime()).toBeGreaterThanOrEqual(before)
+    expect(await lastLoginOf(other)).toBeNull()
+  })
+})

@@ -1,0 +1,55 @@
+import { and, eq, gt } from 'drizzle-orm'
+import type { User } from '#auth-utils'
+import type { db as hubDb } from 'hub:db'
+import * as schema from '~~/server/db/schema'
+import { isSessionUserAllowed } from './session-access'
+
+type AppDb = typeof hubDb
+type Member = typeof schema.users.$inferSelect
+
+export type LoginLinkResult
+  = | { status: 'valid', user: User }
+    /** Abgelaufen, schon benutzt oder erfunden. */
+    | { status: 'expired' }
+    /** Der Link gilt, die Mitgliedschaft nicht mehr. */
+    | { status: 'inactive' }
+
+/** Was von einem Mitglied in der Session steht. */
+function toSessionUser(member: Member): User {
+  return {
+    id: member.id,
+    email: member.email,
+    firstName: member.firstName ?? '',
+    lastName: member.lastName ?? '',
+    role: member.role ?? 'member',
+    sections: member.sections ?? [],
+    avatarUrl: member.avatarSmall ? `/api/avatar/${member.id}` : null,
+    hasLadvStartpass: member.hasLadvStartpass === 1,
+    birthYear: member.birthday ? new Date(member.birthday).getFullYear() : null,
+    gender: member.gender ?? null,
+  }
+}
+
+/**
+ * Prüft den Login-Link und verbraucht ihn, wenn er gilt. Abgelaufen, schon benutzt und erfunden
+ * lassen sich nicht unterscheiden: Benutzte Links stehen nicht mehr in der Datenbank.
+ */
+export async function redeemLoginLink(db: AppDb, token: string): Promise<LoginLinkResult> {
+  const { authTokens, users } = schema
+
+  const link = await db.query.authTokens.findFirst({
+    where: and(eq(authTokens.token, token), gt(authTokens.expiresAt, new Date())),
+  })
+  if (!link) return { status: 'expired' }
+
+  const member = await db.query.users.findFirst({ where: eq(users.id, link.userId) })
+  if (!member) return { status: 'expired' }
+  if (!isSessionUserAllowed(member.membershipStatus)) return { status: 'inactive' }
+
+  // Erst das Löschen entscheidet: Zweimal gleichzeitig geöffnet, gilt der Link nur einmal.
+  const [used] = await db.delete(authTokens).where(eq(authTokens.token, token)).returning({ token: authTokens.token })
+  if (!used) return { status: 'expired' }
+
+  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, member.id))
+  return { status: 'valid', user: toSessionUser(member) }
+}

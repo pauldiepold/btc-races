@@ -32,13 +32,13 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Aufgabe | Baustein |
 |---|---|
 | Rahmen einer Unterseite | Layout `subpage` |
-| Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink` |
+| Zurück, Titel, Aktionen oben | `AppTopBar`, darin `AppTopBarButton`; Zurück-Ziel aus `useBackLink`. Ohne `title` zeigt die Leiste nur Zurück, die h1 bringt dann `AppHeroPage` |
 | Kopf einer Hauptseite | `AppTopBar` ohne `back-label`: großer Titel, mobil mit Logo davor, kein Zurück. „Erstellen“ als `AppTopBarButton` mit `primary`: gelb, mobil als Kreis. `line-on-scroll`, wenn darunter nichts Eigenes klebt (Beiträge) |
 | Unterseite, am Desktop mit großem Titel | `AppTopBar` mit `large-title`; Aktionen zeigt sie dann nur mobil |
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab, `icon-tone="accent"` färbt das Icon, `light` ist die leichtere Form für Aufzählungen von Links (Vorbild `EventDetails`). Ist nur ein Teil des Titels hervorgehoben, den Slot `title` nehmen |
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot. Leere Liste und keine Treffer mit `accent` (Icon auf zartgelber Fläche), bei Fehlern `role="alert"` und grau |
-| Seite mit einer einzigen Aussage (Fehlerseite, Login) | `AppHeroPage`: Laufbahnen, darin `sign` („404“), `icon` oder ohne beides das Logo, darunter Titel (die h1), Text und im Slot Felder und Buttons mit `h-12`. Die Bahnen sind reiner Schmuck, für Screenreader unsichtbar, und stehen still. Bei wenig Höhe und offener Tastatur werden sie kleiner. Den Platz darüber (`--app-top-bar-height` oder `AppTopBar`) bringt die Seite mit. Vorbild `app/error.vue` |
+| Seite mit einer einzigen Aussage (Fehlerseite, Login) | `AppHeroPage`: Laufbahnen, darin `sign` („404“), `icon` oder ohne beides das Logo, darunter Titel (die h1), Text und im Slot Felder und Buttons mit `h-12`. Die Bahnen sind reiner Schmuck, für Screenreader unsichtbar, und stehen still. Bei wenig Höhe und offener Tastatur werden sie kleiner. Den Platz darüber (`--app-top-bar-height` oder `AppTopBar`) bringt die Seite mit. Vorbilder `app/error.vue`, mit Zurück und Formular `app/pages/login/index.vue` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
@@ -62,7 +62,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Push erklären oder erlauben | `PushModal`, wählt den Fall für das Gerät selbst. Nicht in etwas einhängen, das nach dem Aktivieren verschwindet |
 | Auf die Hauptnavigation reagieren | `useNavBarVisibility` |
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
-| Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`) |
+| Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`). Eine neue Seite auf dem Weg zum Login gehört in `LOGIN_PAGES` (`login-redirect.ts`): Damit ist sie öffentlich und nie Rücksprungziel. Die E-Mail-Adresse geht nur über `useSentLinkEmail` weiter, nie über die URL |
 
 Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
 

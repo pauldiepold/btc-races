@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!user || user.membershipStatus !== 'active') {
-    console.log(`Login attempt for non-existent or inactive user: ${email}`)
+    console.log('Login attempt for non-existent or inactive user')
     throw createError({
       statusCode: 404,
       message: 'Diese E-Mail-Adresse ist uns nicht bekannt. Bitte prüfe deine Eingabe.',

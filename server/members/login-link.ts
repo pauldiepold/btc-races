@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { and, eq, gt } from 'drizzle-orm'
 import type { User } from '#auth-utils'
 import type { db as hubDb } from 'hub:db'
@@ -6,6 +7,16 @@ import { isSessionUserAllowed } from './session-access'
 
 type AppDb = typeof hubDb
 type Member = typeof schema.users.$inferSelect
+
+/** So lange gilt ein Login-Link. */
+export const LOGIN_LINK_MINUTES = 15
+
+export type NewLoginLinkResult
+  = | { status: 'created', token: string, member: Member }
+    /** Zu der Adresse gibt es kein Mitglied. */
+    | { status: 'unknown' }
+    /** Das Mitglied gibt es, seine Mitgliedschaft ist nicht aktiv. */
+    | { status: 'inactive' }
 
 export type LoginLinkResult
   = | { status: 'valid', user: User }
@@ -28,6 +39,23 @@ function toSessionUser(member: Member): User {
     birthYear: member.birthday ? new Date(member.birthday).getFullYear() : null,
     gender: member.gender ?? null,
   }
+}
+
+/**
+ * Legt einen Login-Link an, aber nur für aktive Mitglieder. Dass `inactive` verrät, dass es die
+ * Adresse gibt, ist gewollt: Die Betroffenen sollen wissen, warum der Login nicht geht.
+ */
+export async function createLoginLink(db: AppDb, email: string): Promise<NewLoginLinkResult> {
+  const { authTokens, users } = schema
+
+  const member = await db.query.users.findFirst({ where: eq(users.email, email.toLowerCase()) })
+  if (!member) return { status: 'unknown' }
+  if (!isSessionUserAllowed(member.membershipStatus)) return { status: 'inactive' }
+
+  const token = randomBytes(16).toString('base64url')
+  const expiresAt = new Date(Date.now() + LOGIN_LINK_MINUTES * 60 * 1000)
+  await db.insert(authTokens).values({ token, userId: member.id, expiresAt })
+  return { status: 'created', token, member }
 }
 
 /**

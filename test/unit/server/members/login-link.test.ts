@@ -1,7 +1,7 @@
 import { inspect } from 'node:util'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { redeemLoginLink } from '~~/server/members/login-link'
+import { createLoginLink, redeemLoginLink } from '~~/server/members/login-link'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 const MINUTE = 60 * 1000
@@ -132,5 +132,62 @@ describe('redeemLoginLink', () => {
     expect(await redeemLoginLink(testDb.db, 'valid')).toEqual({ status: 'expired' })
     expect(log).toHaveBeenCalledOnce()
     expect(inspect(log.mock.calls, { depth: null })).not.toContain('kim@example.com')
+  })
+})
+
+describe('createLoginLink', () => {
+  let testDb: TestDb
+
+  beforeEach(async () => {
+    testDb = await createTestDb()
+  })
+
+  afterEach(async () => {
+    await testDb.cleanup()
+  })
+
+  const seedMember = (membershipStatus: 'active' | 'inactive' | null) =>
+    testDb.db.insert(testDb.schema.users)
+      .values({ email: 'kim@example.com', firstName: 'Kim', lastName: 'Lauf', membershipStatus })
+
+  const linkCount = () => testDb.db.$count(testDb.schema.authTokens)
+
+  it.each(['kim@example.com', 'Kim@Example.com'])('gives an active member a link that logs them in (%s)', async (email) => {
+    await seedMember('active')
+
+    const result = await createLoginLink(testDb.db, email)
+
+    expect(result).toMatchObject({ status: 'created', member: { email: 'kim@example.com', firstName: 'Kim' } })
+    const token = result.status === 'created' ? result.token : ''
+    expect(await redeemLoginLink(testDb.db, token)).toMatchObject({ status: 'valid', user: { email: 'kim@example.com' } })
+  })
+
+  it('gives a link that expires after 15 minutes', async () => {
+    await seedMember('active')
+    const result = await createLoginLink(testDb.db, 'kim@example.com')
+    const token = result.status === 'created' ? result.token : ''
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 16 * MINUTE })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    expect(await redeemLoginLink(testDb.db, token)).toEqual({ status: 'expired' })
+  })
+
+  it.each([
+    ['inactive', 'inactive' as const],
+    ['unknown', null],
+  ])('tells a member whose membership is %s, without creating a link', async (_, membershipStatus) => {
+    await seedMember(membershipStatus)
+
+    expect(await createLoginLink(testDb.db, 'Kim@example.com')).toEqual({ status: 'inactive' })
+    expect(await linkCount()).toBe(0)
+  })
+
+  it('does not know an address without a member, and creates no link', async () => {
+    await seedMember('inactive')
+
+    expect(await createLoginLink(testDb.db, 'other@example.com')).toEqual({ status: 'unknown' })
+    expect(await linkCount()).toBe(0)
   })
 })

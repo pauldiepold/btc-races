@@ -64,9 +64,9 @@ export type User = typeof schema.users.$inferSelect
 
 ## Remote-Datenbanken & Produktion — nur der User
 
-**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:*`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:preview`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
 
-Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:*` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:preview` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
 
 **Cloudflare-CLI `cf`:** Arbeitet **ohne** `--remote` direkt auf den Remote-Ressourcen, nur `--local` bleibt lokal. Agenten nutzen `cf` im ganzen Account nur lesend. Für dieses Projekt bleibt Wrangler das Tool, `cf migrate` erst mit #289.
 

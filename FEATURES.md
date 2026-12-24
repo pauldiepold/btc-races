@@ -127,7 +127,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ## Superuser
 
-- Seed-Endpunkt (`POST /api/superuser/seed`) für Entwicklungs- und Preview-Daten
+- Seed-Endpunkte (`POST /api/superuser/seed`, `POST /api/cron/seed` mit Cron-Token) für Entwicklungs- und Preview-Daten, auf dem Live-Deployment serverseitig gesperrt (403) — #409
 - Superuser-Aktionen unter `/admin/system`, für Admins unsichtbar: Seed (nicht auf Prod), Test-Push an alle, Kommentarbereiche für vorhandene Events — #408
 - Mitglieder (`/admin/mitglieder`): Liste mit Filtern, Sortierung und Anmeldungen je Person
 
@@ -163,7 +163,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
   - `silent`-Flag in `PATCH /api/registrations/[id]`: unterdrückt die generische `admin_changed_member_registration`-Notification wenn der Aufrufer bereits eine spezifischere Notification verschickt hat — #140
   - Admin-E-Mails (`athlete_canceled_after_ladv`, `athlete_changed_after_ladv`, `reminder_deadline_admin`) verwenden "Liebe Coaches" als Anrede — #140
 - Queue-Worker `processQueue()` versendet in Chunks: Beim ersten Lauf werden pro Job die Zustellungen (Empfänger × Kanal) als `pending` angelegt, jeder Lauf verschickt dann höchstens 50 davon mit max. 5 gleichzeitig (neueste Jobs zuerst). Fortschritt pro Zustellung (`pending → sent | failed | skipped`), Retry nur für fehlgeschlagene Zustellungen mit Exponential-Backoff (max. 3 Versuche), gesendete nie doppelt; 15 s Per-Send-Timeout, hängengebliebene Zustellungen (>5 min) gehen in den Retry. Admin-Retry setzt nur fehlgeschlagene Zustellungen zurück — #133, #281
-- Cron-Endpoints (Bearer-Auth via `NUXT_CRON_TOKEN`): — #65
+- Cron-Endpoints (Bearer-Auth via `NUXT_CRON_TOKEN`, nur POST): — #65, #409
   - `POST /api/cron/process-notifications` — Queue abarbeiten (jede Minute)
   - `POST /api/cron/send-reminders` — N-06 (Meldefrist Athlet, 5 Tage, inkl. Wunsch-Disziplinen in der E-Mail), N-07 (Meldefrist Admin, 3 Tage), N-08 (Event in 2 Tagen) inkl. Deduplizierung über `notification_jobs` — #140
   - `POST /api/cron/cleanup-notifications` — löscht `done`-Jobs älter als 90 Tage (Deliveries via Cascade)

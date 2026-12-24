@@ -86,7 +86,7 @@ defineExpose({
     <button
       type="button"
       aria-label="Antwort verwerfen"
-      class="relative flex shrink-0 rounded-sm text-muted transition-colors after:absolute after:-inset-3.25 hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="relative flex shrink-0 rounded-sm text-muted transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.25 hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       @mousedown.prevent
       @click="onCancelReply"
     >

@@ -12,7 +12,7 @@ const emit = defineEmits<{ react: [emoji: string, active: boolean], more: [] }>(
   <div
     role="group"
     aria-label="Reagieren"
-    class="grid grid-cols-[repeat(6,minmax(0,--spacing(13.5)))] gap-2"
+    class="grid max-w-md grid-cols-[repeat(6,minmax(0,--spacing(13.5)))] justify-between gap-2"
   >
     <button
       v-for="{ emoji, own } in reactions"

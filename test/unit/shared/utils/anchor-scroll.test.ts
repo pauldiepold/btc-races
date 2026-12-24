@@ -7,6 +7,7 @@ const base = {
   sheetHeight: 300,
   viewportHeight: 800,
   margin: 12,
+  visibleTop: 0,
   scrollY: 0,
   scrollHeight: 2000,
   spacerHeight: 0,
@@ -27,6 +28,11 @@ describe('anchorScrollPlan', () => {
     // Blase höher als der freie Bereich: Oberkante 100 → max. 88
     const plan = anchorScrollPlan({ ...base, anchorTop: 100, anchorBottom: 700 })
     expect(plan.delta).toBe(88)
+  })
+
+  it('lässt die Oberkante nicht unter die festen Leisten rutschen', () => {
+    const plan = anchorScrollPlan({ ...base, anchorTop: 200, anchorBottom: 700, visibleTop: 96 })
+    expect(plan.delta).toBe(92)
   })
 
   it('liefert fehlende Platzhalterhöhe, wenn die Seite zu kurz zum Scrollen ist', () => {

@@ -7,7 +7,7 @@ const props = defineProps<{
   entry: StreamEntry<CommentWithAuthor>
   editing: boolean
   saving: boolean
-  /** Die Aktionen dieses Kommentars sind gerade geöffnet (Ring in Primary). */
+  /** Die Aktionen dieses Kommentars sind gerade geöffnet. */
   open: boolean
   /** Leuchtet kurz auf, nachdem ein Zitat hierher geführt hat. */
   highlighted: boolean
@@ -36,9 +36,10 @@ const bubbleClass = computed(() => {
   return `px-3.25 pt-2 pb-2.25 text-base/5.5 text-default ${surface}`
 })
 
-const ringClass = computed(() => props.highlighted ? 'ring-2 ring-primary' : props.open ? 'ring-1 ring-primary' : '')
-
 const finePointer = useFinePointer()
+/** Am Handy bleibt der offene Kommentar stattdessen hell, während der Rest dunkel wird. */
+const ringClass = computed(() => props.highlighted ? 'ring-2 ring-primary' : props.open && finePointer.value ? 'ring-1 ring-primary' : '')
+
 const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
 
 function inLink(e: Event): boolean {

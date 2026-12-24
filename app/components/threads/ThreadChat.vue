@@ -168,6 +168,7 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
     <!-- Unter `intro` hat die Zeile auch oben eine Linie. Klebt sie, verschwindet diese hinter der Kopfleiste. -->
     <div
       v-if="pinned"
+      data-sticky-bar="top"
       class="sticky z-20 border-b border-default bg-default"
       :class="$slots.intro ? 'top-[calc(var(--app-top-bar-bottom)-1px)] border-t' : 'top-(--app-top-bar-bottom)'"
     >
@@ -199,6 +200,7 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
 
     <!-- Über der angehefteten Zeile: Unter langem `intro` läge sie sonst auf dem Pfeil. -->
     <div
+      data-sticky-bar="bottom"
       class="sticky bottom-0 z-30 border-t border-default bg-default pt-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]"
       :class="[
         keyboardOpen ? 'pb-1.5' : 'pb-[max(0.375rem,env(safe-area-inset-bottom))]',

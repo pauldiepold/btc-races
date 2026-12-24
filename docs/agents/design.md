@@ -16,7 +16,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 
 ## Ecken und Farben
 
-- Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen), `rounded-md` (Buttons, Felder, Karten, Chatblasen) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung in `AppSheet`.
+- Ecken nur mit `rounded-sm` (Etiketten, Hinweisflächen), `rounded-md` (Buttons, Felder, Karten, Chatblasen) oder `rounded-full`. Alle hängen an `--ui-radius`. Einzige Ausnahme ist die obere Rundung der Sheets (`AppSheet`, `ThreadsCommentActions`).
 - Kein `rounded` ohne Zusatz, kein `rounded-[--ui-radius]`, keine Ecken in Pixeln.
 - Maße aus den Design-Specs: die Tailwind-Stufe, wenn es sie gibt (`pt-4`, `size-10`). Ein Pixelwert wie `text-[17px]` nur, wo es keine gibt, etwa für Schriftgrad und Zeilenhöhe der Listenzeilen (`EventListRow`, `ThreadListRow`). Deren Platzhalter nutzen dieselben Werte, damit beim Laden nichts springt.
 - Farben nur über Tokens. Ausnahme ist das Logo mit `text-yellow-500`: Es bleibt in beiden Modi gelb. Gelb als Schrift oder Icon: `text-primary`, im hellen Modus braun und damit lesbar (gleich `--accent-text`). `bg-`, `border-` und `ring-primary` sind in beiden Modi gelb. Flächen einer Auswahl über `--accent-bg`. Im Chat liegt der eigene Kommentar auf `--accent-bg-strong`, ein angehefteter, auch ein eigener, auf `--accent-bg`. Eigene Reaktionen liegen auf `--accent-bg-strong`: das Etikett mit Rand `border-primary/50` und Schrift `--accent-text`, das schnelle Emoji mit Ring in `ring-primary`. Fremde Etiketten bleiben grau (`bg-elevated`, `border-accented`).
@@ -68,7 +68,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
 | Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`). Eine neue Seite auf dem Weg zum Login gehört in `LOGIN_PAGES` (`login-redirect.ts`): Damit ist sie öffentlich und nie Rücksprungziel. Die E-Mail-Adresse geht nur über `useSentLinkEmail` weiter, nie über die URL |
 
-Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt. Alle Emojis (`ThreadsEmojiPicker`) sind ein zweiter Schritt darin, am Desktop ein Popover an derselben Blase.
+Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit der angetippte Kommentar darüber sichtbar bleibt. Der bleibt hell, während der Rest dunkel wird (`useSpotlight`). Leisten, die über dem Chat kleben, brauchen dafür `data-sticky-bar="top"` oder `"bottom"`, sonst scheint der helle Ausschnitt durch sie hindurch. Fläche, Ecken und Griff sind dieselben wie bei `AppSheet`, dort Geändertes hier nachziehen. Alle Emojis (`ThreadsEmojiPicker`) sind ein zweiter Schritt darin, am Desktop ein Popover an derselben Blase.
 
 Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von Domänen-Importen und Domain-Typen.
 

@@ -48,6 +48,13 @@ const groups = computed(() => {
 })
 
 const search = ref('')
+const searchField = useTemplateRef('searchField')
+
+function clearSearch() {
+  search.value = ''
+  searchField.value?.inputRef?.focus()
+}
+
 const isSearching = computed(() => search.value.trim() !== '')
 const results = computed(() => catalog.value && isSearching.value ? searchEmojis(catalog.value, search.value) : [])
 
@@ -150,6 +157,7 @@ function onClick(event: MouseEvent) {
   <div class="flex min-h-0 flex-col">
     <!-- Ab 16 px Schrift zoomt iOS beim Fokus nicht hinein. -->
     <UInput
+      ref="searchField"
       v-model="search"
       type="search"
       enterkeyhint="search"
@@ -158,9 +166,23 @@ function onClick(event: MouseEvent) {
       aria-label="Emoji suchen"
       placeholder="Emoji suchen"
       class="w-full shrink-0"
-      :ui="{ base: 'h-11 bg-accented pr-3 pl-10.5 text-base md:text-base', leadingIcon: 'text-muted' }"
+      :ui="{ base: 'h-11 bg-accented pr-3 pl-10.5 text-base md:text-base [&::-webkit-search-cancel-button]:hidden', leadingIcon: 'text-muted', trailing: 'pe-0' }"
       @keydown="onSearchKeydown"
-    />
+    >
+      <template
+        v-if="search"
+        #trailing
+      >
+        <UButton
+          icon="i-ph-x"
+          aria-label="Suche leeren"
+          color="neutral"
+          variant="link"
+          class="size-11 justify-center"
+          @click="clearSearch"
+        />
+      </template>
+    </UInput>
     <p
       role="status"
       class="sr-only"

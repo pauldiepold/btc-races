@@ -18,7 +18,7 @@ const props = defineProps<{
   reactions: QuickReaction[]
   /** Alle Emojis, mit denen man schon reagiert hat. */
   ownEmojis: string[]
-  /** Blase des Kommentars: wird sichtbar gehalten und bekommt den Fokus zurück. */
+  /** Blase des Kommentars: Ihre Zeile bleibt hell und sichtbar. Sie bekommt den Fokus zurück. */
   anchor: HTMLElement | null
 }>()
 
@@ -49,8 +49,14 @@ const content = useTemplateRef<HTMLElement>('content')
 const picking = ref(false)
 const now = ref(new Date())
 
+/** Der Kommentar bleibt hell. Gemerkt, weil die Blase beim Bearbeiten oder Löschen ersetzt wird. */
+let row: HTMLElement | null = null
+const spotlight = useSpotlight(() => open.value)
+
 watch(() => props.comment?.id, (id) => {
   if (id !== undefined) {
+    row = props.anchor?.closest<HTMLElement>('[data-comment-id]') ?? null
+    spotlight.start(row)
     reset()
     picking.value = false
     now.value = new Date()
@@ -81,15 +87,16 @@ watch(open, (isOpen) => {
 })
 
 // Beim Suchen ändern sich die Treffer, das Feld darüber soll stehen bleiben: feste Höhe.
-const drawerUi = computed(() => picking.value
-  ? {
-      content: 'h-[max(60%,28rem)]',
-      container: 'min-h-0 flex-1 gap-0 overflow-hidden',
-      header: 'sr-only',
-      body: 'flex min-h-0 flex-col',
-    }
-  : undefined,
-)
+const drawerUi = computed(() => ({
+  overlay: SPOTLIGHT_OVERLAY,
+  // Fläche, Ecken und Griff wie `AppSheet`.
+  content: `mt-0 max-h-[91%] rounded-t-[16px] border-t border-accented bg-elevated lining-nums ring-0 ${picking.value ? 'h-[max(60%,28rem)]' : ''}`,
+  handle: 'mt-2 h-1! w-9! bg-zinc-300! opacity-100! dark:bg-zinc-600!',
+  header: 'sr-only',
+  ...(picking.value
+    ? { container: 'min-h-0 flex-1 gap-0 overflow-hidden pt-3.5', body: 'flex min-h-0 flex-col' }
+    : { container: 'gap-0 pt-3.5 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]' }),
+}))
 
 async function showAllEmojis() {
   picking.value = true
@@ -118,6 +125,7 @@ const drawerContent = computed(() => ({
 
 const items = computed(() => commentActionMenuItems(shownActions.value))
 
+/** Sichtbar nur vor dem Löschen, sonst für Screenreader. */
 const header = computed(() => {
   const c = shown.value
   if (!c) return ''
@@ -148,7 +156,7 @@ function confirmDelete() {
   emit('delete', c.id)
 }
 
-// ─── Blase nicht verdecken ────────────────────────────────────────────────────
+// ─── Kommentar nicht verdecken ────────────────────────────────────────────────
 const MARGIN = 12
 let spacer: HTMLElement | null = null
 
@@ -163,16 +171,16 @@ function sheetHeight(): number {
 }
 
 function keepAnchorVisible() {
-  const anchor = props.anchor
   const h = sheetHeight()
-  if (!anchor || !h) return
-  const rect = anchor.getBoundingClientRect()
+  if (!row?.isConnected || !h) return
+  const rect = row.getBoundingClientRect()
   const { delta, missing } = anchorScrollPlan({
     anchorTop: rect.top,
     anchorBottom: rect.bottom,
     sheetHeight: h,
     viewportHeight: window.innerHeight,
     margin: MARGIN,
+    visibleTop: stickyTop(),
     scrollY: window.scrollY,
     scrollHeight: document.documentElement.scrollHeight,
     spacerHeight: spacer?.offsetHeight ?? 0,
@@ -186,7 +194,7 @@ function keepAnchorVisible() {
     }
     spacer.style.height = `${Math.ceil(missing)}px`
   }
-  window.scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+  spotlight.scrollBy(delta)
 }
 
 function onAfterEnter() {
@@ -227,6 +235,8 @@ onBeforeUnmount(removeSpacer)
       >
         <ThreadsCommentDeleteConfirm
           v-if="confirming"
+          :subject="header"
+          class="px-1"
           @cancel="confirming = false"
           @confirm="confirmDelete"
         />
@@ -243,11 +253,11 @@ onBeforeUnmount(removeSpacer)
           <ThreadsQuickReactions
             v-if="shownReactions.length"
             :reactions="shownReactions"
-            class="mb-2.5"
+            class="mx-auto mb-2.5"
             @react="react"
             @more="showAllEmojis"
           />
-          <ul class="flex flex-col pb-2">
+          <ul class="flex flex-col">
             <li
               v-for="item in items"
               :key="item.kind"
@@ -256,17 +266,16 @@ onBeforeUnmount(removeSpacer)
                 :icon="item.icon"
                 color="neutral"
                 variant="ghost"
-                size="lg"
                 block
-                class="justify-start"
+                class="h-12.5 justify-start gap-3.5 px-2 text-base"
                 :class="item.color === 'error' ? 'text-error' : ''"
-                :ui="{ leadingIcon: item.color === 'error' ? 'text-error' : (item.iconClass ?? '') }"
+                :ui="{ leadingIcon: ['size-5.5', item.color === 'error' ? 'text-error' : (item.iconClass ?? '')] }"
                 @click="pick(item.kind)"
               >
                 <span class="flex-1 text-left">{{ item.label }}</span>
                 <span
                   v-if="item.hint"
-                  class="text-xs text-muted"
+                  class="text-sm font-normal text-muted"
                 >
                   {{ item.hint }}
                 </span>

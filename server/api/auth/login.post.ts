@@ -6,8 +6,10 @@ import type { EmailMessage } from '~~/server/email/email.types'
 import { createLoginLink, LOGIN_LINK_MINUTES } from '~~/server/members/login-link'
 import { loginLinkOrigin } from '~~/server/utils/login-link-origin'
 import { parseBody } from '~~/server/utils/parse-body'
+import { requireTurnstilePass } from '~~/server/utils/turnstile-check'
 import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
+const TURNSTILE_TIMEOUT_MS = 10_000
 const RATE_LIMIT_MAX = 10
 const RATE_LIMIT_TTL = 300 // 5 Minuten
 
@@ -23,7 +25,7 @@ export default defineEventHandler(async (event) => {
   const { email, turnstileToken, redirect, claimId } = await parseBody(event, loginSchema)
 
   // 1. Turnstile-Token serverseitig verifizieren
-  await verifyTurnstileToken(turnstileToken, event)
+  await requireTurnstilePass(() => verifyTurnstileToken(turnstileToken, event, AbortSignal.timeout(TURNSTILE_TIMEOUT_MS)))
 
   // 2. Rate-Limiting: max. 10 Versuche pro IP in 5 Minuten (Fixed Window)
   const ip = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'

@@ -68,6 +68,8 @@ Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin,
 
 Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registered`, sonst → `yes`.
 
+**Zusage** — eine Anmeldung mit dem Status `yes` („Ja“) oder `registered` („Angemeldet“). `maybe` ist keine. Sie gilt ab dem letzten Wechsel in diesen Status: Wer ab- und wieder zusagt, sagt neu zu. Wer sie eingetragen hat, Mitglied oder Admin, macht keinen Unterschied.
+
 **Wunschstand** *(`wishDisciplines`)* — Liste der Disziplinen + Altersklassen, die der Athlet zu starten wünscht. Nur bei `ladv` befüllt. **Wird nur vom Athleten direkt gepflegt** (oder indirekt vom Coach über LADV-Stand-Harmonisierung, siehe unten).
 
 **LADV-Stand** *(`ladvDisciplines`)* — Liste der Disziplinen, die tatsächlich an LADV gemeldet sind. `null` = nichts gemeldet (oder LADV-Abmeldung erfolgt). **Wird ausschließlich vom Coach gepflegt** — entweder direkt (Coach-Ansicht) oder beim Admin-Anmelden via `setLadvStandImmediately`.
@@ -183,7 +185,14 @@ _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
 **Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag, und nur, solange er nicht gelöschte Kommentare hat.
 
-**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+**Kommentar** — eine Wortmeldung innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+
+**Antwort** — ein Kommentar, der sich auf genau einen anderen Kommentar desselben Threads bezieht und ihn als **Zitat** zeigt. Sie steht wie jeder Kommentar an ihrer zeitlichen Stelle.
+_Avoid_: „Antwort“ für jeden beliebigen Kommentar.
+
+**Zitat** — der Verweis einer Antwort auf ihren Bezugskommentar. Es zeigt immer dessen aktuellen Stand, auch nach Bearbeiten oder Löschen.
+
+**Reaktion** — ein Emoji, das ein Mitglied an einen Kommentar setzt. Ein Mitglied kann mehrere verschiedene vergeben, jedes höchstens einmal. Sie ist kein Kommentar: Sie zählt nicht mit, benachrichtigt niemanden und ändert die **Letzte Aktivität** nicht.
 
 **Letzte Aktivität** — Zeitpunkt des neuesten nicht gelöschten Kommentars eines Threads, ohne Kommentare der seiner Anlage. Bestimmt Reihenfolge und Zeitangabe in der Beitrags-Liste. Bearbeiten und Anheften ändern sie nicht; wird der neueste Kommentar gelöscht, fällt sie auf den davor zurück.
 

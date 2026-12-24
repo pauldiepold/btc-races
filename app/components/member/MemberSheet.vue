@@ -47,7 +47,7 @@ function registrationDetails({ eventDate, status }: MemberRegistrationItem) {
         :key="fact.label"
         class="flex gap-3 py-1.5"
       >
-        <dt class="w-26 shrink-0 text-muted">
+        <dt class="w-28 shrink-0 text-muted">
           {{ fact.label }}
         </dt>
         <dd class="min-w-0 flex-1 wrap-anywhere">

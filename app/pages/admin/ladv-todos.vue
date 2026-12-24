@@ -2,7 +2,8 @@
 import type { LadvTodo } from '~~/shared/types/events'
 import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
 import { ladvMeldungLinks } from '~~/shared/utils/ladv'
-import { groupLadvTodos, ladvTodoSteps, nextLadvTodo } from '~~/shared/utils/ladv-todos'
+import { groupLadvTodos, ladvTodoSteps, nextLadvTodo, type LadvTodoGroup } from '~~/shared/utils/ladv-todos'
+import { personName } from '~~/shared/utils/person-name'
 
 definePageMeta({ title: 'LADV-Todos', layout: 'subpage' })
 
@@ -21,17 +22,18 @@ const DEADLINE_CLASSES: Record<DeadlineUrgency, string> = {
   none: '',
 }
 
-const personName = (todo: LadvTodo) => [todo.firstName, todo.lastName].filter(Boolean).join(' ') || 'Unbekannt'
-
 // ─── Coach-Ansicht ────────────────────────────────────────────────────────────
 const coachTodo = ref<LadvTodo | null>(null)
 const coachOpen = ref(false)
 /** Reihenfolge der Zeilen beim Antippen. */
 let shown: number[] = []
 
+const registrationIds = (shownGroups: LadvTodoGroup[] | undefined) =>
+  shownGroups?.flatMap(group => group.todos.map(todo => todo.registrationId)) ?? []
+
 async function openCoach(todo: LadvTodo) {
   coachTodo.value = todo
-  shown = groups.value?.flatMap(group => group.todos.map(t => t.registrationId)) ?? []
+  shown = registrationIds(groups.value)
   // Die Coach-Ansicht erst für diese Person einhängen, dann öffnen.
   await nextTick()
   coachOpen.value = true
@@ -40,13 +42,26 @@ async function openCoach(todo: LadvTodo) {
 const topBar = useTemplateRef('topBar')
 const list = useTemplateRef<HTMLElement>('list')
 
-/** Zurück zur angetippten Zeile. Ist ihr Todo erledigt, zur nächsten, sonst zum Titel. */
-function coachReturnFocus() {
-  const tapped = coachTodo.value!.registrationId
-  const open = todos.value?.map(todo => todo.registrationId) ?? []
-  const target = open.includes(tapped) ? tapped : nextLadvTodo(shown, tapped, open)
+/** Die Zeile selbst. Ist ihr Todo erledigt, die nächste, sonst der Titel. `order`: Reihenfolge, als sie noch da war. */
+function focusTarget(registrationId: number, order: number[]) {
+  const open = registrationIds(groups.value)
+  const target = open.includes(registrationId) ? registrationId : nextLadvTodo(order, registrationId, open)
   return list.value?.querySelector<HTMLElement>(`[data-registration="${target}"]`) ?? topBar.value?.focusTarget()
 }
+
+const coachReturnFocus = () => focusTarget(coachTodo.value!.registrationId, shown)
+
+// Schließt man das Sheet, während es noch speichert oder neu lädt, liegt der Fokus schon wieder
+// auf der Zeile, wenn sie verschwindet.
+watch(groups, async (_, previous) => {
+  const focused = document.activeElement
+  const registrationId = focused instanceof HTMLElement && Number(focused.dataset.registration)
+  if (!registrationId) return
+  await nextTick()
+  if (document.activeElement === document.body) {
+    focusTarget(registrationId, registrationIds(previous))?.focus({ preventScroll: true })
+  }
+})
 
 await loaded
 </script>

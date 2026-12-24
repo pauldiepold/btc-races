@@ -2,6 +2,7 @@
 import type { RegistrationDetail } from '~~/shared/types/events'
 import { getRegistrationLadvIndicator } from '~~/shared/utils/ladv-diff'
 import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
+import { personName } from '~~/shared/utils/person-name'
 
 /** Eine Person im Anmeldungen-Sheet. Antippbar für Coaches und für die eigene Notiz. */
 const props = defineProps<{
@@ -14,10 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [trigger: HTMLElement] }>()
 
-const name = computed(() => props.own
-  ? 'Du'
-  : [props.registration.firstName, props.registration.lastName].filter(Boolean).join(' ') || 'Unbekannt',
-)
+const name = computed(() => props.own ? 'Du' : personName(props.registration))
 
 const disciplines = computed(() => [...props.registration.wishDisciplines]
   .sort(compareDisciplines)

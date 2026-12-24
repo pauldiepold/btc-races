@@ -63,6 +63,11 @@ export function timeLabel(at: Date): string {
   return timeFormat.format(at)
 }
 
+/** Kalendertage (Berliner Zeit) von `at` bis `now`: am selben Tag 0, für spätere Tage negativ. */
+export function daysSince(at: Date, now: Date): number {
+  return Math.round((atNoon(berlinDay(now)).getTime() - atNoon(berlinDay(at)).getTime()) / 86_400_000)
+}
+
 /** Liegt nicht im laufenden Jahr (Berliner Zeit). `day` ist der Kalendertag, etwa „2026-05-08“. */
 export function isOtherYear(day: string, now: Date): boolean {
   return day.slice(0, 4) !== berlinDay(now).slice(0, 4)

@@ -1,6 +1,5 @@
 import type { MemberAdminOverviewItem } from '../types/members'
-import { shortDateLabel } from './calendar-day'
-import { daysUntilDeadline } from './deadlines'
+import { daysSince, shortDateLabel } from './calendar-day'
 
 /** Texte der Mitglieder-Liste und des Sheets zur Person. */
 
@@ -38,19 +37,14 @@ export function memberRowDetails(member: MemberAdminOverviewItem, now: Date): Me
   return details
 }
 
-/** Kalendertage (Berliner Zeit) seit dem letzten Login, heute 0. `null`: noch nie eingeloggt. */
-export function daysSinceLogin(lastLoginAt: string | null, now: Date): number | null {
-  if (!lastLoginAt) return null
-  return -daysUntilDeadline(new Date(lastLoginAt), now)!
-}
-
 /** Immer „Login“, nie „zuletzt da“: Gemerkt wird nur der Login per Link. */
 function loginLabel(lastLoginAt: string | null, now: Date): string {
-  const days = daysSinceLogin(lastLoginAt, now)
-  if (lastLoginAt === null || days === null) return 'Noch nie eingeloggt'
+  if (!lastLoginAt) return 'Noch nie eingeloggt'
+  const at = new Date(lastLoginAt)
+  const days = daysSince(at, now)
   if (days <= 0) return 'Login heute'
   if (days === 1) return 'Login gestern'
-  return days < 14 ? `Login vor ${days} Tagen` : `Login am ${shortDateLabel(new Date(lastLoginAt))}`
+  return days < 14 ? `Login vor ${days} Tagen` : `Login am ${shortDateLabel(at)}`
 }
 
 /** „Push auf 2 Geräten“, für Screenreader. */
@@ -62,7 +56,7 @@ export function memberFacts(member: MemberAdminOverviewItem): { label: string, v
   const syncedAt = lastSyncedAt ? shortDateLabel(new Date(lastSyncedAt)) : 'Noch nie'
   return [
     { label: 'Rolle', value: ROLE_LABELS[member.role] },
-    ...(member.membershipStatus === 'active' ? [] : [{ label: 'Mitgliedschaft', value: 'Inaktiv' }]),
+    ...(member.membershipStatus === 'active' ? [] : [{ label: 'Mitgliedsstatus', value: 'Inaktiv' }]),
     { label: 'Letzter Login', value: lastLoginAt ? shortDateLabel(new Date(lastLoginAt)) : 'Noch nie' },
     { label: 'Push', value: pushDeviceCount ? counted(pushDeviceCount, 'Gerät', 'Geräte') : 'Aus' },
     { label: 'Startpass', value: member.hasLadvStartpass ? 'Ja' : 'Nein' },

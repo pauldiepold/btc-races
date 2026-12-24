@@ -106,10 +106,10 @@ describe('memberFacts', () => {
     })
   })
 
-  it('names the membership only when it is inactive, and an outdated sync', () => {
-    expect(facts({})).not.toHaveProperty('Mitgliedschaft')
+  it('names the status only when it is inactive, and an outdated sync', () => {
+    expect(facts({})).not.toHaveProperty('Mitgliedsstatus')
     expect(facts({ membershipStatus: 'inactive', syncState: 'stale' })).toMatchObject({
-      'Mitgliedschaft': 'Inaktiv',
+      'Mitgliedsstatus': 'Inaktiv',
       'Letzter Sync': '23. Dez. 2026, veraltet',
     })
   })

@@ -1,7 +1,7 @@
+import { daysSince } from './calendar-day'
 import { compactQuery, firstQueryValue, readQueryName, writeQueryName, type QueryValue } from './filter-query'
 import type { MemberAdminOverviewItem } from '../types/members'
-import { daysSinceLogin } from './member-list'
-import type { MemberSortField, SortDirection } from './member-sort'
+import { MEMBER_SORTS, type MemberSortField, type SortDirection } from './member-sort'
 import type { MemberSyncState } from './member-sync-state'
 
 /** Filter der Mitglieder-Liste, je Filter ein Wert. `null` heißt: nicht gesetzt. */
@@ -96,7 +96,7 @@ const GROUPS: { readonly [K in keyof MemberFilters]: MemberFilterGroup<NonNullab
   ] },
 }
 
-type MemberFilterKey = keyof MemberFilters
+export type MemberFilterKey = keyof MemberFilters
 type MemberFilterValue = NonNullable<MemberFilters[MemberFilterKey]>
 
 /** Für das Filter-Sheet und alles, was über alle Filter geht. */
@@ -104,7 +104,11 @@ export const MEMBER_FILTERS = (Object.keys(GROUPS) as MemberFilterKey[])
   .map(key => ({ key, ...GROUPS[key] as MemberFilterGroup<MemberFilterValue> }))
 
 /** Tipp auf einen Wert: setzt ihn, auf den gesetzten hebt er den Filter auf. */
-export function toggleMemberFilter(filter: MemberFilter, key: MemberFilterKey, value: MemberFilterValue): MemberFilter {
+export function toggleMemberFilter<K extends MemberFilterKey>(
+  filter: MemberFilter,
+  key: K,
+  value: NonNullable<MemberFilters[K]>,
+): MemberFilter {
   return { ...filter, [key]: filter[key] === value ? noMemberFilters[key] : value }
 }
 
@@ -148,13 +152,14 @@ function matchesFilters(member: FilterableMember, filter: MemberFilters, now: Da
     && (filter.membershipStatus === 'all' || (filter.membershipStatus === 'active') === (member.membershipStatus === 'active'))
     && (!filter.startpass || (filter.startpass === 'with') === member.hasLadvStartpass)
     && (!filter.push || (filter.push === 'on') === (member.pushDeviceCount > 0))
-    && (!filter.lastLogin || matchesLogin(daysSinceLogin(member.lastLoginAt, now), filter.lastLogin))
+    && (!filter.lastLogin || matchesLogin(member.lastLoginAt, filter.lastLogin, now))
     && (!filter.registrations || (filter.registrations === 'with') === (member.registrationCount > 0))
     && (!filter.sync || member.syncState === filter.sync)
 }
 
-function matchesLogin(days: number | null, lastLogin: NonNullable<MemberFilters['lastLogin']>): boolean {
-  if (days === null) return lastLogin === 'never'
+function matchesLogin(lastLoginAt: string | null, lastLogin: NonNullable<MemberFilters['lastLogin']>, now: Date): boolean {
+  if (!lastLoginAt) return lastLogin === 'never'
+  const days = daysSince(new Date(lastLoginAt), now)
   switch (lastLogin) {
     case '7-days': return days <= 7
     case '30-days': return days <= 30
@@ -184,18 +189,12 @@ export function toggleMemberSort(filter: MemberFilter, sort: MemberSortField): M
 // ─── Adresse ──────────────────────────────────────────────────────────────────
 
 /** Wert in der Adresse → Wert im Filter. */
-const SORTS = {
-  name: 'name',
-  login: 'lastLoginAt',
-  anmeldungen: 'registrationCount',
-  push: 'pushDeviceCount',
-  sync: 'lastSyncedAt',
-} as const satisfies Record<string, MemberSortField>
 const DIRECTIONS = { auf: 'asc', ab: 'desc' } as const satisfies Record<string, SortDirection>
 
 /** Filter, Suche und Sortierung aus den Query-Parametern der Adresse. Unbekanntes entfällt. */
 export function parseMemberFilter(query: Record<string, QueryValue>): MemberFilter {
-  const sort = readQueryName<MemberSortField>(SORTS, query.sortierung) ?? emptyMemberFilter.sort
+  const sortName = firstQueryValue(query.sortierung)
+  const sort = MEMBER_SORTS.find(({ name }) => name === sortName)?.value ?? emptyMemberFilter.sort
   const filters = Object.fromEntries(MEMBER_FILTERS.map(({ key, param, options }) => {
     const name = firstQueryValue(query[param])
     return [key, options.find(option => option.name === name)?.value ?? noMemberFilters[key]]
@@ -217,7 +216,7 @@ export function memberFilterQuery(filter: MemberFilter): Record<string, string> 
   return compactQuery({
     ...filters,
     suche: search,
-    sortierung: sort === emptyMemberFilter.sort ? undefined : writeQueryName<MemberSortField>(SORTS, sort),
+    sortierung: sort === emptyMemberFilter.sort ? undefined : MEMBER_SORTS.find(({ value }) => value === sort)?.name,
     richtung: direction === firstDirection(sort) ? undefined : writeQueryName<SortDirection>(DIRECTIONS, direction),
   })
 }

@@ -3,6 +3,7 @@ import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationCoachView } from '~~/shared/types/events'
 import { disciplineOptions, sameDisciplines, selectionIssue } from '~~/shared/utils/discipline-selection'
 import { ladvMeldungLinks } from '~~/shared/utils/ladv'
+import { personName } from '~~/shared/utils/person-name'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { ladvLineHint, REGISTRATION_STATUS_CLASSES, REGISTRATION_STATUS_LABELS } from '~~/shared/utils/registration-ui'
 
@@ -27,9 +28,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 const toast = useToast()
 
-const fullName = computed(() =>
-  [props.person.firstName, props.person.lastName].filter(Boolean).join(' ') || 'Unbekannt',
-)
+const fullName = computed(() => personName(props.person))
 
 // ─── Laden und Eingaben ───────────────────────────────────────────────────────
 const registration = ref<RegistrationCoachView | null>(null)

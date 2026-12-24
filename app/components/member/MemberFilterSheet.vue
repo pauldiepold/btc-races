@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MEMBER_FILTERS, noMemberFilters, toggleMemberFilter, type MemberFilter } from '~~/shared/utils/member-filter'
+import { MEMBER_FILTERS, noMemberFilters, toggleMemberFilter, type MemberFilter, type MemberFilterKey } from '~~/shared/utils/member-filter'
 import { memberCountLabel } from '~~/shared/utils/member-list'
 
 /** Alle Filter der Mitglieder. Jede Änderung wirkt sofort auf die Liste dahinter. */
@@ -14,7 +14,7 @@ defineEmits<{ change: [filter: MemberFilter] }>()
 const open = defineModel<boolean>('open', { required: true })
 
 /** Zwei kurze Filter teilen sich eine Zeile, damit weniger zu scrollen ist. */
-const HALF_WIDTH = ['startpass', 'push']
+const HALF_WIDTH: readonly MemberFilterKey[] = ['startpass', 'push']
 
 const countLabel = computed(() => {
   if (props.count === null) return 'Mitglieder anzeigen'

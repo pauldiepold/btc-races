@@ -180,6 +180,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - `injectManifest`-Strategie mit eigenem Service Worker (`app/service-worker/sw.ts`) — `push` + `notificationclick` + minimaler `precacheAndRoute` für Nuxt-Update-Manifest
 - PWA-Icons (64/192/512, maskable 192/512, Apple-Touch-Icon 180) in `public/`
 - Statusleiste in der Farbe der Kopfleiste: `theme-color` folgt der Darstellung (`#ffffff` hell, `#09090b` dunkel), auch beim Umschalten und bei „System“. Manifest: Theme-Color `#09090b`, Background `#18181b`, Display `standalone` — #343
+- „App installieren“ (`/installieren`, auch für Gäste) als Unterseite: Schritte für iPhone, Android oder Desktop, das eigene Gerät ist schon ab dem Server vorausgewählt. Beim iPhone dazu „Das geht nur in Safari“ und Hilfe, falls oben noch eine Adresszeile steht. Mitglieder führt sie danach zu den Benachrichtigungen (`pushAfterInstall`). In der installierten App steht statt der Anleitung „Die App ist schon installiert“ — #412
 - Jede Seite verlinkt das Manifest (`NuxtPwaManifest` in `app.vue`). Shortcuts: „Wettkämpfe“ (`/?art=wettkampf`) und „Meine Anmeldungen“ (`/anmeldungen`) — #345
 
 ---

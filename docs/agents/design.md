@@ -152,6 +152,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 **Push und Benachrichtigungen**
 - Eine neue Art von Benachrichtigung braucht einen Platz in genau einem Thema (`notification-topics.ts`), dort stehen auch alle Texte. Ein Test prüft das.
 - Safari ohne installierte App meldet Push als nicht unterstützt: `needsInstallFirst` immer vor der Unterstützung prüfen. Ein iPad meldet sich als Mac, deshalb `device` nehmen, nicht den User-Agent.
+- Der Server kennt weder die installierte App noch Push. Beides erst nach dem Einhängen auswerten, sonst passt das HTML beim Hydrieren nicht. Was in der installierten App anders ist, tauscht bis dahin das CSS über `display-mode: standalone`, damit nichts springt (Vorbild `app/pages/installieren.vue`).
 - `Notification.requestPermission()` zuerst und noch im Tipp aufrufen. Nur so ist „abgelehnt“ von „geschlossen“ zu unterscheiden.
 
 **Icons**

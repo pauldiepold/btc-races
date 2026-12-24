@@ -9,8 +9,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Magic-Link-Login (passwordless, E-Mail → Token mit 15 min TTL → Session-Cookie, single-use)
 - Session-Schutz: Seiten erfordern Login (Client- + Server-Middleware). Ausgenommen sind die Login-Seiten und öffentliche Seiten wie Eventlisten und Event-Seite
 - Login-Sperre für inaktive Mitglieder (`membershipStatus !== 'active'`) — am Feld steht dann „Deine Mitgliedschaft ist nicht aktiv“, ein Link wird weder angelegt noch verschickt. Dass der Login damit verrät, dass es die Adresse gibt, ist bewusst so entschieden — #33, #413
-- Endet die Mitgliedschaft, endet auch eine laufende Session: Jeder API-Request prüft den aktuellen Status (`server/middleware/auth.ts`, `server/members/session-access.ts`). Event-Liste und Event-Seite zeigen dann die Gast-Ansicht, alles andere antwortet mit 401. Verliert eine offene App ihre Session, geht es zum Login und danach zurück auf die Seite, bei einem ungesendeten Kommentar erst über eine Meldung (`app/plugins/lost-session.client.ts`). Scheitert eine Abfrage an Campai, bricht der Mitglieder-Sync ab, statt Fehlende zu deaktivieren — #251
-- Rolle und Bereiche gelten nach dem aktuellen Stand der Datenbank, nicht nach dem beim Login: Dieselbe Abfrage je API-Request liest sie mit und schreibt die Session nur bei einer Änderung neu. Rechte ändern sich sofort, die Menüs spätestens nach dem Neuladen — #398
+- Endet die Mitgliedschaft, endet auch eine laufende Session: Jeder API-Request prüft den aktuellen Status (`server/middleware/auth.ts`, `server/members/session-access.ts`). Event-Liste und Event-Seite zeigen dann die Gast-Ansicht, alles andere antwortet mit 401. Verliert eine offene App ihre Session, geht es zum Login und danach zurück auf die Seite, bei einem ungesendeten Kommentar erst über eine Meldung (`app/plugins/lost-session.client.ts`). Scheitert eine Abfrage an Campai, bricht der Campai-Sync ab, statt Fehlende zu deaktivieren — #251
+- Rolle und Sektionen gelten nach dem aktuellen Stand der Datenbank, nicht nach dem beim Login: Dieselbe Abfrage je API-Request liest sie mit und schreibt die Session nur bei einer Änderung neu. Rechte ändern sich sofort, die Menüs spätestens nach dem Neuladen — #398
 - Login-Redirect-Flow: `?redirect=` Query-Parameter leitet nach Login auf Zielseite weiter, auch aus der Kopfnavigation und in der iPhone-App. Erlaubt sind nur Ziele in der App (`safeRedirectPath` in `shared/utils/login-redirect.ts`) — #33, #342
 - Fehlerfeedback beim Login: direkt am Feld, inkl. 404 bei unbekannter E-Mail und 403 bei inaktiver Mitgliedschaft — #51, #413
 - Alle Schritte des Logins im App-Stil (`AppHeroPage`): „Einloggen“, „Schau in dein Postfach“ mit der angegebenen Adresse (nur im Speicher, `useSentLinkEmail`), „Du bist drin“. Ein abgelaufener, schon benutzter oder erfundener Link führt auf `/login/abgelaufen` („Zeit abgelaufen“) und von dort nach dem Login zum ursprünglichen Ziel. Hat die iPhone-App den Link angefordert, schickt die Seite im Browser zurück in die App; läuft dort die Wartezeit ab, erscheint sie ebenfalls. Inaktive Mitglieder lesen „Deine Mitgliedschaft ist nicht aktiv“. Anlegen, Prüfung und Verbrauch des Links in `server/members/login-link.ts` — #413
@@ -23,7 +23,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Hauptnavigation
 
 - Mobil (eingeloggt): schwebende Pille Events · Beiträge · Anmeldungen · Profil, je Icon mit Wort darunter. Beim Wechsel gleitet die gelbe Fläche zum neuen Tab, und dessen Icon federt einmal. Die Leiste blendet beim Runterscrollen (mehr als 6 px, ab 24 px Scrollhöhe) und bei fokussiertem Eingabefeld aus, beim Hochscrollen (mehr als 6 px), am Seitenanfang, bei Routenwechsel und Tastaturfokus ein; Nachfedern schaltet nicht um. Zustand geteilt über `useNavBarVisibility` — #296, #317, #391
-- Layouts: „Standard“ (`default`) mit Logo-Header und Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Nutzen Startseite und Beiträge-Liste (Kopfleiste mit großem Titel, ohne Zurück), vergangene Events, Event-Detailseite, Kommentar-Seite, Beitrag, Schreiben und Bearbeiten sowie Meine und vergangene Anmeldungen, Profil und Benachrichtigungen. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359, #365
+- Layouts: „Standard“ (`default`) mit Logo-Header und Footer; „Unterseite“ (`subpage`) mobil nur mit Kopfleiste `AppTopBar` (Zurück, Titel nach dem Wegscrollen des großen Titels, Aktionen), am Desktop mit Kopfnavigation. Inzwischen nutzen es alle Seiten, die Hauptseiten mit großem Titel und ohne Zurück. Seiten mit eigener Eingabe am unteren Rand blenden die Hauptnavigation per `definePageMeta({ mobileNav: false })` aus — #317, #326, #335, #352, #357, #359, #365
 - Ganzer Bildschirm (`viewport-fit=cover`): Header, Kopfleiste, Navigation, Toasts, Dialoge und Sheets halten die sicheren Ränder selbst ein, auch im Querformat — #317, #328
 - Farben und Bewegung app-weit: dunkle Schrift auf allen gelben Buttons (zentral in `app.config.ts`), Gelb als Schrift und Auswahl über `--accent-*`, auch in der Desktop-Navigation und am Login-Button, eigene Chat-Blase als Token `--own-bubble-bg`, keine Animationen bei reduzierter Bewegung — #328, #335, #343
 - Gelbe Akzente: „Heute“ mit der Tageszahl auf gelber Fläche, mobil das Logo neben dem Titel der Hauptseiten und das Plus als gelber Kreis, leere Listen mit Icon auf zartgelber Fläche — #392
@@ -77,7 +77,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - Event endgültig löschen (Superuser): entfernt Event und alle Anmeldungen via Cascade, Rückfrage nennt die Zahl der Anmeldungen und Kommentare — #151, #320
 - Wettkampf aus LADV importieren (`/events/ladv-importieren`, alle Mitglieder): Nach dem Einfügen des Links zeigt die Seite den Wettkampf als Zeile wie in der Event-Liste, angelegt wird er erst mit dem Hauptbutton nach der Wahl „Über LADV“ oder „Direkt beim Veranstalter“. Schon importierte führen zum Event, auch wenn zwei im selben Moment importieren (`events.ladv_id` ist eindeutig), in LADV abgesagte und vergangene sind gesperrt, auch auf dem Server. Eine unbekannte Ausschreibung (404) und ein nicht erreichbares LADV (502, mit „Erneut versuchen“) sind getrennt. Zustände als reine Funktion in `shared/utils/ladv-import.ts`, Endpunkte `GET /api/events/ladv-preview` und `POST /api/events/ladv-import` — #384, #385
 - LADV-Daten synchronisieren (`POST /api/events/[id]/sync`)
-- Nächtlicher LADV-Bulk-Sync: alle noch kommenden LADV-Events täglich via Cron aktualisiert; manuell überschriebene Felder bleiben erhalten, auch die Startzeit (`mergeLadvSync`). Nennt LADV keine Startzeit mehr, bleibt unsere stehen. Abweichungen zeigen das Bearbeiten und der Hinweis nach dem manuellen Sync (`detectLadvDiff`) — #136, #381
+- LADV-Sync jede Nacht via Cron, nur auf Prod, sonst manuell unter `/admin/system`: aktualisiert alle noch kommenden LADV-Events; manuell überschriebene Felder bleiben erhalten, auch die Startzeit (`mergeLadvSync`). Nennt LADV keine Startzeit mehr, bleibt unsere stehen. Abweichungen zeigen das Bearbeiten und der Hinweis nach dem manuellen Sync (`detectLadvDiff`) — #136, #381
 - Google-Maps-Suchlink für LADV-Veranstaltungsort
 - Event-Priorität A / B / C für `ladv`- und `competition`-Events — #23
 - Öffentliche Event-Detailseite für nicht eingeloggte Gäste: Registrierungszähler sichtbar, „Einloggen“ in der Anmelde-Leiste (bei vergangenen und abgesagten Events unter der Zeile „Anmeldungen“) führt nach dem Login zurück zum Event — #36, #321, #323
@@ -119,9 +119,9 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ---
 
-## Member-Sync
+## Campai-Sync
 
-- Automatische Synchronisation aktiver Mitglieder von der Campai-API in die lokale `users`-Tabelle
+- Übernimmt aktive Mitglieder aus der Campai-API in die lokale `users`-Tabelle, wer dort fehlt, wird inaktiv
 - Läuft auf Prod jede Nacht (Cron-Worker, `POST /api/cron/sync-members`, Bearer-Token), sonst manuell unter `/admin/system` — #410
 - Notbremse: Fehlen in Campai mehr als 10 % der aktiven Mitglieder, wird niemand deaktiviert, Anlegen und Aktualisieren laufen weiter. Der Cron-Endpunkt antwortet dann mit 500, ebenso bei einer leeren Liste aus Campai. Übergehen können sie nur Superuser im manuellen Sync, bis zur bestätigten Anzahl (`confirmedDeactivations`) — #410
 - `avatarNeedsResync`-Flag: wird gesetzt wenn Campai-Avatar-URL sich ändert
@@ -139,7 +139,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ## Profil
 
-- Profil (`/profil`) als Zeilen: Avatar, Name, E-Mail und Sparten, Admins und Superuser mit gelbem Ring und Rolle. Darunter Benachrichtigungen samt Zustand von Push auf diesem Gerät, Darstellung, App installieren (nicht in der installierten App), Verwaltung je Rolle, Campai-Raum für Fragen und Ausloggen; mobil dazu Website, Instagram und GitHub — #370
+- Profil (`/profil`) als Zeilen: Avatar, Name, E-Mail und Sektionen, Admins und Superuser mit gelbem Ring und Rolle. Darunter Benachrichtigungen samt Zustand von Push auf diesem Gerät, Darstellung, App installieren (nicht in der installierten App), Verwaltung je Rolle, Campai-Raum für Fragen und Ausloggen; mobil dazu Website, Instagram und GitHub — #370
 - Darstellung „System“, „Hell“ oder „Dunkel“ (Voreinstellung), dieselbe Auswahl in Profil und Benutzermenü (`AppColorModeSelect`) — #370
 
 ---
@@ -153,8 +153,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - E-Mail-Templates für alle Notification-Typen in `app/emails/` — #58
 - Event-typ-abhängige Labels ("Wettkampf"/"Training"/"Event") in E-Mail-Bodies, -Subjects und Push-Titeln via `getEventTypeLabel` / `getNewEventLabel` aus `shared/utils/registration.ts` — #161, #165
 - Einstellungen unter `/profil/benachrichtigungen`: je Thema eine Zeile mit den aktiven Kanälen, die Schalter für Push und E-Mail liegen im Sheet und gelten sofort. Pflicht-Kanäle zeigen „Immer an“, Admins sehen zusätzlich „Für Admins“ samt „Späte Anmeldungen“. Zuordnung der Arten und alle Texte stehen in `shared/utils/notification-topics.ts`. Gespeichert wird je Schalter, bei einem Fehler springt nur er zurück (`useNotificationPreferences`) — #63, #140, #372
-- Trigger zentral in `server/notifications/triggers.ts` (alle als `triggerXxxNotification`) — Endpoints rufen synchron awaited auf, damit der Job-INSERT in Cloudflare Workers nicht durch Response-Termination verloren geht — #133
-- Verdrahtete Trigger in API-Handlern (legen jeweils einen Queue-Job an) — #64, #119, #129
+- Ausgelöst werden Benachrichtigungen in den Domänen-Modulen (`notifier.ts` in `server/events`, `server/registration` und `server/threads`), die dafür `notify()` aufrufen. Der Aufrufer wartet darauf, damit der Job-INSERT in Cloudflare Workers nicht mit dem Ende der Antwort verloren geht — #133
+- Auslöser (legen jeweils einen Queue-Job an) — #64, #119, #129
   - N-01 LADV-Meldung bestätigt → Mitglied (mit lesbaren Disziplin-/AK-Labels)
   - N-02 LADV-Meldung zurückgezogen → Mitglied
   - N-03 Athlet storniert Anmeldung nach erfolgter LADV-Meldung → alle Admins (`athlete_canceled_after_ladv`) — #129

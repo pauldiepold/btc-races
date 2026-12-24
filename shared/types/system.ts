@@ -1,5 +1,5 @@
 /**
- * `completed`: Der ganze Bestand ist abgeglichen.
+ * `completed`: Der ganze Bestand ist synchronisiert.
  * `braked`: Die Notbremse hat gegriffen, fehlende aktive Mitglieder bleiben aktiv.
  * `empty`: Campai hat keine Mitglieder geliefert, der Sync hat nichts geändert.
  */

@@ -109,19 +109,8 @@ async function confirmDelete() {
     cancel-label="Nicht löschen"
     destructive
     :loading="deleting"
+    :problem="problem"
     :return-focus="triggerElement"
     @confirm="confirmDelete"
-  >
-    <template
-      v-if="problem"
-      #default
-    >
-      <p
-        role="alert"
-        class="mt-2 text-sm font-medium text-(--status-negative)"
-      >
-        {{ problem }}
-      </p>
-    </template>
-  </AppConfirm>
+  />
 </template>

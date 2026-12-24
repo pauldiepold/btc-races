@@ -13,7 +13,11 @@ interface CachedListOptions {
   /** Fest, damit auch andere Seiten die Liste im Speicher finden. */
   key: string
   url: string
-  query?: Record<string, string>
+  /**
+   * Als Funktion, wenn sie sich ändern kann. Neu geladen wird dadurch nicht, das macht der Aufrufer.
+   * Sie darf nur lesen, was über den Seitenbesuch hinaus lebt (`useState`): Der Lader zu `key` bleibt der vom ersten Besuch.
+   */
+  query?: Record<string, string> | (() => Record<string, string>)
   /** Titel des Toasts, wenn das Neuladen scheitert. Ohne gibt es keinen: für Stellen, an denen die Liste nur Zusatz ist (`outdated`). */
   staleTitle?: string
   /** Auch neu laden, wenn die App wieder nach vorn kommt. Sonst wird dann nur ein gescheiterter Versuch nachgeholt. */
@@ -35,11 +39,11 @@ export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForegrou
   // Liste, daher darauf warten. Sonst steht die Seite sofort da und zeigt Platzhalter.
   const returning = import.meta.client && !!window.history.state?.forward
 
-  const loaded = useFetch(url, { key, query, lazy: !returning, getCachedData }) as AsyncData<T | undefined, FetchError | undefined>
+  const loaded = useFetch(url, { key, query, watch: false, lazy: !returning, getCachedData }) as AsyncData<T | undefined, FetchError | undefined>
   const { data, status, refresh } = loaded
 
   /** Lädt neu wie `update`, aber ohne Toast. `false`, wenn der gezeigte Stand älter als der Aufruf ist. */
-  const reload = createReload(() => $fetch<T>(url, { query }) as Promise<T>)
+  const reload = createReload(() => $fetch<T>(url, { query: toValue(query) }) as Promise<T>)
 
   /** Das letzte Neuladen ist gescheitert, zu sehen ist ein älterer Stand. */
   const outdated = ref(false)

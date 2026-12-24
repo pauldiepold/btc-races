@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ladvTodosSummary } from '~~/shared/utils/ladv-todos'
+import { notificationFailuresLabel } from '~~/shared/utils/notification-job-list'
 
 definePageMeta({ title: 'Profil', layout: 'subpage' })
 
@@ -29,6 +30,13 @@ const ladvTodos = isAdmin.value ? useLadvTodos({ extra: true }) : undefined
 const ladvTodosDescription = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
   ? ladvTodosSummary(ladvTodos.todos.value, ladvTodos.today.value)
   : 'Offene An- und Abmeldungen',
+)
+
+const notifications = isSuperuser.value ? useNotificationSummary() : undefined
+/** Ohne Fehler, beim ersten Laden und wenn das scheitert, bleibt es beim festen Text. */
+const notificationFailures = computed(() => notifications?.summary.value && !notifications.outdated.value
+  ? notificationFailuresLabel(notifications.summary.value.recentFailures)
+  : null,
 )
 
 const logoutOpen = ref(false)
@@ -146,10 +154,15 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             v-if="isSuperuser"
             icon="i-ph-paper-plane-tilt"
             title="Versand"
-            description="Push und E-Mails an Mitglieder"
+            :description="notificationFailures ? undefined : 'Push und E-Mails an Mitglieder'"
             to="/admin/versand"
             class="min-h-16"
-          />
+          >
+            <span
+              v-if="notificationFailures"
+              class="block text-sm text-(--status-negative)"
+            >{{ notificationFailures }}</span>
+          </AppListRow>
           <AppListRow
             icon="i-ph-gear"
             title="System"

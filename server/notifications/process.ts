@@ -11,7 +11,7 @@ import type { NotifyDb, OutgoingDelivery, ResolvedActor } from './service'
 export type { OutgoingDelivery } from './service'
 
 /** Versuche pro Zustellung bzw. für das Anlegen der Zustellungen eines Jobs. */
-const MAX_ATTEMPTS = 3
+export const MAX_ATTEMPTS = 3
 /** Zustellungen pro Queue-Lauf, über alle Jobs hinweg. */
 const DEFAULT_BATCH_SIZE = 50
 /** Gleichzeitige Sendungen innerhalb eines Laufs (Workers: max. 6 offene Verbindungen). */

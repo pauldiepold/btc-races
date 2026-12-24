@@ -172,7 +172,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
   - `POST /api/cron/send-reminders` — N-06 (Meldefrist Athlet, 5 Tage, inkl. Wunsch-Disziplinen in der E-Mail), N-07 (Meldefrist Admin, 3 Tage), N-08 (Event in 2 Tagen) inkl. Deduplizierung über `notification_jobs` — #140
   - `POST /api/cron/cleanup-notifications` — löscht `done`-Jobs älter als 90 Tage (Deliveries via Cascade)
 - Cron-Trigger via separaten Cloudflare-Worker (`cron-worker/`) — pingt die Nuxt-Cron-Endpoints gemäß Schedule (`* * * * *`, `0 7 * * *`, `0 1 * * *`, `0 2 * * 7`, `0 3 * * *`), weil Cloudflare Pages keine nativen Cron-Triggers hat
-- Versand (`/admin/versand`, nur Superuser) — Liste aller Jobs mit Status-/Typ-Filtern, Paginierung, expandierbaren Delivery-Details und Retry-Button für `failed`-Jobs — #66
+- Versand (`/admin/versand`, nur Superuser): nach Tagen gruppiert, was wann an wie viele Personen rausging, in Alltagssprache. Einen Status gibt es nur bei Abweichungen („Wartet auf den Versand“, „4 von 24 fehlgeschlagen“, „Nicht verschickt“). Der Server filtert nach „Wartet“, „Fehlgeschlagen“ und Art, die Filter stehen in der Adresse, „Ältere laden“ holt je 20 weitere. „Fehlgeschlagen“ findet auch abgeschlossene Versände mit einzelnen endgültig gescheiterten Zustellungen; was die Queue noch selbst versucht, gilt als wartend. Wartet etwas, steht oben ein Hinweis mit „Jetzt senden“. Das Profil nennt die Fehler der letzten 7 Tage nach derselben Definition. Ein Tipp öffnet Zustellungen, technische Daten und „Erneut senden“ (`NotificationJobSheet`). Abfragen in `server/notifications/job-overview.ts`, Texte und Filter in `shared/utils/notification-job-list.ts` und `notification-job-filter.ts` — #66, #417
 
 ---
 

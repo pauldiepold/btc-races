@@ -22,6 +22,63 @@ export type NotificationChannel = 'email' | 'push'
 /** Fortschritt einer Zustellung (ein Empfänger, ein Kanal) eines Notification-Jobs. */
 export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped'
 
+/** Fortschritt eines Versands (`notificationJobs.status`), siehe `processQueue`. */
+export type NotificationJobStatus = 'pending' | 'processing' | 'done' | 'failed'
+
+/** „Wartet“: noch nicht alles raus. „Fehlgeschlagen“: der Versand selbst oder mindestens eine Zustellung, endgültig. Beides zugleich ist möglich. */
+export type NotificationJobState = 'waiting' | 'failed'
+
+/** Ein Versand in der Liste der Verwaltung. */
+export interface NotificationJobListItem {
+  id: number
+  type: NotificationType
+  status: NotificationJobStatus
+  createdAt: string
+  /** Name des Events oder Titel des Beitrags */
+  subject: string | null
+  /** Personen. Wer Push und E-Mail bekommt, zählt einmal. */
+  recipientCount: number
+  deliveryCount: number
+  /** Endgültig gescheiterte Zustellungen. Was die Queue noch selbst versucht, zählt nicht. */
+  failedCount: number
+}
+
+export interface NotificationJobListResponse {
+  items: NotificationJobListItem[]
+  /** Alle passenden, nicht nur die geladenen */
+  total: number
+}
+
+/** Eine Zustellung im Sheet zum Versand. */
+export interface NotificationDeliveryItem {
+  channel: NotificationChannel
+  recipientId: number
+  recipientName: string
+  /** `failed` nur, wenn sie endgültig gescheitert ist. Was die Queue noch selbst versucht, ist `pending`, `error` nennt dann den letzten Fehler. */
+  status: NotificationDeliveryStatus
+  error: string | null
+  sentAt: string | null
+}
+
+/** Einzelheiten zu einem Versand. */
+export interface NotificationJobDetails {
+  id: number
+  /** Versuche, die Zustellungen anzulegen */
+  attempts: number
+  error: string | null
+  /** Ohne die Empfänger, die stehen in `deliveries`. */
+  payload: Record<string, unknown>
+  deliveries: NotificationDeliveryItem[]
+}
+
+/** Stand aller Versände, für das Profil und den Hinweis über der Liste. */
+export interface NotificationSummary {
+  /** Versände, bei denen noch nicht alles raus ist */
+  waiting: number
+  /** Endgültige Fehler der letzten 7 Tage: Zustellungen je Kanal und Versände, bei denen es dazu gar nicht kam. */
+  recentFailures: Record<NotificationChannel | 'unsent', number>
+}
+
 export interface NotificationChannelDefaults {
   default: boolean
   mandatory: boolean

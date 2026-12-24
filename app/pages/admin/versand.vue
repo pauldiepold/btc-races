@@ -1,190 +1,94 @@
 <script setup lang="ts">
-import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationJobListItem } from '~~/shared/types/notifications'
+import { activeNotificationJobFilters } from '~~/shared/utils/notification-job-filter'
 
 definePageMeta({ title: 'Versand', layout: 'subpage' })
 
 useHead({ title: 'Versand | Berlin Track Club' })
 
 const back = useBackLink({ to: '/profil', label: 'Profil' })
-
-type JobStatus = 'pending' | 'processing' | 'done' | 'failed'
-
-interface Delivery {
-  channel: 'email' | 'push'
-  recipientId: number
-  recipientName: string
-  status: NotificationDeliveryStatus
-  error: string | null
-  sentAt: string | null
-}
-
-interface NotificationJobItem {
-  id: number
-  type: NotificationType
-  status: JobStatus
-  attempts: number
-  error: string | null
-  payload: Record<string, unknown>
-  createdAt: string
-  processedAt: string | null
-  deliveries: Delivery[]
-  deliveryCount: number
-}
-
-interface NotificationsResponse {
-  items: NotificationJobItem[]
-  pagination: { total: number, page: number, limit: number, pages: number }
-  stats: { total: number, pending: number, processing: number, done: number, failed: number }
-}
-
-interface ProcessQueueResponse {
-  prepared: number
-  sent: number
-  failed: number
-  skipped: number
-  completed: number
-}
-
-const statusOptions = [
-  { value: 'all', label: 'Alle' },
-  { value: 'pending', label: 'Ausstehend' },
-  { value: 'processing', label: 'In Bearbeitung' },
-  { value: 'done', label: 'Erledigt' },
-  { value: 'failed', label: 'Fehlgeschlagen' },
-]
-
-const typeLabels: Record<NotificationType, string> = {
-  admin_registered_member: 'Admin-Anmeldung',
-  admin_changed_member_registration: 'Admin-Änderung',
-  ladv_registered: 'LADV-Meldung',
-  ladv_canceled: 'LADV-Abmeldung',
-  registration_confirmation: 'Anmeldebestätigung',
-  athlete_changed_after_ladv: 'Wunschstand geändert',
-  athlete_canceled_after_ladv: 'Stornierung nach LADV',
-  event_canceled: 'Event abgesagt',
-  event_uncanceled: 'Event reaktiviert',
-  event_changed: 'Event geändert',
-  new_event: 'Neues Event',
-  reminder_deadline_athlete: 'Meldefrist (Athlet)',
-  reminder_deadline_admin: 'Meldefrist (Admin)',
-  reminder_event: 'Event in 2 Tagen',
-  admin_late_registration: 'Späte LADV-Anmeldung',
-  thread_announcement: 'Ankündigung',
-  thread_new_comment: 'Neuer Kommentar',
-}
-
-const typeOptions = [
-  { value: 'all', label: 'Alle Typen' },
-  ...Object.entries(typeLabels).map(([value, label]) => ({ value, label })),
-]
-
-const filterStatus = ref<string>('all')
-const filterType = ref<string>('all')
-const page = ref(1)
-const limit = ref(20)
-const expandedJobId = ref<number | null>(null)
-
-const query = computed(() => ({
-  status: filterStatus.value,
-  ...(filterType.value !== 'all' ? { type: filterType.value } : {}),
-  page: page.value,
-  limit: limit.value,
-}))
-
-const { data, refresh, status: loadStatus } = await useFetch<NotificationsResponse>(
-  '/api/admin/notifications',
-  { query },
-)
-
-watch([filterStatus, filterType], () => {
-  page.value = 1
-})
-
-function statusColor(status: JobStatus) {
-  return ({
-    pending: 'warning',
-    processing: 'info',
-    done: 'success',
-    failed: 'error',
-  } as const)[status]
-}
-
-function deliveryColor(status: Delivery['status']) {
-  return ({
-    pending: 'warning',
-    sent: 'success',
-    failed: 'error',
-    skipped: 'neutral',
-  } as const)[status]
-}
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) return '–'
-  return new Date(iso).toLocaleString('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-const retryLoading = ref<number | null>(null)
-const runQueueLoading = ref(false)
 const toast = useToast()
 
-async function retry(jobId: number) {
-  retryLoading.value = jobId
-  try {
-    await $fetch(`/api/admin/notifications/${jobId}/retry`, { method: 'POST' })
-    toast.add({ title: 'Job zurückgesetzt', description: `Fehlgeschlagene Zustellungen von Job #${jobId} gehen beim nächsten Queue-Lauf erneut raus.`, color: 'success' })
-    await refresh()
-  }
-  catch (err: unknown) {
-    toast.add({
-      title: 'Retry fehlgeschlagen',
-      description: err instanceof Error ? err.message : 'Unbekannter Fehler',
-      color: 'error',
-    })
-  }
-  finally {
-    retryLoading.value = null
-  }
+const topBar = useTemplateRef('topBar')
+const list = useTemplateRef('list')
+const filterBar = useTemplateRef('filterBar')
+
+const { filter, change: changeFilter, reset: resetFilter, sheetOpen } = useNotificationJobFilter(list)
+const activeFilters = computed(() => activeNotificationJobFilters(filter.value))
+const activeFiltersHeight = ref(0)
+
+const { loaded, summary, status: summaryStatus, update: updateSummary } = useNotificationSummary()
+const waiting = computed(() => summary.value?.waiting ?? 0)
+
+async function updateAll() {
+  await Promise.all([updateSummary(), list.value?.update()])
 }
 
-async function runQueue() {
-  runQueueLoading.value = true
+// ─── Jetzt senden ─────────────────────────────────────────────────────────────
+const sending = ref(false)
+
+async function sendNow() {
+  sending.value = true
   try {
-    const result = await $fetch<ProcessQueueResponse>('/api/admin/notifications/process', {
-      method: 'POST',
-    })
-    toast.add({
-      title: 'Queue verarbeitet',
-      description: `Jobs vorbereitet: ${result.prepared} · Gesendet: ${result.sent} · Fehlgeschlagen: ${result.failed} · Übersprungen: ${result.skipped} · Jobs abgeschlossen: ${result.completed}`,
-      color: 'success',
-    })
-    await refresh()
+    const { sent, failed, skipped } = await $fetch<{ sent: number, failed: number, skipped: number }>('/api/admin/notifications/process', { method: 'POST' })
+    await updateAll()
+    if (waiting.value && !sent && !failed && !skipped) {
+      toast.add({
+        title: 'Gerade ist nichts an der Reihe',
+        description: 'Was gescheitert ist, wird nach ein paar Minuten von selbst noch einmal versucht.',
+      })
+    }
   }
-  catch (err: unknown) {
+  catch {
     toast.add({
-      title: 'Queue-Lauf fehlgeschlagen',
-      description: err instanceof Error ? err.message : 'Unbekannter Fehler',
+      title: 'Senden hat nicht geklappt',
+      description: 'Prüfe deine Verbindung und versuche es noch einmal.',
       color: 'error',
     })
+    // Ein Teil kann trotzdem raus sein.
+    await updateAll()
   }
   finally {
-    runQueueLoading.value = false
+    sending.value = false
   }
+  await nextTick()
+  // Der Hinweis ist samt Button weg.
+  if (!waiting.value && document.activeElement === document.body) topBar.value?.focusTarget()?.focus({ preventScroll: true })
 }
 
-function toggleExpand(id: number) {
-  expandedJobId.value = expandedJobId.value === id ? null : id
+// ─── Sheets ───────────────────────────────────────────────────────────────────
+const filterOpen = ref(false)
+const selected = shallowRef<NotificationJobListItem | null>(null)
+const jobOpen = ref(false)
+
+watch(() => filterOpen.value || jobOpen.value, open => sheetOpen.value = open)
+
+async function openJob(job: NotificationJobListItem) {
+  selected.value = job
+  // Das Sheet erst für diesen Versand einhängen, dann öffnen.
+  await nextTick()
+  jobOpen.value = true
 }
+
+/** Die Zeile oder, wenn sie nach dem erneuten Senden unter „Fehlgeschlagen“ fehlt, der Titel. */
+const jobReturnFocus = () =>
+  (list.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-job="${selected.value!.id}"]`)
+  ?? topBar.value?.focusTarget()
+
+await loaded
 </script>
 
 <template>
-  <div>
+  <div
+    class="[--job-filters-top:var(--app-top-bar-height)] lg:[--job-filters-top:calc(var(--ui-header-height)+3.75rem)]"
+    :style="{ '--job-list-top': `calc(var(--job-filters-top) + ${activeFiltersHeight}px)` }"
+  >
+    <!--
+      Über der Liste kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile
+      (`--job-filters-top`), darunter die gesetzten Filter (`--job-list-top`).
+    -->
     <AppTopBar
+      ref="topBar"
       title="Versand"
       large-title
       :back-label="back.label.value"
@@ -192,280 +96,51 @@ function toggleExpand(id: number) {
       @back="back.goBack"
     />
 
-    <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
-    <UContainer class="max-w-(--app-column-width) pt-4 lg:px-4 lg:pb-14">
-      <!-- Statistiken -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div class="rounded-md border border-default p-4">
-          <p class="text-xs text-muted">
-            Gesamt
-          </p>
-          <p class="text-2xl font-semibold text-highlighted mt-1">
-            {{ data?.stats.total ?? 0 }}
-          </p>
-        </div>
-        <div class="rounded-md border border-default p-4">
-          <p class="text-xs text-muted">
-            Ausstehend
-          </p>
-          <p class="text-2xl font-semibold text-warning mt-1">
-            {{ (data?.stats.pending ?? 0) + (data?.stats.processing ?? 0) }}
-          </p>
-        </div>
-        <div class="rounded-md border border-default p-4">
-          <p class="text-xs text-muted">
-            Erledigt
-          </p>
-          <p class="text-2xl font-semibold text-success mt-1">
-            {{ data?.stats.done ?? 0 }}
-          </p>
-        </div>
-        <div class="rounded-md border border-default p-4">
-          <p class="text-xs text-muted">
-            Fehlgeschlagen
-          </p>
-          <p class="text-2xl font-semibold text-error mt-1">
-            {{ data?.stats.failed ?? 0 }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Filter -->
-      <div class="flex flex-wrap items-end gap-3 mb-4">
-        <UFormField
-          label="Status"
-          size="sm"
-          class="min-w-[10rem]"
-        >
-          <USelect
-            v-model="filterStatus"
-            :items="statusOptions"
-            value-key="value"
-          />
-        </UFormField>
-        <UFormField
-          label="Typ"
-          size="sm"
-          class="min-w-[14rem]"
-        >
-          <USelect
-            v-model="filterType"
-            :items="typeOptions"
-            value-key="value"
-          />
-        </UFormField>
-        <UButton
-          icon="i-ph-arrows-clockwise"
-          label="Aktualisieren"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          :loading="loadStatus === 'pending'"
-          @click="refresh()"
-        />
-        <UButton
-          icon="i-ph-play-circle"
-          label="Queue verarbeiten"
-          color="primary"
-          variant="solid"
-          size="sm"
-          :loading="runQueueLoading"
-          :disabled="runQueueLoading"
-          @click="runQueue()"
-        />
-      </div>
-
-      <!-- Loading-State -->
-      <div
-        v-if="loadStatus === 'pending' && !data"
-        class="space-y-3"
-      >
-        <USkeleton
-          v-for="i in 5"
-          :key="i"
-          class="h-16 w-full"
-        />
-      </div>
-
-      <!-- Leer -->
-      <AppEmptyState
-        v-else-if="!data?.items.length"
-        icon="i-ph-tray"
-        title="Keine Notifications"
-        description="Es wurden noch keine Jobs erstellt, die zu den Filtern passen."
-        accent
+    <!-- Leerraum am Seitenende, mobil für die Filterleiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) pb-14">
+      <NotificationJobFilterBar
+        ref="filterBar"
+        :filter="filter"
+        @change="changeFilter"
+        @open-sheet="filterOpen = true"
       />
+      <AppActiveFilters
+        v-model:height="activeFiltersHeight"
+        :filters="activeFilters"
+        :return-focus="() => filterBar?.focusTarget()"
+        class="top-(--job-filters-top)"
+        @remove="changeFilter({ ...filter, [$event]: null })"
+      />
+      <NotificationWaitingHint
+        v-if="waiting"
+        :count="waiting"
+        :sending="sending"
+        @send="sendNow"
+      />
+      <!-- Der Server filtert: je Filter eine eigene Liste. -->
+      <NotificationJobList
+        ref="list"
+        :key="`${filter.state}:${filter.type}`"
+        :filter="filter"
+        :hold="!summary && summaryStatus !== 'error'"
+        @select="openJob"
+        @reset-filter="resetFilter"
+      />
+    </div>
 
-      <!-- Liste -->
-      <div
-        v-else
-        class="rounded-md border border-default overflow-hidden overflow-x-auto"
-      >
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="bg-elevated border-b border-default">
-              <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Typ
-              </th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Status
-              </th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Empfänger
-              </th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                Versuche
-              </th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider whitespace-nowrap">
-                Erstellt
-              </th>
-              <th class="px-4 py-3 text-right text-xs font-medium text-muted uppercase tracking-wider">
-                Aktion
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-default">
-            <template
-              v-for="job in data.items"
-              :key="job.id"
-            >
-              <tr
-                class="hover:bg-elevated/50 transition-colors cursor-pointer"
-                @click="toggleExpand(job.id)"
-              >
-                <td class="px-4 py-3 whitespace-nowrap">
-                  <UBadge
-                    :label="typeLabels[job.type] ?? job.type"
-                    color="neutral"
-                    variant="subtle"
-                    size="sm"
-                  />
-                </td>
-                <td class="px-4 py-3">
-                  <UBadge
-                    :label="job.status"
-                    :color="statusColor(job.status)"
-                    variant="subtle"
-                    size="sm"
-                  />
-                </td>
-                <td class="px-4 py-3 text-muted">
-                  {{ job.deliveryCount }}
-                </td>
-                <td class="px-4 py-3 text-muted">
-                  {{ job.attempts }}
-                </td>
-                <td class="px-4 py-3 text-muted whitespace-nowrap">
-                  {{ formatDateTime(job.createdAt) }}
-                </td>
-                <td class="px-4 py-3 text-right whitespace-nowrap">
-                  <UButton
-                    v-if="job.status === 'failed' || (job.status === 'done' && job.deliveries.some(d => d.status === 'failed'))"
-                    label="Retry"
-                    icon="i-ph-arrow-counter-clockwise"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :loading="retryLoading === job.id"
-                    @click.stop="retry(job.id)"
-                  />
-                  <UIcon
-                    :name="expandedJobId === job.id ? 'i-ph-caret-up' : 'i-ph-caret-down'"
-                    class="size-4 inline text-muted ml-1"
-                  />
-                </td>
-              </tr>
-              <tr v-if="expandedJobId === job.id">
-                <td
-                  colspan="6"
-                  class="bg-elevated/30 px-4 py-4"
-                >
-                  <div class="space-y-3">
-                    <div v-if="job.error">
-                      <p class="text-xs font-medium text-error uppercase tracking-wider">
-                        Fehler
-                      </p>
-                      <p class="text-sm text-error mt-1 font-mono">
-                        {{ job.error }}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p class="text-xs font-medium text-muted uppercase tracking-wider">
-                        Payload
-                      </p>
-                      <pre class="text-xs mt-1 font-mono text-dimmed whitespace-pre-wrap">{{ JSON.stringify(job.payload, null, 2) }}</pre>
-                    </div>
-
-                    <div v-if="job.deliveries.length > 0">
-                      <p class="text-xs font-medium text-muted uppercase tracking-wider mb-2">
-                        Deliveries
-                      </p>
-                      <div class="space-y-1">
-                        <div
-                          v-for="(d, idx) in job.deliveries"
-                          :key="idx"
-                          class="flex items-center gap-3 text-sm"
-                        >
-                          <UBadge
-                            :label="d.channel"
-                            color="neutral"
-                            variant="soft"
-                            size="xs"
-                          />
-                          <span class="text-highlighted">{{ d.recipientName }}</span>
-                          <UBadge
-                            :label="d.status"
-                            :color="deliveryColor(d.status)"
-                            variant="subtle"
-                            size="xs"
-                          />
-                          <span
-                            v-if="d.sentAt"
-                            class="text-xs text-muted"
-                          >{{ formatDateTime(d.sentAt) }}</span>
-                          <span
-                            v-if="d.error"
-                            class="text-xs text-error truncate"
-                          >{{ d.error }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <div
-        v-if="data && data.pagination.pages > 1"
-        class="flex items-center justify-between mt-4"
-      >
-        <p class="text-xs text-muted">
-          Seite {{ data.pagination.page }} von {{ data.pagination.pages }} · {{ data.pagination.total }} Einträge
-        </p>
-        <div class="flex gap-2">
-          <UButton
-            label="Zurück"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            :disabled="page <= 1"
-            @click="page = Math.max(1, page - 1)"
-          />
-          <UButton
-            label="Weiter"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            :disabled="page >= data.pagination.pages"
-            @click="page = Math.min(data.pagination.pages, page + 1)"
-          />
-        </div>
-      </div>
-    </UContainer>
+    <NotificationJobFilterSheet
+      v-model:open="filterOpen"
+      :filter="filter"
+      :count="list?.total ?? null"
+      @change="changeFilter"
+    />
+    <NotificationJobSheet
+      v-if="selected"
+      :key="selected.id"
+      v-model:open="jobOpen"
+      :job="selected"
+      :reload="updateAll"
+      :return-focus="jobReturnFocus"
+    />
   </div>
 </template>

@@ -96,6 +96,7 @@ Committen nur auf Anweisung.
 - Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
 - Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
 - Kein `Co-Authored-By`.
+- PRs mergen, sobald `ci` und `migration-guard` grün sind. Nie auf den Check „Cloudflare Pages“ warten, also kein `gh pr checks --watch` ohne Auswahl. Ob gemergt wird, entscheidet der User.
 
 ## Wohin mit Wissen
 

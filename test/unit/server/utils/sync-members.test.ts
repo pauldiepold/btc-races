@@ -64,7 +64,7 @@ describe('runSyncMembers', () => {
     await seedMembers(['stays', ...left])
     testDb.queries.length = 0
 
-    const { stats } = await runSyncMembers(db, campai([contact('stays')]))
+    const { stats } = await runSyncMembers(db, campai([contact('stays')]), { confirmedDeactivations: 205 })
 
     const paramCounts = testDb.queries.map(q => q.params.length)
     expect(Math.max(...paramCounts)).toBeLessThanOrEqual(D1_MAX_PARAMS)
@@ -96,7 +96,7 @@ describe('runSyncMembers', () => {
     await seedMembers(['stays', 'left'])
     await testDb.db.insert(testDb.schema.users).values({ email: 'local@example.com', membershipStatus: 'active' })
 
-    await runSyncMembers(db, campai([contact('stays')]))
+    await runSyncMembers(db, campai([contact('stays')]), { confirmedDeactivations: 1 })
 
     expect(await inactiveEmails()).toEqual(['left@example.com'])
     const local = (await testDb.db.query.users.findMany()).find(u => u.email === 'local@example.com')
@@ -148,5 +148,78 @@ describe('runSyncMembers', () => {
     const left = (await testDb.db.query.users.findMany()).find(u => u.campaiId === 'left-earlier')
     expect(left!.membershipStatus).toBe('inactive')
     expect(left!.lastSyncedAt!.getTime()).toBeGreaterThan(longAgo.getTime())
+  })
+
+  describe('emergency brake', () => {
+    it('deactivates 10 missing of 100 active members', async () => {
+      const staying = ids('m', 90)
+      await seedMembers([...staying, ...ids('left', 10)])
+
+      const { stats } = await runSyncMembers(db, campai(staying.map(id => contact(id))))
+
+      expect(await inactiveEmails()).toHaveLength(10)
+      expect(stats).toMatchObject({ deactivated: 10, notDeactivated: 0 })
+    })
+
+    it('deactivates nobody when 11 of 100 active members are missing, but still creates and updates', async () => {
+      const staying = ids('m', 89)
+      await seedMembers([...staying, ...ids('left', 11)])
+
+      const { stats } = await runSyncMembers(db, campai([...staying, ...ids('new', 20)].map(id => contact(id))))
+
+      expect(await inactiveEmails()).toEqual([])
+      expect(stats).toMatchObject({ created: 20, updated: 89, deactivated: 0, notDeactivated: 11 })
+    })
+
+    it('lets a superuser deactivate the number of members they confirmed', async () => {
+      const staying = ids('m', 89)
+      await seedMembers([...staying, ...ids('left', 11)])
+
+      const { stats } = await runSyncMembers(db, campai(staying.map(id => contact(id))), { confirmedDeactivations: 11 })
+
+      expect(await inactiveEmails()).toHaveLength(11)
+      expect(stats).toMatchObject({ deactivated: 11, notDeactivated: 0 })
+    })
+
+    it('still brakes when more members are missing than were confirmed', async () => {
+      const staying = ids('m', 88)
+      await seedMembers([...staying, ...ids('left', 12)])
+
+      const { stats } = await runSyncMembers(db, campai(staying.map(id => contact(id))), { confirmedDeactivations: 11 })
+
+      expect(await inactiveEmails()).toEqual([])
+      expect(stats).toMatchObject({ deactivated: 0, notDeactivated: 12 })
+    })
+
+    it('deactivates nobody on an empty list, even when confirmed', async () => {
+      await seedMembers(['m1', 'm2'])
+
+      const { stats } = await runSyncMembers(db, campai([]), { confirmedDeactivations: 2 })
+
+      expect(await inactiveEmails()).toEqual([])
+      expect(stats).toMatchObject({ deactivated: 0, notDeactivated: 0 })
+    })
+
+    it('counts only members who were active before, for the limit and for the result', async () => {
+      const staying = ids('m', 90)
+      await seedMembers([...staying, ...ids('left', 10)])
+      await seedMembers(ids('left-earlier', 30), { membershipStatus: 'inactive' })
+
+      const { stats } = await runSyncMembers(db, campai(staying.map(id => contact(id))))
+
+      expect(stats).toMatchObject({ deactivated: 10, notDeactivated: 0 })
+    })
+
+    it('keeps the old sync time of missing active members, so they stay recognisable', async () => {
+      const longAgo = new Date('2026-01-01T00:00:00Z')
+      await seedMembers(['stays', 'missing'], { lastSyncedAt: longAgo })
+      await seedMembers(['left-earlier'], { membershipStatus: 'inactive', lastSyncedAt: longAgo })
+
+      await runSyncMembers(db, campai([contact('stays')]))
+
+      const users = await testDb.db.query.users.findMany()
+      const unseen = users.filter(u => u.lastSyncedAt!.getTime() === longAgo.getTime())
+      expect(unseen.map(u => u.campaiId)).toEqual(['missing'])
+    })
   })
 })

@@ -120,7 +120,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Member-Sync
 
 - Automatische Synchronisation aktiver Mitglieder von der Campai-API in die lokale `users`-Tabelle
-- Ausgelöst per Cron (`POST /api/cron/sync-members`, Bearer-Token) oder manuell über Admin-UI
+- Läuft auf Prod jede Nacht (Cron-Worker, `POST /api/cron/sync-members`, Bearer-Token), sonst manuell unter `/admin/system` — #410
+- Notbremse: Fehlen in Campai mehr als 10 % der aktiven Mitglieder, wird niemand deaktiviert, Anlegen und Aktualisieren laufen weiter. Der Cron-Endpunkt antwortet dann mit 500. Übergehen können sie nur Superuser im manuellen Sync, bis zur bestätigten Anzahl (`confirmedDeactivations`) — #410
 - `avatarNeedsResync`-Flag: wird gesetzt wenn Campai-Avatar-URL sich ändert
 
 ---
@@ -167,7 +168,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
   - `POST /api/cron/process-notifications` — Queue abarbeiten (jede Minute)
   - `POST /api/cron/send-reminders` — N-06 (Meldefrist Athlet, 5 Tage, inkl. Wunsch-Disziplinen in der E-Mail), N-07 (Meldefrist Admin, 3 Tage), N-08 (Event in 2 Tagen) inkl. Deduplizierung über `notification_jobs` — #140
   - `POST /api/cron/cleanup-notifications` — löscht `done`-Jobs älter als 90 Tage (Deliveries via Cascade)
-- Cron-Trigger via separaten Cloudflare-Worker (`cron-worker/`) — pingt die Nuxt-Cron-Endpoints gemäß Schedule (`* * * * *`, `0 7 * * *`, `0 2 * * 0`, `0 1 * * *`), weil Cloudflare Pages keine nativen Cron-Triggers hat
+- Cron-Trigger via separaten Cloudflare-Worker (`cron-worker/`) — pingt die Nuxt-Cron-Endpoints gemäß Schedule (`* * * * *`, `0 7 * * *`, `0 1 * * *`, `0 2 * * 7`, `0 3 * * *`), weil Cloudflare Pages keine nativen Cron-Triggers hat
 - Versand (`/admin/versand`, nur Superuser) — Liste aller Jobs mit Status-/Typ-Filtern, Paginierung, expandierbaren Delivery-Details und Retry-Button für `failed`-Jobs — #66
 
 ---

@@ -21,6 +21,8 @@ DATA_ORDERED_FILE="tmp/prod-data-ordered.sql"
 
 # INSERT-Reihenfolge: parents vor children. wrangler exportiert alphabetisch,
 # D1 ignoriert PRAGMA defer_foreign_keys über Statement-Batches hinweg.
+# comments verweist auf sich selbst (Zitat): passt, weil der Dump nach id sortiert ist
+# und ein zitierter Kommentar immer der ältere ist.
 # sqlite_sequence ist absichtlich nicht in der Liste (System-Tabelle, SQLite
 # verwaltet sie selbst — INSERT würde knallen, wenn sie noch nicht existiert).
 TABLE_ORDER=(
@@ -35,6 +37,7 @@ TABLE_ORDER=(
   push_subscriptions
   threads
   comments
+  comment_reactions
   thread_overrides
 )
 
@@ -53,6 +56,7 @@ echo "==> 2/5 Alle Tabellen in $TARGET_DB droppen (in FK-Reihenfolge)"
 # Wenn das Schema um Tabellen erweitert wird, hier ergänzen — der Check unten
 # fängt vergessene Tabellen ab.
 DROP_TABLES=(
+  comment_reactions
   comments
   thread_overrides
   threads

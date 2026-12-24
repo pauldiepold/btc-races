@@ -1,4 +1,5 @@
 import { clearDrafts } from '~~/shared/utils/form-draft'
+import { clearRecentEmojis } from '~~/shared/utils/recent-emojis'
 import { runLogout } from '~~/shared/utils/logout'
 
 /**
@@ -32,7 +33,10 @@ export function useLogout() {
           onEndSession()
           return $fetch('/api/auth/logout', { method: 'POST', timeout: 10_000 })
         },
-        clearDrafts: () => clearDrafts(localStorage),
+        clearMemberData: () => {
+          clearDrafts(localStorage)
+          clearRecentEmojis(localStorage)
+        },
         reload,
       })
       return done

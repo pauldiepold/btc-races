@@ -72,3 +72,63 @@ expect(await buildOverview(db)).toEqual(/* … */)
 - `test/setup.ts` stubs Nuxt auto-imports globally — no per-test stubbing needed.
 - `describe`/`it` names in English, phrased as behaviour ("user can …"), not as
   implementation.
+
+## Browser checks
+
+`test/browser/` drives a production build in Chromium via Playwright, separate from
+`pnpm test` and not part of CI. It covers what `vitest` deliberately leaves out.
+
+- **`vitest`**: logic, rules, persistence. Always the first choice.
+- **Browser check**: hydration, navigation and Back, focus, sheets, layout at 360 px,
+  polling. Use it when a ticket changes pages or components.
+- **Real phone** (the user): on-screen keyboard, push, installed app.
+
+```bash
+pnpm browser:build            # production build of the working tree (~50 s), after every code change
+pnpm browser:test             # the four permanent flows
+pnpm browser:run 424-bubbles  # throwaway script .browser/scripts/424-bubbles.ts
+pnpm browser:serve            # server in the foreground, to click around; Ctrl+C ends it
+```
+
+`test`, `run` and `serve` each start their own server with a fresh, seeded database and
+stop it again. Default port is 4180. For a second run at the same time, from this
+checkout or another worktree: `BROWSER_PORT=4181 pnpm browser:run …`. One build serves
+all ports. If the code changed since the build, the run prints `ACHTUNG`.
+
+**Ticket scripts are never committed.** They live in `.browser/scripts/`, screenshots in
+`.browser/shots/`, traces of failed tests in `.browser/results-<port>/`, server log and
+mails in `.browser/run-<port>/server.log`. All of `.browser/` is ignored by Git. The
+four flows in `test/browser/flows/` stay four: adjust them when behaviour changes, do
+not add one per feature.
+
+```ts
+import { db, eventPath, expect, PEOPLE, schema, shoot, shootAll, test, visit } from '../../test/browser/harness.ts'
+
+// Tests of a script run in parallel, up to three at a time.
+test('own comment', async ({ openAs }) => {
+  const page = await openAs('member') // 360 px, dark; { width: 1280, colorScheme: 'light' } to change
+  await visit(page, `${eventPath('ladv')}/kommentare`) // waits for hydration
+  await expect(page.getByRole('textbox', { name: 'Kommentar' })).toBeVisible()
+  await shoot(page, '424-chat', { fullPage: false })
+})
+
+test('final screenshots', async ({ openAs }) => {
+  // 360 px and desktop, dark and light: four files
+  await shootAll(openAs, 'member', '424-chat', page => visit(page, `${eventPath('ladv')}/kommentare`), { fullPage: false })
+})
+```
+
+- People, events and posts: `PEOPLE`, `EVENTS`, `POSTS` in `test/browser/seed.ts`. All
+  data is invented; keep it that way. `openAs('guest')` is not logged in.
+- `db` and `schema` read and change the test database. Parallel tests share it, so let
+  each one change its own people and events.
+- Console errors and hydration mismatches fail the test on their own. Expected ones:
+  `ignoreProblems(/pattern/)` from the test arguments.
+- Find elements by role and label, wait for states (`expect(…).toBeVisible()`), never
+  for fixed times, and do not assert pixel sizes in the permanent flows.
+- Nothing leaves the machine: `.env` and shell variables are not read, the server can
+  only connect to localhost, mails go to the log. Turnstile is faked.
+- The build uses Nitro's Node preset with SQLite, not Cloudflare. D1 limits and Worker
+  behaviour are not covered.
+- Chromium missing: `pnpm exec playwright install chromium`. Emojis show as boxes:
+  `sudo apt install fonts-noto-color-emoji`.

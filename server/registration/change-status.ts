@@ -11,7 +11,7 @@ import {
   updateRegistrationStatusField,
   type AppDb,
 } from './persistence'
-import { assertRegistrationNotLocked, isDeadlineEnforcedFor } from './rules'
+import { assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor } from './rules'
 import { getValidNextStatuses } from './state'
 import { dispatchNotifications } from './notifier'
 
@@ -67,7 +67,10 @@ export async function changeRegistrationStatus(
   }
 
   const now = new Date()
-  await updateRegistrationStatusField(db, registration.id, input.newStatus, now)
+  await updateRegistrationStatusField(db, registration.id, {
+    status: input.newStatus,
+    committedAt: committedAtFor(dbEvent.type, input.newStatus, now),
+  }, now)
 
   const decisions = decideStatusChangeNotifications(
     actor,

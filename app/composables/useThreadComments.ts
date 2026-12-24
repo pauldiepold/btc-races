@@ -1,11 +1,15 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
+import { quoteComment } from '~~/shared/utils/comment-quote'
+import { canReact, withReactionChanges } from '~~/shared/utils/comment-reactions'
+import { formatActorName } from '~~/shared/utils/format-actor-name'
+import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
 
 /**
  * Gemeinsame Kommentar-Logik für Event-Thread und Beitrag-Detailseite:
  * Rechte-Helfer (Client-Mirror zu server/threads/rules.ts — der Server bleibt
- * die Autorität), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh.
+ * die Autorität), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh, dazu Reagieren.
  * Sortierung, Eingabe-Position und Scroll-Verhalten bleiben beim Aufrufer.
  */
 export function useThreadComments(options: {
@@ -47,6 +51,7 @@ export function useThreadComments(options: {
       isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
       threadDeleted: !t || t.deletedAt !== null,
       hasPinned: pinnedComments.value.length > 0,
+      hasReactions: c.reactions.length > 0,
     })
   }
 
@@ -79,14 +84,35 @@ export function useThreadComments(options: {
     }
   }
 
-  /** Postet einen Kommentar. `true` bei Erfolg (Aufrufer leert dann die Eingabe). */
+  // ─── Antworten ──────────────────────────────────────────────────────────────
+  const replyToId = ref<number | null>(null)
+  /** Worauf sich der nächste Kommentar bezieht, nach dem aktuellen Stand des Originals. */
+  const replyTo = computed(() => {
+    const c = comments.value?.find(c => c.id === replyToId.value)
+    return c ? quoteComment(c, user.value?.id ?? null) : null
+  })
+
+  function startReply(c: CommentWithAuthor) {
+    if (!canDo(c, 'reply')) return
+    editingCommentId.value = null
+    replyToId.value = c.id
+  }
+
+  function cancelReply() {
+    replyToId.value = null
+  }
+
+  /** Postet einen Kommentar, mit Bezug als Antwort. `true` bei Erfolg (Aufrufer leert dann die Eingabe). */
   async function sendComment(rawBody: string): Promise<boolean> {
     const id = toValue(options.threadId)
     const body = rawBody.trim()
     if (!body || id === null) return false
+    const reply = replyToId.value
     try {
-      await $fetch(`/api/threads/${id}/comments`, { method: 'POST', body: { body } })
+      await $fetch(`/api/threads/${id}/comments`, { method: 'POST', body: { body, replyToId: reply ?? undefined } })
       await refresh()
+      // Inzwischen kann schon der nächste Bezug gewählt sein.
+      if (replyToId.value === reply) cancelReply()
       return true
     }
     catch (e: unknown) {
@@ -138,6 +164,42 @@ export function useThreadComments(options: {
     }
   }
 
+  // ─── Reaktionen ─────────────────────────────────────────────────────────────
+  function canReactTo(c: CommentWithAuthor): boolean {
+    return canReact(c, thread.value)
+  }
+
+  function withChanges(list: CommentWithAuthor[], changes: ReactionChange[]): CommentWithAuthor[] {
+    const u = user.value
+    return u ? withReactionChanges(list, changes, { userId: u.id, name: formatActorName(u.firstName, u.lastName) }) : list
+  }
+
+  const pendingReactions = shallowRef<ReactionChange[]>([])
+  /** Stand vom Server samt eigenen Reaktionen, die er noch nicht bestätigt hat. Sie überstehen so auch ein Neuladen dazwischen. */
+  const shownComments = computed(() => withChanges(comments.value ?? [], pendingReactions.value))
+
+  const sendReaction = createReactionSender({
+    send: ({ commentId, emoji, active }) =>
+      $fetch(`/api/threads/${toValue(options.threadId)}/comments/${commentId}/reactions/${encodeURIComponent(emoji)}`, {
+        method: active ? 'PUT' : 'DELETE',
+      }),
+    onPending: (changes) => {
+      pendingReactions.value = changes
+    },
+    onSaved: (change) => {
+      comments.value = withChanges(comments.value ?? [], [change])
+    },
+    onFailed: (_change, e) => {
+      toast.add({ title: 'Reaktion nicht gespeichert', description: fetchErrorMessage(e), color: 'error' })
+    },
+  })
+
+  /** Setzt oder entfernt die eigene Reaktion, sofort sichtbar. */
+  function react(commentId: number, emoji: string, active: boolean) {
+    const c = comments.value?.find(c => c.id === commentId)
+    if (c && canReactTo(c)) sendReaction({ commentId, emoji, active })
+  }
+
   /** Rohtext (Markdown) in die Zwischenablage. */
   async function copyComment(c: CommentWithAuthor) {
     try {
@@ -159,11 +221,17 @@ export function useThreadComments(options: {
     savingComment,
     togglePin,
     copyComment,
+    replyTo,
+    startReply,
+    cancelReply,
     sendComment,
     startEditComment,
     cancelEditComment,
     saveCommentEdit,
     deleteComment,
+    shownComments,
+    canReact: canReactTo,
+    react,
   }
 }
 

@@ -127,6 +127,16 @@ export default defineNuxtConfig({
     },
   },
 
+  hooks: {
+    // Ohne das stünde in jeder Seite mit Chat ein `prefetch` auf die Emoji-Daten. Sie sollen erst
+    // mit der Auswahl laden (`useEmojiCatalog`).
+    'build:manifest': (manifest) => {
+      for (const file of Object.values(manifest)) {
+        if (/emojis\.[^/]*json$/.test(file.file)) file.prefetch = false
+      }
+    },
+  },
+
   eslint: {
     config: {
       stylistic: true,
@@ -137,6 +147,10 @@ export default defineNuxtConfig({
     families: [
       { name: 'Raleway', provider: 'google', weights: [400, 500, 600, 700] },
       { name: 'Space Grotesk', provider: 'google', weights: [500, 600, 700] },
+      // Nur vom Gerät (`--font-emoji`). Ohne das lüde das Modul die Schrift von Google und lieferte sie aus.
+      { name: 'Apple Color Emoji', provider: 'none' },
+      { name: 'Segoe UI Emoji', provider: 'none' },
+      { name: 'Noto Color Emoji', provider: 'none' },
     ],
   },
 

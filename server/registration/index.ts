@@ -73,6 +73,9 @@ export type {
   SetLadvStandResult,
 } from './set-ladv-stand'
 
+export { listCommitments } from './list-commitments'
+export type { ListCommitmentsInput, ListCommitmentsDeps } from './list-commitments'
+
 export { errorToHttpStatus } from './http-error'
 
 export type { AppDb, EventRow, UserRow, RegistrationRow } from './persistence'

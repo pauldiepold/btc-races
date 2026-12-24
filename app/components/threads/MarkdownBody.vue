@@ -43,13 +43,14 @@ const html = computed(() => renderMarkdown(props.source))
   font-size: 0.85em;
   padding: 0.1rem 0.3rem;
   border-radius: var(--ui-radius);
-  background: var(--ui-bg-accented);
+  /* Aus der Schriftfarbe: Die Fläche darunter ist je nach Kommentar grau oder gelb. */
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .md-body :deep(pre) {
   margin: 0.4rem 0;
   padding: 0.6rem 0.8rem;
   border-radius: var(--ui-radius);
-  background: var(--ui-bg-accented);
+  background: color-mix(in srgb, currentColor 10%, transparent);
   overflow-x: auto;
 }
 .md-body :deep(pre code) {

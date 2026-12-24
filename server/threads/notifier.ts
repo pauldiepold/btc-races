@@ -11,10 +11,16 @@ import type { AppDb, CommentRow, ThreadRow } from './persistence'
  * Stellt einen `thread_new_comment`-Job in die Queue, wenn es jenseits des
  * Trigger-Autors Empfänger gibt. Fehler werden geloggt, blockieren die
  * Operation aber nicht (analog `dispatchEventNotifications`).
+ *
+ * Bei einer Antwort bekommt die zitierte Person statt des allgemeinen einen eigenen Job mit
+ * `isReply`. Sie steht dann in genau einem der beiden, also zählt auch jede Wiederholung nur einmal.
+ *
+ * @param quoted Bezugskommentar einer Antwort
  */
 export async function dispatchNewCommentNotification(
   thread: ThreadRow,
   comment: CommentRow,
+  quoted: CommentRow | undefined,
   actorUserId: number,
   db: AppDb,
 ): Promise<void> {
@@ -47,18 +53,28 @@ export async function dispatchNewCommentNotification(
 
     const { renderMarkdown } = await import('~~/shared/utils/markdown')
     const { notify } = await import('~~/server/notifications/service')
-    await notify({
-      type: 'thread_new_comment',
-      recipients,
-      actorUserId,
-      payload: {
-        threadTitle,
-        roomLabel,
-        commentBodyMarkdown: comment.body,
-        commentBodyHtml: renderMarkdown(comment.body),
-        threadLink,
-      },
-    }, db)
+    const payload = {
+      threadTitle,
+      roomLabel,
+      commentBodyMarkdown: comment.body,
+      commentBodyHtml: renderMarkdown(comment.body),
+      threadLink,
+    }
+    const enqueue = async (recipients: NotificationRecipient[], extra: { isReply?: true } = {}) => {
+      if (recipients.length === 0) return
+      try {
+        await notify({ type: 'thread_new_comment', recipients, actorUserId, payload: { ...payload, ...extra } }, db)
+      }
+      catch (err) {
+        // Einzeln abgefangen: Scheitert der eine Job, geht der andere trotzdem raus.
+        console.error('[Notification] thread_new_comment:', err)
+      }
+    }
+
+    // Ist das Original schon gelöscht, gilt für alle der allgemeine Text.
+    const quotedUserId = quoted?.deletedAt === null ? quoted.userId : null
+    await enqueue(recipients.filter(r => r.userId !== quotedUserId))
+    await enqueue(recipients.filter(r => r.userId === quotedUserId), { isReply: true })
   }
   catch (err) {
     console.error('[Notification] thread_new_comment:', err)

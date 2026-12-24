@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { hasNewComment } from '~~/shared/utils/comment-polling'
 
@@ -20,6 +21,13 @@ const props = defineProps<{
   stale?: boolean
   /** Wo die Seite beim Öffnen steht. Bei `beginning` scrollt der Chat nicht selbst. Gilt beim Einhängen. */
   start: 'beginning' | 'end'
+  /** Nur bei Events: wer zugesagt hat, älteste zuerst. Steht zwischen den Kommentaren. */
+  commitments?: Commitment[]
+}>()
+
+const emit = defineEmits<{
+  /** Tipp auf eine Zeile mit Zusagen */
+  'select-commitments': []
 }>()
 
 defineSlots<{
@@ -81,6 +89,13 @@ watch(comments, async (after, before) => {
   await nextTick()
   if (!updateAtEnd()) hasUnseen.value = true
 })
+// Etiketten mit Reaktionen machen den Verlauf höher. Wer am Ende steht, soll sie unter dem
+// letzten Kommentar sehen und bleibt dort. Läuft vor dem Rendern, misst also den alten Stand.
+watch(controller.shownComments, async (after, before) => {
+  if (after.length !== before.length || !updateAtEnd()) return
+  await nextTick()
+  scrollToEnd()
+})
 // `sync`: Beim Öffnen folgt gleich im selben Tick der Sprung ans Ende.
 watch(atEnd, (reached) => {
   if (reached) hasUnseen.value = false
@@ -97,6 +112,21 @@ async function send(body: string): Promise<boolean> {
   }
   return sent
 }
+
+// ─── Antworten ────────────────────────────────────────────────────────────────
+const composer = useTemplateRef('composer')
+
+function startReply(comment: CommentWithAuthor) {
+  controller.startReply(comment)
+  composer.value?.focus()
+}
+
+// Der Bezug macht die Eingabe höher. Wer am Ende steht, bleibt dort. Läuft vor dem Rendern.
+watch(() => controller.replyTo.value !== null, async () => {
+  if (!updateAtEnd()) return
+  await nextTick()
+  scrollToEnd()
+})
 
 // Verschwindet der Pfeil mit dem Fokus darauf, geht dieser an den neuesten Kommentar. Nicht
 // ins Eingabefeld: Das öffnete die Tastatur.
@@ -138,6 +168,7 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
     <!-- Unter `intro` hat die Zeile auch oben eine Linie. Klebt sie, verschwindet diese hinter der Kopfleiste. -->
     <div
       v-if="pinned"
+      data-sticky-bar="top"
       class="sticky z-20 border-b border-default bg-default"
       :class="$slots.intro ? 'top-[calc(var(--app-top-bar-bottom)-1px)] border-t' : 'top-(--app-top-bar-bottom)'"
     >
@@ -147,28 +178,32 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
     <!-- `scroll-m*`: Mit der Tastatur Angesteuertes soll nicht hinter den festen Zeilen landen. -->
     <div
       ref="list"
-      class="flex-1 px-4 pb-4 [&_:is(button,textarea,a,[role=button])]:scroll-mt-40 [&_:is(button,textarea,a,[role=button])]:scroll-mb-28"
+      class="flex-1 px-3 pb-4 [&_:is(button,textarea,a,[role=button])]:scroll-mt-40 [&_:is(button,textarea,a,[role=button])]:scroll-mb-28"
       :class="$slots.intro && !comments.length ? '' : 'pt-4'"
     >
+      <ThreadsCommentList
+        v-if="comments.length || commitments?.length"
+        :comments="controller.shownComments.value"
+        :commitments="commitments ?? []"
+        :controller="controller"
+        @reply="startReply"
+        @select-commitments="emit('select-commitments')"
+      />
       <p
         v-if="!comments.length"
         class="text-muted"
-        :class="$slots.intro ? '' : 'py-10 text-center text-sm'"
+        :class="$slots.intro ? 'px-1' : 'py-10 text-center text-sm'"
       >
         Noch keine Kommentare. Schreib den ersten.
       </p>
-      <ThreadsCommentList
-        v-else
-        :comments="comments"
-        :controller="controller"
-      />
     </div>
 
     <!-- Über der angehefteten Zeile: Unter langem `intro` läge sie sonst auf dem Pfeil. -->
     <div
-      class="sticky bottom-0 z-30 border-t border-default bg-default pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))]"
+      data-sticky-bar="bottom"
+      class="sticky bottom-0 z-30 border-t border-default bg-default pt-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]"
       :class="[
-        keyboardOpen ? 'pb-2' : 'pb-[max(0.5rem,env(safe-area-inset-bottom))]',
+        keyboardOpen ? 'pb-1.5' : 'pb-[max(0.375rem,env(safe-area-inset-bottom))]',
         composerHidden ? 'invisible' : '',
       ]"
       :style="{ bottom: bottomOffset }"
@@ -199,7 +234,12 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
           />
         </button>
       </Transition>
-      <ThreadsCommentComposer :submit="send" />
+      <ThreadsCommentComposer
+        ref="composer"
+        :submit="send"
+        :reply-to="controller.replyTo.value"
+        @cancel-reply="controller.cancelReply()"
+      />
     </div>
   </div>
 </template>

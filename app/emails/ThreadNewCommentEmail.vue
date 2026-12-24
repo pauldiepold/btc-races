@@ -10,6 +10,8 @@ interface Props {
   roomLabel?: string
   commentBodyHtml?: string
   threadLink?: string
+  /** Antwort auf einen Kommentar der Person, die das liest */
+  isReply?: boolean
 }
 
 defineProps<Props>()
@@ -52,14 +54,17 @@ const styles = {
 
 <template>
   <EmailLayout
-    header-title="Neuer Kommentar"
+    :header-title="isReply ? 'Neue Antwort' : 'Neuer Kommentar'"
     show-unsubscribe
   >
     <EmailText>
       Hallo {{ firstName }},
     </EmailText>
 
-    <EmailText>
+    <EmailText v-if="isReply">
+      <strong>{{ actorName }}</strong> hat dir in <strong>{{ threadTitle }}</strong> geantwortet.
+    </EmailText>
+    <EmailText v-else>
       <strong>{{ actorName }}</strong> hat einen neuen Kommentar in <strong>{{ threadTitle }}</strong> geschrieben.
     </EmailText>
 
@@ -80,7 +85,7 @@ const styles = {
     <EmailButton
       v-if="threadLink"
       :href="threadLink"
-      text="Kommentar ansehen"
+      :text="isReply ? 'Antwort ansehen' : 'Kommentar ansehen'"
     />
   </EmailLayout>
 </template>

@@ -9,6 +9,8 @@ export type AnchorScrollInput = {
   sheetHeight: number
   viewportHeight: number
   margin: number
+  /** Unterkante der festen Leisten oben. */
+  visibleTop: number
   scrollY: number
   scrollHeight: number
   /** Höhe eines bereits angehängten Platzhalters (in `scrollHeight` enthalten). */
@@ -25,7 +27,7 @@ export type AnchorScrollPlan = {
 export function anchorScrollPlan(i: AnchorScrollInput): AnchorScrollPlan {
   const visibleBottom = i.viewportHeight - i.sheetHeight - i.margin
   // Nach oben nie weiter, als die Blase selbst noch sichtbar bleibt.
-  const delta = Math.min(i.anchorBottom - visibleBottom, i.anchorTop - i.margin)
+  const delta = Math.min(i.anchorBottom - visibleBottom, i.anchorTop - i.visibleTop - i.margin)
   if (delta <= 0) return { delta: 0, missing: 0 }
   const maxScroll = i.scrollHeight - i.spacerHeight - i.viewportHeight
   const missing = Math.max(0, i.scrollY + delta - maxScroll)

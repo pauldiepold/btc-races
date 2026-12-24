@@ -119,6 +119,67 @@ export function listCommentAuthors(db: AppDb, threadId: number): Promise<AuthorR
   return db.select(authorColumns).from(users).where(inArray(users.id, authorIds))
 }
 
+export type ReactionRow = Pick<typeof schema.commentReactions.$inferSelect, 'commentId' | 'userId' | 'emoji'>
+
+/**
+ * Reaktionen auf die nicht gelöschten Kommentare eines Threads, in der Reihenfolge der Vergabe.
+ * `since` wie bei `listCommentRows`. Nach den Kommentaren lesen: Was dazwischen dazukommt, ist
+ * dann schon dabei statt zu fehlen.
+ */
+export function listReactionRows(
+  db: AppDb,
+  threadId: number,
+  since?: Date,
+): Promise<(ReactionRow & Pick<AuthorRow, 'firstName' | 'lastName'>)[]> {
+  const { commentReactions: reactions, comments, users } = schema
+  return db
+    .select({
+      commentId: reactions.commentId,
+      userId: reactions.userId,
+      emoji: reactions.emoji,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    })
+    .from(reactions)
+    .innerJoin(comments, eq(comments.id, reactions.commentId))
+    .innerJoin(users, eq(users.id, reactions.userId))
+    .where(and(
+      eq(comments.threadId, threadId),
+      isNull(comments.deletedAt),
+      since ? gte(comments.updatedAt, since) : undefined,
+    ))
+    .orderBy(asc(reactions.id))
+}
+
+/** Hebt nur `updatedAt`, damit ein Kommentar im Polling-Delta ankommt. */
+function touchComment(db: AppDb, commentId: number) {
+  return db
+    .update(schema.comments)
+    .set({ updatedAt: new Date() })
+    .where(eq(schema.comments.id, commentId))
+}
+
+/** Speichert eine Reaktion, falls es sie noch nicht gibt. In einem Batch mit `updatedAt`: Sonst bliebe sie für andere unsichtbar, wenn der zweite Schritt scheitert. */
+export async function insertReaction(db: AppDb, reaction: ReactionRow): Promise<void> {
+  await db.batch([
+    db.insert(schema.commentReactions).values(reaction).onConflictDoNothing(),
+    touchComment(db, reaction.commentId),
+  ])
+}
+
+/** Löscht eine Reaktion, falls es sie gibt; Batch wie bei `insertReaction`. */
+export async function deleteReaction(db: AppDb, { commentId, userId, emoji }: ReactionRow): Promise<void> {
+  const { commentReactions: reactions } = schema
+  await db.batch([
+    db.delete(reactions).where(and(
+      eq(reactions.commentId, commentId),
+      eq(reactions.userId, userId),
+      eq(reactions.emoji, emoji),
+    )),
+    touchComment(db, commentId),
+  ])
+}
+
 /** Setzt `lastActivityAt` eines Threads. Die Liste leitet die letzte Aktivität beim Lesen ab und nutzt die Spalte nicht. */
 export async function touchThreadActivity(db: AppDb, threadId: number, at: Date): Promise<void> {
   await db

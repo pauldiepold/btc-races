@@ -16,7 +16,7 @@ const back = useBackLink({ to: '/', label: 'Events' })
 // Ohne Startwert wartet der Seitenwechsel wie üblich auf die Daten.
 const preview = useEventListPreview(id)
 
-const { loaded, event, status, error, refresh, reload: reloadEvent, fromCache } = useEventDetail(id, { lazy: !!preview })
+const { loaded, event, status, error, refresh, reload, reloadAfterChange, fromCache } = useEventDetail(id, { lazy: !!preview })
 await loaded
 
 const basics = computed(() => event.value ?? preview)
@@ -69,18 +69,9 @@ const privateDetail = computed(() => !isPublic.value ? event.value as EventDetai
 const { session, loggedIn } = useUserSession()
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 
-/** Nach jeder Änderung an Event oder Anmeldungen, auch wenn die Seite schon verlassen ist. */
-async function reload(): Promise<boolean> {
-  refreshEventLists()
-  const reloaded = await reloadEvent()
-  // Erst im nächsten Tick haben die Komponenten das neue Event als Prop.
-  await nextTick()
-  return reloaded
-}
-
 // Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
 onMounted(() => {
-  if (fromCache) reloadEvent()
+  if (fromCache) reload()
 })
 
 // Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.
@@ -149,7 +140,7 @@ function shareEvent() {
         <EventAdminMenu
           v-if="privateDetail"
           :event="privateDetail"
-          :reload="reload"
+          :reload="reloadAfterChange"
         />
       </template>
     </AppTopBar>
@@ -254,14 +245,14 @@ function shareEvent() {
         ref="registrationBar"
         :event="event ?? null"
         :today="today"
-        :reload="reload"
+        :reload="reloadAfterChange"
         @action="registrationOpen = true"
       />
       <RegistrationSheet
         v-if="privateDetail && hasRegistrationSheet"
         v-model:open="registrationOpen"
         :event="privateDetail"
-        :reload="reload"
+        :reload="reloadAfterChange"
         :return-focus="() => registrationBar?.focusTarget()"
         @committed="registrationBar?.glow({ delay: BAR_COVERED_MS })"
       />
@@ -271,7 +262,7 @@ function shareEvent() {
         v-model:todos-only="ladvTodosOnly"
         :event="privateDetail"
         :today="today"
-        :reload="reload"
+        :reload="reloadAfterChange"
         :return-focus="registrationsReturnFocus"
       />
     </div>

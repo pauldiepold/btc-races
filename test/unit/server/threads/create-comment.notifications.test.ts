@@ -1,11 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   createComment,
+  deleteComment,
   editComment,
   setOverride,
   type AppDb,
   type ThreadActor,
 } from '~~/server/threads'
+import { getNotificationJob, listNotificationJobs } from '~~/server/notifications/job-overview'
+import { processQueue, type OutgoingDelivery } from '~~/server/notifications/process'
+import { getNotificationDefinition, type AnyNotificationDefinition } from '~~/server/notifications/registry'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 
@@ -260,5 +264,147 @@ describe('createComment — notification trigger', () => {
     const newCommentAfter = jobsAfter.filter(j => j.type === 'thread_new_comment').length
 
     expect(newCommentAfter).toBe(newCommentBefore)
+  })
+})
+
+describe('createComment — notification for a reply', () => {
+  /** Robin antwortet auf den Kommentar von `quoted`; `author` hat den Beitrag geschrieben. */
+  async function seedConversation() {
+    const author = await seedUser('autor')
+    const quoted = await seedUser('zitiert')
+    const [robin] = await testDb.db.insert(testDb.schema.users).values({
+      email: 'robin@example.com', firstName: 'Robin', lastName: 'Tester', membershipStatus: 'active',
+    }).returning()
+    const [thread] = await testDb.db.insert(testDb.schema.threads).values({
+      roomSlug: 'training', title: 'Parklauf Nord', lastActivityAt: new Date('2026-01-01'), createdBy: author,
+    }).returning()
+    const threadId = thread!.id
+    const { id: replyToId } = await createComment({ threadId, body: 'Wer kommt mit?' }, selfActor(quoted), { db })
+    await testDb.db.delete(testDb.schema.notificationJobs)
+    await testDb.db.insert(testDb.schema.pushSubscriptions).values([author, quoted, robin!.id].map(userId => ({
+      userId, endpoint: `https://push.test/${userId}`, keysP256dh: 'p', keysAuth: 'a',
+    })))
+    await testDb.db.insert(testDb.schema.notificationPreferences).values([author, quoted, robin!.id].map(userId => ({
+      userId, notificationType: 'thread_new_comment' as const, channel: 'email' as const, enabled: 1,
+    })))
+    return { author, quoted, robin: robin!.id, threadId, replyToId }
+  }
+
+  /** Läuft durch die Queue und sammelt, was jede Person liest. Es geht nichts raus. */
+  async function deliver(opts: { now?: Date, failFor?: (d: OutgoingDelivery) => boolean } = {}) {
+    const read: { userId: number, channel: string, title: string }[] = []
+    await processQueue(db, {
+      now: () => opts.now ?? new Date(),
+      sendDelivery: async (d) => {
+        if (opts.failFor?.(d)) throw new Error('provider down')
+        const definition: AnyNotificationDefinition = getNotificationDefinition(d.type)
+        const ctx = { actor: d.actor }
+        const title = d.channel === 'email' ? definition.email.subject(d.payload, ctx) : definition.push(d.payload, ctx).title
+        read.push({ userId: d.recipient.userId, channel: d.channel, title })
+      },
+    })
+    return read.sort((a, b) => a.userId - b.userId || a.channel.localeCompare(b.channel))
+  }
+
+  const REPLY = 'Robin T. hat dir geantwortet: Parklauf Nord'
+  const general = (userId: number) => [
+    { userId, channel: 'email', title: 'Neuer Kommentar von Robin T.: Parklauf Nord' },
+    { userId, channel: 'push', title: 'Robin T. in „Parklauf Nord"' },
+  ]
+  const reply = (userId: number) => [
+    { userId, channel: 'email', title: REPLY },
+    { userId, channel: 'push', title: REPLY },
+  ]
+
+  it('tells the quoted person about the reply, everyone else about a new comment', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+
+    expect(await deliver()).toEqual([...general(author), ...reply(quoted)])
+    expect(await deliver()).toEqual([])
+  })
+
+  it('retries only the failed message and keeps its wording', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+
+    const first = await deliver({ failFor: d => d.recipient.userId === quoted && d.channel === 'push' })
+    expect(first).toEqual([...general(author), { userId: quoted, channel: 'email', title: REPLY }])
+
+    expect(await deliver({ now: new Date(Date.now() + 5 * 60_000) })).toEqual([{ userId: quoted, channel: 'push', title: REPLY }])
+  })
+
+  it('sends only the reply when the quoted person is the only recipient', async () => {
+    const { author, robin, threadId } = await seedConversation()
+    await testDb.db.delete(testDb.schema.comments)
+    const { id } = await createComment({ threadId, body: 'Los?' }, selfActor(author), { db })
+
+    await createComment({ threadId, body: 'Ja', replyToId: id }, selfActor(robin), { db })
+
+    expect(await deliver()).toEqual(reply(author))
+    expect(await loadNotificationJobs(testDb)).toHaveLength(1)
+  })
+
+  it('stays silent for a quoted person who muted the thread', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+    await setOverride({ threadId, state: 'muted' }, selfActor(quoted), { db })
+
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+
+    expect(await deliver()).toEqual(general(author))
+  })
+
+  it('stays silent for a quoted person who switched comments off', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+    await testDb.db.insert(testDb.schema.notificationPreferences).values([
+      { userId: quoted, notificationType: 'thread_new_comment', channel: 'push', enabled: 0 },
+      { userId: quoted, notificationType: 'thread_new_comment', channel: 'email', enabled: 0 },
+    ]).onConflictDoUpdate({
+      target: [
+        testDb.schema.notificationPreferences.userId,
+        testDb.schema.notificationPreferences.notificationType,
+        testDb.schema.notificationPreferences.channel,
+      ],
+      set: { enabled: 0 },
+    })
+
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+
+    expect(await deliver()).toEqual(general(author))
+  })
+
+  it('does not notify members who reply to themselves', async () => {
+    const { author, quoted, threadId, replyToId } = await seedConversation()
+
+    await createComment({ threadId, body: 'Niemand?', replyToId }, selfActor(quoted), { db })
+
+    expect((await deliver()).map(({ userId }) => userId)).toEqual([author, author])
+  })
+
+  it('uses the general wording when the quoted comment is already deleted', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+    await deleteComment({ commentId: replyToId }, selfActor(quoted), { db })
+
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+
+    expect(await deliver()).toEqual([...general(author), ...general(quoted)])
+  })
+
+  it('shows admins both jobs with their own recipients', async () => {
+    const { author, quoted, robin, threadId, replyToId } = await seedConversation()
+    await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+    await deliver()
+
+    const { items } = await listNotificationJobs(db, { state: null, type: 'thread_new_comment', limit: 10 })
+    expect(items).toMatchObject([
+      { subject: 'Parklauf Nord', status: 'done', recipientCount: 1, deliveryCount: 2 },
+      { subject: 'Parklauf Nord', status: 'done', recipientCount: 1, deliveryCount: 2 },
+    ])
+    const [replyJob, generalJob] = await Promise.all(items.map(({ id }) => getNotificationJob(db, id)))
+    expect(replyJob!.deliveries.map(d => d.recipientId)).toEqual([quoted, quoted])
+    expect(replyJob!.payload.isReply).toBe(true)
+    expect(generalJob!.deliveries.map(d => d.recipientId)).toEqual([author, author])
+    expect(generalJob!.payload).not.toHaveProperty('isReply')
   })
 })

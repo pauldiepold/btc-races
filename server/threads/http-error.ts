@@ -6,7 +6,10 @@ const STATUS_BY_CODE: Record<ThreadErrorCode, number> = {
   thread_not_found: 404,
   thread_deleted: 409,
   comment_not_found: 404,
+  comment_deleted: 409,
   comment_too_long: 422,
+  reply_target_not_found: 422,
+  emoji_not_allowed: 422,
   thread_too_long: 422,
   event_not_found: 404,
 }

@@ -1,3 +1,4 @@
+import { getComingStatus } from '~~/shared/utils/registration-ui'
 import { isEventPast } from '~~/shared/utils/deadlines'
 import type { EventDays } from '~~/shared/utils/event-days'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
@@ -21,6 +22,11 @@ export function validateInitialStatus(
     )
   }
   return requested
+}
+
+/** Zeitpunkt der Zusage zu einem neuen Status; `null`, wenn er keine ist. */
+export function committedAtFor(eventType: EventType, status: RegistrationStatus, now: Date): Date | null {
+  return status === getComingStatus(eventType) ? now : null
 }
 
 export function requiresWishDisciplinesForLadvMeldung(

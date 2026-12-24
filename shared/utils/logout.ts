@@ -9,7 +9,8 @@ export interface LogoutSteps {
   /** Zuletzt gefragt, bevor die Sitzung endet. Danach gibt es kein Zurück. */
   isCancelled: () => boolean
   endSession: () => Promise<unknown>
-  clearDrafts: () => void
+  /** Was das Mitglied auf dem Gerät hat: Entwürfe, zuletzt benutzte Emojis. */
+  clearMemberData: () => void
   reload: () => void
 }
 
@@ -17,7 +18,7 @@ export interface LogoutSteps {
  * `false`, wenn abgebrochen wurde; Push kann dann schon aus sein. Wirft, wenn die Sitzung nicht
  * beendet wurde. In beiden Fällen bleiben Entwürfe und Seite, wie sie sind.
  */
-export async function runLogout({ endPush, isCancelled, endSession, clearDrafts, reload }: LogoutSteps): Promise<boolean> {
+export async function runLogout({ endPush, isCancelled, endSession, clearMemberData, reload }: LogoutSteps): Promise<boolean> {
   try {
     await withTimeout(endPush(), PUSH_TIMEOUT_MS, 'push unsubscribe')
   }
@@ -26,7 +27,7 @@ export async function runLogout({ endPush, isCancelled, endSession, clearDrafts,
   }
   if (isCancelled()) return false
   await endSession()
-  clearDrafts()
+  clearMemberData()
   reload()
   return true
 }

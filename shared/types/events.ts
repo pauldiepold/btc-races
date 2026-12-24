@@ -28,6 +28,9 @@ export type RegistrationDetail = {
   ladvDisciplines: RegistrationDisciplinePair[] | null
 }
 
+/** Zusage im Verlauf der Kommentare: wer dabei ist und seit wann. */
+export type Commitment = Pick<RegistrationDetail, 'userId' | 'firstName' | 'lastName'> & { committedAt: Date }
+
 export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
   id: string
   ladvData: LadvAusschreibung | null

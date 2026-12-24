@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, unique, index } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, unique, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
 import type { EventType } from '~~/shared/utils/registration'
 
@@ -95,6 +95,7 @@ export const registrations = sqliteTable('registrations', {
   notes: text(),
   wishDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[]>().notNull().default(sql`'[]'`),
   ladvDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[] | null>(),
+  committedAt: integer({ mode: 'timestamp' }), // „zugesagt am“: letzter Wechsel zur Zusage; null ohne Zusage und bei Zusagen aus der Zeit davor (dann gilt createdAt)
 
   ...timestamps(),
 }, t => [
@@ -141,6 +142,7 @@ export const comments = sqliteTable('comments', {
   threadId: integer({ mode: 'number' }).notNull().references(() => threads.id, { onDelete: 'cascade' }),
   userId: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }), // Autor; bleibt als „unbekannt" erhalten
   body: text().notNull(), // rohes Markdown
+  replyToId: integer({ mode: 'number' }).references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }), // zitierter Kommentar; gesetzt = Antwort. `set null` fehlt in der DB: drizzle-kit lässt es bei `ADD COLUMN` weg
   editedAt: integer({ mode: 'timestamp' }), // Body-Edit (≠ updatedAt); speist das „(bearbeitet)"-Label
   pinnedAt: integer({ mode: 'timestamp' }), // angeheftet (Folge-Slice)
   pinnedBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
@@ -149,6 +151,21 @@ export const comments = sqliteTable('comments', {
 }, t => [
   // Kommentare eines Threads (Liste, Polling-Delta, Zählung, Empfänger) — SQLite indiziert FKs nicht automatisch
   index('comments_thread_id_created_at_idx').on(t.threadId, t.createdAt),
+])
+
+// Reaktionen auf Kommentare: je Mitglied und Emoji höchstens eine. Setzen und Entfernen heben
+// `comments.updatedAt`, damit die Änderung im Polling-Delta ankommt (ADR 0005).
+export const commentReactions = sqliteTable('comment_reactions', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }), // zugleich die Reihenfolge der Vergabe
+  commentId: integer({ mode: 'number' }).notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  emoji: text().notNull(), // einheitliche Schreibweise aus `toReactionEmoji`
+  createdAt: integer({ mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+}, t => [
+  // Deckt auch das Lesen je Kommentar ab.
+  unique().on(t.commentId, t.userId, t.emoji),
 ])
 
 // Notification-Jobs (Queue + Log)

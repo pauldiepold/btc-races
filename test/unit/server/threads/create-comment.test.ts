@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { createComment, type AppDb, type ThreadActor } from '~~/server/threads'
+import { createComment, deleteComment, listCommentsWithAuthors, type AppDb, type ThreadActor } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
@@ -128,5 +128,49 @@ describe('createComment', () => {
         { db },
       ),
     ).rejects.toMatchObject({ code: 'thread_deleted' })
+  })
+
+  describe('as a reply', () => {
+    it('refers to the quoted comment', async () => {
+      const userId = await seedUser()
+      const threadId = await seedThread()
+      const original = await createComment({ threadId, body: 'Fährt jemand hin?' }, selfActor(userId), { db })
+
+      const reply = await createComment({ threadId, body: 'Ja', replyToId: original.id }, selfActor(userId), { db })
+
+      const comments = await listCommentsWithAuthors({ threadId }, { db })
+      expect(comments.find(c => c.id === reply.id)?.replyToId).toBe(original.id)
+      expect(comments.find(c => c.id === original.id)?.replyToId).toBeNull()
+    })
+
+    it('is still possible when the quoted comment was deleted meanwhile', async () => {
+      const userId = await seedUser()
+      const threadId = await seedThread()
+      const original = await createComment({ threadId, body: 'Weg damit' }, selfActor(userId), { db })
+      await deleteComment({ commentId: original.id }, selfActor(userId), { db })
+
+      const reply = await createComment({ threadId, body: 'Gute Idee!', replyToId: original.id }, selfActor(userId), { db })
+
+      const comments = await listCommentsWithAuthors({ threadId }, { db })
+      expect(comments.find(c => c.id === reply.id)).toMatchObject({ body: 'Gute Idee!', replyToId: original.id })
+    })
+
+    it('cannot quote a comment of another thread', async () => {
+      const userId = await seedUser()
+      const threadId = await seedThread()
+      const elsewhere = await createComment({ threadId: await seedThread(), body: 'Woanders' }, selfActor(userId), { db })
+
+      await expect(createComment({ threadId, body: 'Ja', replyToId: elsewhere.id }, selfActor(userId), { db }))
+        .rejects.toMatchObject({ code: 'reply_target_not_found' })
+      expect(await listCommentsWithAuthors({ threadId }, { db })).toEqual([])
+    })
+
+    it('cannot quote an unknown comment', async () => {
+      const userId = await seedUser()
+      const threadId = await seedThread()
+
+      await expect(createComment({ threadId, body: 'Ja', replyToId: 9999 }, selfActor(userId), { db }))
+        .rejects.toMatchObject({ code: 'reply_target_not_found' })
+    })
   })
 })

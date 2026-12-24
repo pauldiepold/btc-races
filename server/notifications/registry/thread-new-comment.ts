@@ -17,17 +17,23 @@ export const threadNewComment = defineNotificationType({
     commentBodyMarkdown: z.string(),
     commentBodyHtml: z.string(),
     threadLink: z.string(),
+    /** Antwort auf einen Kommentar der Person, die das liest. Fehlt bei allen anderen. */
+    isReply: z.boolean().optional(),
   }),
   email: {
     component: 'ThreadNewCommentEmail',
-    subject: (p, ctx) => `Neuer Kommentar von ${ctx.actor.name}: ${p.threadTitle}`,
+    subject: (p, ctx) => p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `Neuer Kommentar von ${ctx.actor.name}: ${p.threadTitle}`,
   },
   push: (p, ctx) => ({
-    title: `${ctx.actor.name} in „${p.threadTitle}"`,
+    title: p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `${ctx.actor.name} in „${p.threadTitle}"`,
     body: stripMarkdown(p.commentBodyMarkdown).slice(0, 140),
     url: p.threadLink,
   }),
 })
+
+function replyTitle(threadTitle: string, actorName: string): string {
+  return `${actorName} hat dir geantwortet: ${threadTitle}`
+}
 
 /** Kürzt Markdown auf Klartext für die Push-Vorschau (heuristisch, kein Renderer). */
 function stripMarkdown(text: string): string {

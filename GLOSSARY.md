@@ -72,6 +72,8 @@ Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin,
 
 Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registered`, sonst → `yes`.
 
+**Zusage** — eine Anmeldung mit dem Status `yes` („Ja“) oder `registered` („Angemeldet“). `maybe` ist keine. Sie gilt ab dem letzten Wechsel in diesen Status: Wer ab- und wieder zusagt, sagt neu zu. Wer sie eingetragen hat, Mitglied oder Admin, macht keinen Unterschied.
+
 **Wunschstand** *(`wishDisciplines`)* — Liste der Disziplinen + Altersklassen, die der Athlet zu starten wünscht. Nur bei `ladv` befüllt. **Wird nur vom Athleten direkt gepflegt** (oder indirekt vom Coach über LADV-Stand-Harmonisierung, siehe unten).
 
 **LADV-Stand** *(`ladvDisciplines`)* — Liste der Disziplinen, die tatsächlich an LADV gemeldet sind. `null` = nichts gemeldet (oder LADV-Abmeldung erfolgt). **Wird ausschließlich vom Coach gepflegt** — entweder direkt (Coach-Ansicht) oder beim Admin-Anmelden via `setLadvStandImmediately`.
@@ -187,7 +189,14 @@ _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
 **Event-Thread** — ein Thread mit Event-Bezug (`eventId` gesetzt). Entsteht automatisch bei Event-Anlage, hat keinen eigenen Body, der Titel ist der Event-Name. Die Event-Detailseite zeigt nur eine Vorschau; der ganze Thread hat eine eigene Ansicht unterhalb des Events (ADR 0008). Die Kommentare gehören zum Event: In der Beitrags-Liste erscheint ein Event-Thread nur als erkennbarer *Verweis* auf das Event, nicht als eigener Beitrag, und nur, solange er nicht gelöschte Kommentare hat.
 
-**Kommentar** — eine Antwort innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+**Kommentar** — eine Wortmeldung innerhalb eines Threads (Markdown). Soft-Delete mit Tombstone (Body bleibt, UI zeigt „Kommentar gelöscht").
+
+**Antwort** — ein Kommentar, der sich auf genau einen anderen Kommentar desselben Threads bezieht und ihn als **Zitat** zeigt. Sie steht wie jeder Kommentar an ihrer zeitlichen Stelle.
+_Avoid_: „Antwort“ für jeden beliebigen Kommentar.
+
+**Zitat** — der Verweis einer Antwort auf ihren Bezugskommentar. Es zeigt immer dessen aktuellen Stand, auch nach Bearbeiten oder Löschen.
+
+**Reaktion** — ein Emoji, das ein Mitglied an einen Kommentar setzt. Ein Mitglied kann mehrere verschiedene vergeben, jedes höchstens einmal. Sie ist kein Kommentar: Sie zählt nicht mit, benachrichtigt niemanden und ändert die **Letzte Aktivität** nicht.
 
 **Letzte Aktivität** — Zeitpunkt des neuesten nicht gelöschten Kommentars eines Threads, ohne Kommentare der seiner Anlage. Bestimmt Reihenfolge und Zeitangabe in der Beitrags-Liste. Bearbeiten und Anheften ändern sie nicht; wird der neueste Kommentar gelöscht, fällt sie auf den davor zurück.
 
@@ -200,7 +209,7 @@ _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` d
 
 **Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge dürfen dort nur Admins anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
 
-**Automatische Empfänger** — wer eine `thread_new_comment`-Notification bekommt, ohne etwas tun zu müssen: Thread-Autor, bisherige Kommentatoren, und bei Event-Threads die Event-Teilnehmer (Anmeldung mit Status ≠ `no`/`canceled`). Wird zum Sendezeitpunkt aus dem aktuellen Zustand berechnet — es gibt keine materialisierten Abo-Zeilen.
+**Automatische Empfänger** — wer eine `thread_new_comment`-Notification bekommt, ohne etwas tun zu müssen: Thread-Autor, bisherige Kommentatoren, und bei Event-Threads die Event-Teilnehmer (Anmeldung mit Status ≠ `no`/`canceled`). Wird zum Sendezeitpunkt aus dem aktuellen Zustand berechnet — es gibt keine materialisierten Abo-Zeilen. Bei einer **Antwort** bekommt die zitierte Person statt der allgemeinen eine eigene Nachricht („… hat dir geantwortet“) in einem eigenen **Versand**, für den dieselben Regeln gelten.
 _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 
 **Folgen** / **Stummschalten** — die zwei expliziten Overrides eines Mitglieds gegenüber den automatischen Empfängern eines Threads: **Folgen** trägt jemanden zusätzlich ein, **Stummschalten** nimmt jemanden heraus. Automatische Empfänger-Hooks heben ein Stummschalten nie auf. Beide Overrides wirken **ausschließlich** auf die Kommentar-Benachrichtigung (`thread_new_comment`) — auch im Ankündigungs-Raum: dort darf man die Kommentar-Diskussion unter einer Ankündigung stummschalten. Die Ankündigung selbst (`thread_announcement`) liest gar keine Overrides und erreicht ausnahmslos alle aktiven Mitglieder; sie lässt sich nicht stummschalten.

@@ -1,5 +1,9 @@
 <script setup lang="ts">
 // Bestätigungsinhalt fürs Löschen: Sheet (Drawer) und Desktop-Modal teilen ihn.
+defineProps<{
+  /** Wessen Kommentar, wenn es sonst nirgends steht */
+  subject?: string
+}>()
 defineEmits<{ cancel: [], confirm: [] }>()
 </script>
 
@@ -8,6 +12,12 @@ defineEmits<{ cancel: [], confirm: [] }>()
     <div class="space-y-1">
       <p class="font-semibold text-highlighted">
         Kommentar löschen?
+      </p>
+      <p
+        v-if="subject"
+        class="text-sm text-default"
+      >
+        {{ subject }}
       </p>
       <p class="text-sm text-muted">
         Im Verlauf steht danach „Kommentar gelöscht“.

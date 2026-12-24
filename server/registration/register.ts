@@ -13,7 +13,7 @@ import {
   reactivateRegistration,
   type AppDb,
 } from './persistence'
-import { assertRegistrationNotLocked, isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
+import { assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
 import { dispatchNotifications } from './notifier'
 
 export type RegisterMemberInput = {
@@ -99,6 +99,7 @@ export async function registerMember(
   // sofern setLadv nicht gesetzt ist: der LADV-Stand wird ausschließlich vom Coach
   // gepflegt, nicht durch Self-Cancel/Reaktivierung.
   const now = new Date()
+  const committedAt = committedAtFor(dbEvent.type, status, now)
   let registrationId: number
   let reactivated: boolean
 
@@ -108,6 +109,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ...(setLadv ? { ladvDisciplines: wishDisciplines } : {}),
+      committedAt,
       now,
     })
     registrationId = existing.id
@@ -121,6 +123,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ladvDisciplines: setLadv ? wishDisciplines : null,
+      committedAt,
       now,
     })
     reactivated = false

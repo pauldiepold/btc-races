@@ -1,0 +1,1 @@
+ALTER TABLE `comments` ADD `reply_to_id` integer REFERENCES comments(id);

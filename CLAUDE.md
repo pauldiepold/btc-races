@@ -15,6 +15,11 @@ pnpm typecheck        # TypeScript-Typen prüfen — immer mit Exit-Code prüfen
 pnpm lint             # ESLint
 pnpm lint:fix         # ESLint mit Auto-Fix
 
+# Browser-Prüfung (eigener Server und eigene Test-DB, siehe docs/agents/testing.md)
+pnpm browser:build    # Production build des Arbeitsstands für die Prüfung
+pnpm browser:test     # Die vier dauerhaften Abläufe
+pnpm browser:run x    # Wegwerf-Skript .browser/scripts/x.ts
+
 # Datenbank
 pnpm db:generate      # Migrationen aus Schema-Änderungen generieren
 pnpm db:migrate       # Migrationen lokal anwenden
@@ -78,7 +83,7 @@ Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), 
 
 ## Testing
 
-Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`.
+Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`. Seiten im Browser prüfen: `pnpm browser:*`, Abläufe in `test/browser/flows/`.
 
 **TDD ist der Standard.** Für neue Features und Bugfixes `/mattpocock-skills:tdd` nutzen — test-first, red-green-refactor. `/test` zieht nach der Umsetzung fehlende Tests nach (Backfill).
 

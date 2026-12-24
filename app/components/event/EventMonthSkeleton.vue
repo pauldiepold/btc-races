@@ -38,7 +38,7 @@ defineProps<{
       <USkeleton class="-mx-1.5 my-[19px] w-px shrink-0" />
       <div
         class="relative min-w-0 flex-1 pt-5"
-        :class="{ 'border-b border-accented': i < rows.length - 1 }"
+        :class="{ 'border-b border-default': i < rows.length - 1 }"
       >
         <USkeleton
           class="h-[15px] rounded-sm"

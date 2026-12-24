@@ -68,12 +68,12 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status
     <span
       aria-hidden="true"
       class="-mx-1.5 my-[19px] w-px shrink-0"
-      :class="category === 'competition' ? 'bg-primary' : 'bg-(--ui-text-dimmed)'"
+      :class="category === 'competition' ? 'bg-primary' : 'bg-(--ui-border-accented)'"
     />
 
     <span
       class="min-w-0 flex-1 py-4 text-sm leading-5 text-muted"
-      :class="{ 'border-b border-accented': divider }"
+      :class="{ 'border-b border-default': divider }"
     >
       <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold">
         <span class="sr-only">{{ `${eventCategoryLabels[category]}: ` }}</span>

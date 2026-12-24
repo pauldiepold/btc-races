@@ -9,8 +9,8 @@ export function removeFromThreadList(id: number) {
 }
 
 /**
- * Die Beiträge-Liste mit allen Räumen, im Speicher gehalten wie die Eventlisten. Sie lädt auch
- * neu, wenn die App wieder nach vorn kommt. Nach eigenen Änderungen `update` aufrufen.
+ * Die Beiträge-Liste mit allen Räumen, im Speicher gehalten wie die Eventlisten. Nach eigenen
+ * Änderungen `update` aufrufen.
  * `today` ist der Bezug für „Gestern“ und Wochentage. Vor dem Rendern auf `loaded` warten.
  */
 export function useThreadList() {
@@ -18,7 +18,6 @@ export function useThreadList() {
     key: THREAD_LIST_KEY,
     url: '/api/threads',
     staleTitle: 'Beiträge konnten nicht aktualisiert werden',
-    reloadOnForeground: true,
   })
   return { ...list, threads, today: useToday() }
 }

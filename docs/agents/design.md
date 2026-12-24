@@ -92,9 +92,11 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 
 ## Liste im Speicher
 
-- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ein weiterer Versuch folgt still, wenn das Netz wieder da ist oder die App nach vorn kommt (`retry` aus `createReload`). Mit `reloadOnForeground` lädt die Liste jedes Mal neu, wenn die App nach vorn kommt (Beiträge, LADV-Todos). Ist sie auf einer Seite nur Zusatz, etwa als Zahl im Profil: ohne `staleTitle`, dann gibt es keinen Toast, und `outdated` sagt, wann ein fester Text ohne Zahl hingehört.
+- `useCachedList` zeigt den letzten Stand im ersten Render und lädt danach neu. Schlägt das fehl, bleibt er stehen, dazu ein Toast. Ist sie auf einer Seite nur Zusatz, etwa als Zahl im Profil: ohne `staleTitle`, dann gibt es keinen Toast, und `outdated` sagt, wann ein fester Text ohne Zahl hingehört.
 - Filtert der Server, liegt je Filter eine eigene Liste im Speicher. Die Komponente mit der Liste lädt dann selbst und bekommt den Filter als `:key` (Vorbild `NotificationJobList`). „Ältere laden“ fragt mit höherem `limit` alles noch einmal ab, so stimmt auch der Stand der oberen Zeilen. `query` als Funktion darf nur lesen, was den Seitenbesuch überdauert (`useState`).
 - Lädt eine Liste neben etwas, das über ihr erscheinen kann, hält sie ihre Platzhalter, bis beides feststeht (`hold` in `NotificationJobList`).
+- **Was gerade zu sehen ist, lädt still neu, wenn die App nach vorn kommt** (`useForegroundReload`): ab fünf Minuten seit dem letzten Laden, nach einem Fehler sofort und auch, sobald das Netz wieder da ist, nach einem Tipp auf eine Benachrichtigung zu dieser Seite immer. `useCachedList` bringt das mit, Event-Seite und Beitrag binden es mit `catchUp` ein, eine neue Seite mit eigenen Daten auch. Ausgenommen sind Formulare, damit sich ihre Felder nicht ändern, während man kurz in einer anderen App ist, und Kommentare, die das Polling holt.
+- Einen Toast bekommt nur, wer etwas ausgelöst hat (Seitenbesuch, eigene Änderung): `update`. Alles andere, auch der neue Tag, lädt mit `catchUp` still.
 - Auf der Seite selbst mit `update` neu laden. `refresh` leert bei einem Fehler die Liste und ist nur für „Erneut versuchen“ ohne Liste.
 - Ohne Stand: vorwärts Platzhalter, mit Zurück auf die Daten warten (`history.state.forward`), damit die Scroll-Position stimmt.
 - Wer Status, Zusagen oder LADV-Todos eines Events ändert, ruft danach `refreshEventLists()` auf. `reload` der Event-Seite tut das schon.

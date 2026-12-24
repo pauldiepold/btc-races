@@ -73,6 +73,7 @@ const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.
 onMounted(() => {
   if (fromCache) reload()
 })
+useForegroundReload(loaded, reload.catchUp)
 
 // Ältere Links zeigen auf den Anker `#kommentare`. Den sieht der Server nicht, daher erst hier.
 onMounted(() => {

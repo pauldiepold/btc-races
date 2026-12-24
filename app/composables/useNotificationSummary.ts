@@ -8,7 +8,6 @@ export function useNotificationSummary() {
   const { data: summary, ...rest } = useCachedList<NotificationSummary>({
     key: 'notification-summary',
     url: '/api/admin/notifications/summary',
-    reloadOnForeground: true,
   })
   return { ...rest, summary }
 }

@@ -20,17 +20,15 @@ interface CachedListOptions {
   query?: Record<string, string> | (() => Record<string, string>)
   /** Titel des Toasts, wenn das Neuladen scheitert. Ohne gibt es keinen: für Stellen, an denen die Liste nur Zusatz ist (`outdated`). */
   staleTitle?: string
-  /** Auch neu laden, wenn die App wieder nach vorn kommt. Sonst wird dann nur ein gescheiterter Versuch nachgeholt. */
-  reloadOnForeground?: boolean
 }
 
 /**
  * Eine Liste, die nach dem Verlassen der Seite im Speicher bleibt: Beim nächsten Besuch steht
  * sie im ersten Render vollständig da und wird danach im Hintergrund neu geladen. Scheitert
- * das, bleibt der letzte Stand mit einem Toast stehen, und ein weiterer Versuch folgt, sobald
- * das Netz wieder da ist oder die App nach vorn kommt. Vor dem Rendern auf `loaded` warten.
+ * das, bleibt der letzte Stand mit einem Toast stehen. Kommt die App wieder nach vorn, lädt sie
+ * still neu (`useForegroundReload`). Vor dem Rendern auf `loaded` warten.
  */
-export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForeground = false }: CachedListOptions) {
+export function useCachedList<T>({ key, url, query, staleTitle }: CachedListOptions) {
   const toast = useToast()
   if (import.meta.client) listKeys.add(key)
   const { fromCache, getCachedData, createReload } = useDataCache<T>(key)
@@ -72,26 +70,15 @@ export function useCachedList<T>({ key, url, query, staleTitle, reloadOnForegrou
     })
   }
 
-  // Nach einem Fehler (nachts kein Netz) still nachholen, der Toast kam schon.
-  function retry() {
-    if (!document.hidden) reload.retry()
-  }
-
-  function onVisibilityChange() {
-    if (document.hidden) return
-    if (reloadOnForeground) update()
-    else retry()
+  /** Lädt ohne Toast neu, wenn der Stand mindestens so alt oder der letzte Versuch gescheitert ist. Für alles, was niemand selbst ausgelöst hat. */
+  async function catchUp(maxAgeMs: number) {
+    if (data.value && !await reload.catchUp(maxAgeMs)) outdated.value = true
   }
 
   onMounted(() => {
     if (fromCache) update()
-    window.addEventListener('online', retry)
-    document.addEventListener('visibilitychange', onVisibilityChange)
   })
-  onBeforeUnmount(() => {
-    window.removeEventListener('online', retry)
-    document.removeEventListener('visibilitychange', onVisibilityChange)
-  })
+  useForegroundReload(loaded, catchUp)
 
-  return { loaded, data, status, outdated: readonly(outdated), refresh, update, reload }
+  return { loaded, data, status, outdated: readonly(outdated), refresh, update, catchUp, reload }
 }

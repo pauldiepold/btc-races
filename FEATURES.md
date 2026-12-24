@@ -107,12 +107,12 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 ## Admin
 
-- Admin-Bereich (`/admin`) mit Übersicht offener LADV-Todos
+- Verwaltung als vier Unterseiten, direkt aus dem Profil und am Desktop aus dem Benutzermenü: LADV-Todos (`/admin/ladv-todos`) und System (`/admin/system`) für Admins und Superuser, Mitglieder (`/admin/mitglieder`) und Versand (`/admin/versand`) nur für Superuser. Welche Rolle welche Adresse öffnen darf, steht in `shared/utils/admin-pages.ts`, die Middleware nutzt es. `/admin` und die alten Admin- und Superuser-Adressen leiten weiter (`routeRules`) — #408
 - LADV-Todo-Liste: sortiert nach Meldefrist, gruppiert nach dringlich/normal — #20
 - Anmeldungen-Sheet am LADV-Event: für Admins pro Person ein Icon („In LADV erledigt“ oder „LADV-Todo offen“), ohne Stand keins. Was zu tun ist, zeigt die Coach-Ansicht. Der Button „5 LADV-Todos offen“ darüber zeigt nur diese Personen. Ein Tipp auf die Person öffnet die Coach-Ansicht als Sheet darüber. Über die Zeile „LADV-Todos offen“ der Detailseite zeigt es nur Personen mit offenem Todo, aus allen Status — #117, #163, #323, #324, #405
 - Coach-Ansicht zur LADV-Pflege (`RegistrationCoachSheet`, auch in `/admin/ladv-todos`): gemeinsame Disziplinauswahl mit LADV-Zustand je Zeile (gemeldet / anmelden / AK ändern / abmelden), LADV-Links, Status ändern, Stand setzen — #138, #324
-- Avatar-Verwaltung (`/admin/avatare`): Campai-Avatare über Browser-Proxy laden und in D1 cachen — #4
-- Sync-Seite (`/admin/sync`): Campai-Mitgliedersync und LADV-Events-Bulk-Sync manuell anstoßen (zugänglich für Admin + Superuser)
+- Profilbilder (unter `/admin/system`): Campai-Avatare über Browser-Proxy laden und in D1 cachen — #4
+- Campai-Sync und LADV-Sync (unter `/admin/system`) manuell anstoßen, für Admins und Superuser
 - Mitglieder-Listen-Endpoint `GET /api/admin/members` (admin-only, aktive Mitglieder mit Avatar-Flag) — #118
 
 ---
@@ -128,7 +128,8 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 ## Superuser
 
 - Seed-Endpunkt (`POST /api/superuser/seed`) für Entwicklungs- und Preview-Daten
-- Superuser-Seite (`/superuser`) mit Seed-Trigger und Push-Test-Trigger
+- Superuser-Aktionen unter `/admin/system`, für Admins unsichtbar: Seed (nicht auf Prod), Test-Push an alle, Kommentarbereiche für vorhandene Events — #408
+- Mitglieder (`/admin/mitglieder`): Liste mit Filtern, Sortierung und Anmeldungen je Person
 
 ---
 
@@ -167,7 +168,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
   - `POST /api/cron/send-reminders` — N-06 (Meldefrist Athlet, 5 Tage, inkl. Wunsch-Disziplinen in der E-Mail), N-07 (Meldefrist Admin, 3 Tage), N-08 (Event in 2 Tagen) inkl. Deduplizierung über `notification_jobs` — #140
   - `POST /api/cron/cleanup-notifications` — löscht `done`-Jobs älter als 90 Tage (Deliveries via Cascade)
 - Cron-Trigger via separaten Cloudflare-Worker (`cron-worker/`) — pingt die Nuxt-Cron-Endpoints gemäß Schedule (`* * * * *`, `0 7 * * *`, `0 2 * * 0`, `0 1 * * *`), weil Cloudflare Pages keine nativen Cron-Triggers hat
-- Superuser-Dashboard `/superuser/notifications` — Liste aller Jobs mit Status-/Typ-Filtern, Paginierung, expandierbaren Delivery-Details und Retry-Button für `failed`-Jobs — #66
+- Versand (`/admin/versand`, nur Superuser) — Liste aller Jobs mit Status-/Typ-Filtern, Paginierung, expandierbaren Delivery-Details und Retry-Button für `failed`-Jobs — #66
 
 ---
 
@@ -191,4 +192,4 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 - „Push auf diesem Gerät“ ganz oben auf `/profil/benachrichtigungen` (`PushDeviceRow.vue`): Schalter zum Ein- und Ausschalten, dazu je Zustand Text und nächster Schritt (`devicePushState` in `shared/utils/push-state.ts`). Der Zustand wird nach Fehlern und bei der Rückkehr in die App neu gelesen, antwortet der Service Worker nicht, gilt Push nach einer Frist als aus. Bewusstes Ausschalten schließt auch den Hinweis, Einschalten hebt das auf — #373
 - Hinweis auf Push für nicht-abonnierte User als erste Zeile der Eventliste, mobil und am Desktop (`PushNotice`), dismiss-Persistenz via localStorage. Er erscheint auch auf iPhone und iPad ohne installierte App, andere Browser ohne Push sehen keinen (`needsPushNotice`). Die Zeile gibt es nur, wenn beim Aufbau der Liste feststeht, dass sie nötig ist; so springt nichts. — #341, #371, #405
 - Push-Dialog (`PushModal.vue`) als `AppSheet`, Zurück schließt ihn. Drei Fälle: „Push aktivieren“ mit den Themen, „Erst die App installieren“ mit dem Weg zur Anleitung und „Push erlauben“ mit den Schritten für das eigene Gerät (`shared/utils/push-dialog.ts`). Lehnt man die Frage des Browsers ab, wechselt er zu „Push erlauben“, bei einem Fehler bleibt er mit Meldung offen — #346, #371
-- Test-Push-Endpoint `POST /api/superuser/test-push` (Superuser-Seite, mit Rückfrage; sendet an alle Mitglieder mit verbundenem Gerät)
+- Test-Push-Endpoint `POST /api/superuser/test-push` (unter `/admin/system`, mit Rückfrage; sendet an alle Mitglieder mit verbundenem Gerät)

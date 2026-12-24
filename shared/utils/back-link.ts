@@ -1,3 +1,4 @@
+import { ADMIN_PAGES } from './admin-pages'
 import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, PAST_REGISTRATIONS_PATH, WRITE_THREAD_PATH } from './route-class'
 
 export interface BackLinkTarget {
@@ -32,6 +33,7 @@ function labelForPrevious(previous: string): string | null {
     if (route.depth === 2) return 'Zurück zum Beitrag'
     if (route.depth === 3 && pathOf(previous).endsWith(`/${EDIT_THREAD_SEGMENT}`)) return 'Beitrag bearbeiten'
   }
+  if (route.segment === 'admin') return ADMIN_PAGES.find(page => isSamePath(previous, page.path))?.label ?? null
   if (route.depth === 1 && route.segment === 'anmeldungen') return 'Meine Anmeldungen'
   if (route.depth === 1 && route.segment === 'profil') return 'Profil'
   return null

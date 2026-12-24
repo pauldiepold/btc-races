@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { ADMIN_PAGES, canOpenPath } from '~~/shared/utils/admin-pages'
+
 const { user, session } = useUserSession()
 const isOpen = ref(false)
 
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
-const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
+
+const ADMIN_PAGE_ICONS: Record<typeof ADMIN_PAGES[number]['path'], string> = {
+  '/admin/ladv-todos': 'i-ph-list-checks-bold',
+  '/admin/mitglieder': 'i-ph-users-bold',
+  '/admin/versand': 'i-ph-paper-plane-tilt-bold',
+  '/admin/system': 'i-ph-gear-bold',
+}
+const adminPages = computed(() => ADMIN_PAGES.filter(page => canOpenPath(page.path, user.value?.role)))
 
 const loginTo = useLoginLink()
 
@@ -88,7 +97,7 @@ function openLogout() {
 
             <div class="h-px bg-border mx-4" />
 
-            <!-- Profil + Admin-Links -->
+            <!-- Profil -->
             <div class="p-2">
               <NuxtLink
                 to="/profil"
@@ -112,31 +121,27 @@ function openLogout() {
                 />
                 Benachrichtigungen
               </NuxtLink>
-              <NuxtLink
-                v-if="isAdmin"
-                to="/admin"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
-                @click="isOpen = false"
-              >
-                <UIcon
-                  name="i-ph-shield-check-bold"
-                  class="size-5 shrink-0"
-                />
-                Admin
-              </NuxtLink>
-              <NuxtLink
-                v-if="isSuperuser"
-                to="/superuser/notifications"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
-                @click="isOpen = false"
-              >
-                <UIcon
-                  name="i-ph-key-bold"
-                  class="size-5 shrink-0"
-                />
-                Superuser
-              </NuxtLink>
             </div>
+
+            <!-- Verwaltung -->
+            <template v-if="adminPages.length">
+              <div class="h-px bg-border mx-4" />
+              <div class="p-2">
+                <NuxtLink
+                  v-for="page in adminPages"
+                  :key="page.path"
+                  :to="page.path"
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
+                  @click="isOpen = false"
+                >
+                  <UIcon
+                    :name="ADMIN_PAGE_ICONS[page.path]"
+                    class="size-5 shrink-0"
+                  />
+                  {{ page.label }}
+                </NuxtLink>
+              </div>
+            </template>
 
             <div class="h-px bg-border mx-4" />
 

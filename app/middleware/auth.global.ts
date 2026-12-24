@@ -1,3 +1,4 @@
+import { canOpenPath } from '~~/shared/utils/admin-pages'
 import { loginPath } from '~~/shared/utils/login-redirect'
 
 export default defineNuxtRouteMiddleware((to) => {
@@ -24,15 +25,7 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(loginPath(to))
   }
 
-  const role = user.value?.role
-
-  // /superuser nur für Superuser
-  if (to.path.startsWith('/superuser') && role !== 'superuser') {
-    return navigateTo('/')
-  }
-
-  // /admin nur für Admins und Superuser
-  if (to.path.startsWith('/admin') && role !== 'admin' && role !== 'superuser') {
+  if (!canOpenPath(to.path, user.value?.role)) {
     return navigateTo('/')
   }
 })

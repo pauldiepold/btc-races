@@ -1,11 +1,4 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'admin', title: 'Sync' })
-
-const { session } = useUserSession()
-if (session.value?.user?.role !== 'admin' && session.value?.user?.role !== 'superuser') {
-  await navigateTo('/')
-}
-
 type SyncResult = {
   result: string
   stats: {

@@ -119,18 +119,33 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
         </h2>
         <div :class="rowsClass">
           <AppListRow
-            icon="i-ph-shield-check"
-            title="Admin"
-            description="LADV-Todos, Avatare, API-Sync"
-            to="/admin"
+            icon="i-ph-list-checks"
+            title="LADV-Todos"
+            description="Offene An- und Abmeldungen"
+            to="/admin/ladv-todos"
             class="min-h-16"
           />
           <AppListRow
             v-if="isSuperuser"
-            icon="i-ph-key"
-            title="Superuser"
-            description="Mitglieder und Benachrichtigungen"
-            to="/superuser/notifications"
+            icon="i-ph-users"
+            title="Mitglieder"
+            description="Rollen, Logins und Push"
+            to="/admin/mitglieder"
+            class="min-h-16"
+          />
+          <AppListRow
+            v-if="isSuperuser"
+            icon="i-ph-paper-plane-tilt"
+            title="Versand"
+            description="Push und E-Mails an Mitglieder"
+            to="/admin/versand"
+            class="min-h-16"
+          />
+          <AppListRow
+            icon="i-ph-gear"
+            title="System"
+            description="Campai-Sync, LADV-Sync und Profilbilder"
+            to="/admin/system"
             class="min-h-16"
           />
         </div>

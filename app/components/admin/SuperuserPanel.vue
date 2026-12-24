@@ -1,11 +1,4 @@
 <script setup lang="ts">
-definePageMeta({ title: 'Superuser' })
-
-const { session } = useUserSession()
-if (session.value?.user?.role !== 'superuser') {
-  await navigateTo('/')
-}
-
 const { isLive } = useRuntimeConfig().public
 
 type SeedResult = { result: string }
@@ -113,38 +106,7 @@ async function runBackfillEventThreads() {
 </script>
 
 <template>
-  <UContainer class="py-10 lg:py-14 max-w-2xl">
-    <div class="mb-8">
-      <h1 class="font-display font-semibold text-highlighted text-2xl">
-        Superuser
-      </h1>
-      <p class="text-sm text-muted mt-1">
-        Systemfunktionen
-      </p>
-    </div>
-
-    <!-- Sub-Navigation -->
-    <div class="flex gap-2 mb-8 border-b border-default">
-      <NuxtLink
-        to="/superuser/notifications"
-        class="px-4 py-2 text-sm font-medium text-muted hover:text-highlighted transition-colors border-b-2 border-transparent"
-      >
-        Notifications
-      </NuxtLink>
-      <NuxtLink
-        to="/superuser/members"
-        class="px-4 py-2 text-sm font-medium text-muted hover:text-highlighted transition-colors border-b-2 border-transparent"
-      >
-        Member
-      </NuxtLink>
-      <NuxtLink
-        to="/superuser"
-        class="px-4 py-2 text-sm font-medium text-highlighted border-b-2 border-primary"
-      >
-        System
-      </NuxtLink>
-    </div>
-
+  <div class="space-y-6">
     <!-- DB-Seed -->
     <div
       v-if="!isLive"
@@ -196,7 +158,7 @@ async function runBackfillEventThreads() {
     <!-- Go-Live-Seed -->
     <div
       v-if="!isLive"
-      class="rounded-md border border-warning/40 p-6 space-y-5 mt-6"
+      class="rounded-md border border-warning/40 p-6 space-y-5"
     >
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
@@ -242,7 +204,7 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Push-Test -->
-    <div class="rounded-md border border-error/40 p-6 space-y-5 mt-6">
+    <div class="rounded-md border border-error/40 p-6 space-y-5">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Push-Test an alle
@@ -272,7 +234,7 @@ async function runBackfillEventThreads() {
     </div>
 
     <!-- Event-Threads Backfill -->
-    <div class="rounded-md border border-default p-6 space-y-5 mt-6">
+    <div class="rounded-md border border-default p-6 space-y-5">
       <div>
         <h2 class="font-display font-semibold text-highlighted text-base">
           Kommentare für Events anlegen
@@ -335,5 +297,5 @@ async function runBackfillEventThreads() {
         </div>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>

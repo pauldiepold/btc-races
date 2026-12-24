@@ -27,9 +27,9 @@ const pushDescription = computed(() => {
 
 const ladvTodos = isAdmin.value ? useLadvTodos({ extra: true }) : undefined
 /** Beim ersten Laden und bei Fehlern ohne Zahl. */
-const ladvTodosDescription = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
+const ladvTodosLine = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
   ? ladvTodosSummary(ladvTodos.todos.value, ladvTodos.today.value)
-  : 'Offene An- und Abmeldungen',
+  : { text: 'Offene An- und Abmeldungen', overdue: false },
 )
 
 const notifications = isSuperuser.value ? useNotificationSummary() : undefined
@@ -138,10 +138,15 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           <AppListRow
             icon="i-ph-list-checks"
             title="LADV-Todos"
-            :description="ladvTodosDescription"
+            :description="ladvTodosLine.overdue ? undefined : ladvTodosLine.text"
             to="/admin/ladv-todos"
             class="min-h-16"
-          />
+          >
+            <span
+              v-if="ladvTodosLine.overdue"
+              class="block text-sm text-error"
+            >{{ ladvTodosLine.text }}</span>
+          </AppListRow>
           <AppListRow
             v-if="isSuperuser"
             icon="i-ph-users"

@@ -48,12 +48,21 @@ function entryLabel(entry: LadvRegistrationDiffEntry): string {
   return `${ladvDisciplineLabel(entry.discipline)}, ${change}`
 }
 
-/** Zeile im Profil: „9 offen, Meldeschluss morgen“. Abgelaufene Fristen nennt sie erst, wenn keine mehr kommt. */
-export function ladvTodosSummary(todos: readonly LadvTodo[], now: Date = new Date()): string {
-  if (!todos.length) return 'Nichts offen'
+/**
+ * Zeile im Profil: „9 offen, Meldeschluss morgen“. Überfälliges geht vor, solange es offen ist:
+ * „9 offen, bei 2 Meldeschluss abgelaufen“, `overdue` ist dann wahr.
+ */
+export function ladvTodosSummary(todos: readonly LadvTodo[], now: Date = new Date()): { text: string, overdue: boolean } {
+  if (!todos.length) return { text: 'Nichts offen', overdue: false }
+  const open = `${todos.length} offen`
   const deadlines = todos.map(todo => todo.registrationDeadline).filter(deadline => deadline !== null).sort()
-  const next = deadlines.find(deadline => !isDeadlineExpired(deadline, now)) ?? deadlines[0]
-  return next ? `${todos.length} offen, Meldeschluss ${deadlineCountdown(next, now)}` : `${todos.length} offen`
+  const expired = deadlines.filter(deadline => isDeadlineExpired(deadline, now)).length
+  if (expired) {
+    const count = expired < todos.length ? `bei ${expired} ` : ''
+    return { text: `${open}, ${count}Meldeschluss abgelaufen`, overdue: true }
+  }
+  const next = deadlines[0]
+  return { text: next ? `${open}, Meldeschluss ${deadlineCountdown(next, now)}` : open, overdue: false }
 }
 
 /**

@@ -71,23 +71,29 @@ describe('ladvTodosSummary', () => {
 
   it('names the number of todos and the next deadline', () => {
     expect(ladvTodosSummary(withDeadlines('2027-01-05', '2027-01-05', '2027-01-20', null), now))
-      .toBe('4 offen, Meldeschluss morgen')
+      .toEqual({ text: '4 offen, Meldeschluss morgen', overdue: false })
   })
 
-  it('does not let an expired deadline hide the next one', () => {
-    expect(ladvTodosSummary(withDeadlines('2026-12-20', '2027-01-07'), now)).toBe('2 offen, Meldeschluss in 3 Tagen')
+  it('puts expired deadlines before the next one and says how many todos they concern', () => {
+    expect(ladvTodosSummary(withDeadlines('2026-12-20', '2027-01-03', '2027-01-05', null), now))
+      .toEqual({ text: '4 offen, bei 2 Meldeschluss abgelaufen', overdue: true })
   })
 
-  it('says so when every deadline has expired', () => {
-    expect(ladvTodosSummary(withDeadlines('2026-12-20', null), now)).toBe('2 offen, Meldeschluss abgelaufen')
+  it('leaves out how many when every deadline has expired', () => {
+    expect(ladvTodosSummary(withDeadlines('2026-12-20', '2027-01-03'), now))
+      .toEqual({ text: '2 offen, Meldeschluss abgelaufen', overdue: true })
+  })
+
+  it('does not count a deadline of today as expired', () => {
+    expect(ladvTodosSummary(withDeadlines('2027-01-04'), now)).toEqual({ text: '1 offen, Meldeschluss heute', overdue: false })
   })
 
   it('leaves out the deadline when no event has one', () => {
-    expect(ladvTodosSummary(withDeadlines(null), now)).toBe('1 offen')
+    expect(ladvTodosSummary(withDeadlines(null), now)).toEqual({ text: '1 offen', overdue: false })
   })
 
   it('says when nothing is open', () => {
-    expect(ladvTodosSummary([], now)).toBe('Nichts offen')
+    expect(ladvTodosSummary([], now)).toEqual({ text: 'Nichts offen', overdue: false })
   })
 })
 

@@ -61,7 +61,13 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status
       :date="event.date"
       :today="today"
       :show-month="showMonth"
-      class="w-[34px] pt-4"
+      class="-ml-[3px] w-[34px] pt-4"
+    />
+
+    <!-- Schlanker Trenner im Abstand zwischen Datum und Text. Die negativen Ränder halten den Text an seiner Stelle. -->
+    <span
+      aria-hidden="true"
+      class="-mx-1.5 my-[19px] w-px shrink-0 bg-primary"
     />
 
     <span

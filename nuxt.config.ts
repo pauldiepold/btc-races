@@ -168,7 +168,8 @@ export default defineNuxtConfig({
       scan: true,
       // Ohne das Paket ihrer Sammlung ließe der Scan sie still weg, und Gäste bekommen sie nicht
       // nachgeladen: `/api/_nuxt_icon` antwortet ohne Session mit 401. So bricht der Build ab.
-      icons: ['simple-icons:instagram', 'simple-icons:github'],
+      // `ph:users-three` (Social) steht nur in `app/utils/event.ts`, dort sucht der Scan nicht.
+      icons: ['simple-icons:instagram', 'simple-icons:github', 'ph:users-three'],
     },
     customCollections: [{
       prefix: 'btc',

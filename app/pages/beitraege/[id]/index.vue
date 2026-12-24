@@ -15,8 +15,9 @@ const id = route.params.id as string
 const back = useBackLink({ to: '/beitraege', label: 'Beiträge' })
 const requestEvent = useRequestEvent()
 
-const { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, fromCache } = useThreadPost(id)
+const { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, catchUpThread, fromCache } = useThreadPost(id)
 await loaded
+useForegroundReload(loaded, catchUpThread)
 
 /** `idle`: Vorwärts beginnt das Laden erst beim Einhängen der Seite. */
 const state = computed<'chat' | 'loading' | 'deleted' | 'missing' | 'failed'>(() => {

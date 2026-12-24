@@ -1,8 +1,8 @@
 import type { LadvTodo } from '~~/shared/types/events'
 
 /**
- * Offene LADV-Todos aller Events, im Speicher gehalten wie die Eventlisten. Sie laden auch neu,
- * wenn die App wieder nach vorn kommt, und nach `refreshEventLists`. Nur für Admins und Superuser.
+ * Offene LADV-Todos aller Events, im Speicher gehalten wie die Eventlisten. Sie laden auch nach
+ * `refreshEventLists` neu. Nur für Admins und Superuser.
  * `today` ist der Bezug für Fristen. Auf der Seite selbst vor dem Rendern auf `loaded` warten.
  *
  * `extra`: Die Todos sind hier nur Zusatz (Zahl in Profil und Benutzermenü). Scheitert das
@@ -13,7 +13,6 @@ export function useLadvTodos({ extra = false } = {}) {
     key: 'ladv-todos',
     url: '/api/admin/ladv-todos',
     staleTitle: extra ? undefined : 'LADV-Todos konnten nicht aktualisiert werden',
-    reloadOnForeground: true,
   })
 
   // Ein Speichern auf der Event-Seite kann erst fertig werden, wenn man schon wieder hier ist.

@@ -1,5 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLatestLoader } from '~~/shared/utils/latest-loader'
+
+const MAX_AGE = 5 * 60_000
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+function pass(ms: number) {
+  vi.setSystemTime(Date.now() + ms)
+}
 
 /** Anfragen bleiben offen, bis der Test sie beantwortet. */
 function setup() {
@@ -81,7 +94,7 @@ describe('createLatestLoader', () => {
     const loaded = load()
     requests[0]!.fail()
     await loaded
-    const retried = load.retry()
+    const retried = load.catchUp(MAX_AGE)
     requests[1]!.succeed('new')
     await retried
     expect(page.shown).toBe('new')
@@ -89,12 +102,12 @@ describe('createLatestLoader', () => {
 
   it('does not retry when nothing failed', async () => {
     const { requests, load } = setup()
-    await load.retry()
+    await load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(0)
     const loaded = load()
     requests[0]!.succeed('new')
     await loaded
-    await load.retry()
+    await load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(1)
   })
 
@@ -103,8 +116,8 @@ describe('createLatestLoader', () => {
     const loaded = load()
     requests[0]!.fail()
     await loaded
-    load.retry()
-    load.retry()
+    load.catchUp(MAX_AGE)
+    load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(2)
   })
 
@@ -113,10 +126,10 @@ describe('createLatestLoader', () => {
     const loaded = load()
     requests[0]!.fail()
     await loaded
-    const retried = load.retry()
+    const retried = load.catchUp(MAX_AGE)
     requests[1]!.fail()
     await retried
-    load.retry()
+    load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(3)
   })
 
@@ -128,7 +141,7 @@ describe('createLatestLoader', () => {
     await newer
     requests[0]!.succeed('older')
     await older
-    load.retry()
+    load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(3)
   })
 
@@ -140,7 +153,7 @@ describe('createLatestLoader', () => {
     await newer
     requests[0]!.fail()
     await older
-    load.retry()
+    load.catchUp(MAX_AGE)
     expect(requests).toHaveLength(3)
   })
 
@@ -150,7 +163,48 @@ describe('createLatestLoader', () => {
     requests[0]!.fail()
     await loaded
     load.discard()
-    await load.retry()
+    expect(await load.catchUp(MAX_AGE)).toBe(true)
     expect(requests).toHaveLength(1)
+  })
+  it('catches up once the data is too old', async () => {
+    const { requests, page, load } = setup()
+    pass(MAX_AGE - 1)
+    await load.catchUp(MAX_AGE)
+    expect(requests).toHaveLength(0)
+
+    pass(1)
+    const caughtUp = load.catchUp(MAX_AGE)
+    requests[0]!.succeed('new')
+    expect(await caughtUp).toBe(true)
+    expect(page.shown).toBe('new')
+
+    pass(MAX_AGE - 1)
+    await load.catchUp(MAX_AGE)
+    expect(requests).toHaveLength(1)
+  })
+
+  it('catches up regardless of age when no age is acceptable', async () => {
+    const { requests, load } = setup()
+    load.catchUp(0)
+    expect(requests).toHaveLength(1)
+  })
+
+  it('does not wait forever for an attempt that got stuck', async () => {
+    const { requests, load } = setup()
+    load()
+    pass(MAX_AGE)
+    load.catchUp(MAX_AGE)
+    expect(requests).toHaveLength(2)
+  })
+
+  it('reports to everyone catching up at once when the shared attempt fails', async () => {
+    const { requests, load } = setup()
+    pass(MAX_AGE)
+    const first = load.catchUp(MAX_AGE)
+    const second = load.catchUp(MAX_AGE)
+    expect(requests).toHaveLength(1)
+    requests[0]!.fail()
+    expect(await first).toBe(false)
+    expect(await second).toBe(false)
   })
 })

@@ -1,5 +1,6 @@
 import type { CommentWithAuthor, ThreadListItem, ThreadWithAuthor } from '~~/shared/types/threads'
 import { countComments } from '~~/shared/utils/comment-preview'
+import { createLatestLoader } from '~~/shared/utils/latest-loader'
 import { editThreadPath, postPath } from '~~/shared/utils/thread-reference'
 
 interface ThreadPostData {
@@ -54,6 +55,14 @@ export function useThreadPost(id: string, { lazy = true } = {}) {
 
   const reload = createReload(load)
 
+  /** Nur der Beitrag selbst: Die Kommentare holt das Polling, ein voller Stand könnte einen gerade gesendeten verdrängen. */
+  const { catchUp: catchUpThread } = createLatestLoader({
+    load: () => $fetch<ThreadWithAuthor>(`/api/threads/${id}`) as Promise<ThreadWithAuthor>,
+    apply: (fresh) => {
+      if (data.value) data.value = { ...data.value, thread: fresh }
+    },
+  })
+
   /** Nach dem Bearbeiten: Der neue Text steht sofort da, auch wenn das nächste Neuladen scheitert. */
   function applyEdit(content: { title: string, body: string }) {
     changeCachedData<ThreadPostData>(nuxtApp, key, current => ({
@@ -62,5 +71,5 @@ export function useThreadPost(id: string, { lazy = true } = {}) {
     }))
   }
 
-  return { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, fromCache, applyEdit }
+  return { loaded, thread, post, comments, commentCount, isMissing, status, refresh, reload, catchUpThread, fromCache, applyEdit }
 }

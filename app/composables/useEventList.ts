@@ -26,7 +26,7 @@ export function refreshEventLists() {
  * `loaded` warten.
  */
 export function useEventList(timeRange: EventListTimeRange) {
-  const { loaded, data, status, refresh, update } = useCachedList<EventListResponse>({
+  const { loaded, data, status, refresh, update, catchUp } = useCachedList<EventListResponse>({
     key: EVENT_LIST_KEYS[timeRange],
     url: '/api/events',
     query: { timeRange },
@@ -39,7 +39,9 @@ export function useEventList(timeRange: EventListTimeRange) {
     ? data.value?.filter((event: EventListEntry) => !isEventPast(event, today.value))
     : data.value)
 
-  watch([eventChanges, today], update)
+  watch(eventChanges, update)
+  // Ohne Toast: Meist beginnt der neue Tag, wenn die App morgens nach vorn kommt und das Netz noch fehlt.
+  watch(today, () => catchUp(0))
 
   return { loaded, events, today, status, refresh }
 }

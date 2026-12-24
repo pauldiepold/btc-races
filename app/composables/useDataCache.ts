@@ -40,9 +40,9 @@ export function useDataCache<T>(key: string) {
 
   /**
    * Lädt neu. Anders als `refresh` behält das bei einem Fehler (Funkloch) den alten Stand.
-   * `retry` holt einen gescheiterten Versuch nach und tut sonst nichts.
+   * `catchUp` lädt nur nach einem Fehler oder wenn der Stand zu alt ist (`createLatestLoader`).
    */
-  function createReload(load: () => Promise<T>): (() => Promise<boolean>) & { retry: () => Promise<void> } {
+  function createReload(load: () => Promise<T>): (() => Promise<boolean>) & { catchUp: (maxAgeMs: number) => Promise<boolean> } {
     if (import.meta.client && !loaders.has(key)) {
       loaders.set(key, createLatestLoader({
         load,
@@ -56,7 +56,7 @@ export function useDataCache<T>(key: string) {
     // Sind die Daten dann nicht wieder da, gibt es nichts neu zu laden und nichts Veraltetes.
     return Object.assign(
       async () => await loaders.get(key)?.() ?? true,
-      { retry: async () => await loaders.get(key)?.retry() },
+      { catchUp: async (maxAgeMs: number) => await loaders.get(key)?.catchUp(maxAgeMs) ?? true },
     )
   }
 

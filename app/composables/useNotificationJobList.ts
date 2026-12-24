@@ -19,7 +19,6 @@ export function useNotificationJobList({ state, type }: NotificationJobFilter) {
     url: '/api/admin/notifications',
     query: () => compactQuery({ state, type, limit: String(limit.value) }),
     staleTitle: 'Versand konnte nicht aktualisiert werden',
-    reloadOnForeground: true,
   })
 
   const jobs = computed(() => data.value?.items ?? null)

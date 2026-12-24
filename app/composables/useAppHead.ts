@@ -1,6 +1,6 @@
 /** Angaben im `head`, die jede Ansicht braucht: `app.vue` und die Fehlerseite, die ohne sie auskommen muss. */
 export function useAppHead() {
-  // Statusleiste in der Farbe der Kopfleiste (`--ui-bg`)
+  // Statusleiste in der Farbe der Kopfleiste (`--ui-bg`). Ändert sie sich, auch das Manifest in `nuxt.config.ts` nachziehen.
   const colorMode = useColorMode()
   const themeColor = computed(() => colorMode.value === 'dark' ? '#09090b' : '#ffffff')
 

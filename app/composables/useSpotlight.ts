@@ -4,6 +4,7 @@ import { spotlightBox } from '~~/shared/utils/spotlight'
 const PADDING = { x: 6, y: 3 }
 const SCROLL_MS = 250
 
+/** Leisten, die über dem Chat kleben. Ohne `data-sticky-bar` scheint der helle Ausschnitt durch sie hindurch. */
 const stickyBars = (edge: 'top' | 'bottom') => [...document.querySelectorAll<HTMLElement>(`[data-sticky-bar="${edge}"]`)]
 
 /** Unterkante der oben klebenden Leisten, auch wenn eine davon gerade noch nicht klebt. */

@@ -35,21 +35,23 @@ _Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Str
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
+- `category` — die **Event-Art**.
 - `isPubliclyVisible` — sichtbar ohne Login.
 - `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
-- `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, N-01/N-02/N-03). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
-- `status` — Lifecycle: `initial`, `validInitial`, `validNext`.
+- `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, Mitteilungen zur LADV-Meldung). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
+- `status` — Lifecycle: `initial`, `validNext`.
 - `showsRegistrationDeadline` — Frist wird in der UI angezeigt.
 - `enforcesDeadline` — Frist ist ein harter Cutoff für Non-Admin. Impliziert `showsRegistrationDeadline`.
-- `label`, `newLabel` — Anzeige-Strings.
+- `requiresExternalRegistration` — Teilnehmer melden sich selbst beim externen Veranstalter an.
+- `label`, `newLabel`, `grammaticalGender` — Anzeige-Strings samt Genus für den Artikel.
 
 Regeln, die *nicht* in den Caps liegen (universell, im Helper):
 - Admin-Aktor umgeht jede Deadline (`isDeadlineEnforcedFor` in `server/registration/rules.ts`).
 - `cancel` wird nie durch die Deadline geblockt (wohl aber durch die **Anmelde-Sperre**, siehe *Aktor (Anmeldung)*).
 - `change-wish` wird nur enforced, wenn der Typ `hasWishDisciplines` hat.
 
-Neuer Event-Typ = **ein Eintrag** in der Tabelle. UI- und Server-Branches lesen aus den Caps (Migration läuft schrittweise via Issues #188, #189, #190, #191, #192).
+Neuer Event-Typ = **ein Eintrag** in der Tabelle. UI- und Server-Branches lesen aus den Caps.
 
 ## Disziplin & Altersklasse
 
@@ -103,7 +105,7 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 ## Aktor (Event)
 
 
-**Event-Aktor** *(`EventActor`)* — wer eine Event-Operation auslöst. Drei Arten:
+**Event-Aktor** — wer eine Event-Operation auslöst. Drei Arten; der Typ `EventActor` kennt nur die beiden menschlichen, **System** hat einen eigenen Weg (`applyLadvSync`):
 
 - **Self** — ein authentifiziertes Mitglied, das nur eigene Events (`createdBy === userId`) modifizieren darf.
 - **Admin** — Coach/Admin/Superuser, der jedes Event modifizieren darf.
@@ -141,12 +143,12 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 
-- **N-09 `registration_confirmation`** — Self meldet sich für `ladv` an → Bestätigung an Mitglied.
+- **`registration_confirmation`** — Self meldet sich für `ladv` an → Bestätigung an Mitglied.
 - **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
-- **N-01 `ladv_registered`** — Coach setzt LADV-Stand mit Disziplinen → Mitteilung an Mitglied (auch beim Admin-Anmelden mit `setLadvStandImmediately`).
-- **N-02 `ladv_canceled`** — Coach setzt LADV-Stand auf `null` → Mitteilung an Mitglied.
-- **N-03 `athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Admins.
-- **N-03b `athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Admins.
+- **`ladv_registered`** — Coach setzt LADV-Stand mit Disziplinen → Mitteilung an Mitglied (auch beim Admin-Anmelden mit `setLadvStandImmediately`).
+- **`ladv_canceled`** — Coach setzt LADV-Stand auf `null` → Mitteilung an Mitglied.
+- **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Admins.
+- **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Admins.
 - **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds (außer eine spezifischere Notification wurde schon ausgelöst → `silent`-Flag).
 
 Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
@@ -175,7 +177,7 @@ Auf iOS sind Web-Push-Benachrichtigungen nur in der installierten App möglich, 
 
 ## Beiträge & Kommentare
 
-> Vereinsinterner Diskussionsbereich, im UI **„Beiträge"**, löst die Campai-„Räume" ab. Komplett login-pflichtig — nicht an `Event.isPubliclyVisible` gekoppelt. (Planung in Arbeit, Stand 2026-05-20.)
+> Vereinsinterner Diskussionsbereich, im UI **„Beiträge"**, löst die Campai-„Räume" ab. Komplett login-pflichtig — nicht an `Event.isPubliclyVisible` gekoppelt.
 
 **Thread** — technischer Oberbegriff für die Einheit, an der ein **Kommentar**-Stream hängt; liegt in genau einem **Raum**. Zwei Arten, diskriminiert über `eventId`: **Event-Thread** und **Beitrag**.
 _Avoid_: „Thread" user-facing — dort heißt es **Beitrag** bzw. **Kommentare**.
@@ -205,7 +207,7 @@ _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` d
 
 **Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
 
-**Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf in v1: **Ankündigungen**, Training, Team, Races, Social. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Races, `social`→Social).
+**Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Training, Team, Races, Social. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Races, `social`→Social).
 
 **Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge dürfen dort nur Admins anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
 
@@ -223,5 +225,5 @@ _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 ## Flagged ambiguities
 
 - „Subscription" meinte bisher ausschließlich das Browser-Web-Push-Abo (`pushSubscriptions`). Das Thread-seitige Abo-Konzept heißt bewusst **Folgen** / **Stummschalten** (Override gegenüber **automatischen Empfängern**), um die Begriffe nicht zu vermischen.
-- „Pin": Es gibt nur den **angehefteten Kommentar** (innerhalb eines Threads). Ein Thread-Pin (Thread oben im Raum festnageln) wurde aus v1 herausgenommen.
+- „Pin": Es gibt nur den **angehefteten Kommentar** (innerhalb eines Threads). Threads selbst lassen sich nicht anheften.
 - „Anmelden": umgangssprachlich sowohl „sich einloggen" als auch „sich für ein Event anmelden". **Anmeldung** ist reserviert für die Event-Registrierung (siehe Abschnitt *Anmeldung*). Für die Authentifizierung **Login** / **Einloggen** verwenden.

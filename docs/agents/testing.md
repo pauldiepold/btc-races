@@ -25,8 +25,9 @@ Two patterns:
 
 ## What not to test
 
-Nitro event handlers / API routes, Vue components, Nuxt composables, pure display
-logic (badge colours, label text).
+Nitro event handlers / API routes, Vue components, Nuxt composables, static display
+details (badge colours, fixed labels). Text that depends on state or data is logic: it
+lives as a pure function in `shared/utils/` and is tested, exact wording included.
 
 This is **architectural, not a shortcut**: logic lives deliberately in modules and
 utils; handlers and composables are thin adapters with nothing testable.

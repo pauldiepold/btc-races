@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
+import { quoteComment } from '~~/shared/utils/comment-quote'
 import { withReaction } from '~~/shared/utils/comment-reactions'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
 import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
@@ -83,14 +84,35 @@ export function useThreadComments(options: {
     }
   }
 
-  /** Postet einen Kommentar. `true` bei Erfolg (Aufrufer leert dann die Eingabe). */
+  // ─── Antworten ──────────────────────────────────────────────────────────────
+  const replyToId = ref<number | null>(null)
+  /** Worauf sich der nächste Kommentar bezieht, nach dem aktuellen Stand des Originals. */
+  const replyTo = computed(() => {
+    const c = comments.value?.find(c => c.id === replyToId.value)
+    return c ? quoteComment(c, user.value?.id ?? null) : null
+  })
+
+  function startReply(c: CommentWithAuthor) {
+    if (!canDo(c, 'reply')) return
+    editingCommentId.value = null
+    replyToId.value = c.id
+  }
+
+  function cancelReply() {
+    replyToId.value = null
+  }
+
+  /** Postet einen Kommentar, mit Bezug als Antwort. `true` bei Erfolg (Aufrufer leert dann die Eingabe). */
   async function sendComment(rawBody: string): Promise<boolean> {
     const id = toValue(options.threadId)
     const body = rawBody.trim()
     if (!body || id === null) return false
+    const reply = replyToId.value
     try {
-      await $fetch(`/api/threads/${id}/comments`, { method: 'POST', body: { body } })
+      await $fetch(`/api/threads/${id}/comments`, { method: 'POST', body: { body, replyToId: reply ?? undefined } })
       await refresh()
+      // Inzwischen kann schon der nächste Bezug gewählt sein.
+      if (replyToId.value === reply) cancelReply()
       return true
     }
     catch (e: unknown) {
@@ -206,6 +228,9 @@ export function useThreadComments(options: {
     savingComment,
     togglePin,
     copyComment,
+    replyTo,
+    startReply,
+    cancelReply,
     sendComment,
     startEditComment,
     cancelEditComment,

@@ -6,7 +6,7 @@
  * Der Server bleibt die Autorität.
  */
 
-export type CommentActionKind = 'pin' | 'unpin' | 'edit' | 'copy' | 'reactions' | 'delete'
+export type CommentActionKind = 'reply' | 'pin' | 'unpin' | 'edit' | 'copy' | 'reactions' | 'delete'
 
 export type CommentAction = { kind: CommentActionKind, hint?: string }
 
@@ -28,6 +28,7 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
 
   const actions: CommentAction[] = []
 
+  if (!threadDeleted) actions.push({ kind: 'reply' })
   if ((isAdmin || isThreadAuthor) && !threadDeleted) {
     if (comment.pinnedAt !== null) {
       actions.push({ kind: 'unpin' })
@@ -48,6 +49,7 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
 }
 
 export const COMMENT_ACTION_ENTRIES: Record<CommentActionKind, { label: string, icon: string }> = {
+  reply: { label: 'Antworten', icon: 'i-ph-arrow-bend-up-left' },
   pin: { label: 'Anheften', icon: 'i-ph-push-pin' },
   unpin: { label: 'Lösen', icon: 'i-ph-push-pin-slash' },
   edit: { label: 'Bearbeiten', icon: 'i-ph-pencil-simple' },

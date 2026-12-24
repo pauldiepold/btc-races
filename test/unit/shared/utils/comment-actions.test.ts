@@ -19,33 +19,33 @@ function input(overrides: Partial<Input> = {}): Input {
 const kinds = (i: Input) => buildCommentActions(i).map(a => a.kind)
 
 describe('buildCommentActions', () => {
-  it('fremdes Mitglied: nur Kopieren', () => {
-    expect(kinds(input())).toEqual(['copy'])
+  it('fremdes Mitglied: Antworten und Kopieren', () => {
+    expect(kinds(input())).toEqual(['reply', 'copy'])
   })
 
   it('eigener Kommentar: Bearbeiten, Kopieren, Löschen', () => {
-    expect(kinds(input({ isOwn: true }))).toEqual(['edit', 'copy', 'delete'])
+    expect(kinds(input({ isOwn: true }))).toEqual(['reply', 'edit', 'copy', 'delete'])
   })
 
   it('Admin auf fremdem Kommentar: Anheften, Kopieren, Löschen (kein Bearbeiten)', () => {
-    expect(kinds(input({ isAdmin: true }))).toEqual(['pin', 'copy', 'delete'])
+    expect(kinds(input({ isAdmin: true }))).toEqual(['reply', 'pin', 'copy', 'delete'])
   })
 
   it('Admin auf eigenem Kommentar: alles in fester Reihenfolge', () => {
-    expect(kinds(input({ isAdmin: true, isOwn: true }))).toEqual(['pin', 'edit', 'copy', 'delete'])
+    expect(kinds(input({ isAdmin: true, isOwn: true }))).toEqual(['reply', 'pin', 'edit', 'copy', 'delete'])
   })
 
   it('Thread-Autor (kein Admin) auf fremdem Kommentar: Anheften, Kopieren', () => {
-    expect(kinds(input({ isThreadAuthor: true }))).toEqual(['pin', 'copy'])
+    expect(kinds(input({ isThreadAuthor: true }))).toEqual(['reply', 'pin', 'copy'])
   })
 
   it('Thread-Autor mit eigenem Kommentar: Anheften, Bearbeiten, Kopieren, Löschen', () => {
-    expect(kinds(input({ isThreadAuthor: true, isOwn: true }))).toEqual(['pin', 'edit', 'copy', 'delete'])
+    expect(kinds(input({ isThreadAuthor: true, isOwn: true }))).toEqual(['reply', 'pin', 'edit', 'copy', 'delete'])
   })
 
   it('angehefteter Kommentar bietet Lösen statt Anheften', () => {
     expect(kinds(input({ isAdmin: true, comment: { deletedAt: null, pinnedAt: new Date() } })))
-      .toEqual(['unpin', 'copy', 'delete'])
+      .toEqual(['reply', 'unpin', 'copy', 'delete'])
   })
 
   it('gelöschter Kommentar: leere Liste', () => {
@@ -53,7 +53,7 @@ describe('buildCommentActions', () => {
       .toEqual([])
   })
 
-  it('gelöschter Thread: kein Anheften/Lösen, Rest bleibt', () => {
+  it('gelöschter Thread: kein Antworten und kein Anheften/Lösen, Rest bleibt', () => {
     expect(kinds(input({ isAdmin: true, isOwn: true, threadDeleted: true }))).toEqual(['edit', 'copy', 'delete'])
     expect(kinds(input({ isAdmin: true, threadDeleted: true, comment: { deletedAt: null, pinnedAt: new Date() } })))
       .toEqual(['copy', 'delete'])
@@ -61,22 +61,22 @@ describe('buildCommentActions', () => {
 
   it('ist schon einer angeheftet, trägt Anheften den Hinweis aufs Ersetzen', () => {
     const actions = buildCommentActions(input({ isAdmin: true, hasPinned: true }))
-    expect(actions[0]).toEqual({ kind: 'pin', hint: 'ersetzt den bisherigen' })
+    expect(actions[1]).toEqual({ kind: 'pin', hint: 'ersetzt den bisherigen' })
   })
 
   it('ohne angehefteten Kommentar: Anheften ohne Hinweis', () => {
-    expect(buildCommentActions(input({ isAdmin: true }))[0]).toEqual({ kind: 'pin' })
+    expect(buildCommentActions(input({ isAdmin: true }))[1]).toEqual({ kind: 'pin' })
   })
 
   it('der angeheftete selbst bietet Lösen ohne Hinweis', () => {
     const actions = buildCommentActions(input({ isAdmin: true, hasPinned: true, comment: { deletedAt: null, pinnedAt: new Date() } }))
-    expect(actions[0]).toEqual({ kind: 'unpin' })
+    expect(actions[1]).toEqual({ kind: 'unpin' })
   })
 
   it('mit Reaktionen kommt „Reaktionen ansehen“ dazu, auch bei fremden Kommentaren und im gelöschten Thread', () => {
-    expect(kinds(input({ hasReactions: true }))).toEqual(['copy', 'reactions'])
+    expect(kinds(input({ hasReactions: true }))).toEqual(['reply', 'copy', 'reactions'])
     expect(kinds(input({ hasReactions: true, isAdmin: true, isOwn: true })))
-      .toEqual(['pin', 'edit', 'copy', 'reactions', 'delete'])
+      .toEqual(['reply', 'pin', 'edit', 'copy', 'reactions', 'delete'])
     expect(kinds(input({ hasReactions: true, threadDeleted: true }))).toEqual(['copy', 'reactions'])
   })
 

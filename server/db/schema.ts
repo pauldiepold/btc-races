@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, unique, index } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, unique, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
 import type { EventType } from '~~/shared/utils/registration'
 
@@ -142,6 +142,7 @@ export const comments = sqliteTable('comments', {
   threadId: integer({ mode: 'number' }).notNull().references(() => threads.id, { onDelete: 'cascade' }),
   userId: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }), // Autor; bleibt als „unbekannt" erhalten
   body: text().notNull(), // rohes Markdown
+  replyToId: integer({ mode: 'number' }).references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }), // zitierter Kommentar; gesetzt = Antwort. `set null` fehlt in der DB: drizzle-kit lässt es bei `ADD COLUMN` weg
   editedAt: integer({ mode: 'timestamp' }), // Body-Edit (≠ updatedAt); speist das „(bearbeitet)"-Label
   pinnedAt: integer({ mode: 'timestamp' }), // angeheftet (Folge-Slice)
   pinnedBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),

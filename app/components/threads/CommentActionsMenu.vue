@@ -112,7 +112,7 @@ const actionItems = computed<DropdownMenuItem[]>(() =>
         return
       }
       if (shownId.value === null) return
-      if (i.kind === 'edit') skipNextFocusReturn()
+      if (i.kind === 'reply' || i.kind === 'edit') skipNextFocusReturn()
       emit('select', i.kind, shownId.value)
     },
   })),

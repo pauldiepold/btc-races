@@ -109,6 +109,11 @@ const drawerContent = computed(() => ({
     event.preventDefault()
     ;(event.target as HTMLElement).focus({ preventScroll: true })
   },
+  // Reka fokussiert sonst, was beim Öffnen aktiv war, also die Blase, auch nach „Antworten“.
+  onCloseAutoFocus: (event: Event) => {
+    event.preventDefault()
+    returnFocus()
+  },
 }))
 
 const items = computed(() => commentActionMenuItems(shownActions.value))
@@ -128,7 +133,7 @@ function pick(kind: CommentActionKind) {
   }
   const c = shown.value
   if (!c) return
-  if (kind === 'edit' || kind === 'reactions') skipNextFocusReturn()
+  if (kind === 'reply' || kind === 'edit' || kind === 'reactions') skipNextFocusReturn()
   emit('select', kind, c.id)
 }
 
@@ -196,7 +201,6 @@ function onAfterLeave() {
   shown.value = null
   confirming.value = false
   picking.value = false
-  returnFocus()
 }
 
 onBeforeUnmount(removeSpacer)

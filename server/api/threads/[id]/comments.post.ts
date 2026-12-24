@@ -6,6 +6,7 @@ import { actorFromSession, createComment, withThreadErrorMapping } from '~~/serv
 
 const createCommentSchema = z.object({
   body: z.string().trim().min(1, 'Kommentar ist erforderlich').max(5000, 'Kommentar ist zu lang'),
+  replyToId: z.number().int().positive().optional(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   return withThreadErrorMapping(async () => {
     const { id: commentId } = await createComment(
-      { threadId: id, body: data.body },
+      { threadId: id, body: data.body, replyToId: data.replyToId },
       actor,
       { db },
     )

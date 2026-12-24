@@ -113,6 +113,21 @@ async function send(body: string): Promise<boolean> {
   return sent
 }
 
+// ─── Antworten ────────────────────────────────────────────────────────────────
+const composer = useTemplateRef('composer')
+
+function startReply(comment: CommentWithAuthor) {
+  controller.startReply(comment)
+  composer.value?.focus()
+}
+
+// Der Bezug macht die Eingabe höher. Wer am Ende steht, bleibt dort. Läuft vor dem Rendern.
+watch(() => controller.replyTo.value !== null, async () => {
+  if (!updateAtEnd()) return
+  await nextTick()
+  scrollToEnd()
+})
+
 // Verschwindet der Pfeil mit dem Fokus darauf, geht dieser an den neuesten Kommentar. Nicht
 // ins Eingabefeld: Das öffnete die Tastatur.
 const arrow = useTemplateRef<HTMLElement>('arrow')
@@ -170,6 +185,7 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
         :comments="controller.shownComments.value"
         :commitments="commitments ?? []"
         :controller="controller"
+        @reply="startReply"
         @select-commitments="emit('select-commitments')"
       />
       <p
@@ -216,7 +232,12 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
           />
         </button>
       </Transition>
-      <ThreadsCommentComposer :submit="send" />
+      <ThreadsCommentComposer
+        ref="composer"
+        :submit="send"
+        :reply-to="controller.replyTo.value"
+        @cancel-reply="controller.cancelReply()"
+      />
     </div>
   </div>
 </template>

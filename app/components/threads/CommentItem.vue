@@ -9,6 +9,8 @@ const props = defineProps<{
   saving: boolean
   /** Die Aktionen dieses Kommentars sind gerade geöffnet (Ring in Primary). */
   open: boolean
+  /** Leuchtet kurz auf, nachdem ein Zitat hierher geführt hat. */
+  highlighted: boolean
   reactions: ReactionTag[]
   canReact: boolean
 }>()
@@ -16,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'open': [bubble: HTMLElement]
   'cancel-edit': []
+  /** Tipp auf das Zitat */
+  'show-original': [commentId: number, viaKeyboard: boolean]
   'save': [body: string]
   'react': [emoji: string, active: boolean]
   /** Nachsehen, wer reagiert hat. Danach geht der Fokus ans erste Ziel, das es noch gibt. */
@@ -31,6 +35,8 @@ const bubbleClass = computed(() => {
   const surface = props.entry.pinned ? 'bg-(--accent-bg)' : own.value ? 'bg-(--accent-bg-strong)' : 'bg-accented'
   return `px-3.25 pt-2 pb-2.25 text-base/5.5 text-default ${surface}`
 })
+
+const ringClass = computed(() => props.highlighted ? 'ring-2 ring-primary' : props.open ? 'ring-1 ring-primary' : '')
 
 const finePointer = useFinePointer()
 const bubbleEl = useTemplateRef<HTMLElement>('bubbleEl')
@@ -76,8 +82,10 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
 </script>
 
 <template>
+  <!-- `scroll-mt`: Hinter Kopfleiste und angehefteter Zeile hervor, wenn ein Zitat hierher springt. -->
   <li
-    class="flex gap-2.5"
+    :data-comment-id="comment.id"
+    class="flex scroll-mt-32 gap-2.5"
     :class="[own ? 'justify-end' : '', entry.startsGroup ? 'mt-4.5 first:mt-0' : 'mt-0.75']"
   >
     <template v-if="!own">
@@ -117,7 +125,9 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
       <!-- Tombstone: gelöschter Kommentar -->
       <div
         v-if="comment.deletedAt"
-        class="rounded-md border border-dashed border-accented px-3.25 pt-2 pb-2.25 text-base/5.5 text-muted italic"
+        tabindex="-1"
+        class="rounded-md transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary border border-dashed border-accented px-3.25 pt-2 pb-2.25 text-base/5.5 text-muted italic"
+        :class="ringClass"
       >
         Kommentar gelöscht
       </div>
@@ -156,27 +166,59 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
       <!-- Normaler Kommentar: Tipp öffnet die Aktionen -->
       <div
         v-else
-        ref="bubbleEl"
-        role="button"
-        tabindex="0"
-        :aria-haspopup="finePointer ? 'menu' : 'dialog'"
-        :aria-expanded="open"
-        class="relative max-w-[min(100%,--spacing(75))] cursor-pointer rounded-md transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        :class="[bubbleClass, open ? 'ring-1 ring-primary' : '']"
-        @click="onBubbleClick"
-        @keydown="onBubbleKeydown"
+        class="relative max-w-[min(100%,--spacing(75))]"
       >
-        <span
-          v-if="entry.pinned"
-          class="sr-only"
-        >Angeheftet:</span>
-        <template v-if="entry.largeEmoji">
-          {{ comment.body }}
-        </template>
-        <ThreadsMarkdownBody
-          v-else
-          :source="comment.body"
-        />
+        <!-- Liegt über dem Zitat statt in der Blase: Screenreader erreichen keinen Button in einem Button. -->
+        <button
+          v-if="entry.quote"
+          type="button"
+          class="absolute inset-x-2 z-1 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          :class="entry.quote.deleted ? 'top-0.5 h-11' : 'top-2.25 h-12.25'"
+          @click="emit('show-original', entry.quote.commentId, $event.detail === 0)"
+        >
+          <span class="sr-only">Zum zitierten Kommentar: {{ entry.quote.author }} {{ entry.quote.text }}</span>
+        </button>
+        <div
+          ref="bubbleEl"
+          role="button"
+          tabindex="0"
+          :aria-haspopup="finePointer ? 'menu' : 'dialog'"
+          :aria-expanded="open"
+          class="relative cursor-pointer rounded-md transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :class="[bubbleClass, ringClass]"
+          @click="onBubbleClick"
+          @keydown="onBubbleKeydown"
+        >
+          <span
+            v-if="entry.pinned"
+            class="sr-only"
+          >Angeheftet:</span>
+          <div
+            v-if="entry.quote"
+            aria-hidden="true"
+            class="-mx-1.25 mt-px mb-1.75 rounded-sm bg-default/60 px-2.25 pt-1.25 pb-1.5 text-sm/4.75 dark:bg-default/30"
+          >
+            <p
+              v-if="entry.quote.author"
+              class="truncate font-bold"
+            >
+              {{ entry.quote.author }}
+            </p>
+            <p
+              class="truncate"
+              :class="entry.quote.deleted ? 'italic' : 'text-toned'"
+            >
+              {{ entry.quote.text }}
+            </p>
+          </div>
+          <template v-if="entry.largeEmoji">
+            {{ comment.body }}
+          </template>
+          <ThreadsMarkdownBody
+            v-else
+            :source="comment.body"
+          />
+        </div>
       </div>
 
       <span

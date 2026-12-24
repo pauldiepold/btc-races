@@ -17,7 +17,9 @@ function c(userId: number | null, iso: string, extra: Partial<StreamComment> = {
   return {
     id: nextId++,
     userId,
+    authorName: userId === null ? null : `Person ${userId}`,
     body: 'Hallo',
+    replyToId: null,
     createdAt: new Date(iso),
     editedAt: null,
     pinnedAt: null,
@@ -377,5 +379,57 @@ describe('Zusagen', () => {
     expect(first).not.toBe(second)
     expect(keys([noa, kim])).toEqual([first, second])
     expect(keys([kim])).toEqual([second])
+  })
+})
+
+describe('Antworten', () => {
+  const at = '2025-12-15T10:00:00Z'
+  const later = '2025-12-15T10:10:00Z'
+
+  function quoteOf(original: StreamComment, me = 1) {
+    return entries(build([original, c(4, later, { replyToId: original.id })], me))[1]!.quote
+  }
+
+  it('zeigen Name und Text des zitierten Kommentars in einer Zeile ohne Markdown', () => {
+    const original = c(2, at, { authorName: 'Robin T.', body: 'Hat **noch jemand** Platz?\n\n- Ich komme mit [Kinderwagen](https://example.com)' })
+    expect(quoteOf(original)).toEqual({
+      commentId: original.id,
+      author: 'Robin T.',
+      text: 'Hat noch jemand Platz? Ich komme mit Kinderwagen',
+      deleted: false,
+    })
+  })
+
+  it('nennen beim eigenen Kommentar „Du“ und ohne Mitglied „Unbekannt“', () => {
+    expect(quoteOf(c(1, at))!.author).toBe('Du')
+    expect(quoteOf(c(null, at))!.author).toBe('Unbekannt')
+  })
+
+  it('zeigen von einem gelöschten Original nur „Kommentar gelöscht“', () => {
+    const original = c(2, at, { body: '', deletedAt: LATER })
+    expect(quoteOf(original)).toEqual({ commentId: original.id, author: null, text: 'Kommentar gelöscht', deleted: true })
+  })
+
+  it('zeigen nur den direkt zitierten Kommentar, kein Zitat im Zitat', () => {
+    const first = c(2, at, { body: 'Eins' })
+    const second = c(3, at, { body: 'Zwei', replyToId: first.id })
+    const e = entries(build([first, second, c(4, later, { replyToId: second.id })]))
+    expect(e.map(x => x.quote?.text ?? null)).toEqual([null, 'Eins', 'Zwei'])
+  })
+
+  it('behalten ihre Blase, auch wenn sie nur aus Emojis bestehen', () => {
+    const original = c(2, at)
+    const e = entries(build([original, c(4, later, { body: '🎉', replyToId: original.id }), c(4, later, { body: '🎉' })]))
+    expect(e.map(x => x.largeEmoji)).toEqual([false, false, true])
+  })
+
+  it('stehen ohne Zitat da, wenn es das Original nicht mehr gibt', () => {
+    expect(entries(build([c(4, later, { replyToId: 9999 })]))[0]!.quote).toBeNull()
+  })
+
+  it('zeigen kein Zitat mehr, wenn sie selbst gelöscht sind', () => {
+    const original = c(2, at)
+    const e = entries(build([original, c(4, later, { body: '', replyToId: original.id, deletedAt: LATER })]))
+    expect(e[1]!.quote).toBeNull()
   })
 })

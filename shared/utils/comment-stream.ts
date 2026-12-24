@@ -1,4 +1,5 @@
 import type { Commitment } from '../types/events'
+import { quoteComment, type CommentQuote } from './comment-quote'
 import { isEmojiComment } from './emoji-comment'
 
 /**
@@ -21,7 +22,10 @@ const GROUP_GAP_MS = 5 * 60 * 1000
 export type StreamComment = {
   id: number
   userId: number | null
+  authorName: string | null
   body: string
+  /** Kommentar, auf den dieser antwortet. */
+  replyToId: number | null
   createdAt: Date | string
   editedAt: Date | string | null
   pinnedAt: Date | string | null
@@ -41,7 +45,9 @@ export type StreamEntry<T extends StreamComment = StreamComment> = {
   /** „bearbeitet“ gehört unter die Blase, weil die Kopfzeile zu einem früheren Kommentar gehört. */
   editedBelow: boolean
   pinned: boolean
-  /** Nur Emojis: groß und ohne Blase. Angeheftet behält der Kommentar sie, sonst fehlte die Farbe. */
+  /** Zitat über dem Text einer Antwort. */
+  quote: CommentQuote | null
+  /** Nur Emojis: groß und ohne Blase. Angeheftet oder mit Zitat behält der Kommentar sie, sonst fehlten Farbe und Halt. */
   largeEmoji: boolean
 }
 
@@ -146,6 +152,7 @@ export function buildCommentStream<T extends StreamComment>(
   commitments: StreamCommitment[] = [],
 ): StreamItem<T>[] {
   const items: StreamItem<T>[] = []
+  const byId = new Map(comments.map(c => [c.id, c]))
   let lastDayKey: string | null = null
   let nextCommitment = 0
 
@@ -180,6 +187,7 @@ export function buildCommentStream<T extends StreamComment>(
     const startsGroup = !prev || items.at(-1)?.type !== 'comment' || !sameGroup(prev, comment)
     const deleted = comment.deletedAt !== null
     const pinned = !deleted && comment.pinnedAt !== null
+    const quoted = !deleted && comment.replyToId !== null ? byId.get(comment.replyToId) : undefined
     const edited = !deleted && comment.editedAt !== null
 
     items.push({
@@ -190,7 +198,8 @@ export function buildCommentStream<T extends StreamComment>(
       timeLabel: startsGroup ? `${formatTime(created)}${edited ? ' · bearbeitet' : ''}` : null,
       editedBelow: edited && !startsGroup,
       pinned,
-      largeEmoji: !deleted && !pinned && isEmojiComment(comment.body),
+      quote: quoted ? quoteComment(quoted, currentUserId) : null,
+      largeEmoji: !deleted && !pinned && !quoted && isEmojiComment(comment.body),
     })
   })
   addCommitments(Infinity, comments.at(-1))

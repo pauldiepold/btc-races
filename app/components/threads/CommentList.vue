@@ -15,7 +15,11 @@ const props = defineProps<{
   controller: ThreadCommentsController
 }>()
 
-const emit = defineEmits<{ 'select-commitments': [] }>()
+const emit = defineEmits<{
+  'select-commitments': []
+  /** „Antworten“ gewählt, noch im Tipp: Der Aufrufer setzt den Fokus ins Eingabefeld. */
+  'reply': [comment: CommentWithAuthor]
+}>()
 
 const ownUserId = computed(() => props.controller.user.value?.id ?? null)
 const stream = computed(() =>
@@ -80,9 +84,34 @@ function onSelect(kind: CommentSelectKind, id: number) {
   openId.value = null
   if (!c) return
   if (kind === 'pin' || kind === 'unpin') props.controller.togglePin(c)
+  else if (kind === 'reply') emit('reply', c)
   else if (kind === 'edit') props.controller.startEditComment(c)
   else if (kind === 'reactions') showReactions(id, anchor.value ? [anchor.value] : [])
   else props.controller.copyComment(c)
+}
+
+// ─── Vom Zitat zum Original ───────────────────────────────────────────────────
+const HIGHLIGHT_MS = 2000
+const highlightedId = ref<number | null>(null)
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(highlightTimer))
+
+const list = useTemplateRef<HTMLElement>('list')
+
+function showOriginal(id: number, viaKeyboard: boolean) {
+  const row = list.value?.querySelector<HTMLElement>(`[data-comment-id="${id}"]`)
+  if (!row) return
+  // Lange Kommentare vom Anfang an, sonst stünde ihre Mitte auf dem Bildschirm.
+  row.scrollIntoView({
+    block: row.offsetHeight > window.innerHeight / 2 ? 'start' : 'center',
+    behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+  })
+  if (viaKeyboard) row.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+  highlightedId.value = id
+  clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => {
+    highlightedId.value = null
+  }, HIGHLIGHT_MS)
 }
 
 function onReact(emoji: string, active: boolean, id: number) {
@@ -98,7 +127,7 @@ function onDelete(id: number) {
 </script>
 
 <template>
-  <ul>
+  <ul ref="list">
     <template
       v-for="item in stream"
       :key="item.type === 'comment' ? item.comment.id : `${item.type}-${item.key}`"
@@ -121,9 +150,11 @@ function onDelete(id: number) {
         :editing="controller.editingCommentId.value === item.comment.id"
         :saving="controller.savingComment.value"
         :open="openId === item.comment.id"
+        :highlighted="highlightedId === item.comment.id"
         :reactions="reactionTags(item.comment.reactions, ownUserId)"
         :can-react="controller.canReact(item.comment)"
         @open="onOpen(item.comment.id, $event)"
+        @show-original="showOriginal"
         @cancel-edit="controller.cancelEditComment()"
         @save="controller.saveCommentEdit(item.comment.id, $event)"
         @react="(emoji, active) => controller.react(item.comment.id, emoji, active)"

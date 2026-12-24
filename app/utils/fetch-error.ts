@@ -15,6 +15,7 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   comment_not_found: 'Dieser Kommentar wurde nicht gefunden.',
   comment_deleted: 'Dieser Kommentar wurde gelöscht.',
   comment_too_long: 'Der Kommentar ist zu lang.',
+  reply_target_not_found: 'Der Kommentar, auf den du antwortest, wurde nicht gefunden.',
   emoji_not_allowed: 'Mit diesem Emoji kannst du nicht reagieren.',
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',

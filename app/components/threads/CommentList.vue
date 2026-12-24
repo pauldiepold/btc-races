@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quickReactions, reactionTags } from '~~/shared/utils/comment-reactions'
 import { buildCommentStream } from '~~/shared/utils/comment-stream'
 import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
@@ -19,6 +20,13 @@ const emit = defineEmits<{ 'select-commitments': [] }>()
 const ownUserId = computed(() => props.controller.user.value?.id ?? null)
 const stream = computed(() =>
   buildCommentStream(props.comments, ownUserId.value, new Date(), props.commitments),
+)
+
+/** Schnelle Emojis für den offenen Kommentar; leer, wenn niemand (mehr) reagieren darf. */
+const openQuickReactions = computed(() =>
+  openComment.value && props.controller.canReact(openComment.value)
+    ? quickReactions(openComment.value.reactions, ownUserId.value)
+    : [],
 )
 
 // Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
@@ -55,6 +63,11 @@ function onSelect(kind: CommentSelectKind, id: number) {
   else props.controller.copyComment(c)
 }
 
+function onReact(emoji: string, active: boolean, id: number) {
+  openId.value = null
+  props.controller.react(id, emoji, active)
+}
+
 function onDelete(id: number) {
   openId.value = null
   if (!findOpenable(id)) return
@@ -86,9 +99,12 @@ function onDelete(id: number) {
         :editing="controller.editingCommentId.value === item.comment.id"
         :saving="controller.savingComment.value"
         :open="openId === item.comment.id"
+        :reactions="reactionTags(item.comment.reactions, ownUserId)"
+        :can-react="controller.canReact(item.comment)"
         @open="onOpen(item.comment.id, $event)"
         @cancel-edit="controller.cancelEditComment()"
         @save="controller.saveCommentEdit(item.comment.id, $event)"
+        @react="(emoji, active) => controller.react(item.comment.id, emoji, active)"
       />
     </template>
   </ul>
@@ -98,9 +114,11 @@ function onDelete(id: number) {
     v-if="finePointer"
     :comment-id="openComment?.id ?? null"
     :actions="openComment ? controller.actionsFor(openComment) : []"
+    :reactions="openQuickReactions"
     :anchor="anchor"
     @close="openId = null"
     @select="onSelect"
+    @react="onReact"
     @delete="onDelete"
   />
   <ThreadsCommentActions
@@ -108,9 +126,11 @@ function onDelete(id: number) {
     :comment="openComment"
     :own="openComment ? controller.isOwn(openComment) : false"
     :actions="openComment ? controller.actionsFor(openComment) : []"
+    :reactions="openQuickReactions"
     :anchor="anchor"
     @close="openId = null"
     @select="onSelect"
+    @react="onReact"
     @delete="onDelete"
   />
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { CommentAction, CommentSelectKind } from '~~/shared/utils/comment-actions'
+import type { QuickReaction } from '~~/shared/utils/comment-reactions'
 import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
 
 // Desktop-Variante der Kommentar-Aktionen (Maus): Dropdown an der Blase statt
@@ -10,6 +11,8 @@ const props = defineProps<{
   /** Id des geöffneten Kommentars; `null` = geschlossen. */
   commentId: number | null
   actions: CommentAction[]
+  /** Schnelle Emojis über den Aktionen; leer, wenn man nicht reagieren kann. */
+  reactions: QuickReaction[]
   /** Blase: Anker des Menüs und Ziel der Fokus-Rückgabe. */
   anchor: HTMLElement | null
 }>()
@@ -18,6 +21,7 @@ const emit = defineEmits<{
   close: []
   select: [kind: CommentSelectKind, commentId: number]
   delete: [commentId: number]
+  react: [emoji: string, active: boolean, commentId: number]
 }>()
 
 const { confirming, skipNextFocusReturn, reset, returnFocus } = useCommentActionFlow(() => props.anchor)
@@ -70,8 +74,17 @@ onMounted(() => {
   })
 })
 
-const items = computed<DropdownMenuItem[]>(() =>
-  commentActionMenuItems(props.actions).map(i => ({
+// Beim Schließen einfrieren, sonst leert sich das Menü noch während es ausblendet.
+const shownActions = shallowRef<CommentAction[]>([])
+const shownReactions = shallowRef<QuickReaction[]>([])
+watch([() => props.commentId, () => props.actions, () => props.reactions], ([id, actions, reactions]) => {
+  if (id === null) return
+  shownActions.value = actions
+  shownReactions.value = reactions
+}, { immediate: true, flush: 'sync' })
+
+const actionItems = computed<DropdownMenuItem[]>(() =>
+  commentActionMenuItems(shownActions.value).map(i => ({
     label: i.hint ? `${i.label} (${i.hint})` : i.label,
     icon: i.icon,
     color: i.color,
@@ -87,6 +100,40 @@ const items = computed<DropdownMenuItem[]>(() =>
     },
   })),
 )
+
+const reactionItems = computed<DropdownMenuItem[]>(() =>
+  shownReactions.value.map(({ emoji, own }) => ({
+    type: 'checkbox',
+    label: emoji,
+    checked: own,
+    class: own ? 'bg-(--accent-bg-strong) ring-2 ring-primary ring-inset' : 'data-highlighted:bg-accented',
+    ui: {
+      item: 'size-9 items-center justify-center rounded-full p-0 text-xl leading-none before:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:outline-solid',
+      itemWrapper: 'flex-none',
+      itemLabel: 'overflow-visible',
+      itemTrailing: 'hidden',
+    },
+    onSelect: () => {
+      if (shownId.value !== null) emit('react', emoji, !own, shownId.value)
+    },
+  })),
+)
+
+const items = computed(() => reactionItems.value.length ? [reactionItems.value, actionItems.value] : [actionItems.value])
+/** Die Emojis bilden die erste Gruppe und stehen nebeneinander. */
+const menuUi = computed(() => reactionItems.value.length ? { group: 'first:flex first:gap-1 first:p-1.5' } : undefined)
+
+// Das Menü kennt nur Hoch und Runter. In der Reihe mit den Emojis geht es auch seitwärts.
+function onKeydown(event: KeyboardEvent) {
+  if (!menuOpen.value || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+  const current = document.activeElement
+  if (current?.getAttribute('role') !== 'menuitemcheckbox') return
+  const next = event.key === 'ArrowLeft' ? current.previousElementSibling : current.nextElementSibling
+  event.preventDefault()
+  if (next instanceof HTMLElement) next.focus()
+}
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 function onMenuCloseAutoFocus(e: Event) {
   e.preventDefault()
@@ -116,6 +163,7 @@ function closeConfirm() {
     <UDropdownMenu
       v-model:open="menuOpen"
       :items="items"
+      :ui="menuUi"
       :content="{ side: 'bottom', align: 'start', onCloseAutoFocus: onMenuCloseAutoFocus }"
     >
       <span

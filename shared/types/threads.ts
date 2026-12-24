@@ -16,12 +16,24 @@ export type Thread = typeof schema.threads.$inferSelect
 /** Eine Kommentar-Row aus der DB. */
 export type Comment = typeof schema.comments.$inferSelect
 
-/** Kommentar mit aufgelösten Autor-Daten — für die Chat-Darstellung. */
+/** Mitglied, das reagiert hat. `name` ist die Anzeigeform „Robin T.“. */
+export type ReactionMember = { userId: number, name: string | null }
+
+/** Alle Reaktionen auf einen Kommentar mit demselben Emoji. */
+export type CommentReaction = {
+  emoji: string
+  /** Nie leer, geordnet nach der Vergabe. */
+  members: ReactionMember[]
+}
+
+/** Kommentar mit aufgelösten Autor-Daten und Reaktionen — für die Chat-Darstellung. */
 export type CommentWithAuthor = Comment & {
   authorName: string | null
   authorAvatarUrl: string | null
   /** Rolle `admin` oder `superuser`. */
   authorIsAdmin: boolean
+  /** Je Emoji einmal, geordnet nach der ersten Vergabe. Bei gelöschten Kommentaren leer. */
+  reactions: CommentReaction[]
 }
 
 /**

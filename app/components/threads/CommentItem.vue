@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
 import type { StreamEntry } from '~~/shared/utils/comment-stream'
+import type { ReactionTag } from '~~/shared/utils/comment-reactions'
 
 const props = defineProps<{
   entry: StreamEntry<CommentWithAuthor>
@@ -8,12 +9,15 @@ const props = defineProps<{
   saving: boolean
   /** Die Aktionen dieses Kommentars sind gerade geöffnet (Ring in Primary). */
   open: boolean
+  reactions: ReactionTag[]
+  canReact: boolean
 }>()
 
 const emit = defineEmits<{
   'open': [bubble: HTMLElement]
   'cancel-edit': []
   'save': [body: string]
+  'react': [emoji: string, active: boolean]
 }>()
 
 const comment = computed(() => props.entry.comment)
@@ -44,6 +48,16 @@ function onBubbleKeydown(e: KeyboardEvent) {
   if (e.target !== e.currentTarget || !bubbleEl.value) return
   e.preventDefault()
   emit('open', bubbleEl.value)
+}
+
+const tagsEl = useTemplateRef<HTMLElement>('tagsEl')
+
+async function onReact(emoji: string, active: boolean) {
+  const hadFocus = tagsEl.value?.contains(document.activeElement)
+  emit('react', emoji, active)
+  await nextTick()
+  // Mit der letzten Reaktion verschwindet das Etikett und mit ihm der Fokus.
+  if (hadFocus && !tagsEl.value?.contains(document.activeElement)) bubbleEl.value?.focus({ preventScroll: true })
 }
 
 // Lokaler Entwurf: wird beim Wechsel in den Edit-Modus mit dem Body befüllt.
@@ -165,6 +179,19 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
       >
         bearbeitet
       </span>
+
+      <div
+        v-if="reactions.length"
+        ref="tagsEl"
+        class="mt-1.25"
+      >
+        <ThreadsReactionTags
+          :tags="reactions"
+          :disabled="!canReact"
+          :class="own ? 'justify-end' : ''"
+          @react="onReact"
+        />
+      </div>
     </div>
   </li>
 </template>

@@ -89,6 +89,13 @@ watch(comments, async (after, before) => {
   await nextTick()
   if (!updateAtEnd()) hasUnseen.value = true
 })
+// Etiketten mit Reaktionen machen den Verlauf höher. Wer am Ende steht, soll sie unter dem
+// letzten Kommentar sehen und bleibt dort. Läuft vor dem Rendern, misst also den alten Stand.
+watch(controller.shownComments, async (after, before) => {
+  if (after.length !== before.length || !updateAtEnd()) return
+  await nextTick()
+  scrollToEnd()
+})
 // `sync`: Beim Öffnen folgt gleich im selben Tick der Sprung ans Ende.
 watch(atEnd, (reached) => {
   if (reached) hasUnseen.value = false
@@ -160,7 +167,7 @@ const composerHidden = computed(() => keyboardOpen.value && controller.editingCo
     >
       <ThreadsCommentList
         v-if="comments.length || commitments?.length"
-        :comments="comments"
+        :comments="controller.shownComments.value"
         :commitments="commitments ?? []"
         :controller="controller"
         @select-commitments="emit('select-commitments')"

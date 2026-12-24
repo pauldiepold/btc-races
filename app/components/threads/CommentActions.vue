@@ -2,6 +2,7 @@
 import type { CommentWithAuthor } from '~~/shared/types/threads'
 import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
 import type { CommentAction, CommentActionKind, CommentSelectKind } from '~~/shared/utils/comment-actions'
+import type { QuickReaction } from '~~/shared/utils/comment-reactions'
 import { anchorScrollPlan } from '~~/shared/utils/anchor-scroll'
 import { sheetTimeLabel } from '~~/shared/utils/comment-stream'
 
@@ -13,6 +14,8 @@ const props = defineProps<{
   comment: CommentWithAuthor | null
   own: boolean
   actions: CommentAction[]
+  /** Schnelle Emojis über den Aktionen; leer, wenn man nicht reagieren kann. */
+  reactions: QuickReaction[]
   /** Blase des Kommentars: wird sichtbar gehalten und bekommt den Fokus zurück. */
   anchor: HTMLElement | null
 }>()
@@ -21,12 +24,14 @@ const emit = defineEmits<{
   close: []
   select: [kind: CommentSelectKind, commentId: number]
   delete: [commentId: number]
+  react: [emoji: string, active: boolean, commentId: number]
 }>()
 
 // Der Kommentar wird beim Öffnen eingefroren: Polling/Refresh darf Kopfzeile
 // und Aktionen während des Schließens nicht flackern lassen.
 const shown = shallowRef<CommentWithAuthor | null>(null)
 const shownActions = shallowRef<CommentAction[]>([])
+const shownReactions = shallowRef<QuickReaction[]>([])
 const shownOwn = ref(false)
 const open = computed({
   get: () => props.comment !== null,
@@ -45,11 +50,12 @@ watch(() => props.comment?.id, (id) => {
     now.value = new Date()
   }
 })
-watch([() => props.comment, () => props.actions, () => props.own], ([c, a, o]) => {
+watch([() => props.comment, () => props.actions, () => props.own, () => props.reactions], ([c, a, o, r]) => {
   if (c) {
     shown.value = c
     shownActions.value = a
     shownOwn.value = o
+    shownReactions.value = r
   }
 }, { immediate: true })
 
@@ -84,6 +90,10 @@ function pick(kind: CommentActionKind) {
   if (!c) return
   if (kind === 'edit') skipNextFocusReturn()
   emit('select', kind, c.id)
+}
+
+function react(emoji: string, active: boolean) {
+  if (shown.value) emit('react', emoji, active, shown.value.id)
 }
 
 function confirmDelete() {
@@ -171,35 +181,40 @@ onBeforeUnmount(removeSpacer)
           @confirm="confirmDelete"
         />
 
-        <ul
-          v-else
-          class="flex flex-col pb-2"
-        >
-          <li
-            v-for="item in items"
-            :key="item.kind"
-          >
-            <UButton
-              :icon="item.icon"
-              color="neutral"
-              variant="ghost"
-              size="lg"
-              block
-              class="justify-start"
-              :class="item.color === 'error' ? 'text-error' : ''"
-              :ui="{ leadingIcon: item.color === 'error' ? 'text-error' : (item.iconClass ?? '') }"
-              @click="pick(item.kind)"
+        <template v-else>
+          <ThreadsQuickReactions
+            v-if="shownReactions.length"
+            :reactions="shownReactions"
+            class="mb-2.5"
+            @react="react"
+          />
+          <ul class="flex flex-col pb-2">
+            <li
+              v-for="item in items"
+              :key="item.kind"
             >
-              <span class="flex-1 text-left">{{ item.label }}</span>
-              <span
-                v-if="item.hint"
-                class="text-xs text-muted"
+              <UButton
+                :icon="item.icon"
+                color="neutral"
+                variant="ghost"
+                size="lg"
+                block
+                class="justify-start"
+                :class="item.color === 'error' ? 'text-error' : ''"
+                :ui="{ leadingIcon: item.color === 'error' ? 'text-error' : (item.iconClass ?? '') }"
+                @click="pick(item.kind)"
               >
-                {{ item.hint }}
-              </span>
-            </UButton>
-          </li>
-        </ul>
+                <span class="flex-1 text-left">{{ item.label }}</span>
+                <span
+                  v-if="item.hint"
+                  class="text-xs text-muted"
+                >
+                  {{ item.hint }}
+                </span>
+              </UButton>
+            </li>
+          </ul>
+        </template>
       </div>
     </template>
   </UDrawer>

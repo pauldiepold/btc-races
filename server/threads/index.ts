@@ -86,6 +86,9 @@ export type { DeleteCommentInput, DeleteCommentDeps } from './delete-comment'
 export { pinComment, unpinComment } from './pin-comment'
 export type { PinCommentInput, PinCommentDeps } from './pin-comment'
 
+export { addReaction, removeReaction } from './react-to-comment'
+export type { ReactionInput, ReactionDeps } from './react-to-comment'
+
 export { setOverride } from './set-override'
 export type { SetOverrideInput, SetOverrideDeps } from './set-override'
 

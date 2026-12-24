@@ -1,11 +1,14 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
+import { withReaction } from '~~/shared/utils/comment-reactions'
+import { formatActorName } from '~~/shared/utils/format-actor-name'
+import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
 
 /**
  * Gemeinsame Kommentar-Logik für Event-Thread und Beitrag-Detailseite:
  * Rechte-Helfer (Client-Mirror zu server/threads/rules.ts — der Server bleibt
- * die Autorität), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh.
+ * die Autorität), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh, dazu Reagieren.
  * Sortierung, Eingabe-Position und Scroll-Verhalten bleiben beim Aufrufer.
  */
 export function useThreadComments(options: {
@@ -138,6 +141,49 @@ export function useThreadComments(options: {
     }
   }
 
+  // ─── Reaktionen ─────────────────────────────────────────────────────────────
+  /** Jedes Mitglied, außer an gelöschten Kommentaren und in gelöschten Beiträgen. */
+  function canReact(c: CommentWithAuthor): boolean {
+    return !c.deletedAt && !!thread.value && !thread.value.deletedAt
+  }
+
+  function withChanges(list: CommentWithAuthor[], changes: ReactionChange[]): CommentWithAuthor[] {
+    const u = user.value
+    if (!u || !changes.length) return list
+    const me = { userId: u.id, name: formatActorName(u.firstName, u.lastName) }
+    return list.map((c) => {
+      const own = changes.filter(change => change.commentId === c.id)
+      if (!own.length || c.deletedAt) return c
+      return { ...c, reactions: own.reduce((all, { emoji, active }) => withReaction(all, emoji, me, active), c.reactions) }
+    })
+  }
+
+  const pendingReactions = shallowRef<ReactionChange[]>([])
+  /** Stand vom Server samt eigenen Reaktionen, die er noch nicht bestätigt hat. Sie überstehen so auch ein Neuladen dazwischen. */
+  const shownComments = computed(() => withChanges(comments.value ?? [], pendingReactions.value))
+
+  const sendReaction = createReactionSender({
+    send: ({ commentId, emoji, active }) =>
+      $fetch(`/api/threads/${toValue(options.threadId)}/comments/${commentId}/reactions/${encodeURIComponent(emoji)}`, {
+        method: active ? 'PUT' : 'DELETE',
+      }),
+    onPending: (changes) => {
+      pendingReactions.value = changes
+    },
+    onSaved: (change) => {
+      comments.value = withChanges(comments.value ?? [], [change])
+    },
+    onFailed: (_change, e) => {
+      toast.add({ title: 'Reaktion nicht gespeichert', description: fetchErrorMessage(e), color: 'error' })
+    },
+  })
+
+  /** Setzt oder entfernt die eigene Reaktion, sofort sichtbar. */
+  function react(commentId: number, emoji: string, active: boolean) {
+    const c = comments.value?.find(c => c.id === commentId)
+    if (c && canReact(c)) sendReaction({ commentId, emoji, active })
+  }
+
   /** Rohtext (Markdown) in die Zwischenablage. */
   async function copyComment(c: CommentWithAuthor) {
     try {
@@ -164,6 +210,9 @@ export function useThreadComments(options: {
     cancelEditComment,
     saveCommentEdit,
     deleteComment,
+    shownComments,
+    canReact,
+    react,
   }
 }
 

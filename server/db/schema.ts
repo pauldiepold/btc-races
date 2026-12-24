@@ -152,6 +152,21 @@ export const comments = sqliteTable('comments', {
   index('comments_thread_id_created_at_idx').on(t.threadId, t.createdAt),
 ])
 
+// Reaktionen auf Kommentare: je Mitglied und Emoji höchstens eine. Setzen und Entfernen heben
+// `comments.updatedAt`, damit die Änderung im Polling-Delta ankommt (ADR 0005).
+export const commentReactions = sqliteTable('comment_reactions', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }), // zugleich die Reihenfolge der Vergabe
+  commentId: integer({ mode: 'number' }).notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  emoji: text().notNull(), // einheitliche Schreibweise aus `toReactionEmoji`
+  createdAt: integer({ mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+}, t => [
+  // Deckt auch das Lesen je Kommentar ab.
+  unique().on(t.commentId, t.userId, t.emoji),
+])
+
 // Notification-Jobs (Queue + Log)
 export const notificationJobs = sqliteTable('notification_jobs', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),

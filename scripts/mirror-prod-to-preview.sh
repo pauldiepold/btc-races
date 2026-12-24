@@ -35,6 +35,7 @@ TABLE_ORDER=(
   push_subscriptions
   threads
   comments
+  comment_reactions
   thread_overrides
 )
 
@@ -53,6 +54,7 @@ echo "==> 2/5 Alle Tabellen in $TARGET_DB droppen (in FK-Reihenfolge)"
 # Wenn das Schema um Tabellen erweitert wird, hier ergänzen — der Check unten
 # fängt vergessene Tabellen ab.
 DROP_TABLES=(
+  comment_reactions
   comments
   thread_overrides
   threads

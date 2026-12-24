@@ -30,8 +30,9 @@ defineExpose({
     @toggle="$emit('change', toggleEventCategory(filter, $event))"
     @update:search="$emit('change', { ...filter, search: $event })"
   >
-    <EventFilterButton
+    <AppFilterButton
       ref="filterButton"
+      label="Weitere Filter"
       :count="activeCompetitionFilters(filter).length"
       @click="$emit('openSheet')"
     />

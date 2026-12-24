@@ -101,7 +101,7 @@ const sharedUi = {
   header: 'grid min-h-0 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-0 p-0 pt-1 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(0.25rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]',
   wrapper: 'contents',
   title: 'min-w-0 py-1.5 font-display text-xl leading-snug font-semibold tracking-tight text-highlighted',
-  description: 'col-span-2 row-start-2 mt-1 pr-3 text-base text-default',
+  description: 'col-span-2 row-start-2 mt-1 pr-3 text-base text-default wrap-anywhere',
   body: 'flex min-h-0 flex-auto flex-col overflow-hidden p-0 sm:p-0',
   footer: 'block shrink-0 p-0 sm:px-0',
   close: 'static col-start-2 row-start-1 size-11 justify-center p-0 text-default',

@@ -1,10 +1,9 @@
-import { db, schema } from 'hub:db'
+import { db } from 'hub:db'
 import { kv } from 'hub:kv'
-import { eq } from 'drizzle-orm'
-import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { emailService } from '~~/server/email/service'
 import type { EmailMessage } from '~~/server/email/email.types'
+import { createLoginLink, LOGIN_LINK_MINUTES } from '~~/server/members/login-link'
 import { parseBody } from '~~/server/utils/parse-body'
 import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
@@ -48,35 +47,28 @@ export default defineEventHandler(async (event) => {
 
   const redirectParam = safeRedirectPath(redirect)
 
-  // 3. User-Lookup — jetzt mit echtem Fehlerfeedback
-  const user = await db.query.users.findFirst({
-    where: eq(schema.users.email, email.toLowerCase()),
-  })
-
-  if (!user || user.membershipStatus !== 'active') {
-    console.log(`Login attempt for non-existent or inactive user: ${email}`)
-    throw createError({
-      statusCode: 404,
-      message: 'Diese E-Mail-Adresse ist uns nicht bekannt. Bitte prüfe deine Eingabe.',
-    })
+  // 3. Link anlegen, nur für aktive Mitglieder. Sonst steht der Grund am Feld.
+  const link = await createLoginLink(db, email)
+  if (link.status !== 'created') {
+    console.log(`Login attempt refused: ${link.status} member`)
+    throw link.status === 'inactive'
+      ? createError({
+          statusCode: 403,
+          message: 'Deine Mitgliedschaft ist nicht aktiv. Wende dich bitte an den BTC.',
+        })
+      : createError({
+          statusCode: 404,
+          message: 'Diese E-Mail-Adresse ist uns nicht bekannt. Bitte prüfe deine Eingabe.',
+        })
   }
-
-  // 4. Token generieren und speichern
-  const token = randomBytes(16).toString('base64url')
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
-
-  await db.insert(schema.authTokens).values({
-    token,
-    userId: user.id,
-    expiresAt,
-  })
+  const { token, member: user } = link
 
   // Optional: Claim für iOS-PWA-Polling anlegen (gleiche Lebensdauer wie Token)
   if (claimId) {
-    await kv.setItem(`authclaim:${claimId}`, { status: 'pending' }, { ttl: 15 * 60 })
+    await kv.setItem(`authclaim:${claimId}`, { status: 'pending' }, { ttl: LOGIN_LINK_MINUTES * 60 })
   }
 
-  // 5. Magic Link senden
+  // 4. Magic Link senden
   const magicLinkBase = `${runtimeConfig.public.siteUrl}/magic-link/${token}`
   const params = new URLSearchParams()
   if (redirectParam) params.set('redirect', redirectParam)
@@ -85,7 +77,7 @@ export default defineEventHandler(async (event) => {
     ? `${magicLinkBase}?${params.toString()}`
     : magicLinkBase
 
-  const emailProps = { firstName: user.firstName, magicLink, expiryMinutes: 15 }
+  const emailProps = { firstName: user.firstName, magicLink, expiryMinutes: LOGIN_LINK_MINUTES }
   const { html } = await renderEmailComponent('LoginEmail', emailProps, { pretty: true })
   const { text = '' } = await renderEmailComponent('LoginEmail', emailProps, { plainText: true })
 

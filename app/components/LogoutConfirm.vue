@@ -77,19 +77,8 @@ async function confirm() {
     destructive
     :loading="loading"
     :cancel-disabled="endingSession"
+    :problem="problem"
     :return-focus="returnFocus"
     @confirm="confirm"
-  >
-    <template
-      v-if="problem"
-      #default
-    >
-      <p
-        role="alert"
-        class="mt-2 text-sm font-medium text-(--status-negative)"
-      >
-        {{ problem }}
-      </p>
-    </template>
-  </AppConfirm>
+  />
 </template>

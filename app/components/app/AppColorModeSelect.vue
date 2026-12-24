@@ -14,7 +14,6 @@ const OPTIONS = [
 ]
 
 const colorMode = useColorMode()
-const name = useId()
 
 // Nicht `colorMode.unknown` allein: Es kann schon vor der Hydration dieser Seite umspringen.
 const mounted = ref(import.meta.client && !useNuxtApp().isHydrating)
@@ -22,6 +21,11 @@ onMounted(() => {
   mounted.value = true
 })
 const isKnown = computed(() => mounted.value && !colorMode.unknown)
+
+const selected = computed({
+  get: () => isKnown.value ? colorMode.preference : null,
+  set: preference => preference && choose(preference),
+})
 
 function choose(preference: string) {
   colorMode.preference = preference
@@ -46,47 +50,21 @@ if (import.meta.server) {
 </script>
 
 <template>
-  <div
-    role="radiogroup"
-    aria-label="Darstellung"
-    class="flex shrink-0 rounded-md bg-accented p-0.75 dark:bg-muted"
+  <AppSegmentedControl
+    v-model="selected"
+    label="Darstellung"
+    :options="OPTIONS"
+    class="shrink-0"
     :class="{ 'is-unknown': !isKnown }"
-  >
-    <label
-      v-for="option in OPTIONS"
-      :key="option.value"
-      :data-value="option.value"
-      class="option relative flex h-9.5 grow cursor-pointer items-center justify-center rounded-sm px-2.25 text-sm font-semibold text-muted transition-colors hover:text-default has-focus-visible:outline-2 has-focus-visible:outline-primary"
-    >
-      <!-- `autocomplete`: Firefox stellt sonst beim Neuladen eine alte Auswahl her. -->
-      <input
-        type="radio"
-        class="sr-only"
-        autocomplete="off"
-        :name="name"
-        :value="option.value"
-        :checked="isKnown && colorMode.preference === option.value"
-        @change="choose(option.value)"
-      >
-      {{ option.label }}
-    </label>
-  </div>
+  />
 </template>
 
 <style scoped>
-.option:has(:checked),
-:root[data-color-preference='system'] .is-unknown .option[data-value='system'],
-:root[data-color-preference='light'] .is-unknown .option[data-value='light'],
-:root[data-color-preference='dark'] .is-unknown .option[data-value='dark'] {
-  background-color: var(--ui-bg);
+:root[data-color-preference='system'] .is-unknown :deep([data-value='system']),
+:root[data-color-preference='light'] .is-unknown :deep([data-value='light']),
+:root[data-color-preference='dark'] .is-unknown :deep([data-value='dark']) {
+  background-color: var(--selected-bg);
   color: var(--ui-text);
   box-shadow: var(--selected-shadow);
-}
-
-.dark .option:has(:checked),
-.dark[data-color-preference='system'] .is-unknown .option[data-value='system'],
-.dark[data-color-preference='light'] .is-unknown .option[data-value='light'],
-.dark[data-color-preference='dark'] .is-unknown .option[data-value='dark'] {
-  background-color: var(--ui-border-accented);
 }
 </style>

@@ -183,7 +183,7 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
         v-if="event && !hasOwnLink(type)"
         class="text-sm text-muted"
       >
-        Aus LADV importiert. Was du hier änderst, bleibt beim nächsten Abgleich erhalten.
+        Aus LADV importiert. Was du hier änderst, bleibt beim nächsten LADV-Sync erhalten.
       </p>
 
       <div>

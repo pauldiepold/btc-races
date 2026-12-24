@@ -189,12 +189,14 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
-/* Gewähltes Feld einer Auswahl (`AppColorModeSelect`) */
+/* Gewähltes Feld eines Umschalters (`AppSegmentedControl`) */
 :root {
+  --selected-bg: var(--ui-bg);
   --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
 }
 
 .dark {
+  --selected-bg: var(--ui-border-accented);
   --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }
 

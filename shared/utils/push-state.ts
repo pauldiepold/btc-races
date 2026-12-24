@@ -26,3 +26,17 @@ export function devicePushState(push: {
   if (!push.subscribed || !push.granted) return 'off'
   return push.serverMissing ? 'disconnected' : 'on'
 }
+
+/**
+ * Push als letzter Schritt nach dem Installieren: `todo` führt zu den Einstellungen, `null`
+ * heißt keine Zeile (Gäste). Der Abgleich mit dem Server ändert nichts, bis er scheitert.
+ */
+export function pushAfterInstall({ loggedIn, state, enabled }: {
+  loggedIn: boolean
+  state: DevicePushState
+  /** Der Browser ist angemeldet und darf Mitteilungen zeigen. */
+  enabled: boolean
+}): 'todo' | 'done' | null {
+  if (!loggedIn) return null
+  return state === 'on' || (state === 'busy' && enabled) ? 'done' : 'todo'
+}

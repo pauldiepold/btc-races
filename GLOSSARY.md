@@ -14,9 +14,11 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Mitgliedsstatus** *(`membershipStatus`)* — diskriminiert, ob ein Mitglied aktuell zum Verein gehört. Zwei Werte: `active`, `inactive`. Wird ausschließlich vom Campai-Sync gesetzt; neu angelegte Rows starten auf `inactive`.
 
-**Aktives Mitglied** — ein Mitglied, das beim letzten Campai-Sync in der Aktiv-Liste von Campai stand.
+**Aktives Mitglied** — ein Mitglied, das der Campai-Sync in der Aktiv-Liste von Campai gefunden und seitdem nicht deaktiviert hat. Meist stand es auch beim letzten Sync darin. Hat dabei die **Notbremse** gegriffen, bleibt es aktiv, obwohl es fehlt.
 
-**Inaktives Mitglied** — ein Mitglied, das beim letzten Campai-Sync *nicht* mehr in der Aktiv-Liste stand (Vereinsaustritt o. ä.). Zwei harte Domain-Konsequenzen: kein App-Zugang (der Login wird abgewiesen) und keinerlei Notifications — weder E-Mail noch Push. Das „keine Notifications"-Versprechen gilt ausnahmslos für jeden Notification-Typ, auch admin-gerichtete. Wird ein Mitglied später wieder aktiv, laufen Zugang und Notifications automatisch erneut an — es gibt keinen separaten Reaktivierungs-Schritt.
+**Inaktives Mitglied** — ein Mitglied, das der Campai-Sync deaktiviert hat, weil es *nicht* mehr in der Aktiv-Liste stand (Vereinsaustritt o. ä.). Zwei harte Domain-Konsequenzen: kein App-Zugang (der Login wird abgewiesen) und keinerlei Notifications — weder E-Mail noch Push. Das „keine Notifications"-Versprechen gilt ausnahmslos für jeden Notification-Typ, auch admin-gerichtete. Wird ein Mitglied später wieder aktiv, laufen Zugang und Notifications automatisch erneut an — es gibt keinen separaten Reaktivierungs-Schritt.
+
+**Notbremse** — Schutz im Campai-Sync vor einer unvollständigen Aktiv-Liste: Fehlen darin mehr als 10 % der aktiven Mitglieder, deaktiviert der Sync niemanden. Anlegen und Aktualisieren laufen weiter. Nur Superuser können sie übergehen, bis zu der Anzahl, die sie bestätigt haben. Liefert Campai gar keine Mitglieder, ändert der Sync nichts, das lässt sich nicht übergehen.
 
 ## Event-Typ
 
@@ -66,6 +68,8 @@ Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin,
 - `competition`: `registered ↔ maybe ↔ no`
 - `training` / `social`: `yes ↔ maybe ↔ no`
 
+**Gültige Anmeldung** — Status `registered`, `yes` oder `maybe` (`VALID_REGISTRATION_STATUSES`), auch bei vergangenen Events. Nur diese zählen in der Mitglieder-Liste.
+
 Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registered`, sonst → `yes`.
 
 **Zusage** — eine Anmeldung mit dem Status `yes` („Ja“) oder `registered` („Angemeldet“). `maybe` ist keine. Sie gilt ab dem letzten Wechsel in diesen Status: Wer ab- und wieder zusagt, sagt neu zu. Wer sie eingetragen hat, Mitglied oder Admin, macht keinen Unterschied.
@@ -76,7 +80,7 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand). Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
 
-**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (Coach-Ansicht, Event-Detailseite, Eventliste).
+**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (LADV-Todos in der Verwaltung, Profil, Coach-Ansicht, Event-Detailseite, Eventliste).
 
 **LADV-Meldestatus** — was ein Mitglied über seine eigene Anmeldung bei LADV wissen muss: gemeldet, noch nicht gemeldet, Änderung offen oder Abmeldung offen. Ergibt sich aus dem Vergleich von **Wunschstand** und **LADV-Stand**.
 _Avoid_: „LADV-Stand“, wenn der Vergleich gemeint ist.

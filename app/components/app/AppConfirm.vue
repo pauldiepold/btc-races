@@ -16,6 +16,7 @@ const {
   destructive = false,
   loading = false,
   cancelDisabled = false,
+  problem = undefined,
   returnFocus = undefined,
 } = defineProps<{
   title: string
@@ -26,6 +27,8 @@ const {
   destructive?: boolean
   loading?: boolean
   cancelDisabled?: boolean
+  /** Warum es nicht geklappt hat. Die Rückfrage bleibt dafür offen. */
+  problem?: string
   /** Siehe `AppSheet`. */
   returnFocus?: () => HTMLElement | null | undefined
 }>()
@@ -43,10 +46,17 @@ const open = defineModel<boolean>('open', { default: false })
     :return-focus="returnFocus"
   >
     <template
-      v-if="$slots.default"
+      v-if="$slots.default || problem"
       #default
     >
       <slot />
+      <p
+        v-if="problem"
+        role="alert"
+        class="mt-2 text-sm font-medium text-(--status-negative)"
+      >
+        {{ problem }}
+      </p>
     </template>
     <template #footer>
       <UButton

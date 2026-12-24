@@ -1,17 +1,7 @@
 import { db } from 'hub:db'
+import type { SyncLadvEventsResult } from '~~/shared/types/system'
 import { applyLadvSync, loadEventsForLadvSync } from '../events'
 import { LadvService } from '../external-apis/ladv/ladv.service'
-
-export type SyncLadvEventsResult = {
-  result: string
-  stats: {
-    synced: number
-    updated: number
-    cancelled: number
-    errors: number
-    duration: string
-  }
-}
 
 export async function runSyncLadvEvents(): Promise<SyncLadvEventsResult> {
   console.log('🔄 Starting LADV events sync...')

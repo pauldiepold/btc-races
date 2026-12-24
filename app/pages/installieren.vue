@@ -1,235 +1,195 @@
 <script setup lang="ts">
 import type { Platform } from '~~/shared/types/platform'
+import { pushAfterInstall } from '~~/shared/utils/push-state'
 
-definePageMeta({
-  title: 'App installieren',
-  colorMode: 'dark',
-})
+definePageMeta({ title: 'App installieren', layout: 'subpage' })
 
 useSeoMeta({
-  title: 'App installieren',
+  title: 'App installieren | Berlin Track Club',
   description: 'So installierst du die Berlin-Track-Club-App auf deinem Smartphone oder Desktop.',
 })
 
+const PLATFORMS: { value: Platform, label: string, icon: string }[] = [
+  { value: 'ios', label: 'iPhone', icon: 'i-ph-apple-logo' },
+  { value: 'android', label: 'Android', icon: 'i-ph-android-logo' },
+  { value: 'desktop', label: 'Desktop', icon: 'i-ph-desktop' },
+]
+
+const STEPS: Record<Platform, { icon: string, text: string }[]> = {
+  ios: [
+    { icon: 'i-ph-compass', text: 'Öffne events.berlin-track-club.de in Safari.' },
+    { icon: 'i-ph-share-fat', text: 'Tippe unten in der Leiste auf das Teilen-Symbol.' },
+    { icon: 'i-ph-plus-square', text: 'Wähle „Zum Home-Bildschirm" aus der Liste.' },
+    { icon: 'i-ph-check-circle', text: 'Tippe oben rechts auf „Hinzufügen".' },
+    { icon: 'i-ph-house', text: 'Öffne die App über das neue Icon auf dem Home-Bildschirm.' },
+  ],
+  android: [
+    { icon: 'i-ph-globe', text: 'Öffne events.berlin-track-club.de in Chrome.' },
+    { icon: 'i-ph-dots-three-vertical', text: 'Tippe oben rechts auf das Menü (⋮).' },
+    { icon: 'i-ph-download-simple', text: 'Wähle „App installieren" bzw. „Zum Startbildschirm hinzufügen".' },
+    { icon: 'i-ph-house', text: 'Öffne die App über das neue Icon auf dem Startbildschirm.' },
+  ],
+  desktop: [
+    { icon: 'i-ph-globe', text: 'Öffne events.berlin-track-club.de in Chrome oder Edge.' },
+    { icon: 'i-ph-download-simple', text: 'Klicke rechts in der Adressleiste auf das Installations-Symbol.' },
+    { icon: 'i-ph-check-circle', text: 'Bestätige mit „Installieren".' },
+  ],
+}
+
+const { loggedIn } = useUserSession()
+const back = useBackLink(() => loggedIn.value ? { to: '/profil', label: 'Profil' } : { to: '/', label: 'Events' })
 const push = usePushNotifications()
-const activeTab = ref<Platform>('ios')
-const platformReady = ref(false)
-const pushReady = ref(false)
 
-onMounted(async () => {
-  activeTab.value = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
-  platformReady.value = true
-  try {
-    await push.init({ reconcile: true })
-  }
-  finally {
-    pushReady.value = true
-  }
+// Der Server erkennt das Gerät am User-Agent, der Browser übernimmt das Ergebnis beim Hydrieren.
+const detected = useState<Platform>('device-platform', () => import.meta.server
+  ? detectPlatform(useRequestHeader('user-agent') ?? '')
+  : detectPlatform(navigator.userAgent, navigator.maxTouchPoints))
+const platform = ref(detected.value)
+const steps = computed(() => STEPS[platform.value])
+
+// Installierte App und Push kennt nur der Browser. Bis zum Einhängen gilt, was der Server gezeigt hat.
+const mounted = ref(import.meta.client && !useNuxtApp().isHydrating)
+const isInstalled = computed(() => mounted.value && push.isInstalledPwa.value)
+const pushStep = computed(() => pushAfterInstall({
+  loggedIn: loggedIn.value,
+  state: mounted.value ? push.state.value : 'unknown',
+  enabled: push.isPushOn.value,
+}))
+
+onMounted(() => {
+  // Ein iPad meldet sich als Mac, das erkennt erst der Browser an den Touch-Punkten.
+  const actual = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
+  if (actual !== detected.value) detected.value = platform.value = actual
+  mounted.value = true
+  push.init({ reconcile: true })
 })
 
-const pushActive = computed(() => push.isPushChannelAvailable.value)
-
-const tabs = [
-  { label: 'iPhone / iPad', value: 'ios', icon: 'i-ph-apple-logo' },
-  { label: 'Android', value: 'android', icon: 'i-ph-android-logo' },
-  { label: 'Desktop', value: 'desktop', icon: 'i-ph-desktop' },
-]
-
-const iosSteps = [
-  { icon: 'i-ph-compass', text: 'Öffne events.berlin-track-club.de in Safari.' },
-  { icon: 'i-ph-share-fat', text: 'Tippe unten in der Leiste auf das Teilen-Symbol.' },
-  { icon: 'i-ph-plus-square', text: 'Wähle „Zum Home-Bildschirm" aus der Liste.' },
-  { icon: 'i-ph-check-circle', text: 'Tippe oben rechts auf „Hinzufügen".' },
-  { icon: 'i-ph-house', text: 'Öffne die App über das neue Icon auf dem Home-Bildschirm.' },
-]
-
-const androidSteps = [
-  { icon: 'i-ph-globe', text: 'Öffne events.berlin-track-club.de in Chrome.' },
-  { icon: 'i-ph-dots-three-vertical', text: 'Tippe oben rechts auf das Menü (⋮).' },
-  { icon: 'i-ph-download-simple', text: 'Wähle „App installieren" bzw. „Zum Startbildschirm hinzufügen".' },
-  { icon: 'i-ph-house', text: 'Öffne die App über das neue Icon auf dem Startbildschirm.' },
-]
-
-const desktopSteps = [
-  { icon: 'i-ph-globe', text: 'Öffne events.berlin-track-club.de in Chrome oder Edge.' },
-  { icon: 'i-ph-download-simple', text: 'Klicke rechts in der Adressleiste auf das Installations-Symbol.' },
-  { icon: 'i-ph-check-circle', text: 'Bestätige mit „Installieren".' },
-]
-
-const steps = computed(() => {
-  if (activeTab.value === 'android') return androidSteps
-  if (activeTab.value === 'desktop') return desktopSteps
-  return iosSteps
-})
+const helpOpen = ref(false)
 </script>
 
 <template>
-  <UContainer class="py-10 lg:py-14 max-w-2xl">
-    <div class="mb-8">
-      <h1 class="font-display font-semibold text-highlighted text-2xl">
-        App installieren
-      </h1>
-      <p class="text-muted mt-2">
-        Installiere Berlin Track Club auf deinem Gerät — die App läuft dann im Vollbild,
-        mit eigenem Icon. Auf dem iPhone ist das Voraussetzung für Push-Benachrichtigungen.
-      </p>
-    </div>
-
-    <!-- Wird die Seite bereits aus der installierten App geöffnet -->
-    <UAlert
-      v-if="push.isInstalledPwa.value"
-      class="mb-6"
-      color="success"
-      variant="subtle"
-      icon="i-ph-check-circle-bold"
-      title="App ist bereits installiert"
-      description="Du nutzt Berlin Track Club gerade als installierte App — hier ist nichts weiter zu tun."
+  <div>
+    <AppTopBar
+      title="App installieren"
+      large-title
+      :back-label="back.label.value"
+      :back-to="back.to.value"
+      @back="back.goBack"
     />
 
-    <!-- Skeleton, bis die Plattform client-seitig erkannt ist (verhindert iOS-Flackern) -->
-    <div
-      v-if="!platformReady"
-      aria-hidden="true"
-    >
-      <USkeleton class="h-9 w-full" />
-      <div class="mt-6 space-y-3">
-        <div
-          v-for="i in 4"
-          :key="i"
-          class="flex items-start gap-3"
-        >
-          <USkeleton class="size-7 rounded-full shrink-0" />
-          <USkeleton class="h-5 flex-1 mt-1" />
-        </div>
-      </div>
-    </div>
-
-    <template v-else>
-      <UTabs
-        v-model="activeTab"
-        :items="tabs"
-        :content="false"
-        size="sm"
-        color="neutral"
-        class="w-full"
+    <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
+    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
+      <!-- Der Server kennt die installierte App nicht. Dort tauscht das CSS Anleitung und Meldung vom ersten Bild an. -->
+      <AppEmptyState
+        accent
+        icon="i-ph-check-circle"
+        title="Die App ist schon installiert"
+        description="Du nutzt sie gerade."
+        :class="{ 'not-[@media(display-mode:standalone)]:hidden': !isInstalled }"
       />
 
-      <div class="mt-6 space-y-5">
-        <!-- iOS: Hinweis auf In-App-Browser -->
-        <UAlert
-          v-if="activeTab === 'ios'"
-          color="warning"
-          variant="subtle"
-          icon="i-ph-warning-bold"
-          title="Wichtig: in Safari öffnen"
-          description="Öffne die Seite direkt in Safari — nicht im eingebauten Browser von WhatsApp, Instagram & Co. Tippe dort auf „•••“ oder das Teilen-Menü und wähle „In Safari öffnen“. Aus einem In-App-Browser entsteht sonst nur ein Lesezeichen statt der App."
+      <div
+        v-if="!isInstalled"
+        class="px-4 pb-6 [@media(display-mode:standalone)]:hidden"
+      >
+        <p class="pt-3 text-muted">
+          Im Vollbild, mit eigenem Icon. Auf dem iPhone gibt es Push nur in der installierten App.
+        </p>
+
+        <AppSegmentedControl
+          v-model="platform"
+          label="Gerät"
+          :options="PLATFORMS"
+          class="mt-4 *:h-10 *:flex-1"
         />
 
-        <!-- Schritte (plattformabhängig) -->
-        <ol class="space-y-3">
+        <div
+          v-if="platform === 'ios'"
+          class="mt-4 flex gap-2.5 rounded-sm bg-(--status-tentative-bg) px-3.5 py-3 text-sm"
+        >
+          <UIcon
+            name="i-ph-compass"
+            class="mt-px size-5 shrink-0 text-(--status-tentative)"
+          />
+          <div class="min-w-0">
+            <p class="font-semibold text-(--status-tentative)">
+              Das geht nur in Safari
+            </p>
+            <p>Kommst du aus WhatsApp oder Instagram, tippe auf „•••“ und dann „In Safari öffnen“.</p>
+          </div>
+        </div>
+
+        <ol class="mt-5">
           <li
-            v-for="(step, i) in steps"
-            :key="i"
-            class="flex items-start gap-3"
+            v-for="(step, index) in steps"
+            :key="step.text"
+            class="relative flex gap-3.5 pb-5 last:pb-0"
           >
-            <span class="shrink-0 size-7 rounded-full bg-primary/15 text-primary text-sm font-semibold flex items-center justify-center">
-              {{ i + 1 }}
-            </span>
-            <div class="flex items-center gap-2 pt-0.5">
-              <UIcon
-                :name="step.icon"
-                class="size-5 text-muted shrink-0"
-              />
-              <span class="text-sm text-highlighted">{{ step.text }}</span>
-            </div>
+            <!-- Linie zum nächsten Schritt -->
+            <span
+              v-if="index < steps.length - 1"
+              aria-hidden="true"
+              class="absolute top-9 bottom-0 left-4.25 w-px bg-(--ui-border-accented)"
+            />
+            <span
+              aria-hidden="true"
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--accent-bg) font-display font-bold text-(--accent-text)"
+            >{{ index + 1 }}</span>
+            <span class="min-w-0 flex-1 pt-1.5 wrap-anywhere">{{ step.text }}</span>
+            <UIcon
+              :name="step.icon"
+              class="mt-1.5 size-6 shrink-0 text-muted"
+            />
           </li>
         </ol>
-
-        <!-- iOS: Erfolgskontrolle + Fehler melden -->
-        <div
-          v-if="activeTab === 'ios'"
-          class="rounded-sm border border-default bg-muted p-4 space-y-2"
-        >
-          <p class="text-sm text-highlighted font-medium">
-            Hat es geklappt?
-          </p>
-          <p class="text-sm text-muted">
-            Wenn die App vom Home-Bildschirm im Vollbild <strong>ohne Safari-Adressleiste</strong>
-            startet, ist sie richtig installiert. Öffnet sich stattdessen nur ein Lesezeichen
-            <em>mit</em> Adressleiste, hat die Installation nicht funktioniert.
-          </p>
-          <p class="text-sm text-muted">
-            Klappt es auch nach dem Weg über Safari nicht — meld dich kurz bei Paul,
-            am besten mit iOS-Version und iPhone-Modell. Dann kann er dem Fehler nachgehen.
-          </p>
-        </div>
       </div>
-    </template>
 
-    <!-- Abschluss: Push — Skeleton, bis der Push-Status (inkl. Server-Reconcile) feststeht -->
-    <USkeleton
-      v-if="!pushReady"
-      class="mt-8 h-32 w-full"
-    />
-
-    <!-- Push noch nicht aktiv -->
-    <div
-      v-else-if="!pushActive"
-      class="mt-8 rounded-sm border border-primary/30 bg-primary/10 p-4"
-    >
-      <div class="flex items-start gap-3">
-        <UIcon
-          name="i-ph-bell-ringing-bold"
-          class="size-5 text-primary shrink-0 mt-0.5"
+      <div
+        v-if="pushStep || (platform === 'ios' && !isInstalled)"
+        class="divide-y divide-accented border-y border-accented"
+        :class="{ '[@media(display-mode:standalone)]:hidden': !pushStep }"
+      >
+        <!-- Beide Fassungen sind gleich hoch, damit beim Umschalten nichts springt. -->
+        <AppListRow
+          v-if="pushStep === 'done'"
+          icon="i-ph-bell-ringing"
+          title="Push ist an"
+          description="Auf diesem Gerät"
         />
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-highlighted">
-            Letzter Schritt: Push aktivieren
-          </p>
-          <p class="text-sm text-muted mt-0.5">
-            Öffne die installierte App und aktiviere unter Profil → Benachrichtigungen
-            die Erinnerungen vor Meldefristen.
-          </p>
-        </div>
+        <AppListRow
+          v-else-if="pushStep === 'todo'"
+          icon="i-ph-bell"
+          title="Danach Push einschalten"
+          description="In der App unter Benachrichtigungen"
+          to="/profil/benachrichtigungen"
+        />
+        <AppListRow
+          v-if="platform === 'ios' && !isInstalled"
+          icon="i-ph-question"
+          title="Oben steht noch eine Adresszeile?"
+          description="Dann ist es nur ein Lesezeichen. So geht’s"
+          aria-haspopup="dialog"
+          class="[@media(display-mode:standalone)]:hidden"
+          @click="helpOpen = true"
+        />
       </div>
-      <UButton
-        to="/profil/benachrichtigungen"
-        label="Benachrichtigungen"
-        color="primary"
-        variant="soft"
-        size="sm"
-        class="mt-3 ml-8"
-      />
     </div>
 
-    <!-- Push bereits aktiv -->
-    <div
-      v-else
-      class="mt-8 rounded-sm border border-success/30 bg-success/10 p-4"
+    <AppSheet
+      v-model:open="helpOpen"
+      title="Hat es geklappt?"
     >
-      <div class="flex items-start gap-3">
-        <UIcon
-          name="i-ph-check-circle-bold"
-          class="size-5 text-success shrink-0 mt-0.5"
-        />
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-highlighted">
-            Push ist aktiviert
-          </p>
-          <p class="text-sm text-muted mt-0.5">
-            Du erhältst Push-Benachrichtigungen auf diesem Gerät — welche das sind,
-            kannst du jederzeit anpassen.
-          </p>
-        </div>
+      <div class="space-y-3">
+        <p>
+          Wenn die App vom Home-Bildschirm im Vollbild <strong>ohne Safari-Adressleiste</strong>
+          startet, ist sie richtig installiert. Öffnet sich stattdessen nur ein Lesezeichen
+          <em>mit</em> Adressleiste, hat die Installation nicht funktioniert.
+        </p>
+        <p>
+          Klappt es auch nach dem Weg über Safari nicht — meld dich kurz bei Paul,
+          am besten mit iOS-Version und iPhone-Modell. Dann kann er dem Fehler nachgehen.
+        </p>
       </div>
-      <UButton
-        to="/profil/benachrichtigungen"
-        label="Benachrichtigungen"
-        color="primary"
-        variant="soft"
-        size="sm"
-        class="mt-3 ml-8"
-      />
-    </div>
-  </UContainer>
+    </AppSheet>
+  </div>
 </template>

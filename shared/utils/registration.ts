@@ -22,6 +22,9 @@ export function isCommitment(before: RegistrationStatus | null, after: Registrat
 /** Wen Nachrichten zu Änderung, Absage und Wiederaufnahme eines Events erreichen. */
 export const NOTIFIED_STATUSES: readonly RegistrationStatus[] = ['registered', 'yes', 'maybe']
 
+/** Gültige Anmeldung (Glossar): alles außer „Abgemeldet“ und „Nicht dabei“. */
+export const VALID_REGISTRATION_STATUSES: readonly RegistrationStatus[] = ['registered', 'yes', 'maybe']
+
 /** Meldungen der Anmelde-Sperre — Server wirft sie, die UI erkennt sie daran wieder. */
 export const REGISTRATION_LOCK_MESSAGES = {
   event_past: 'Das Event ist vorbei. Anmelden und Ändern ist nicht mehr möglich.',

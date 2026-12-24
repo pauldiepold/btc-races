@@ -73,6 +73,12 @@ export default defineNuxtConfig({
     '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
+    '/admin': { redirect: '/admin/ladv-todos' },
+    '/admin/sync': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/admin/avatare': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/superuser': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/superuser/members': { redirect: { to: '/admin/mitglieder', statusCode: 301 } },
+    '/superuser/notifications': { redirect: { to: '/admin/versand', statusCode: 301 } },
   },
 
   compatibilityDate: '2025-12-29',
@@ -139,6 +145,9 @@ export default defineNuxtConfig({
     cssLayer: 'base',
     clientBundle: {
       scan: true,
+      // Ohne das Paket ihrer Sammlung ließe der Scan sie still weg, und Gäste bekommen sie nicht
+      // nachgeladen: `/api/_nuxt_icon` antwortet ohne Session mit 401. So bricht der Build ab.
+      icons: ['simple-icons:instagram', 'simple-icons:github'],
     },
     customCollections: [{
       prefix: 'btc',

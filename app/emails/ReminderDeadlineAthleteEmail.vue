@@ -1,64 +1,45 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
-import DisciplineList from './components/DisciplineList.vue'
-
-import type { EventType } from '~~/shared/utils/registration'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailRow from './components/EmailRow.vue'
+import EmailDisciplines from './components/EmailDisciplines.vue'
+import { emailGreeting } from '~~/shared/utils/email-texts'
 import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
 
-interface Props {
+const { firstName, registrationDeadline } = defineProps<{
   firstName?: string
+  disciplines?: DisciplineStatusItem[]
+  registrationDeadline?: string
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
   eventLink?: string
-  disciplines?: DisciplineStatusItem[]
-  eventType?: EventType
-}
+}>()
 
-const {
-  firstName,
-  eventName,
-  eventDate,
-  eventLocation,
-  registrationDeadline,
-  eventVenue,
-  eventLink,
-  disciplines,
-  eventType,
-} = defineProps<Props>()
+const intro = `${emailGreeting(firstName)} bis ${registrationDeadline} kannst du deine Anmeldung noch ändern.`
 </script>
 
 <template>
   <EmailLayout
-    header-title="Meldefrist endet bald"
-    show-unsubscribe
+    image="frist"
+    title="Meldefrist endet bald"
+    :intro="intro"
+    button-text="Anmeldung ansehen"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      die Meldefrist für <strong>{{ eventName }}</strong> endet am <strong>{{ registrationDeadline }}</strong>. Falls du deine Meldung noch anpassen willst, tu das jetzt.
-    </EmailText>
-
-    <DisciplineList
-      heading="Deine Disziplinen"
-      :items="disciplines"
-      show-status
-    />
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
     />
+    <EmailDisciplines :items="disciplines" />
+    <EmailRow
+      v-if="registrationDeadline"
+      label="Meldefrist"
+    >
+      {{ registrationDeadline }}
+    </EmailRow>
   </EmailLayout>
 </template>

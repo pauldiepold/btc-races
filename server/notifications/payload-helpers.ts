@@ -1,5 +1,5 @@
 import { encodeEventId } from '~~/server/utils/sqids'
-import { formatEventDate, formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
+import { formatEventDay, formatEventPeriod } from '~~/shared/utils/events'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
@@ -14,6 +14,18 @@ interface EventPayloadInput {
   registrationDeadline: string | null
 }
 
+/** Termin für E-Mails und Pushes, auch in `event_changed`. */
+export function eventDateFields(event: Pick<EventPayloadInput, 'date' | 'endDate'>) {
+  const period = formatEventPeriod(event) ?? undefined
+  return {
+    eventDate: period ?? formatEventDay(event.date) ?? undefined,
+    // Für das Datumsblatt in der E-Mail
+    eventStart: event.date ?? undefined,
+    // Nur beim mehrtägigen Event. Pushes nennen sonst kein Datum.
+    eventPeriod: period,
+  }
+}
+
 /**
  * Standard-Felder, die in fast allen Event-bezogenen Notification-Payloads gleich aussehen.
  */
@@ -21,11 +33,9 @@ export function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string) {
   return {
     eventName: dbEvent.name,
     eventType: dbEvent.type,
-    eventDate: formatEventDays(dbEvent) ?? undefined,
-    // Nur beim mehrtägigen Event. Pushes nennen sonst kein Datum.
-    eventPeriod: formatEventPeriod(dbEvent) ?? undefined,
+    ...eventDateFields(dbEvent),
     eventLocation: dbEvent.location ?? undefined,
-    registrationDeadline: formatEventDate(dbEvent.registrationDeadline) ?? undefined,
+    registrationDeadline: formatEventDay(dbEvent.registrationDeadline) ?? undefined,
     eventLink: `${siteUrl}/${encodeEventId(dbEvent.id)}`,
   }
 }

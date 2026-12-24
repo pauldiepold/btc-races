@@ -70,6 +70,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // Schriften und Bilder der E-Mails: Webmail lädt Schriften nur mit CORS-Freigabe.
+    '/email/**': { cors: true },
     '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },

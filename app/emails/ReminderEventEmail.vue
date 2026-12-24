@@ -1,53 +1,37 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
-import DisciplineList from './components/DisciplineList.vue'
-import type { EventType } from '~~/shared/utils/registration'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailDisciplines from './components/EmailDisciplines.vue'
+import { emailGreeting } from '~~/shared/utils/email-texts'
 import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
 
-interface Props {
+const { firstName } = defineProps<{
   firstName?: string
+  disciplines?: DisciplineStatusItem[]
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
   eventLink?: string
-  eventType?: EventType
-  disciplines?: DisciplineStatusItem[]
-}
+}>()
 
-const { eventType, disciplines } = defineProps<Props>()
+const intro = `${emailGreeting(firstName)} hier noch mal alles Wichtige auf einen Blick.`
 </script>
 
 <template>
   <EmailLayout
-    header-title="Es geht los"
-    show-unsubscribe
+    image="termin"
+    title="In zwei Tagen geht’s los"
+    :intro="intro"
+    button-text="Event ansehen"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      <strong>{{ eventName }}</strong> findet in zwei Tagen statt.
-    </EmailText>
-
-    <DisciplineList
-      heading="Deine Disziplinen"
-      :items="disciplines"
-      show-status
-    />
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
     />
+    <EmailDisciplines :items="disciplines" />
   </EmailLayout>
 </template>

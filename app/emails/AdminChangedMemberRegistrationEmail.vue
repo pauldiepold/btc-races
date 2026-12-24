@@ -1,56 +1,34 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
+import EmailEvent from './components/EmailEvent.vue'
+import { emailGreeting } from '~~/shared/utils/email-texts'
 
-import type { EventType } from '~~/shared/utils/registration'
-
-interface Props {
+const { firstName, adminName } = defineProps<{
   firstName?: string
   adminName?: string
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
   eventLink?: string
-  eventType?: EventType
-}
+}>()
 
-const {
-  firstName,
-  adminName,
-  eventName,
-  eventDate,
-  eventLocation,
-  registrationDeadline,
-  eventVenue,
-  eventLink,
-  eventType,
-} = defineProps<Props>()
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat deine Anmeldung geändert. Schau bitte kurz drüber.`
 </script>
 
 <template>
   <EmailLayout
-    header-title="Anmeldung geändert"
-    show-unsubscribe
+    image="aenderung"
+    title="Anmeldung geändert"
+    :intro="intro"
+    button-text="Anmeldung ansehen"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      {{ adminName ?? 'Ein Admin' }} hat deine Anmeldung für <strong>{{ eventName }}</strong> geändert. Bitte prüfe deinen aktuellen Anmeldestatus in der App.
-    </EmailText>
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
     />
   </EmailLayout>
 </template>

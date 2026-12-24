@@ -1,63 +1,38 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
-import DisciplineList from './components/DisciplineList.vue'
-import type { EventType } from '~~/shared/utils/registration'
-import { getEventTypeLabel } from '~~/shared/utils/registration'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailDisciplines from './components/EmailDisciplines.vue'
+import { emailGreeting } from '~~/shared/utils/email-texts'
 
-interface Props {
+const { firstName, adminName } = defineProps<{
   firstName?: string
   adminName?: string
+  disciplines?: string[]
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
   eventLink?: string
-  eventType?: EventType
-  disciplines?: string[]
-}
+}>()
 
-const { adminName, eventType, disciplines } = defineProps<Props>()
-
-const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'ladv'))
-const isNeuterType = computed(() => eventTypeCapabilities[eventType ?? 'ladv'].grammaticalGender === 'n')
-const disciplineItems = computed(() => (disciplines ?? []).map(label => ({ label })))
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat deine Meldung zurückgezogen. Fragen? Wende dich an das Trainer-Team.`
 </script>
 
 <template>
   <EmailLayout
-    header-title="LADV-Meldung zurückgezogen"
-    show-unsubscribe
+    image="absage"
+    title="LADV-Meldung zurückgezogen"
+    :intro="intro"
+    button-text="Event ansehen"
+    :button-href="eventLink"
+    quiet
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      {{ adminName ?? 'Ein Admin' }} hat deine LADV-Meldung für <strong>{{ eventName }}</strong> zurückgezogen. Du bist damit nicht mehr für {{ isNeuterType ? 'dieses' : 'diesen' }} {{ eventLabel }} gemeldet.
-    </EmailText>
-
-    <DisciplineList
-      heading="Du warst gemeldet für"
-      :items="disciplineItems"
-    />
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
     />
-
-    <EmailText>
-      Bei Fragen wende dich an das Trainer-Team.
-    </EmailText>
+    <EmailDisciplines :items="disciplines" />
   </EmailLayout>
 </template>

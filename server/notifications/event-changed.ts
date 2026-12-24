@@ -1,9 +1,10 @@
 import type { schema } from 'hub:db'
 import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
+import { eventDateFields } from './payload-helpers'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/deadlines'
-import { formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
+import { formatEventDays } from '~~/shared/utils/events'
 import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
@@ -61,7 +62,8 @@ export async function notifyEventChanged(
       eventName: eventAfter.name,
       eventType: eventAfter.type,
       eventLink: `${siteUrl}/${encodeEventId(eventAfter.id)}`,
-      eventPeriod: formatEventPeriod(eventAfter) ?? undefined,
+      ...eventDateFields(eventAfter),
+      eventLocation: eventAfter.location ?? undefined,
       changes,
     },
     eventId: eventAfter.id,

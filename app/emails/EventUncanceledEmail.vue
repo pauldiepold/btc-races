@@ -1,49 +1,36 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
-import type { EventType } from '~~/shared/utils/registration'
-import { getEventTypeLabel } from '~~/shared/utils/registration'
+import EmailEvent from './components/EmailEvent.vue'
+import { emailGreeting } from '~~/shared/utils/email-texts'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
 
-interface Props {
+const { firstName, adminName } = defineProps<{
   firstName?: string
   adminName?: string
+  eventType?: EventType
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
   eventLink?: string
-  eventType?: EventType
-}
+}>()
 
-const { eventType } = defineProps<Props>()
-
-const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'competition'))
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat die Absage zurückgenommen.`
 </script>
 
 <template>
   <EmailLayout
-    :header-title="`${eventLabel} findet doch statt`"
-    show-unsubscribe
+    image="haken"
+    :title="`${getEventTypeLabel(eventType ?? 'competition')} findet doch statt`"
+    :intro="intro"
+    button-text="Event ansehen"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      {{ adminName }} hat <strong>{{ eventName }}</strong> reaktiviert. Das Event findet wie geplant statt.
-    </EmailText>
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
     />
   </EmailLayout>
 </template>

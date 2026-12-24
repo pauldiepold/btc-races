@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EmailButton from './components/EmailButton.vue'
-import { eventPeriodSuffix } from '~~/shared/utils/events'
-import type { EventType } from '~~/shared/utils/registration'
-import { getEventTypeLabel } from '~~/shared/utils/registration'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailRow from './components/EmailRow.vue'
+import { changedFieldsText, emailGreeting } from '~~/shared/utils/email-texts'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
+import { COLOR } from './components/styles'
 
 type EventChangedField = 'date' | 'startTime' | 'location'
 
@@ -16,21 +15,22 @@ interface EventChange {
   label: string
 }
 
-interface Props {
+const { firstName, adminName, changes = [] } = defineProps<{
   firstName?: string
   adminName?: string
-  eventName?: string
-  eventPeriod?: string
-  eventLink?: string
-  changes?: EventChange[]
   eventType?: EventType
-}
+  changes?: EventChange[]
+  eventName?: string
+  eventDate?: string
+  eventStart?: string
+  eventLocation?: string
+  eventLink?: string
+}>()
 
-const { adminName, changes = [], eventType, eventPeriod } = defineProps<Props>()
-
-const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'competition'))
-
-const period = computed(() => eventPeriodSuffix(eventPeriod))
+const what = adminName
+  ? `${adminName} hat ${changedFieldsText(changes.map(change => change.field))} geändert.`
+  : 'laut LADV gibt es Änderungen.'
+const intro = `${emailGreeting(firstName)} ${what} Passt es für dich noch?`
 
 const EMPTY_PLACEHOLDER = '—'
 
@@ -57,91 +57,30 @@ function displayValue(field: EventChangedField, value: string | null): string {
   return value
 }
 
-const styles = {
-  changesBox: {
-    backgroundColor: '#fafafa',
-    border: '1px solid #e4e4e7',
-    borderRadius: '3px',
-    padding: '16px',
-    margin: '16px 0',
-  },
-  title: {
-    margin: '0 0 12px 0',
-    color: '#09090b',
-    fontSize: '16px',
-    fontWeight: '700' as const,
-    letterSpacing: '-0.01em',
-  },
-  row: {
-    margin: '6px 0',
-    color: '#18181b',
-    fontSize: '14px',
-    lineHeight: '1.5',
-  },
-  label: {
-    color: '#09090b',
-    fontWeight: '600' as const,
-  },
-  before: {
-    color: '#71717a',
-    textDecoration: 'line-through',
-  },
-  arrow: {
-    color: '#71717a',
-    margin: '0 6px',
-  },
-  after: {
-    color: '#18181b',
-    fontWeight: '600' as const,
-  },
-  buttonWrap: {
-    margin: '20px 0 0 0',
-  },
-}
+const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration: 'line-through' }
 </script>
 
 <template>
   <EmailLayout
-    :header-title="`${eventLabel} geändert`"
-    show-unsubscribe
+    image="aenderung"
+    :title="`${getEventTypeLabel(eventType ?? 'competition')} geändert`"
+    :intro="intro"
+    button-text="Event ansehen"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      <template v-if="adminName">
-        {{ adminName }} hat Details bei <strong>{{ eventName }}</strong>{{ period }} geändert. Bitte prüfe, ob du noch dabei sein kannst.
-      </template>
-      <template v-else>
-        Laut LADV haben sich Details bei <strong>{{ eventName }}</strong>{{ period }} geändert. Bitte prüfe, ob du noch dabei sein kannst.
-      </template>
-    </EmailText>
-
-    <ESection :style="styles.changesBox">
-      <EHeading :style="styles.title">
-        Änderungen
-      </EHeading>
-      <EText
-        v-for="change in changes"
-        :key="change.field"
-        :style="styles.row"
-      >
-        <span :style="styles.label">{{ change.label }}: </span>
-        <span :style="styles.before">{{ displayValue(change.field, change.before) }}</span>
-        <span :style="styles.arrow">→</span>
-        <span :style="styles.after">{{ displayValue(change.field, change.after) }}</span>
-      </EText>
-
-      <ESection
-        v-if="eventLink"
-        :style="styles.buttonWrap"
-      >
-        <EmailButton
-          :href="eventLink"
-          text="Zum Event"
-        />
-      </ESection>
-    </ESection>
+    <EmailEvent
+      :event-name="eventName"
+      :event-date="eventDate"
+      :event-start="eventStart"
+      :event-location="eventLocation"
+    />
+    <EmailRow
+      v-for="change in changes"
+      :key="change.field"
+      :label="change.label"
+    >
+      <span :style="before">{{ displayValue(change.field, change.before) }}</span>
+      → {{ displayValue(change.field, change.after) }}
+    </EmailRow>
   </EmailLayout>
 </template>

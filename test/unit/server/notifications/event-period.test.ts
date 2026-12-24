@@ -24,8 +24,8 @@ function pushBody(type: typeof NOTIFICATION_TYPES[number], endDate: string | nul
 
 describe('event notifications', () => {
   it('name the period of a multi-day event and the day of any other', () => {
-    expect(buildEventPayload(event, '')).toMatchObject({ eventDate: '1.–5. Mai 2026', registrationDeadline: '20.04.2026' })
-    expect(buildEventPayload({ ...event, endDate: null }, '').eventDate).toBe('01.05.2026')
+    expect(buildEventPayload(event, '')).toMatchObject({ eventDate: '1.–5. Mai 2026', eventStart: '2026-05-01', registrationDeadline: 'Mo, 20. Apr. 2026' })
+    expect(buildEventPayload({ ...event, endDate: null }, '').eventDate).toBe('Fr, 1. Mai 2026')
   })
 
   // Beiträge und Kommentare gehören nicht zu einem Termin.

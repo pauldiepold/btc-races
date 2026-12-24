@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { MEMBER_FILTERS, noMemberFilters, toggleMemberFilter, type MemberFilter, type MemberFilterKey } from '~~/shared/utils/member-filter'
-import { memberCountLabel } from '~~/shared/utils/member-list'
 
 /** Alle Filter der Mitglieder. Jede Änderung wirkt sofort auf die Liste dahinter. */
 const props = defineProps<{
@@ -17,9 +16,9 @@ const open = defineModel<boolean>('open', { required: true })
 const HALF_WIDTH: readonly MemberFilterKey[] = ['startpass', 'push']
 
 const countLabel = computed(() => {
-  if (props.count === null) return 'Mitglieder anzeigen'
-  // Ohne „gefunden“: Das wäre neben „Zurücksetzen“ bei 360 px zu lang.
-  return props.count ? `${memberCountLabel(props.count)} anzeigen` : 'Keine Mitglieder'
+  if (props.count === null) return 'Anzeigen'
+  // Nur die Zahl: Mit „Mitglieder“ ist der Text neben „Zurücksetzen“ bei 360 px zu lang.
+  return props.count ? `${props.count} anzeigen` : 'Keine Mitglieder'
 })
 </script>
 

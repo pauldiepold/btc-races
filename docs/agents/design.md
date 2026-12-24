@@ -9,7 +9,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 - **Die Hauptaktion ist immer erreichbar:** schwebend am unteren Rand oder im festen Fußbereich des Sheets.
 - **Zurück schließt zuerst das oberste Sheet.** Danach geht es zur vorigen Seite, an dieselbe Stelle.
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
-- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo und an leeren Listen. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. „Als Nächstes“ bei Meine Anmeldungen zeigt dasselbe Blatt. In der Beiträge-Liste sind kommende Blätter grau: In Listen steht wenig Farbe. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
+- **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo, an leeren Listen und in den Bahnen von `AppHeroPage`. Dazu kommen nur der gelbe Punkt für einen neuen Kommentar am Pfeil des Chats und das kurze Aufleuchten der Anmelde-Leiste nach einer Zusage. Auf der Event-Seite stehen auch das Datumsblatt und die Icons von Ort und Meldeschluss in Akzentfarbe; voll gelb ist das Blatt nur heute. „Als Nächstes“ bei Meine Anmeldungen zeigt dasselbe Blatt. In der Beiträge-Liste sind kommende Blätter grau: In Listen steht wenig Farbe. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Animationen antworten auf einen Tipp:** Sie laufen einmal, nie beim Laden oder dauerhaft, und verzögern weder Navigation noch Speichern. Möglichst nur `transform` und `opacity`. Bei „Bewegung reduzieren“ entfallen sie.
 - **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
@@ -38,6 +38,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Suchfeld in der Kopfleiste (mobil) | `AppTopBar` mit `v-model:search`; `openSearch` aus dem Slot `actions` |
 | Antippbare oder reine Info-Zeile | `AppListRow`; Trennlinien setzt die Umgebung. Ein Wert am Ende kommt in den Slot `trailing`, ein Bedienelement nur in Zeilen ohne `to` und `@click`. `external` öffnet einen neuen Tab, `icon-tone="accent"` färbt das Icon, `light` ist die leichtere Form für Aufzählungen von Links (Vorbild `EventDetails`). Ist nur ein Teil des Titels hervorgehoben, den Slot `title` nehmen |
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`, Buttons in den Slot. Leere Liste und keine Treffer mit `accent` (Icon auf zartgelber Fläche), bei Fehlern `role="alert"` und grau |
+| Seite mit einer einzigen Aussage (Fehlerseite, Login) | `AppHeroPage`: Laufbahnen, darin `sign` („404“), `icon` oder ohne beides das Logo, darunter Titel (die h1), Text und im Slot Felder und Buttons mit `h-12`. Die Bahnen sind reiner Schmuck, für Screenreader unsichtbar, und stehen still. Bei wenig Höhe und offener Tastatur werden sie kleiner. Den Platz darüber (`--app-top-bar-height` oder `AppTopBar`) bringt die Seite mit. Vorbild `app/error.vue` |
 | Alles, was sich über die Seite legt | `AppSheet`: mobil von unten, am Desktop Dialog |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` |
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
@@ -121,8 +122,12 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 - „Bewegung reduzieren“ regelt `main.css` für alle Animationen in CSS. Für `element.animate()` gilt das nicht, auch nicht für sanftes Scrollen aus dem Code. Dort vorher `prefersReducedMotion()` fragen (Vorbilder `MobileNavBar` und `glow` in `RegistrationBar`).
 - Klebt am Desktop etwas (`sticky`), muss es direkt in der Spalte liegen.
 - `sr-only`-Text in einer Liste braucht einen Vorfahren mit `relative`. Sonst wirkt `overflow-anchor: none` am Dokument in Chrome nicht.
-- `theme-color` folgt in `app.vue` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.
+- `theme-color` folgt in `useAppHead` der Darstellung. Ändert sich `--ui-bg`, dort und im Manifest nachziehen.
 - Schrift auf Gelb kommt für `UButton` und `UCheckbox` aus `app.config.ts`, sonst `text-on-primary`.
+
+**Fehlerseite**
+- `app/error.vue` ersetzt `app.vue` samt Layout. Sie lädt keine Daten, fragt keine Session ab und zeigt nie die Meldung aus `error`. Angaben im `head`, die überall gelten, gehören deshalb in `useAppHead`.
+- Eine unbekannte Adresse lädt der Browser auch aus der App heraus ganz neu, `history.state.back` ist dann leer. `hasPreviousPage` nimmt dafür den `referrer`.
 
 **Daten und Zurück**
 - Die Scroll-Position stimmt nur, wenn die Seite im ersten Render ihre volle Höhe hat. Dafür halten `useEventCache` und `useCachedList` die Daten vor.

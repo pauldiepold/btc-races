@@ -2,6 +2,13 @@ import { canOpenPath } from '~~/shared/utils/admin-pages'
 import { loginPath } from '~~/shared/utils/login-redirect'
 
 export default defineNuxtRouteMiddleware((to) => {
+  // Unbekannte Adressen: 404 statt Login, auch für Gäste
+  if (to.matched.length === 0) return
+
+  // Der erste Aufruf zeigt schon die Fehlerseite (`error.vue`). Fehlt dabei die Session, etwa weil
+  // die Datenbank nicht antwortet, führte die Weiterleitung sonst zum Login.
+  if ((import.meta.server || useNuxtApp().isHydrating) && useError().value) return
+
   const { loggedIn, user } = useUserSession()
 
   // Öffentlich zugängliche Seiten

@@ -1,13 +1,20 @@
-// null = kein Deadline-Check nötig → gibt immer false zurück
-// Vergleich tagesweise in Berliner Zeit: der gesamte Stichtag ist gültig.
+import type { EventDays } from './event-days'
+
 const berlinDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 
+// Kalendertag in Berlin, etwa „2026-05-08“.
+export function berlinDay(now: Date): string {
+  return berlinDateFormatter.format(now)
+}
+
+// null = kein Deadline-Check nötig → gibt immer false zurück
+// Vergleich tagesweise in Berliner Zeit: der gesamte Stichtag ist gültig.
 export function isDeadlineExpired(deadline: Date | string | null, now: Date = new Date()): boolean {
   if (deadline === null) return false
   const deadlineStr = typeof deadline === 'string'
     ? deadline.slice(0, 10)
-    : berlinDateFormatter.format(deadline)
-  const todayStr = berlinDateFormatter.format(now)
+    : berlinDay(deadline)
+  const todayStr = berlinDay(now)
   return todayStr > deadlineStr
 }
 
@@ -20,12 +27,26 @@ export function isWithinDeadlineWindow(
 ): boolean {
   if (deadline === null) return false
   const deadlineStr = deadline.slice(0, 10)
-  const todayStr = berlinDateFormatter.format(now)
+  const todayStr = berlinDay(now)
   if (todayStr > deadlineStr) return false
   const diffDays = Math.round(
     (Date.parse(`${deadlineStr}T00:00:00Z`) - Date.parse(`${todayStr}T00:00:00Z`)) / 86_400_000,
   )
   return diffDays <= days
+}
+
+/** Liegt vor dem heutigen Kalendertag (Berliner Zeit). Ohne Tag nie. */
+export function isDayPast(day: string | null, now: Date = new Date()): boolean {
+  if (!day) return false
+  return day.slice(0, 10) < berlinDay(now)
+}
+
+/**
+ * Vergangenes Event (Glossar): Sein letzter Tag ist vorbei, beim eintägigen der einzige. Ohne Datum
+ * nie. In Datenbank-Abfragen steht dafür `lastDayColumn` (`server/events/persistence.ts`).
+ */
+export function isEventPast({ date, endDate }: EventDays, now: Date = new Date()): boolean {
+  return isDayPast(endDate ?? date, now)
 }
 
 export type DeadlineUrgency = 'expired' | 'soon' | 'normal' | 'none'
@@ -38,7 +59,7 @@ export function deadlineUrgency(
 ): DeadlineUrgency {
   if (deadline === null) return 'none'
   if (isDeadlineExpired(deadline, now)) return 'expired'
-  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDateFormatter.format(deadline)
+  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDay(deadline)
   if (isWithinDeadlineWindow(deadlineStr, 3, now)) return 'soon'
   return 'normal'
 }
@@ -51,9 +72,19 @@ export function daysUntilDeadline(
   now: Date = new Date(),
 ): number | null {
   if (deadline === null) return null
-  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDateFormatter.format(deadline)
-  const todayStr = berlinDateFormatter.format(now)
+  const deadlineStr = typeof deadline === 'string' ? deadline.slice(0, 10) : berlinDay(deadline)
+  const todayStr = berlinDay(now)
   return Math.round(
     (Date.parse(`${deadlineStr}T00:00:00Z`) - Date.parse(`${todayStr}T00:00:00Z`)) / 86_400_000,
   )
+}
+
+// Restzeit einer Meldefrist als Text: „in 5 Tagen“, „morgen“, „heute“, „abgelaufen“.
+export function deadlineCountdown(deadline: Date | string | null, now: Date = new Date()): string | null {
+  const days = daysUntilDeadline(deadline, now)
+  if (days === null) return null
+  if (days < 0) return 'abgelaufen'
+  if (days === 0) return 'heute'
+  if (days === 1) return 'morgen'
+  return `in ${days} Tagen`
 }

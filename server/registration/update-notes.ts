@@ -9,6 +9,7 @@ import {
   type AppDb,
 } from './persistence'
 import { dispatchNotifications } from './notifier'
+import { assertRegistrationNotLocked } from './rules'
 
 export type UpdateRegistrationNotesInput = {
   registrationId: number
@@ -40,14 +41,16 @@ export async function updateRegistrationNotes(
 
   assertSelfOwnsRegistration(actor, registration)
 
+  const dbEvent = await loadEventById(db, registration.eventId)
+  if (!dbEvent) throw new RegistrationError('event_not_found')
+  assertRegistrationNotLocked(actor, dbEvent)
+
   const now = new Date()
   await updateRegistrationNotesField(db, registration.id, input.notes, now)
 
   const decisions = decideAdminEditNotifications(actor, registration, { silent: opts.silent })
 
   if (decisions.length > 0) {
-    const dbEvent = await loadEventById(db, registration.eventId)
-    if (!dbEvent) throw new RegistrationError('event_not_found')
     const targetUser = await loadUserById(db, registration.userId)
     if (targetUser) {
       await dispatchNotifications(decisions, { dbEvent, targetUser, actor, db })

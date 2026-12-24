@@ -1,0 +1,1 @@
+ALTER TABLE `registrations` ADD `committed_at` integer;

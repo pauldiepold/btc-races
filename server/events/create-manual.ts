@@ -1,4 +1,8 @@
+import { isDayPast } from '~~/shared/utils/deadlines'
+import { isLastDayAfterFirst } from '~~/shared/utils/event-days'
+import { isSameDaySchedule } from '~~/shared/utils/event-times'
 import type { EventType } from '~~/shared/utils/registration'
+import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
 import { EventError } from './errors'
 import { decideCreateNotifications } from './notifications'
@@ -10,6 +14,8 @@ export type CreateManualEventInput = {
   type: EventType
   name: string
   date: string
+  /** Letzter Tag eines mehrtägigen Events. Es hat dann keine Uhrzeiten. */
+  endDate?: string | null
   startTime?: string | null
   duration?: number | null
   location?: string | null
@@ -23,6 +29,7 @@ export type CreateManualEventInput = {
 
 export type CreateManualEventDeps = {
   db: AppDb
+  now?: Date
 }
 
 export type CreateManualEventResult = {
@@ -34,17 +41,24 @@ export async function createManualEvent(
   actor: EventActor,
   deps: CreateManualEventDeps,
 ): Promise<CreateManualEventResult> {
-  const { db } = deps
+  const { db, now = new Date() } = deps
 
   if (input.priority != null && !canSetPriority(actor, input.type)) {
     throw new EventError('priority_not_allowed')
   }
 
-  const now = new Date()
+  if (isDayPast(input.date, now)) throw new EventError('date_in_past')
+  if (input.endDate) {
+    if (!isLastDayAfterFirst(input.date, input.endDate)) throw new EventError('invalid_last_day')
+    if (input.startTime || input.duration) throw new EventError('last_day_with_times')
+  }
+  if (!isSameDaySchedule(input.startTime ?? null, input.duration ?? null)) throw new EventError('invalid_times')
+
   const values: EventInsert = {
     type: input.type,
     name: input.name,
     date: input.date,
+    endDate: input.endDate ?? null,
     startTime: input.startTime ?? null,
     duration: input.duration ?? null,
     location: input.location ?? null,
@@ -60,6 +74,8 @@ export async function createManualEvent(
   }
 
   const dbEvent = await insertEvent(db, values)
+
+  await ensureEventThread({ eventId: dbEvent.id }, { db })
 
   const decisions = decideCreateNotifications()
 

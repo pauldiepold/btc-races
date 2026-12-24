@@ -1,0 +1,46 @@
+import type { Comment, Thread } from '~~/shared/types/threads'
+import type { ThreadActor } from './actor'
+import { ROOMS } from './rooms'
+import { canCreateThread } from '~~/shared/utils/thread-rules'
+
+// Dieselben Regeln nutzt die Oberfläche.
+export { canCreateThread, canDeleteThread, canEditThread } from '~~/shared/utils/thread-rules'
+
+/** Darf der Aktor in mindestens einem Raum anlegen? Steuert die „Neuer Beitrag"-Sichtbarkeit. */
+export function canCreateInAnyRoom(actor: ThreadActor): boolean {
+  return ROOMS.some(room => canCreateThread(actor, room))
+}
+
+/**
+ * Darf der Aktor diesen Kommentar editieren? Nur der Autor — Admins können
+ * fremde Kommentare löschen, aber nicht editieren (kein „Worte in den Mund
+ * legen"). Ausgenommen sind soft-gelöschte Kommentare.
+ */
+export function canEditComment(actor: ThreadActor, comment: Comment): boolean {
+  if (comment.deletedAt !== null) return false
+  return comment.userId === actor.userId
+}
+
+/**
+ * Darf der Aktor diesen Kommentar (soft-)löschen? Autor oder Admin,
+ * außer bereits gelöscht.
+ */
+export function canDeleteComment(actor: ThreadActor, comment: Comment): boolean {
+  if (comment.deletedAt !== null) return false
+  return actor.kind === 'admin' || comment.userId === actor.userId
+}
+
+/**
+ * Darf der Aktor diesen Kommentar an-/abheften? Admin oder Thread-Autor (bei
+ * Event-Threads ist `thread.createdBy` der Event-Autor). Nicht bei
+ * soft-gelöschten Kommentaren.
+ */
+export function canPinComment(
+  actor: ThreadActor,
+  thread: Thread,
+  comment: Comment,
+): boolean {
+  if (comment.deletedAt !== null) return false
+  if (actor.kind === 'admin') return true
+  return thread.createdBy !== null && thread.createdBy === actor.userId
+}

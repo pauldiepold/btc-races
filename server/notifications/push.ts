@@ -123,14 +123,6 @@ async function sendPushToUsers(userIds: number[], payload: PushPayload): Promise
   }
 }
 
-export interface PushBroadcastStats {
-  subscriptions: number
-  users: number
-  sent: number
-  expired: number
-  failed: number
-}
-
 /**
  * Sendet eine Push-Notification an ALLE registrierten Subscriptions im System.
  * Gibt detaillierte Statistiken zurück. Nur für Admin-/Test-Zwecke gedacht.

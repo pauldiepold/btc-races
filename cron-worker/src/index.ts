@@ -29,6 +29,8 @@ function routeSchedule(cron: string): CronTarget | null {
       return { path: '/api/cron/cleanup-notifications', description: 'cleanup notifications' }
     case '0 1 * * *':
       return { path: '/api/cron/sync-ladv-events', description: 'sync LADV events' }
+    case '0 3 * * *':
+      return { path: '/api/cron/sync-members', description: 'sync Campai members' }
     default:
       return null
   }

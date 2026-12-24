@@ -108,30 +108,25 @@ export class CampaiContactsService {
       console.log(`[Campai] GET ${this.baseUrl}?${query.toString()}`)
     }
 
-    try {
-      const response = await $fetch<CampaiContact[]>(this.baseUrl, {
-        headers: {
-          Authorization: this.apiKey,
-          Accept: 'application/json',
-        },
-        query: {
-          mode: 'query',
-          organisation: this.orgId,
-          sort: 'membership.numberSort',
-          limit: limit.toString(),
-          skip: skip.toString(),
-          ...filters,
-        },
-        retry: 2,
-      })
-      if (this.debug) {
-        console.log(`[Campai] Response (skip=${skip}):`, JSON.stringify(response, null, 2))
-      }
-      return response
+    // Fehler nicht abfangen: Wer in der Liste fehlt, gilt im Sync als ausgetreten.
+    const response = await $fetch<CampaiContact[]>(this.baseUrl, {
+      headers: {
+        Authorization: this.apiKey,
+        Accept: 'application/json',
+      },
+      query: {
+        mode: 'query',
+        organisation: this.orgId,
+        sort: 'membership.numberSort',
+        limit: limit.toString(),
+        skip: skip.toString(),
+        ...filters,
+      },
+      retry: 2,
+    })
+    if (this.debug) {
+      console.log(`[Campai] Response (skip=${skip}):`, JSON.stringify(response, null, 2))
     }
-    catch (error) {
-      console.error(`Campai API Fehler bei skip ${skip}:`, error)
-      return []
-    }
+    return response
   }
 }

@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, unique } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, unique, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
 import type { EventType } from '~~/shared/utils/registration'
 
@@ -63,6 +63,7 @@ export const events = sqliteTable('events', {
   date: text(), // YYYY-MM-DD (kein Timezone-Overhead, LADV liefert immer Berliner Mitternacht)
   startTime: text(), // HH:MM, optional
   duration: integer(), // Minuten, optional
+  endDate: text(), // YYYY-MM-DD, letzter Tag eines mehrtägigen Events; dann ohne startTime und duration
   location: text(),
   description: text(),
   registrationDeadline: text(), // YYYY-MM-DD
@@ -77,7 +78,7 @@ export const events = sqliteTable('events', {
   priority: text().$type<'A' | 'B' | 'C'>(),
 
   // LADV-spezifische Felder
-  ladvId: integer(),
+  ladvId: integer().unique(),
   ladvData: text({ mode: 'json' }),
   ladvLastSync: integer({ mode: 'timestamp' }),
 
@@ -94,10 +95,77 @@ export const registrations = sqliteTable('registrations', {
   notes: text(),
   wishDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[]>().notNull().default(sql`'[]'`),
   ladvDisciplines: text({ mode: 'json' }).$type<import('~~/shared/types/db').RegistrationDisciplinePair[] | null>(),
+  committedAt: integer({ mode: 'timestamp' }), // „zugesagt am“: letzter Wechsel zur Zusage; null ohne Zusage und bei Zusagen aus der Zeit davor (dann gilt createdAt)
 
   ...timestamps(),
 }, t => [
   unique().on(t.eventId, t.userId),
+])
+
+// Threads (Beiträge & Event-Threads — vereinheitlichtes Aggregat, siehe ADR-0002)
+export const threads = sqliteTable('threads', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
+  roomSlug: text().notNull().$type<import('~~/shared/types/threads').RoomSlug>(),
+  title: text(), // nur Beiträge; bei Event-Threads null (Titel = Event-Name, abgeleitet)
+  body: text(), // rohes Markdown; nur Beiträge; bei Event-Threads null
+  eventId: integer({ mode: 'number' }).unique().references(() => events.id, { onDelete: 'cascade' }),
+  lastActivityAt: integer({ mode: 'timestamp' }).notNull(), // wird noch gepflegt; die Liste leitet die Letzte Aktivität ab
+  editedAt: integer({ mode: 'timestamp' }), // Titel oder Body nach dem Anlegen geändert (≠ updatedAt); speist „bearbeitet“
+  deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete (nur Beiträge)
+  createdBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  ...timestamps(),
+}, t => [
+  // Raum-Liste und „Alle"-Liste: Filter auf Raum, Sortierung nach letzter Aktivität
+  index('threads_room_slug_last_activity_at_idx').on(t.roomSlug, t.lastActivityAt),
+  index('threads_last_activity_at_idx').on(t.lastActivityAt),
+])
+
+// Explizite Empfänger-Overrides je (User, Thread) — schlanke Override-Tabelle.
+// Keine Row = automatisches Verhalten (resolveRecipients in server/threads/recipients.ts).
+export const threadOverrides = sqliteTable('thread_overrides', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
+  userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  threadId: integer({ mode: 'number' }).notNull().references(() => threads.id, { onDelete: 'cascade' }),
+  state: text().notNull().$type<'muted' | 'following'>(),
+  createdAt: integer({ mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+}, t => [
+  unique().on(t.userId, t.threadId),
+  // Empfänger-Auflösung liest alle Overrides eines Threads
+  index('thread_overrides_thread_id_idx').on(t.threadId),
+])
+
+// Kommentare unter einem Thread (chronologisch, Chat-Style)
+export const comments = sqliteTable('comments', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
+  threadId: integer({ mode: 'number' }).notNull().references(() => threads.id, { onDelete: 'cascade' }),
+  userId: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }), // Autor; bleibt als „unbekannt" erhalten
+  body: text().notNull(), // rohes Markdown
+  replyToId: integer({ mode: 'number' }).references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }), // zitierter Kommentar; gesetzt = Antwort. `set null` fehlt in der DB: drizzle-kit lässt es bei `ADD COLUMN` weg
+  editedAt: integer({ mode: 'timestamp' }), // Body-Edit (≠ updatedAt); speist das „(bearbeitet)"-Label
+  pinnedAt: integer({ mode: 'timestamp' }), // angeheftet (Folge-Slice)
+  pinnedBy: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  deletedAt: integer({ mode: 'timestamp' }), // Soft-Delete / Tombstone (Folge-Slice)
+  ...timestamps(), // updatedAt = „Row zuletzt berührt" (Sync-Cursor), jede Mutation hebt es
+}, t => [
+  // Kommentare eines Threads (Liste, Polling-Delta, Zählung, Empfänger) — SQLite indiziert FKs nicht automatisch
+  index('comments_thread_id_created_at_idx').on(t.threadId, t.createdAt),
+])
+
+// Reaktionen auf Kommentare: je Mitglied und Emoji höchstens eine. Setzen und Entfernen heben
+// `comments.updatedAt`, damit die Änderung im Polling-Delta ankommt (ADR 0005).
+export const commentReactions = sqliteTable('comment_reactions', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }), // zugleich die Reihenfolge der Vergabe
+  commentId: integer({ mode: 'number' }).notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  emoji: text().notNull(), // einheitliche Schreibweise aus `toReactionEmoji`
+  createdAt: integer({ mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+}, t => [
+  // Deckt auch das Lesen je Kommentar ab.
+  unique().on(t.commentId, t.userId, t.emoji),
 ])
 
 // Notification-Jobs (Queue + Log)
@@ -113,18 +181,26 @@ export const notificationJobs = sqliteTable('notification_jobs', {
     .notNull()
     .default(sql`(unixepoch())`),
   processedAt: integer({ mode: 'timestamp' }),
-})
+}, t => [
+  index('notification_jobs_status_idx').on(t.status),
+])
 
-// Notification-Zustellungen (pro Empfänger + Kanal)
+// Notification-Zustellungen (pro Empfänger + Kanal). Fortschritt eines Jobs wird
+// hier pro Zeile gehalten: `pending` → `sent` | `failed` | `skipped` (siehe process.ts).
 export const notificationDeliveries = sqliteTable('notification_deliveries', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
   jobId: integer({ mode: 'number' }).notNull().references(() => notificationJobs.id, { onDelete: 'cascade' }),
   channel: text().notNull().$type<import('~~/shared/types/notifications').NotificationChannel>(),
   recipientId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
-  status: text().notNull().$type<'sent' | 'failed'>(),
+  status: text().notNull().$type<import('~~/shared/types/notifications').NotificationDeliveryStatus>(),
   error: text(),
+  attempts: integer().notNull().default(0),
+  lastAttemptAt: integer({ mode: 'timestamp' }),
   sentAt: integer({ mode: 'timestamp' }),
-})
+}, t => [
+  index('notification_deliveries_status_idx').on(t.status),
+  index('notification_deliveries_job_id_idx').on(t.jobId),
+])
 
 // Notification-Preferences (User-Overrides, Defaults im Code)
 export const notificationPreferences = sqliteTable('notification_preferences', {

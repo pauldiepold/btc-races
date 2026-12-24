@@ -7,12 +7,13 @@
 /* Fonts                                                                */
 /* ------------------------------------------------------------------ */
 
+/* `--font-emoji` erst nach der Textschrift: Emoji-Schriften enthalten auch Ziffern. */
 body {
-  font-family: 'Raleway', sans-serif;
+  font-family: 'Raleway', var(--font-emoji);
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Space Grotesk', 'Raleway', sans-serif;
+  font-family: 'Space Grotesk', 'Raleway', var(--font-emoji);
 }
 
 .font-numeric {
@@ -24,6 +25,10 @@ h1, h2, h3, h4, .font-display {
 /* ------------------------------------------------------------------ */
 
 @theme static {
+  /* Farbige Emojis des Geräts, `font-emoji` für Flächen nur mit Emojis. Ohne sie nimmt mancher
+     Browser für ältere Emojis eine einfarbige Systemschrift. Wird nicht ausgeliefert (`nuxt.config.ts`). */
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+
   /* BTC Yellow — Primärfarbe #ffb700 */
   --color-yellow-50: #fffeea;
   --color-yellow-100: #fff9c5;
@@ -36,6 +41,16 @@ h1, h2, h3, h4, .font-display {
   --color-yellow-800: #984c08;
   --color-yellow-900: #7c3e0b;
   --color-yellow-950: #481f00;
+
+  /* Text und Icons auf der Primärfarbe, in beiden Modi dunkel */
+  --color-on-primary: #09090b;
+}
+
+/* `text-primary` und `outline-primary` in der lesbaren Akzentfarbe, auch in Nuxt UI.
+   Flächen, Rahmen und Ringe (`bg-`, `border-`, `ring-primary`) bleiben gelb. */
+@theme inline {
+  --text-color-primary: var(--accent-text);
+  --outline-color-primary: var(--accent-text);
 }
 
 /* ------------------------------------------------------------------ */
@@ -43,9 +58,11 @@ h1, h2, h3, h4, .font-display {
 /* ------------------------------------------------------------------ */
 
 :root {
-  --ui-radius: 0.15rem;
+  /* Einziger Wert für die Ecken der App: `rounded-sm`, `-md` und `-lg` leiten sich daraus ab. */
+  --ui-radius: 0.25rem;
 
   --ui-primary: var(--ui-color-primary-500);
+  --ui-warning: var(--status-tentative);
 
   --ui-bg: var(--color-white);
   --ui-bg-muted: var(--color-zinc-50);
@@ -72,6 +89,7 @@ h1, h2, h3, h4, .font-display {
 
 .dark {
   --ui-primary: var(--ui-color-primary-500);
+  --ui-warning: var(--status-tentative);
 
   --ui-bg: var(--color-zinc-950);
   --ui-bg-muted: var(--color-zinc-900);
@@ -97,6 +115,12 @@ h1, h2, h3, h4, .font-display {
 /* ------------------------------------------------------------------ */
 
 @layer base {
+  /* Ohne eigene Fokus-Klassen; Nuxt UI bekommt seinen Fokus in `app.config.ts` */
+  a:focus-visible,
+  button:focus-visible {
+    outline-color: var(--accent-text);
+  }
+
   /* Heading scale — konservativ, mobile-first */
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
@@ -124,5 +148,264 @@ h1, h2, h3, h4, .font-display {
   [role="button"] {
     @apply cursor-pointer;
     @apply disabled:cursor-not-allowed;
+  }
+
+  /* Fast null statt aus: Reka UI und vaul warten auf das Ende ihrer Animationen. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* App-Rahmen: Maße samt sicherer Ränder (viewport-fit=cover)           */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Standard-Header: 64 px plus sicherer Rand. Nuxt UI leitet Sticky-Abstände daraus ab. */
+  --ui-header-height: calc(4rem + env(safe-area-inset-top));
+
+  /* Kopfleiste der Unterseiten (AppTopBar) */
+  --app-top-bar-height: calc(3.25rem + env(safe-area-inset-top));
+
+  /* Unterkante der klebenden Kopfleiste, für alles, was darunter klebt */
+  --app-top-bar-bottom: var(--app-top-bar-height);
+
+  /* Zentrierte Inhaltsspalte der Unterseiten, am Desktop auch für die Kopfleiste */
+  --app-column-width: 42rem;
+
+  /* Schwebende Hauptnavigation (MobileNavBar) und der Leerraum für sie am Seitenende (app.vue) */
+  --mobile-nav-height: 3.875rem;
+  --mobile-nav-gap: 1rem;
+  /* Abstand einer Leiste, die über der Navigation schwebt */
+  --mobile-nav-stack-gap: 0.5rem;
+  --mobile-nav-space: calc(var(--mobile-nav-height) + 2.5 * var(--mobile-nav-gap) + env(safe-area-inset-bottom));
+}
+
+/* Am Desktop klebt die Kopfleiste unter dem Header und hat keinen eigenen sicheren Rand. */
+@media (width >= 64rem) {
+  :root {
+    --app-top-bar-bottom: calc(var(--ui-header-height) + 3.25rem);
+  }
+}
+
+/* Gewähltes Feld eines Umschalters (`AppSegmentedControl`) */
+:root {
+  --selected-bg: var(--ui-bg);
+  --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+}
+
+.dark {
+  --selected-bg: var(--ui-border-accented);
+  --selected-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+
+/* ------------------------------------------------------------------ */
+/* Schwebende Fläche                                                    */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --floating-bg: rgb(255 255 255 / 0.86);
+  --floating-border: var(--color-zinc-300);
+  --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  /* Offene Antwort-Buttons darauf */
+  --floating-control: #ededf0;
+}
+
+.dark {
+  --floating-bg: rgb(24 24 27 / 0.82);
+  --floating-border: var(--color-zinc-700);
+  --floating-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  --floating-control: #2f2f34;
+}
+
+@utility floating-surface {
+  border: 1px solid var(--floating-border);
+  background-color: var(--floating-bg);
+  box-shadow: var(--floating-shadow);
+  backdrop-filter: blur(16px);
+}
+
+/* Zusammen mit `floating-surface`: Fläche in der Farbe des Status */
+@utility floating-positive {
+  --floating-bg: color-mix(in srgb, var(--status-positive-bg) 88%, transparent);
+  --floating-border: var(--status-positive-border);
+}
+
+@utility floating-negative {
+  --floating-bg: color-mix(in srgb, var(--status-negative-bg) 88%, transparent);
+  --floating-border: var(--status-negative-border);
+}
+
+/* ------------------------------------------------------------------ */
+/* Gelb als Schrift und Auswahl                                         */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* #ffb700 ist auf Weiß nicht lesbar */
+  --accent-text: var(--color-yellow-900);
+  /* Hinter der Priorität, gewählt im Sheet, angehefteter Kommentar im Chat */
+  --accent-bg: #fff4d1;
+  /* Gewählt auf einer schwebenden Leiste, eigener Kommentar im Chat */
+  --accent-bg-strong: #ffe9b0;
+}
+
+.dark {
+  --accent-text: var(--color-yellow-500);
+  --accent-bg: #2b2006;
+  --accent-bg-strong: #4a370c;
+}
+
+/* ------------------------------------------------------------------ */
+/* Eingabefelder eines Formulars auf eigener Seite                      */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Kräftiger als andere Linien: Das Feld hebt sich sonst nicht von der Seite ab */
+  --field-border: var(--color-zinc-400);
+}
+
+.dark {
+  --field-border: var(--color-zinc-600);
+}
+
+/* ------------------------------------------------------------------ */
+/* Statusfarben                                                         */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Angemeldet, Ja */
+  --status-positive: #166534;
+  --status-positive-bg: #dcfce7;
+  --status-positive-border: #86c99d;
+
+  /* Vielleicht und Warnung, auch `warning` von Nuxt UI */
+  --status-tentative: #c2410c;
+  --status-tentative-bg: #ffedd5;
+
+  /* Abgemeldet, Nein, abgesagt */
+  --status-negative: #b91c1c;
+  --status-negative-bg: #fee2e2;
+  --status-negative-border: #f0a5a5;
+}
+
+.dark {
+  --status-positive: #4ade80;
+  --status-positive-bg: #12291b;
+  --status-positive-border: #24583a;
+
+  --status-tentative: #fb923c;
+  --status-tentative-bg: #3a1c08;
+
+  --status-negative: #f87171;
+  --status-negative-bg: #311517;
+  --status-negative-border: #6b2a2d;
+}
+
+/* ------------------------------------------------------------------ */
+/* Leise Schrift auf farbiger oder grauer Fläche                        */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* `text-muted` hat dort im hellen Modus weniger als 4,5:1 Kontrast */
+  --surface-text-muted: var(--color-zinc-600);
+}
+
+.dark {
+  --surface-text-muted: var(--color-zinc-400);
+}
+
+/* ------------------------------------------------------------------ */
+/* Seitenübergänge (nur mobil): wann, entscheidet `page-motion.client.ts` */
+/* ------------------------------------------------------------------ */
+
+/* Bleibt stehen, während die Seite darunter gleitet */
+:root:active-view-transition-type(page-nav-stays) .mobile-nav {
+  view-transition-name: mobile-nav;
+}
+
+:root:active-view-transition-type(page-in, page-out) {
+  & .app-toaster {
+    view-transition-name: app-toaster;
+  }
+
+  /* Dunkelt die hintere Seite ab. Tipps gehen durch zur neuen. */
+  &::view-transition {
+    background-color: black;
+    pointer-events: none;
+  }
+
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    /* Einzeln: Aus der Kurzform ohne Namen macht der Build `none`. */
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+
+  /* Ohne eigene Bewegung: gleich der neue Stand, an seiner Stelle */
+  &::view-transition-group(mobile-nav),
+  &::view-transition-group(app-toaster),
+  &::view-transition-new(mobile-nav),
+  &::view-transition-new(app-toaster) {
+    animation: none;
+  }
+
+  &::view-transition-old(mobile-nav),
+  &::view-transition-old(app-toaster) {
+    display: none;
+  }
+}
+
+:root:active-view-transition-type(page-in) {
+  &::view-transition-old(root) {
+    animation-name: page-to-behind;
+  }
+
+  &::view-transition-new(root) {
+    animation-name: page-from-right;
+  }
+}
+
+:root:active-view-transition-type(page-out) {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation-name: page-to-right;
+  }
+
+  &::view-transition-new(root) {
+    animation-name: page-from-behind;
+  }
+}
+
+@keyframes page-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes page-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes page-to-behind {
+  to {
+    opacity: 0.7;
+    transform: translateX(-25%);
+  }
+}
+
+@keyframes page-from-behind {
+  from {
+    opacity: 0.7;
+    transform: translateX(-25%);
   }
 }

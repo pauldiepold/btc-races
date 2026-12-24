@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { faker } from '@faker-js/faker/locale/de'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
 import { LadvService } from '../external-apis/ladv/ladv.service'
 import { normalizeLadvData } from './ladv'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
@@ -89,7 +90,7 @@ export async function runSeed(): Promise<{ result: string }> {
 
   // ─── Schritt 2: Campai-Sync ───────────────────────────────────────────────
   console.log('🔄 Syncing members from Campai...')
-  await runSyncMembers()
+  await runSyncMembers(db, new CampaiContactsService())
 
   // ─── Schritt 3: User-Check & Test-User ───────────────────────────────────
   const allUsers = await db.query.users.findMany({ columns: { id: true } })
@@ -177,7 +178,7 @@ export async function runSeed(): Promise<{ result: string }> {
   let firstLadvEventId: number | null = null
 
   for (const { id, label } of LADV_IDS) {
-    let normalized = null
+    let normalized: NormalizedLadvData
 
     // Fixture als Primary — API als Fallback
     const fixture = loadFixture(id)

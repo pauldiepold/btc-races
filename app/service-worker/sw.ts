@@ -1,11 +1,20 @@
 /// <reference lib="webworker" />
 
-import { precacheAndRoute } from 'workbox-precaching'
-import { setCatchHandler } from 'workbox-routing'
+import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
+import { setCatchHandler } from '@vite-pwa/workbox-swkit/routing'
+import { legacyEventCommentsPath } from '../../shared/utils/thread-reference'
 
 declare const self: ServiceWorkerGlobalScope
 
-precacheAndRoute(self.__WB_MANIFEST)
+// Der Dev-SW von vite-pwa injiziert `index.html` als Precache-Eintrag. In der
+// SSR-App gibt es die nicht: `/index.html` rendert die Event-Route `/[id]`
+// („Event nicht gefunden“), und per `directoryIndex` würde Workbox damit jede
+// Navigation auf `/` beantworten — z. B. den Redirect nach dem Magic-Link-Login.
+const precacheEntries = self.__WB_MANIFEST.filter(
+  entry => (typeof entry === 'string' ? entry : entry.url) !== 'index.html',
+)
+
+precacheAndRoute(precacheEntries)
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -32,7 +41,7 @@ interface PushPayload {
 }
 
 self.addEventListener('push', (event) => {
-  let data: PushPayload = {}
+  let data: PushPayload
   try {
     data = event.data?.json() ?? {}
   }
@@ -52,7 +61,9 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = (event.notification.data?.url as string | undefined) ?? '/'
-  const target = new URL(url, self.location.origin)
+  const linked = new URL(url, self.location.origin)
+  // Sonst träfe ein älterer Push den Tab mit dem offenen Event und holte nur ihn nach vorn.
+  const target = new URL(legacyEventCommentsPath(linked) ?? linked.href, self.location.origin)
 
   event.waitUntil(
     (async () => {
@@ -66,7 +77,10 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of allClients) {
         const clientUrl = new URL(client.url)
         if (clientUrl.pathname === target.pathname && 'focus' in client) {
-          return client.focus()
+          await client.focus()
+          // Der Beitrag springt damit zum neuesten Kommentar (`#neueste`).
+          client.postMessage({ type: 'notification-opened', hash: target.hash })
+          return
         }
       }
 

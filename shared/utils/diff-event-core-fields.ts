@@ -1,7 +1,8 @@
-export type EventCoreField = 'date' | 'startTime' | 'location'
+export type EventCoreField = 'date' | 'endDate' | 'startTime' | 'location'
 
 export interface EventCoreSnapshot {
   date: string | null
+  endDate: string | null
   startTime: string | null
   location: string | null
 }
@@ -12,7 +13,7 @@ export interface EventFieldChange {
   after: string | null
 }
 
-const CORE_FIELDS: EventCoreField[] = ['date', 'startTime', 'location']
+const CORE_FIELDS: EventCoreField[] = ['date', 'endDate', 'startTime', 'location']
 
 function normalizeCoreFieldValue(value: string | null): string | null {
   if (value === null) return null
@@ -20,10 +21,9 @@ function normalizeCoreFieldValue(value: string | null): string | null {
   return trimmedValue.length > 0 ? trimmedValue : null
 }
 
-export function toEventCoreSnapshot(
-  row: { date: string | null, startTime: string | null, location: string | null },
-): EventCoreSnapshot {
-  return { date: row.date, startTime: row.startTime, location: row.location }
+/** Vom Datum zählt nur der Kalendertag, wie im Formular und beim Speichern. */
+export function toEventCoreSnapshot({ date, endDate, startTime, location }: EventCoreSnapshot): EventCoreSnapshot {
+  return { date: date?.slice(0, 10) ?? null, endDate, startTime, location }
 }
 
 export function diffEventCoreFields(before: EventCoreSnapshot, after: EventCoreSnapshot): EventFieldChange[] {

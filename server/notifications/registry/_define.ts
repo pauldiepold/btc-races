@@ -20,9 +20,8 @@ export type NotificationContext<A extends ActorRequirement>
     : A extends 'optional' ? { actor?: NotificationActor }
       : { actor?: undefined }
 
+/** Namen und Erklärungen stehen bei den Themen (`shared/utils/notification-topics.ts`). */
 export interface NotificationMeta {
-  label: string
-  description: string
   adminOnly: boolean
 }
 

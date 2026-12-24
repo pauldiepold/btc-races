@@ -1,26 +1,18 @@
 import { z } from 'zod'
-import { EVENT_TYPES } from '~~/shared/utils/registration'
 import { defineNotificationType } from './_define'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const adminRegisteredMember = defineNotificationType({
   type: 'admin_registered_member',
   actor: 'required',
   meta: {
-    label: 'Admin hat mich angemeldet',
-    description: 'Wenn ein Admin dich für einen Wettkampf angemeldet hat.',
     adminOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },
     push: { default: true, mandatory: false },
   },
-  payload: z.object({
-    eventName: z.string(),
-    eventType: z.enum(EVENT_TYPES),
-    eventDate: z.string().optional(),
-    eventLocation: z.string().optional(),
-    registrationDeadline: z.string().optional(),
-    eventLink: z.string(),
+  payload: eventPayload.extend({
     disciplines: z.array(z.string()).optional(),
   }),
   email: {
@@ -29,7 +21,7 @@ export const adminRegisteredMember = defineNotificationType({
   },
   push: (p, ctx) => ({
     title: 'Anmeldung',
-    body: `${ctx.actor.name} hat dich für ${p.eventName} angemeldet.`,
+    body: `${ctx.actor.name} hat dich für ${eventNameWithPeriod(p)} angemeldet.`,
     url: p.eventLink,
   }),
 })

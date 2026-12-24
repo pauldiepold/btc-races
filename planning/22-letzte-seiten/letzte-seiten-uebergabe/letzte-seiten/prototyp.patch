@@ -1,0 +1,1611 @@
+diff --git a/app/components/UserMenu.vue b/app/components/UserMenu.vue
+index dc0dd29..ea1c837 100644
+--- a/app/components/UserMenu.vue
++++ b/app/components/UserMenu.vue
+@@ -7,6 +7,15 @@ const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
+ const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
+ const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
+ 
++const managementItems = computed(() => [
++  { to: '/admin/ladv-todos', icon: 'i-ph-list-checks-bold', label: 'LADV-Todos', count: 9 },
++  ...(isSuperuser.value
++    ? [{ to: '/admin/mitglieder', icon: 'i-ph-users-bold', label: 'Mitglieder', count: 0 },
++        { to: '/admin/versand', icon: 'i-ph-paper-plane-tilt-bold', label: 'Versand', count: 0 }]
++    : []),
++  { to: '/admin/system', icon: 'i-ph-gear-bold', label: 'System', count: 0 },
++])
++
+ const loginTo = useLoginLink()
+ 
+ const trigger = useTemplateRef('trigger')
+@@ -112,29 +121,28 @@ function openLogout() {
+                 />
+                 Benachrichtigungen
+               </NuxtLink>
++            </div>
++            <div class="h-px bg-border mx-4" />
++            <div
++              v-if="isAdmin"
++              class="p-2"
++            >
+               <NuxtLink
+-                v-if="isAdmin"
+-                to="/admin"
+-                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
+-                @click="isOpen = false"
+-              >
+-                <UIcon
+-                  name="i-ph-shield-check-bold"
+-                  class="size-5 shrink-0"
+-                />
+-                Admin
+-              </NuxtLink>
+-              <NuxtLink
+-                v-if="isSuperuser"
+-                to="/superuser/notifications"
++                v-for="item in managementItems"
++                :key="item.to"
++                :to="item.to"
+                 class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
+                 @click="isOpen = false"
+               >
+                 <UIcon
+-                  name="i-ph-key-bold"
++                  :name="item.icon"
+                   class="size-5 shrink-0"
+                 />
+-                Superuser
++                <span class="flex-1">{{ item.label }}</span>
++                <span
++                  v-if="item.count"
++                  class="font-display font-medium text-muted"
++                >{{ item.count }}</span>
+               </NuxtLink>
+             </div>
+ 
+diff --git a/app/components/app/AppHeroPage.vue b/app/components/app/AppHeroPage.vue
+new file mode 100644
+index 0000000..f0cca6c
+--- /dev/null
++++ b/app/components/app/AppHeroPage.vue
+@@ -0,0 +1,53 @@
++<script setup lang="ts">
++/** Seite mit nur einer Aussage: Bahnen als Hintergrund, Zeichen, Titel, Text, Inhalt im Slot. */
++defineProps<{ title: string, text?: string, icon?: string, big?: string }>()
++</script>
++
++<template>
++  <div class="relative isolate mx-auto flex w-full max-w-md flex-col px-6 pb-8">
++    <div class="relative flex h-62 items-end justify-center">
++      <svg
++        aria-hidden="true"
++        viewBox="0 0 440 300"
++        class="absolute top-0 left-1/2 -z-1 h-75 w-110 -translate-x-1/2 text-yellow-500 [mask-image:linear-gradient(to_bottom,black_35%,transparent_95%)]"
++        fill="none"
++        stroke="currentColor"
++      >
++        <rect
++          v-for="i in 7"
++          :key="i"
++          :x="220 - 48 - i * 21"
++          :y="150 - 84 - i * 21"
++          :width="96 + i * 42"
++          :height="168 + i * 42"
++          :rx="48 + i * 21"
++          stroke-width="1.5"
++          :opacity="0.62 - i * 0.075"
++        />
++      </svg>
++      <div class="absolute top-[150px] left-1/2 flex -translate-1/2 items-center justify-center">
++        <span
++          v-if="big"
++          class="font-display text-[44px] font-bold tracking-tight text-(--accent-text)"
++        >{{ big }}</span>
++        <UIcon
++          v-else
++          :name="icon ?? 'i-btc-logo'"
++          :class="icon ? 'size-14 text-(--accent-text)' : 'size-24 text-yellow-500'"
++        />
++      </div>
++    </div>
++    <h1 class="mt-7 text-center text-[28px] leading-[1.15] tracking-[-0.025em]">
++      {{ title }}
++    </h1>
++    <p
++      v-if="text"
++      class="mt-2 text-center text-pretty text-muted"
++    >
++      {{ text }}
++    </p>
++    <div class="mt-6 flex flex-col gap-2.5">
++      <slot />
++    </div>
++  </div>
++</template>
+diff --git a/app/pages/admin/ladv-todos.vue b/app/pages/admin/ladv-todos.vue
+index 7f259ef..f326ba0 100644
+--- a/app/pages/admin/ladv-todos.vue
++++ b/app/pages/admin/ladv-todos.vue
+@@ -1,223 +1,145 @@
+ <script setup lang="ts">
+ import type { LadvTodo } from '~~/shared/types/events'
+ import { createLatestLoader } from '~~/shared/utils/latest-loader'
+-import { daysUntilDeadline, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
++import { deadlineCountdown, deadlineUrgency } from '~~/shared/utils/deadlines'
++import { atNoon, shortMonthLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
++import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
++import { ladvMeldungLinks } from '~~/shared/utils/ladv'
+ 
+-definePageMeta({ layout: 'admin', title: 'Admin — LADV-Todos' })
++definePageMeta({ layout: 'subpage', title: 'LADV-Todos' })
++const back = useBackLink({ to: '/profil', label: 'Profil' })
+ 
+-const { data: todos, refresh, status } = await useFetch<LadvTodo[]>('/api/admin/ladv-todos')
+-
+-// Anders als `refresh` behält das bei einem Fehler die Liste.
++const { data: todos } = await useFetch<LadvTodo[]>('/api/admin/ladv-todos')
+ const reloadTodos = createLatestLoader({
+   load: () => $fetch<LadvTodo[]>('/api/admin/ladv-todos'),
+   apply: (data) => { todos.value = data },
+ })
+-
+ function reload() {
+   refreshEventLists()
+   return reloadTodos()
+ }
+ 
++/** Der Coach arbeitet LADV Event für Event ab, die Frist gilt für alle darin. */
++const groups = computed(() => {
++  const byEvent = new Map<string, LadvTodo[]>()
++  for (const todo of todos.value ?? []) byEvent.set(todo.eventId, [...byEvent.get(todo.eventId) ?? [], todo])
++  return [...byEvent.values()].map(items => ({ event: items[0]!, items }))
++})
++
+ const coachTodo = ref<LadvTodo | null>(null)
+ const coachOpen = ref(false)
+-
+ async function openCoach(todo: LadvTodo) {
+   coachTodo.value = todo
+-  // Die Coach-Ansicht erst für diese Person einhängen, dann öffnen.
+   await nextTick()
+   coachOpen.value = true
+ }
+ 
+-// Mit dem Todo verschwindet auch der Button, der die Coach-Ansicht geöffnet hat.
+-const refreshButton = useTemplateRef('refreshButton')
+-const coachReturnFocus = () => todos.value?.some(t => t.registrationId === coachTodo.value?.registrationId)
+-  ? null
+-  : refreshButton.value?.$el as HTMLElement | undefined
+-
+-const columns = [
+-  { key: 'action', label: '' },
+-  { key: 'deadline', label: 'Meldefrist' },
+-  { key: 'person', label: 'Person' },
+-  { key: 'event', label: 'Event' },
+-  { key: 'date', label: 'Datum' },
+-  { key: 'type', label: 'Typ' },
+-  { key: 'diff', label: 'Änderungen' },
+-]
+-
+-const urgencyTextClass: Record<DeadlineUrgency, string> = {
+-  expired: 'text-error',
+-  soon: 'text-warning',
+-  normal: 'text-highlighted',
+-  none: 'text-muted',
+-}
+-
+-function shortName(todo: LadvTodo): string {
+-  const first = todo.firstName?.trim() || ''
+-  const lastInitial = todo.lastName?.trim()?.[0] || ''
+-  if (!first && !lastInitial) return 'Unbekannt'
+-  return lastInitial ? `${first} ${lastInitial}.` : first
+-}
+-
+-function deadlineRelative(deadline: string | null): string | null {
+-  const diff = daysUntilDeadline(deadline)
+-  if (diff === null) return null
+-  if (diff === 0) return 'heute'
+-  if (diff === 1) return 'morgen'
+-  if (diff > 1) return `in ${diff} Tagen`
+-  if (diff === -1) return 'gestern abgelaufen'
+-  return `abgelaufen seit ${-diff} T`
+-}
++const name = (t: LadvTodo) => [t.firstName, t.lastName].filter(Boolean).join(' ') || 'Unbekannt'
++const VERB = { add: 'Anmelden', remove: 'Abmelden', update: 'AK ändern' } as const
++const steps = (t: LadvTodo) => (['remove', 'add', 'update'] as const).flatMap((type) => {
++  const entries = t.diff.filter(d => d.type === type)
++  return entries.length
++    ? [{ type, verb: VERB[type], text: entries.map(d => d.type === 'update'
++        ? `${ladvDisciplineLabel(d.discipline)}, ${ladvAgeClassLabel(d.previousAgeClass)} → ${ladvAgeClassLabel(d.ageClass)}`
++        : `${ladvDisciplineLabel(d.discipline)}, ${ladvAgeClassLabel(d.ageClass)}`).join(' · ') }]
++    : []
++})
+ </script>
+ 
+ <template>
+   <div>
+-    <div class="mb-8 flex items-center justify-between gap-4">
+-      <p class="text-sm text-muted">
+-        Offene LADV-An- und Abmeldungen über alle Events
+-      </p>
+-      <UButton
+-        ref="refreshButton"
+-        icon="i-ph-arrows-clockwise"
+-        label="Aktualisieren"
+-        color="neutral"
+-        variant="outline"
+-        size="sm"
+-        :loading="status === 'pending'"
+-        @click="refresh()"
+-      />
+-    </div>
+-
+-    <!-- Laden -->
+-    <div
+-      v-if="status === 'pending'"
+-      class="space-y-3"
+-    >
+-      <USkeleton
+-        v-for="i in 5"
+-        :key="i"
+-        class="h-14 w-full"
+-      />
+-    </div>
+-
+-    <!-- Leer -->
+-    <div
+-      v-else-if="!todos?.length"
+-      class="text-center py-20 text-muted space-y-3"
+-    >
+-      <UIcon
+-        name="i-ph-check-circle"
+-        class="size-12 mx-auto text-success opacity-60"
++    <AppTopBar
++      title="LADV-Todos"
++      large-title
++      :back-label="back.label.value"
++      :back-to="back.to.value"
++      @back="back.goBack"
++    />
++    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
++      <AppEmptyState
++        v-if="!groups.length"
++        icon="i-ph-check-circle"
++        title="Alles gemeldet"
++        description="In LADV ist nichts zu tun."
++        accent
+       />
+-      <p class="font-medium text-highlighted">
+-        Keine offenen Todos
+-      </p>
+-      <p class="text-sm">
+-        Alle LADV-Aktionen sind erledigt.
+-      </p>
+-    </div>
+-
+-    <!-- Tabelle -->
+-    <div
+-      v-else
+-      class="rounded-md border border-default overflow-hidden overflow-x-auto"
+-    >
+-      <table class="w-full text-sm">
+-        <thead>
+-          <tr class="bg-elevated border-b border-default">
+-            <th
+-              v-for="col in columns"
+-              :key="col.key"
+-              class="px-2 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
+-            >
+-              {{ col.label }}
+-            </th>
+-          </tr>
+-        </thead>
+-        <tbody class="divide-y divide-default">
+-          <tr
+-            v-for="todo in todos"
+-            :key="`${todo.registrationId}:${todo.type}`"
+-            class="hover:bg-elevated/50 transition-colors"
++      <section
++        v-for="{ event, items } in groups"
++        :key="event.eventId"
++        class="not-first:mt-3 not-first:border-t not-first:border-accented"
++      >
++        <div class="relative flex gap-3.5 px-4 pt-4.5">
++          <span class="w-10 shrink-0 text-center font-display">
++            <template v-if="event.eventDate">
++              <span class="block text-[13px] leading-[18px] font-medium text-muted">{{ weekdayLabel(atNoon(event.eventDate)) }}</span>
++              <span class="block text-2xl leading-7 font-bold tabular-nums">{{ Number(event.eventDate.slice(8, 10)) }}</span>
++              <span class="block text-[13px] leading-[18px] font-medium text-muted">{{ shortMonthLabel(atNoon(event.eventDate)) }}</span>
++            </template>
++          </span>
++          <div class="min-w-0 flex-1 pb-1">
++            <h2 class="text-[17px] leading-[23px] font-semibold tracking-normal font-[Raleway]">
++              <NuxtLink
++                :to="`/${event.eventId}`"
++                class="hover:underline"
++              >{{ event.eventName }}</NuxtLink>
++            </h2>
++            <p class="mt-0.5 text-sm leading-5 text-muted">
++              <span
++                v-if="event.registrationDeadline"
++                :class="{ expired: 'font-semibold text-error', soon: 'font-semibold text-warning', normal: '', none: '' }[deadlineUrgency(event.registrationDeadline)]"
++              >Meldeschluss {{ deadlineCountdown(event.registrationDeadline) }}</span>
++            </p>
++          </div>
++          <UButton
++            v-if="event.ladvId"
++            :to="ladvMeldungLinks(event.ladvId).entry"
++            target="_blank"
++            label="LADV"
++            trailing-icon="i-ph-arrow-up-right"
++            color="neutral"
++            variant="outline"
++            class="h-9 shrink-0 self-start bg-transparent font-semibold"
++          />
++        </div>
++        <ul class="pb-1">
++          <li
++            v-for="(todo, i) in items"
++            :key="todo.registrationId"
+           >
+-            <!-- Aktion -->
+-            <td class="px-2 py-3">
+-              <UButton
+-                label="Details"
+-                color="primary"
+-                variant="soft"
+-                size="xs"
+-                trailing-icon="i-ph-arrow-right"
+-                aria-haspopup="dialog"
+-                @click="openCoach(todo)"
++            <button
++              type="button"
++              class="flex w-full items-center gap-3.5 px-4 text-left transition-colors hover:bg-muted active:bg-accented focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
++              @click="openCoach(todo)"
++            >
++              <RegistrationAvatar
++                :person="{ ...todo, status: undefined }"
++                class="size-10 shrink-0 text-sm"
+               />
+-            </td>
+-
+-            <!-- Meldefrist -->
+-            <td class="px-2 py-3 whitespace-nowrap">
+-              <div
+-                v-if="todo.registrationDeadline"
+-                class="leading-tight"
+-                :class="urgencyTextClass[deadlineUrgency(todo.registrationDeadline)]"
+-              >
+-                <div class="text-sm font-medium">
+-                  {{ formatDate(todo.registrationDeadline) }}
+-                </div>
+-                <div class="text-xs opacity-80">
+-                  {{ deadlineRelative(todo.registrationDeadline) }}
+-                </div>
+-              </div>
+               <span
+-                v-else
+-                class="text-muted"
+-              >–</span>
+-            </td>
+-
+-            <!-- Person -->
+-            <td class="px-2 py-3 font-medium text-highlighted whitespace-nowrap">
+-              {{ shortName(todo) }}
+-            </td>
+-
+-            <!-- Event -->
+-            <td class="px-2 py-3">
+-              <NuxtLink
+-                :to="`/${todo.eventId}`"
+-                class="font-medium text-highlighted hover:text-primary transition-colors"
++                class="flex min-w-0 flex-1 items-center gap-2 py-3"
++                :class="{ 'border-b border-default': i < items.length - 1 }"
+               >
+-                {{ todo.eventName }}
+-              </NuxtLink>
+-            </td>
+-
+-            <!-- Datum -->
+-            <td class="px-2 py-3 text-muted whitespace-nowrap">
+-              {{ formatDate(todo.eventDate) ?? '–' }}
+-            </td>
+-
+-            <!-- Typ -->
+-            <td class="px-2 py-3">
+-              <UBadge
+-                :label="todo.type === 'register' ? 'Anmelden' : 'Abmelden'"
+-                :color="todo.type === 'register' ? 'info' : 'error'"
+-                variant="subtle"
+-                size="sm"
+-              />
+-            </td>
+-
+-            <!-- Diff -->
+-            <td class="px-2 py-3">
+-              <div class="flex flex-wrap gap-1">
+-                <LadvBadge
+-                  v-for="entry in todo.diff"
+-                  :key="`${entry.discipline}:${entry.ageClass}`"
+-                  :discipline="entry.discipline"
+-                  :age-class="entry.ageClass"
++                <span class="min-w-0 flex-1">
++                  <span class="block font-semibold">{{ name(todo) }}</span>
++                  <span
++                    v-for="step in steps(todo)"
++                    :key="step.type"
++                    class="block text-sm text-muted"
++                  ><span
++                    class="font-semibold"
++                    :class="step.type === 'remove' ? 'text-(--status-negative)' : 'text-default'"
++                  >{{ step.verb }}</span> {{ step.text }}</span>
++                </span>
++                <UIcon
++                  name="i-ph-caret-right"
++                  class="size-[18px] shrink-0 text-muted"
+                 />
+-              </div>
+-            </td>
+-          </tr>
+-        </tbody>
+-      </table>
++              </span>
++            </button>
++          </li>
++        </ul>
++      </section>
+     </div>
+-
+     <RegistrationCoachSheet
+       v-if="coachTodo"
+       :key="coachTodo.registrationId"
+@@ -226,7 +148,7 @@ function deadlineRelative(deadline: string | null): string | null {
+       :person="coachTodo"
+       :event-name="coachTodo.eventName"
+       :reload="reload"
+-      :return-focus="coachReturnFocus"
++      :return-focus="() => null"
+     />
+   </div>
+ </template>
+diff --git a/app/pages/admin/mitglieder.vue b/app/pages/admin/mitglieder.vue
+new file mode 100644
+index 0000000..b6d1583
+--- /dev/null
++++ b/app/pages/admin/mitglieder.vue
+@@ -0,0 +1,264 @@
++<script setup lang="ts">
++import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/server/members/admin-overview'
++import { sortMembers, type MemberSortField } from '~~/shared/utils/member-sort'
++import { atNoon, shortDateLabel } from '~~/shared/utils/calendar-day'
++import { berlinDay, daysUntilDeadline } from '~~/shared/utils/deadlines'
++
++definePageMeta({ layout: 'subpage', title: 'Mitglieder' })
++const back = useBackLink({ to: '/profil', label: 'Profil' })
++const { data: members } = await useFetch<MemberAdminOverviewItem[]>('/api/superuser/members')
++
++type Quick = 'admins' | 'no-push' | 'never'
++const QUICK = [
++  { value: 'admins' as Quick, label: 'Admins' },
++  { value: 'no-push' as Quick, label: 'Ohne Push' },
++  { value: 'never' as Quick, label: 'Nie eingeloggt' },
++]
++const quick = ref<Quick | null>(null)
++const search = ref<string | null>(null)
++const desktopSearch = computed({ get: () => search.value ?? '', set: (v: string) => { search.value = v || null } })
++const sort = ref<MemberSortField>('name')
++const direction = ref<'asc' | 'desc'>('asc')
++const sync = ref<'all' | 'stale' | 'never'>('all')
++const SORTS: { value: MemberSortField, label: string, first: 'asc' | 'desc', asc: string, desc: string }[] = [
++  { value: 'name', label: 'Name', first: 'asc', asc: 'A bis Z', desc: 'Z bis A' },
++  { value: 'lastLoginAt', label: 'Letzter Login', first: 'desc', asc: 'Älteste zuerst', desc: 'Neueste zuerst' },
++  { value: 'registrationCount', label: 'Anmeldungen', first: 'desc', asc: 'Wenigste zuerst', desc: 'Meiste zuerst' },
++  { value: 'pushDeviceCount', label: 'Push-Geräte', first: 'desc', asc: 'Wenigste zuerst', desc: 'Meiste zuerst' },
++  { value: 'lastSyncedAt', label: 'Letzter Abgleich', first: 'desc', asc: 'Älteste zuerst', desc: 'Neueste zuerst' },
++]
++function setSort(option: typeof SORTS[number]) {
++  if (sort.value === option.value) direction.value = direction.value === 'asc' ? 'desc' : 'asc'
++  else { sort.value = option.value; direction.value = option.first }
++}
++const SYNCS = [{ value: 'all', label: 'Alle' }, { value: 'stale', label: 'Veraltet' }, { value: 'never', label: 'Nie' }] as const
++
++const visible = computed(() => sortMembers((members.value ?? []).filter((m) => {
++  if (quick.value === 'admins' && m.role === 'member') return false
++  if (quick.value === 'no-push' && m.pushDeviceCount) return false
++  if (quick.value === 'never' && m.lastLoginAt) return false
++  if (sync.value !== 'all' && m.syncState !== sync.value) return false
++  const q = search.value?.toLowerCase().trim()
++  return !q || `${m.firstName} ${m.lastName} ${m.email}`.toLowerCase().includes(q)
++}), sort.value, direction.value))
++const withPush = computed(() => visible.value.filter(m => m.pushDeviceCount).length)
++
++const fullName = (m: MemberAdminOverviewItem) => [m.firstName, m.lastName].filter(Boolean).join(' ') || m.email
++function ago(iso: string | null) {
++  if (!iso) return 'Noch nie eingeloggt'
++  const days = -daysUntilDeadline(new Date(iso))!
++  return days <= 0 ? 'Login heute' : days === 1 ? 'Login gestern' : days < 14 ? `Login vor ${days} Tagen` : `Login am ${shortDateLabel(new Date(iso))}`
++}
++const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
++const ROLE = { member: null, admin: 'Admin', superuser: 'Superuser' } as const
++
++const sheetOpen = ref(false)
++const selected = ref<MemberAdminOverviewItem | null>(null)
++const detailOpen = ref(false)
++const registrations = ref<MemberRegistrationItem[] | null>(null)
++async function openDetail(m: MemberAdminOverviewItem) {
++  selected.value = m
++  registrations.value = null
++  detailOpen.value = true
++  registrations.value = await $fetch<MemberRegistrationItem[]>(`/api/superuser/members/${m.id}/registrations`)
++}
++const facts = computed(() => {
++  const m = selected.value
++  if (!m) return []
++  return [
++    ['Letzter Login', m.lastLoginAt ? shortDateLabel(new Date(m.lastLoginAt)) : 'Noch nie'],
++    ['Push', m.pushDeviceCount ? plural(m.pushDeviceCount, 'Gerät', 'Geräte') : 'Aus'],
++    ['Startpass', m.hasLadvStartpass ? 'Ja' : 'Nein'],
++    ['Sparten', m.sections?.join(', ') || '–'],
++    ['Mitglied Nr.', m.membershipNumber ?? '–'],
++    ['Abgleich', m.syncState === 'never' ? 'Noch nie' : `${shortDateLabel(new Date(m.lastSyncedAt!))}${m.syncState === 'stale' ? ', veraltet' : ''}`],
++  ]
++})
++const STATUS: Record<string, string> = { registered: 'Angemeldet', yes: 'Dabei', maybe: 'Vielleicht', canceled: 'Abgemeldet', no: 'Nicht dabei' }
++const today = berlinDay(new Date())
++</script>
++
++<template>
++  <div>
++    <AppTopBar
++      v-model:search="search"
++      title="Mitglieder"
++      large-title
++      :back-label="back.label.value"
++      :back-to="back.to.value"
++      search-label="Mitglieder suchen"
++      search-placeholder="Name oder E-Mail"
++      @back="back.goBack"
++    >
++      <template #actions="{ openSearch }">
++        <AppTopBarButton
++          icon="i-ph-magnifying-glass"
++          label="Suchen"
++          class="lg:hidden"
++          @click="openSearch"
++        />
++      </template>
++    </AppTopBar>
++    <div class="mx-auto w-full max-w-(--app-column-width) max-lg:pb-14 lg:pb-14">
++      <AppFilterBar
++        v-model:search="desktopSearch"
++        :options="QUICK"
++        options-label="Schnellfilter"
++        :selected="quick"
++        search-label="Mitglieder suchen"
++        search-placeholder="Name oder E-Mail"
++        @toggle="quick = quick === $event ? null : $event"
++      >
++        <EventFilterButton
++          :count="(sync !== 'all' ? 1 : 0) + (sort !== 'name' ? 1 : 0)"
++          @click="sheetOpen = true"
++        />
++      </AppFilterBar>
++      <p class="px-4 pt-2 text-sm text-muted">
++        <span class="font-semibold text-default">{{ plural(visible.length, 'Mitglied', 'Mitglieder') }}</span><template v-if="quick !== 'no-push'"> · {{ withPush }} mit Push</template>
++      </p>
++      <AppEmptyState
++        v-if="!visible.length"
++        icon="i-ph-users"
++        title="Niemand gefunden"
++        accent
++      />
++      <ul>
++        <li
++          v-for="(m, i) in visible"
++          :key="m.id"
++        >
++          <button
++            type="button"
++            class="flex w-full items-center gap-3.5 px-4 text-left transition-colors hover:bg-muted active:bg-accented focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
++            @click="openDetail(m)"
++          >
++            <RegistrationAvatar
++              :person="{ ...m, status: undefined }"
++              class="size-10 shrink-0 text-sm"
++              :class="{ 'ring-2 ring-primary': m.role !== 'member' }"
++            />
++            <span
++              class="flex min-w-0 flex-1 items-center gap-3 py-3.5"
++              :class="{ 'border-b border-accented': i < visible.length - 1 }"
++            >
++              <span class="min-w-0 flex-1">
++                <span class="block truncate text-[17px] leading-[23px] font-semibold">{{ fullName(m) }}</span>
++                <span class="block truncate text-sm leading-5 text-muted">
++                  <template v-if="ROLE[m.role]"><span class="font-semibold text-(--accent-text)">{{ ROLE[m.role] }}</span> · </template>
++                  <template v-if="m.membershipStatus !== 'active'"><span class="font-semibold text-default">Inaktiv</span> · </template>
++                  <template v-if="m.syncState !== 'synced'"><span class="font-semibold text-warning">{{ m.syncState === 'stale' ? 'Abgleich veraltet' : 'Nicht in Campai' }}</span> · </template>
++                  {{ ago(m.lastLoginAt) }}<template v-if="m.registrationCount"> · {{ plural(m.registrationCount, 'Anmeldung', 'Anmeldungen') }}</template>
++                </span>
++              </span>
++              <span
++                v-if="m.pushDeviceCount"
++                class="flex shrink-0 items-center gap-1 font-display text-sm font-medium text-muted"
++                :aria-label="`Push auf ${plural(m.pushDeviceCount, 'Gerät', 'Geräten')}`"
++              >
++                <UIcon
++                  name="i-ph-bell-fill"
++                  class="size-[17px]"
++                /><template v-if="m.pushDeviceCount > 1">{{ m.pushDeviceCount }}</template>
++              </span>
++            </span>
++          </button>
++        </li>
++      </ul>
++    </div>
++
++    <AppSheet
++      v-model:open="sheetOpen"
++      title="Sortieren und filtern"
++    >
++      <p class="mt-2 mb-1 text-sm font-semibold text-muted">
++        Sortieren nach
++      </p>
++      <div class="-mx-4 divide-y divide-default">
++        <button
++          v-for="option in SORTS"
++          :key="option.value"
++          type="button"
++          class="flex min-h-12 w-full items-center gap-2 px-4 text-left hover:bg-muted"
++          :aria-pressed="sort === option.value"
++          @click="setSort(option)"
++        >
++          <span
++            class="flex-1 font-semibold"
++            :class="{ 'text-(--accent-text)': sort === option.value }"
++          >{{ option.label }}</span>
++          <template v-if="sort === option.value">
++            <span class="text-sm text-muted">{{ option[direction] }}</span>
++            <UIcon
++              name="i-ph-arrows-down-up"
++              class="size-[18px] text-(--accent-text)"
++            />
++          </template>
++        </button>
++      </div>
++      <p class="mt-5 mb-2 text-sm font-semibold text-muted">
++        Abgleich mit Campai
++      </p>
++      <div class="mb-2 flex gap-2">
++        <UButton
++          v-for="option in SYNCS"
++          :key="option.value"
++          :label="option.label"
++          color="neutral"
++          variant="outline"
++          block
++          class="h-11 min-w-0 flex-1 text-base font-semibold"
++          :class="sync === option.value ? 'bg-(--accent-bg) text-(--accent-text) ring-primary' : 'bg-transparent'"
++          @click="sync = option.value"
++        />
++      </div>
++      <template #footer>
++        <UButton
++          :label="`${plural(visible.length, 'Mitglied', 'Mitglieder')} anzeigen`"
++          block
++          class="h-12 text-base font-bold"
++          @click="sheetOpen = false"
++        />
++      </template>
++    </AppSheet>
++
++    <AppSheet
++      v-model:open="detailOpen"
++      :title="selected ? fullName(selected) : ''"
++      :description="selected?.email"
++    >
++      <div
++        v-if="selected"
++        class="pb-3"
++      >
++        <dl class="mt-3 text-[15px] leading-[22px]">
++          <div
++            v-for="[label, value] in [['Rolle', ROLE[selected.role] ?? 'Mitglied'], ...facts]"
++            :key="label"
++            class="flex gap-3 py-1.5"
++          >
++            <dt class="w-26 shrink-0 text-muted">
++              {{ label }}
++            </dt>
++            <dd class="min-w-0 flex-1">
++              {{ value }}
++            </dd>
++          </div>
++        </dl>
++        <h3 class="mt-4 border-t border-accented pt-4 text-lg">
++          Anmeldungen <span class="font-medium text-muted">{{ selected.registrationCount }}</span>
++        </h3>
++        <div class="-mx-4 divide-y divide-default">
++          <AppListRow
++            v-for="r in [...registrations ?? []].reverse()"
++            :key="r.eventId"
++            :title="r.eventName"
++            :description="`${r.eventDate ? shortDateLabel(atNoon(r.eventDate)) : 'Termin offen'} · ${STATUS[r.status]}`"
++            :to="`/${r.eventSlug}`"
++            :class="{ 'opacity-70': r.eventDate && r.eventDate < today }"
++          />
++        </div>
++      </div>
++    </AppSheet>
++  </div>
++</template>
+diff --git a/app/pages/admin/system.vue b/app/pages/admin/system.vue
+new file mode 100644
+index 0000000..82ec86c
+--- /dev/null
++++ b/app/pages/admin/system.vue
+@@ -0,0 +1,157 @@
++<script setup lang="ts">
++definePageMeta({ layout: 'subpage', title: 'System' })
++const back = useBackLink({ to: '/profil', label: 'Profil' })
++const { user } = useUserSession()
++const isSuperuser = computed(() => user.value?.role === 'superuser')
++const demo = useRoute().query.demo
++
++type Job = { icon: string, title: string, last: string, action: string, state?: 'running' | 'done' | 'failed', result?: string, progress?: number }
++const jobs = computed<Job[]>(() => [
++  { icon: 'i-ph-users', title: 'Mitglieder aus Campai', last: 'Zuletzt heute, 06:12', action: 'Abgleichen', ...(demo ? { state: 'done' as const, result: '2 neu · 19 aktualisiert · 1 deaktiviert' } : {}) },
++  { icon: 'i-ph-trophy', title: 'Wettkämpfe aus LADV', last: 'Zuletzt heute, 02:00 · läuft jede Nacht', action: 'Abgleichen', ...(demo ? { state: 'failed' as const, result: 'LADV ist gerade nicht erreichbar.' } : {}) },
++  { icon: 'i-ph-user-circle', title: 'Profilbilder', last: demo ? '1 von 3 geladen' : '17 geladen · 2 fehlen · 1 veraltet', action: '3 laden', ...(demo ? { state: 'running' as const, progress: 33 } : {}) },
++])
++const confirmOpen = ref(false)
++const seedOpen = ref(false)
++defineExpose({ confirmOpen, seedOpen })
++const rows = '*:relative *:not-first:before:absolute *:not-first:before:top-0 *:not-first:before:right-4 *:not-first:before:left-13 *:not-first:before:h-px *:not-first:before:bg-(--ui-border)'
++</script>
++
++<template>
++  <div>
++    <AppTopBar
++      title="System"
++      large-title
++      :back-label="back.label.value"
++      :back-to="back.to.value"
++      @back="back.goBack"
++    />
++    <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
++      <section>
++        <h2 class="px-4 pt-3 pb-0.5 text-base leading-[22px] tracking-normal">
++          Daten abgleichen
++        </h2>
++        <div :class="rows">
++          <div
++            v-for="job in jobs"
++            :key="job.title"
++            class="flex items-start gap-3.5 px-4 py-3.5"
++          >
++            <UIcon
++              :name="job.icon"
++              class="mt-0.5 size-[22px] shrink-0 text-muted"
++            />
++            <div class="min-w-0 flex-1">
++              <p class="font-semibold">
++                {{ job.title }}
++              </p>
++              <p class="text-sm text-muted">
++                {{ job.last }}
++              </p>
++              <div
++                v-if="job.state === 'running'"
++                class="mt-2.5 mb-1 h-1.5 overflow-hidden rounded-full bg-accented"
++              >
++                <div
++                  class="h-full rounded-full bg-primary"
++                  :style="{ width: `${job.progress}%` }"
++                />
++              </div>
++              <p
++                v-else-if="job.state"
++                class="mt-1 flex items-start gap-1.5 text-sm font-semibold"
++                :class="job.state === 'done' ? 'text-(--status-positive)' : 'text-(--status-negative)'"
++              >
++                <UIcon
++                  :name="job.state === 'done' ? 'i-ph-check-circle-fill' : 'i-ph-warning-circle-fill'"
++                  class="mt-0.5 size-4 shrink-0"
++                />{{ job.result }}
++              </p>
++            </div>
++            <UButton
++              :label="job.state === 'running' ? 'Anhalten' : job.state === 'failed' ? 'Nochmal' : job.action"
++              color="neutral"
++              variant="outline"
++              class="h-9 shrink-0 bg-transparent font-semibold"
++            />
++          </div>
++        </div>
++      </section>
++
++      <section
++        v-if="isSuperuser && !$route.query.fertig"
++        class="mt-6.5"
++      >
++        <h2 class="px-4 pb-0.5 text-base leading-[22px] tracking-normal">
++          Einmalig nach dem Release
++        </h2>
++        <div class="flex items-start gap-3.5 px-4 py-3.5">
++          <UIcon
++            name="i-ph-chat-circle"
++            class="mt-0.5 size-[22px] shrink-0 text-muted"
++          />
++          <div class="min-w-0 flex-1">
++            <p class="font-semibold">
++              Kommentare für Events
++            </p>
++            <p class="text-sm text-muted">
++              42 Events haben noch keinen Kommentarbereich
++            </p>
++          </div>
++          <UButton
++            label="Anlegen"
++            color="neutral"
++            variant="outline"
++            class="h-9 shrink-0 bg-transparent font-semibold"
++          />
++        </div>
++      </section>
++
++      <section
++        v-if="isSuperuser"
++        class="mt-6.5"
++      >
++        <h2 class="px-4 pb-0.5 text-base leading-[22px] tracking-normal">
++          Testen
++        </h2>
++        <AppListRow
++          icon="i-ph-bell-ringing"
++          title="Test-Push senden"
++          description="An alle mit Push, 11 Mitglieder auf 13 Geräten"
++          class="gap-3.5"
++          @click="confirmOpen = true"
++        />
++      </section>
++
++      <section
++        v-if="isSuperuser"
++        class="mt-6.5"
++      >
++        <h2 class="px-4 pb-0.5 text-base leading-[22px] tracking-normal">
++          Nur auf Preview
++        </h2>
++        <AppListRow
++          icon="i-ph-database"
++          title="Testdaten neu anlegen"
++          description="Löscht vorher die ganze Datenbank"
++          destructive
++          class="gap-3.5"
++          @click="seedOpen = true"
++        />
++      </section>
++    </div>
++    <AppConfirm
++      v-model:open="confirmOpen"
++      title="Test-Push an alle?"
++      description="11 Mitglieder bekommen sofort eine Test-Benachrichtigung auf 13 Geräten."
++      confirm-label="An alle senden"
++    />
++    <AppConfirm
++      v-model:open="seedOpen"
++      title="Datenbank löschen und neu füllen?"
++      description="Alle Events, Anmeldungen und Beiträge auf Preview gehen verloren. Danach stehen dort nur Testdaten."
++      confirm-label="Löschen und neu füllen"
++      destructive
++    />
++  </div>
++</template>
+diff --git a/app/pages/admin/versand.vue b/app/pages/admin/versand.vue
+new file mode 100644
+index 0000000..ac4209f
+--- /dev/null
++++ b/app/pages/admin/versand.vue
+@@ -0,0 +1,214 @@
++<script setup lang="ts">
++import type { NotificationType } from '~~/shared/types/notifications'
++import { atNoon, shortDayMonthLabel, timeLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
++import { berlinDay, daysUntilDeadline } from '~~/shared/utils/deadlines'
++
++definePageMeta({ layout: 'subpage', title: 'Versand' })
++const back = useBackLink({ to: '/profil', label: 'Profil' })
++
++interface Delivery { channel: 'email' | 'push', recipientId: number, recipientName: string, status: 'pending' | 'sent' | 'failed' | 'skipped', error: string | null, sentAt: string | null }
++interface Job { id: number, type: NotificationType, status: 'pending' | 'processing' | 'done' | 'failed', attempts: number, error: string | null, payload: Record<string, string>, createdAt: string, deliveries: Delivery[] }
++const { data } = await useFetch<{ items: Job[], pagination: { total: number } }>('/api/admin/notifications', { query: { limit: 20 } })
++
++const LABELS: Record<NotificationType, string> = {
++  admin_registered_member: 'Anmeldung durch Admin', admin_changed_member_registration: 'Änderung durch Admin',
++  ladv_registered: 'In LADV gemeldet', ladv_canceled: 'In LADV abgemeldet', registration_confirmation: 'Anmeldebestätigung',
++  athlete_changed_after_ladv: 'Disziplinen geändert', athlete_canceled_after_ladv: 'Abmeldung nach LADV',
++  event_canceled: 'Event abgesagt', event_uncanceled: 'Event findet doch statt', event_changed: 'Event geändert', new_event: 'Neues Event',
++  reminder_deadline_athlete: 'Meldeschluss, an Mitglieder', reminder_deadline_admin: 'Meldeschluss, an Admins', reminder_event: 'Erinnerung ans Event',
++  admin_late_registration: 'Späte Anmeldung', thread_announcement: 'Ankündigung', thread_new_comment: 'Neuer Kommentar',
++}
++const FILTERS = [{ value: 'open' as const, label: 'Wartet' }, { value: 'failed' as const, label: 'Fehlgeschlagen' }]
++const filter = ref<'open' | 'failed' | null>(null)
++const failedOf = (j: Job) => j.deliveries.filter(d => d.status === 'failed')
++const isOpen = (j: Job) => j.status === 'pending' || j.status === 'processing'
++const jobs = computed(() => (data.value?.items ?? []).filter(j => !filter.value || (filter.value === 'open' ? isOpen(j) : failedOf(j).length || j.status === 'failed')))
++const waiting = computed(() => (data.value?.items ?? []).filter(isOpen).length)
++const days = computed(() => {
++  const map = new Map<string, Job[]>()
++  for (const j of jobs.value) {
++    const d = berlinDay(new Date(j.createdAt))
++    map.set(d, [...map.get(d) ?? [], j])
++  }
++  return [...map].map(([day, items]) => {
++    const n = -daysUntilDeadline(day)!
++    return { day, items, label: n === 0 ? 'Heute' : n === 1 ? 'Gestern' : `${weekdayLabel(atNoon(day))}, ${shortDayMonthLabel(atNoon(day))}` }
++  })
++})
++const subject = (j: Job) => j.payload.eventName ?? j.payload.threadTitle ?? ''
++const people = (j: Job) => new Set(j.deliveries.map(d => d.recipientId)).size
++const channel = (j: Job, c: Delivery['channel']) => {
++  const all = j.deliveries.filter(d => d.channel === c)
++  return { all: all.length, sent: all.filter(d => d.status === 'sent').length }
++}
++const selected = ref<Job | null>(null)
++const open = ref(false)
++function show(j: Job) {
++  selected.value = j
++  open.value = true
++}
++const REASONS: [RegExp, string][] = [[/429/, 'Zu viele E-Mails auf einmal, der Anbieter hat abgelehnt'], [/410/, 'Gerät hat Push abgeschaltet']]
++const reason = (e: string | null) => REASONS.find(([r]) => r.test(e ?? ''))?.[1] ?? e
++</script>
++
++<template>
++  <div>
++    <AppTopBar
++      title="Versand"
++      large-title
++      :back-label="back.label.value"
++      :back-to="back.to.value"
++      @back="back.goBack"
++    />
++    <div class="mx-auto w-full max-w-(--app-column-width) pb-14">
++      <AppFilterBar
++        :options="FILTERS"
++        options-label="Stand"
++        :selected="filter"
++        @toggle="filter = filter === $event ? null : $event"
++      >
++        <EventFilterButton :count="0" />
++      </AppFilterBar>
++
++      <div
++        v-if="waiting && !filter"
++        class="mx-4 mt-3 mb-1 flex items-center gap-3 rounded-md bg-muted py-2.5 pr-2.5 pl-3.5"
++      >
++        <UIcon
++          name="i-ph-hourglass-medium"
++          class="size-[22px] shrink-0 text-muted"
++        />
++        <p class="min-w-0 flex-1">
++          <span class="block font-semibold">1 Nachricht wartet</span>
++          <span class="block text-sm text-(--surface-text-muted)">Geht in höchstens einer Minute raus</span>
++        </p>
++        <UButton
++          label="Jetzt senden"
++          class="h-9 font-semibold"
++        />
++      </div>
++
++      <section
++        v-for="{ day, label, items } in days"
++        :key="day"
++        class="not-first:mt-2.5"
++      >
++        <h2 class="sticky top-(--app-top-bar-height) z-10 bg-default px-4 pt-3.5 text-sm leading-5 tracking-normal text-muted lg:top-[calc(var(--ui-header-height)+3.75rem)]">
++          {{ label }}
++        </h2>
++        <ul>
++          <li
++            v-for="(j, i) in items"
++            :key="j.id"
++          >
++            <button
++              type="button"
++              class="w-full px-4 text-left transition-colors hover:bg-muted active:bg-accented focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
++              @click="show(j)"
++            >
++              <span
++                class="block py-3.5 text-sm leading-5 text-muted"
++                :class="{ 'border-b border-accented': i < items.length - 1 }"
++              >
++                <span class="flex items-baseline gap-3">
++                  <span class="min-w-0 flex-1 truncate text-[17px] leading-[23px] font-semibold text-default">{{ LABELS[j.type] }}</span>
++                  <span class="shrink-0 font-display">{{ timeLabel(new Date(j.createdAt)) }}</span>
++                </span>
++                <span class="mt-0.5 block truncate">{{ subject(j) }}<template v-if="people(j)"> · an {{ people(j) }}</template></span>
++                <span
++                  v-if="isOpen(j)"
++                  class="mt-0.5 block font-semibold text-warning"
++                >Wartet auf den Versand</span>
++                <span
++                  v-else-if="failedOf(j).length"
++                  class="mt-0.5 block"
++                ><span class="font-semibold text-(--status-negative)">{{ failedOf(j).length }} von {{ j.deliveries.length }} fehlgeschlagen</span></span>
++              </span>
++            </button>
++          </li>
++        </ul>
++      </section>
++      <div class="px-4 pt-4">
++        <UButton
++          label="Ältere laden"
++          color="neutral"
++          variant="outline"
++          block
++          class="h-11 bg-transparent font-semibold"
++        />
++      </div>
++    </div>
++
++    <AppSheet
++      v-model:open="open"
++      :title="selected ? LABELS[selected.type] : ''"
++      :description="selected ? subject(selected) : ''"
++    >
++      <div
++        v-if="selected"
++        class="pb-3"
++      >
++        <div class="mt-3 flex gap-2.5">
++          <div
++            v-for="[key, label, icon] in ([['push', 'Push', 'i-ph-bell'], ['email', 'E-Mail', 'i-ph-envelope-simple']] as const)"
++            :key="key"
++            class="flex-1 rounded-md border border-accented px-3.5 py-3"
++          >
++            <p class="flex items-center gap-1.5 text-sm text-muted">
++              <UIcon
++                :name="icon"
++                class="size-[18px]"
++              />{{ label }}
++            </p>
++            <p class="mt-1 font-display text-2xl leading-7 font-bold">
++              <span :class="channel(selected, key).sent < channel(selected, key).all ? 'text-(--status-negative)' : 'text-(--status-positive)'">{{ channel(selected, key).sent }}</span><span class="text-base font-medium text-muted"> von {{ channel(selected, key).all }}</span>
++            </p>
++          </div>
++        </div>
++        <template v-if="failedOf(selected).length">
++          <h3 class="mt-5 text-lg">
++            Fehlgeschlagen <span class="font-medium text-muted">{{ failedOf(selected).length }}</span>
++          </h3>
++          <p class="mt-1 rounded-sm bg-(--status-negative-bg) px-3 py-2 text-sm">
++            {{ reason(failedOf(selected)[0]!.error) }}
++            <span class="mt-0.5 block font-mono text-xs text-(--surface-text-muted)">{{ failedOf(selected)[0]!.error }}</span>
++          </p>
++          <ul class="divide-y divide-default">
++            <li
++              v-for="d in failedOf(selected)"
++              :key="d.channel + d.recipientId"
++              class="flex min-h-11 items-center gap-3"
++            >
++              <span class="flex-1 font-semibold">{{ d.recipientName }}</span>
++              <span class="text-sm text-muted">{{ d.channel === 'email' ? 'E-Mail' : 'Push' }}</span>
++            </li>
++          </ul>
++        </template>
++        <div class="-mx-4 mt-3 divide-y divide-default border-y border-default">
++          <AppListRow
++            title="Alle Empfänger"
++            @click="() => {}"
++          >
++            <template #trailing>
++              <span class="text-muted">{{ people(selected) }}</span>
++            </template>
++          </AppListRow>
++          <AppListRow
++            title="Technische Daten"
++            @click="() => {}"
++          />
++        </div>
++      </div>
++      <template
++        v-if="selected && failedOf(selected).length"
++        #footer
++      >
++        <UButton
++          :label="`An ${failedOf(selected).length} erneut senden`"
++          block
++          class="h-12 text-base font-bold"
++        />
++      </template>
++    </AppSheet>
++  </div>
++</template>
+diff --git a/app/pages/anmeldung-bestaetigt.vue b/app/pages/anmeldung-bestaetigt.vue
+index 632e41f..d74ae48 100644
+--- a/app/pages/anmeldung-bestaetigt.vue
++++ b/app/pages/anmeldung-bestaetigt.vue
+@@ -1,80 +1,107 @@
+ <script setup lang="ts">
+-definePageMeta({
+-  title: 'Anmeldung bestätigt',
+-  colorMode: 'dark',
+-})
++definePageMeta({ layout: 'subpage', title: 'Entwurf' })
++const v = useRoute().query.v
++const btn = 'h-12 text-base font-bold'
+ </script>
+ 
+ <template>
+-  <div class="flex flex-col items-center justify-center gap-4 p-4">
+-    <UPageCard class="w-full max-w-md">
+-      <div class="flex flex-col items-center gap-4 text-center">
++  <div>
++    <AppTopBar
++      v-if="v === 'login' || v === 'gesendet'"
++      title=""
++      back-label="Events"
++      back-to="/"
++      class="border-transparent!"
++    />
++    <div
++      v-else
++      class="h-(--app-top-bar-height)"
++    />
++    <AppHeroPage
++      v-if="v === 'login'"
++      title="Einloggen"
++      text="Du bekommst einen Link per E-Mail. Ein Passwort brauchst du nicht."
++    >
++      <label
++        for="mail"
++        class="text-sm font-semibold"
++      >E-Mail-Adresse, wie beim BTC hinterlegt</label>
++      <UInput
++        id="mail"
++        model-value="mara@example.org"
++        type="email"
++        :ui="{ base: 'h-12 text-base ring-(--field-border)' }"
++      />
++      <UButton
++        label="Link anfordern"
++        block
++        :class="btn"
++      />
++    </AppHeroPage>
++    <AppHeroPage
++      v-else-if="v === 'gesendet'"
++      icon="i-ph-paper-plane-tilt-bold"
++      title="Schau in dein Postfach"
++      text="Der Link ging an mara@example.org und gilt 15 Minuten. Nichts da? Sieh auch im Spam nach."
++    >
++      <p class="mb-2 flex items-center justify-center gap-2 text-sm font-semibold text-(--accent-text)">
+         <UIcon
+-          name="i-ph-check-circle-bold"
+-          class="size-16 text-primary anim-icon"
+-        />
+-        <h2
+-          class="text-2xl font-bold font-display anim-item"
+-          style="--delay: 80ms"
+-        >
+-          Anmeldung bestätigt
+-        </h2>
+-        <p
+-          class="text-muted anim-item"
+-          style="--delay: 140ms"
+-        >
+-          Du kannst dieses Fenster schließen und zurück zur Berlin-Track-Club-App wechseln. Die App loggt dich automatisch ein.
+-        </p>
+-        <UButton
+-          to="/"
+-          color="neutral"
+-          variant="outline"
+-          class="mt-4 anim-item"
+-          style="--delay: 240ms"
+-        >
+-          Hier im Browser weiter
+-        </UButton>
+-      </div>
+-    </UPageCard>
++          name="i-ph-circle-notch"
++          class="size-[18px] animate-spin"
++        />Die App wartet auf deinen Tipp in der Mail
++      </p>
++      <UButton
++        label="Andere Adresse verwenden"
++        color="neutral"
++        variant="outline"
++        block
++        :class="[btn, 'bg-transparent']"
++      />
++    </AppHeroPage>
++    <AppHeroPage
++      v-else-if="v === 'abgelaufen'"
++      icon="i-ph-timer-bold"
++      title="Zeit abgelaufen"
++      text="Der Link gilt 15 Minuten und nur einmal. Hol dir einfach einen neuen."
++    >
++      <UButton
++        label="Neuen Link anfordern"
++        block
++        :class="btn"
++      />
++    </AppHeroPage>
++    <AppHeroPage
++      v-else-if="v === '404'"
++      big="404"
++      title="Aus der Bahn geraten"
++      text="Diese Seite gibt es nicht oder nicht mehr."
++    >
++      <UButton
++        label="Zu den Events"
++        block
++        :class="btn"
++      />
++      <UButton
++        label="Zurück"
++        color="neutral"
++        variant="outline"
++        block
++        :class="[btn, 'bg-transparent']"
++      />
++    </AppHeroPage>
++    <AppHeroPage
++      v-else
++      icon="i-ph-check-bold"
++      title="Du bist drin"
++      text="Du kannst dieses Fenster schließen. In der App bist du gleich eingeloggt."
++    >
++      <UButton
++        label="Hier im Browser weiter"
++        color="neutral"
++        variant="outline"
++        block
++        :class="[btn, 'bg-transparent']"
++      />
++    </AppHeroPage>
+   </div>
+ </template>
+-
+-<style scoped>
+-@keyframes pop-in {
+-  from {
+-    opacity: 0;
+-    transform: scale(0.82);
+-  }
+-  to {
+-    opacity: 1;
+-    transform: scale(1);
+-  }
+-}
+-
+-@keyframes slide-up {
+-  from {
+-    opacity: 0;
+-    transform: translateY(8px);
+-  }
+-  to {
+-    opacity: 1;
+-    transform: translateY(0);
+-  }
+-}
+-
+-.anim-icon {
+-  animation: pop-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+-}
+-
+-.anim-item {
+-  animation: slide-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both;
+-}
+-
+-@media (prefers-reduced-motion: reduce) {
+-  .anim-icon,
+-  .anim-item {
+-    animation-duration: 0.01ms !important;
+-    animation-delay: 0ms !important;
+-  }
+-}
+-</style>
+diff --git a/app/pages/installieren.vue b/app/pages/installieren.vue
+index 0f023e5..ebb89bb 100644
+--- a/app/pages/installieren.vue
++++ b/app/pages/installieren.vue
+@@ -3,7 +3,7 @@ import type { Platform } from '~~/shared/types/platform'
+ 
+ definePageMeta({
+   title: 'App installieren',
+-  colorMode: 'dark',
++  layout: 'subpage',
+ })
+ 
+ useSeoMeta({
+@@ -64,172 +64,85 @@ const steps = computed(() => {
+ </script>
+ 
+ <template>
+-  <UContainer class="py-10 lg:py-14 max-w-2xl">
+-    <div class="mb-8">
+-      <h1 class="font-display font-semibold text-highlighted text-2xl">
+-        App installieren
+-      </h1>
+-      <p class="text-muted mt-2">
+-        Installiere Berlin Track Club auf deinem Gerät — die App läuft dann im Vollbild,
+-        mit eigenem Icon. Auf dem iPhone ist das Voraussetzung für Push-Benachrichtigungen.
+-      </p>
+-    </div>
+-
+-    <!-- Wird die Seite bereits aus der installierten App geöffnet -->
+-    <UAlert
+-      v-if="push.isInstalledPwa.value"
+-      class="mb-6"
+-      color="success"
+-      variant="subtle"
+-      icon="i-ph-check-circle-bold"
+-      title="App ist bereits installiert"
+-      description="Du nutzt Berlin Track Club gerade als installierte App — hier ist nichts weiter zu tun."
++  <div>
++    <AppTopBar
++      title="App installieren"
++      large-title
++      back-label="Profil"
++      back-to="/profil"
+     />
+-
+-    <!-- Skeleton, bis die Plattform client-seitig erkannt ist (verhindert iOS-Flackern) -->
+-    <div
+-      v-if="!platformReady"
+-      aria-hidden="true"
+-    >
+-      <USkeleton class="h-9 w-full" />
+-      <div class="mt-6 space-y-3">
+-        <div
+-          v-for="i in 4"
+-          :key="i"
+-          class="flex items-start gap-3"
++    <div class="mx-auto w-full max-w-(--app-column-width) px-4 lg:pb-14">
++      <p class="pt-3 text-muted">
++        Im Vollbild, mit eigenem Icon. Auf dem iPhone gibt es Push nur in der installierten App.
++      </p>
++      <div
++        role="radiogroup"
++        aria-label="Gerät"
++        class="mt-4 flex rounded-md bg-accented p-0.75 dark:bg-muted"
++      >
++        <button
++          v-for="tab in tabs"
++          :key="tab.value"
++          type="button"
++          role="radio"
++          :aria-checked="activeTab === tab.value"
++          class="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm text-sm font-semibold"
++          :class="activeTab === tab.value ? 'bg-default text-default shadow-(--selected-shadow) dark:bg-(--ui-border-accented)' : 'text-muted'"
++          @click="activeTab = tab.value as Platform"
+         >
+-          <USkeleton class="size-7 rounded-full shrink-0" />
+-          <USkeleton class="h-5 flex-1 mt-1" />
+-        </div>
++          <UIcon
++            :name="tab.icon"
++            class="size-[18px]"
++          />{{ tab.value === 'ios' ? 'iPhone' : tab.label }}
++        </button>
+       </div>
+-    </div>
+ 
+-    <template v-else>
+-      <UTabs
+-        v-model="activeTab"
+-        :items="tabs"
+-        :content="false"
+-        size="sm"
+-        color="neutral"
+-        class="w-full"
+-      />
+-
+-      <div class="mt-6 space-y-5">
+-        <!-- iOS: Hinweis auf In-App-Browser -->
+-        <UAlert
+-          v-if="activeTab === 'ios'"
+-          color="warning"
+-          variant="subtle"
+-          icon="i-ph-warning-bold"
+-          title="Wichtig: in Safari öffnen"
+-          description="Öffne die Seite direkt in Safari — nicht im eingebauten Browser von WhatsApp, Instagram & Co. Tippe dort auf „•••“ oder das Teilen-Menü und wähle „In Safari öffnen“. Aus einem In-App-Browser entsteht sonst nur ein Lesezeichen statt der App."
++      <p
++        v-if="activeTab === 'ios'"
++        class="mt-4 flex gap-2.5 rounded-sm bg-(--status-tentative-bg) px-3.5 py-3 text-sm"
++      >
++        <UIcon
++          name="i-ph-compass"
++          class="mt-px size-5 shrink-0 text-warning"
+         />
++        <span><span class="block font-semibold text-warning">Das geht nur in Safari</span>Kommst du aus WhatsApp oder Instagram, tippe auf „•••“ und dann „In Safari öffnen“.</span>
++      </p>
+ 
+-        <!-- Schritte (plattformabhängig) -->
+-        <ol class="space-y-3">
+-          <li
+-            v-for="(step, i) in steps"
+-            :key="i"
+-            class="flex items-start gap-3"
+-          >
+-            <span class="shrink-0 size-7 rounded-full bg-primary/15 text-primary text-sm font-semibold flex items-center justify-center">
+-              {{ i + 1 }}
+-            </span>
+-            <div class="flex items-center gap-2 pt-0.5">
+-              <UIcon
+-                :name="step.icon"
+-                class="size-5 text-muted shrink-0"
+-              />
+-              <span class="text-sm text-highlighted">{{ step.text }}</span>
+-            </div>
+-          </li>
+-        </ol>
+-
+-        <!-- iOS: Erfolgskontrolle + Fehler melden -->
+-        <div
+-          v-if="activeTab === 'ios'"
+-          class="rounded-sm border border-default bg-muted p-4 space-y-2"
++      <ol class="mt-5">
++        <li
++          v-for="(step, i) in steps"
++          :key="step.text"
++          class="relative flex gap-3.5 pb-5 last:pb-0"
+         >
+-          <p class="text-sm text-highlighted font-medium">
+-            Hat es geklappt?
+-          </p>
+-          <p class="text-sm text-muted">
+-            Wenn die App vom Home-Bildschirm im Vollbild <strong>ohne Safari-Adressleiste</strong>
+-            startet, ist sie richtig installiert. Öffnet sich stattdessen nur ein Lesezeichen
+-            <em>mit</em> Adressleiste, hat die Installation nicht funktioniert.
+-          </p>
+-          <p class="text-sm text-muted">
+-            Klappt es auch nach dem Weg über Safari nicht — meld dich kurz bei Paul,
+-            am besten mit iOS-Version und iPhone-Modell. Dann kann er dem Fehler nachgehen.
+-          </p>
+-        </div>
+-      </div>
+-    </template>
+-
+-    <!-- Abschluss: Push — Skeleton, bis der Push-Status (inkl. Server-Reconcile) feststeht -->
+-    <USkeleton
+-      v-if="!pushReady"
+-      class="mt-8 h-32 w-full"
+-    />
+-
+-    <!-- Push noch nicht aktiv -->
+-    <div
+-      v-else-if="!pushActive"
+-      class="mt-8 rounded-sm border border-primary/30 bg-primary/10 p-4"
+-    >
+-      <div class="flex items-start gap-3">
+-        <UIcon
+-          name="i-ph-bell-ringing-bold"
+-          class="size-5 text-primary shrink-0 mt-0.5"
++          <span
++            v-if="i < steps.length - 1"
++            aria-hidden="true"
++            class="absolute top-9 bottom-0 left-[17px] w-px bg-(--ui-border-accented)"
++          />
++          <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--accent-bg) font-display font-bold text-(--accent-text)">{{ i + 1 }}</span>
++          <span class="min-w-0 flex-1 pt-1.5">{{ step.text }}</span>
++          <UIcon
++            :name="step.icon"
++            class="mt-1.5 size-6 shrink-0 text-muted"
++          />
++        </li>
++      </ol>
++
++      <div class="-mx-4 mt-6 border-y border-accented divide-y divide-default">
++        <AppListRow
++          icon="i-ph-bell"
++          title="Danach Push einschalten"
++          description="In der App unter Benachrichtigungen"
++          to="/profil/benachrichtigungen"
+         />
+-        <div class="flex-1 min-w-0">
+-          <p class="text-sm font-medium text-highlighted">
+-            Letzter Schritt: Push aktivieren
+-          </p>
+-          <p class="text-sm text-muted mt-0.5">
+-            Öffne die installierte App und aktiviere unter Profil → Benachrichtigungen
+-            die Erinnerungen vor Meldefristen.
+-          </p>
+-        </div>
+-      </div>
+-      <UButton
+-        to="/profil/benachrichtigungen"
+-        label="Benachrichtigungen"
+-        color="primary"
+-        variant="soft"
+-        size="sm"
+-        class="mt-3 ml-8"
+-      />
+-    </div>
+-
+-    <!-- Push bereits aktiv -->
+-    <div
+-      v-else
+-      class="mt-8 rounded-sm border border-success/30 bg-success/10 p-4"
+-    >
+-      <div class="flex items-start gap-3">
+-        <UIcon
+-          name="i-ph-check-circle-bold"
+-          class="size-5 text-success shrink-0 mt-0.5"
++        <AppListRow
++          v-if="activeTab === 'ios'"
++          icon="i-ph-question"
++          title="Oben steht noch eine Adresszeile?"
++          description="Dann ist es nur ein Lesezeichen. So geht’s"
++          @click="() => {}"
+         />
+-        <div class="flex-1 min-w-0">
+-          <p class="text-sm font-medium text-highlighted">
+-            Push ist aktiviert
+-          </p>
+-          <p class="text-sm text-muted mt-0.5">
+-            Du erhältst Push-Benachrichtigungen auf diesem Gerät — welche das sind,
+-            kannst du jederzeit anpassen.
+-          </p>
+-        </div>
+       </div>
+-      <UButton
+-        to="/profil/benachrichtigungen"
+-        label="Benachrichtigungen"
+-        color="primary"
+-        variant="soft"
+-        size="sm"
+-        class="mt-3 ml-8"
+-      />
+     </div>
+-  </UContainer>
++  </div>
+ </template>
+diff --git a/app/pages/profil/index.vue b/app/pages/profil/index.vue
+index a6c84ea..0f65758 100644
+--- a/app/pages/profil/index.vue
++++ b/app/pages/profil/index.vue
+@@ -119,18 +119,34 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
+         </h2>
+         <div :class="rowsClass">
+           <AppListRow
+-            icon="i-ph-shield-check"
+-            title="Admin"
+-            description="LADV-Todos, Avatare, API-Sync"
+-            to="/admin"
++            icon="i-ph-list-checks"
++            title="LADV-Todos"
++            description="9 offen, Meldeschluss morgen"
++            to="/admin/ladv-todos"
+             class="min-h-16"
+           />
+           <AppListRow
+             v-if="isSuperuser"
+-            icon="i-ph-key"
+-            title="Superuser"
+-            description="Mitglieder und Benachrichtigungen"
+-            to="/superuser/notifications"
++            icon="i-ph-users"
++            title="Mitglieder"
++            description="Rollen, Logins und Push"
++            to="/admin/mitglieder"
++            class="min-h-16"
++          />
++          <AppListRow
++            v-if="isSuperuser"
++            icon="i-ph-paper-plane-tilt"
++            title="Versand"
++            to="/admin/versand"
++            class="min-h-16"
++          >
++            <span class="block text-sm font-semibold text-(--status-negative)">4 E-Mails fehlgeschlagen</span>
++          </AppListRow>
++          <AppListRow
++            icon="i-ph-gear"
++            title="System"
++            description="Campai, LADV und Profilbilder abgleichen"
++            to="/admin/system"
+             class="min-h-16"
+           />
+         </div>

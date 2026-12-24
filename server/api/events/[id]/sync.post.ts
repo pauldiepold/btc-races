@@ -3,7 +3,7 @@ import { requireAdmin } from '~~/server/utils/auth'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
-import { applyLadvSync } from '~~/server/events'
+import { applyLadvSync, withEventErrorMapping } from '~~/server/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 502, statusMessage: 'LADV nicht erreichbar' })
   }
 
-  const result = await applyLadvSync(dbEvent, normalized, { db })
+  const result = await withEventErrorMapping(() => applyLadvSync(id, normalized, { db }))
 
   return {
     id: encodeEventId(result.id),

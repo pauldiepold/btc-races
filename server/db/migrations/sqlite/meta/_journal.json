@@ -50,6 +50,62 @@
       "when": 1781122928175,
       "tag": "0006_public_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1782020934562,
+      "tag": "0007_milky_polaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797851983883,
+      "tag": "0008_glamorous_sebastian_shaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797856471543,
+      "tag": "0009_wandering_betty_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798019745782,
+      "tag": "0010_long_venom",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798038718117,
+      "tag": "0011_aberrant_blur",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798107308180,
+      "tag": "0012_married_justice",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798107873968,
+      "tag": "0013_friendly_ultron",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798110257586,
+      "tag": "0014_nifty_tenebrous",
+      "breakpoints": true
     }
   ]
 }

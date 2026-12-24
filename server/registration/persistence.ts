@@ -1,7 +1,8 @@
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import type { Commitment } from '~~/shared/types/events'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 
 export type AppDb = typeof hubDb
@@ -47,6 +48,7 @@ export type InsertRegistrationValues = {
   notes: string | null
   wishDisciplines: RegistrationDisciplinePair[]
   ladvDisciplines: RegistrationDisciplinePair[] | null
+  committedAt: Date | null
   now: Date
 }
 
@@ -61,6 +63,7 @@ export async function insertRegistration(
     notes: values.notes,
     wishDisciplines: values.wishDisciplines,
     ladvDisciplines: values.ladvDisciplines,
+    committedAt: values.committedAt,
     createdAt: values.now,
     updatedAt: values.now,
   }).returning({ id: schema.registrations.id })
@@ -72,6 +75,7 @@ export type ReactivateRegistrationPatch = {
   notes: string | null
   wishDisciplines: RegistrationDisciplinePair[]
   ladvDisciplines?: RegistrationDisciplinePair[]
+  committedAt: Date | null
   now: Date
 }
 
@@ -86,6 +90,7 @@ export async function reactivateRegistration(
       notes: patch.notes,
       wishDisciplines: patch.wishDisciplines,
       ...(patch.ladvDisciplines !== undefined ? { ladvDisciplines: patch.ladvDisciplines } : {}),
+      committedAt: patch.committedAt,
       updatedAt: patch.now,
     })
     .where(eq(schema.registrations.id, id))
@@ -94,11 +99,11 @@ export async function reactivateRegistration(
 export async function updateRegistrationStatusField(
   db: AppDb,
   id: number,
-  status: RegistrationStatus,
+  { status, committedAt }: { status: RegistrationStatus, committedAt: Date | null },
   now: Date,
 ): Promise<void> {
   await db.update(schema.registrations)
-    .set({ status, updatedAt: now })
+    .set({ status, committedAt, updatedAt: now })
     .where(eq(schema.registrations.id, id))
 }
 
@@ -131,4 +136,21 @@ export async function updateRegistrationDisciplines(
       updatedAt: now,
     })
     .where(eq(schema.registrations.id, id))
+}
+
+/** Anmeldungen eines Events in diesem Status, nach Zeitpunkt der Zusage. Ohne gespeicherten Zeitpunkt gilt der der Anmeldung. */
+export function loadCommitments(db: AppDb, eventId: number, status: RegistrationStatus): Promise<Commitment[]> {
+  const committedAt = sql`coalesce(${schema.registrations.committedAt}, ${schema.registrations.createdAt})`
+    .mapWith(schema.registrations.createdAt)
+  return db
+    .select({
+      userId: schema.registrations.userId,
+      firstName: schema.users.firstName,
+      lastName: schema.users.lastName,
+      committedAt,
+    })
+    .from(schema.registrations)
+    .innerJoin(schema.users, eq(schema.registrations.userId, schema.users.id))
+    .where(and(eq(schema.registrations.eventId, eventId), eq(schema.registrations.status, status)))
+    .orderBy(asc(committedAt), asc(schema.registrations.id))
 }

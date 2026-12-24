@@ -58,7 +58,8 @@ export default defineEventHandler(async (event) => {
     return { status: 'expired' as const }
   }
 
-  await setUserSession(event, {
+  // Nicht `setUserSession`: Das übernimmt Angaben einer noch bestehenden Session, auch von einer anderen Person.
+  await replaceUserSession(event, {
     user: claim.user,
     loggedInAt: claim.loggedInAt,
   })

@@ -1,167 +1,54 @@
 <script setup lang="ts">
+import { ADMIN_PAGES, canOpenPath } from '~~/shared/utils/admin-pages'
+
 const { user, session } = useUserSession()
-const colorMode = useColorMode()
 const isOpen = ref(false)
 
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
 const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
-const isSuperuser = computed(() => session.value?.user?.role === 'superuser')
 
-const colorModeIcon = computed(() =>
-  colorMode.value === 'dark' ? 'i-ph-moon-bold' : 'i-ph-sun-bold',
-)
+const ADMIN_PAGE_ICONS: Record<typeof ADMIN_PAGES[number]['path'], string> = {
+  '/admin/ladv-todos': 'i-ph-list-checks-bold',
+  '/admin/mitglieder': 'i-ph-users-bold',
+  '/admin/versand': 'i-ph-paper-plane-tilt-bold',
+  '/admin/system': 'i-ph-gear-bold',
+}
+const adminPages = computed(() => ADMIN_PAGES.filter(page => canOpenPath(page.path, user.value?.role)))
 
-withDefaults(defineProps<{ expanded?: boolean }>(), { expanded: false })
+const loginTo = useLoginLink()
 
-async function logout() {
+const trigger = useTemplateRef('trigger')
+const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
+
+const logoutOpen = ref(false)
+
+function openLogout() {
   isOpen.value = false
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await reloadNuxtApp({ path: '/' })
+  logoutOpen.value = true
 }
 </script>
 
 <template>
   <AuthState v-slot="{ loggedIn }">
     <template v-if="!loggedIn">
-      <!-- Mobile: Login-Hinweis im aufgeklappten Menü -->
-      <template v-if="expanded">
-        <div class="pb-4 border-b border-default space-y-3">
-          <p class="text-sm text-muted">
-            Du bist nicht eingeloggt.
-          </p>
-          <UButton
-            to="/login"
-            icon="i-ph-sign-in-bold"
-            label="Zum Login"
-            color="primary"
-            block
-          />
-        </div>
-      </template>
       <!-- Desktop: Login-Button direkt in der Header-Leiste -->
       <UButton
-        v-else
-        to="/login"
+        :to="loginTo"
         icon="i-ph-sign-in-bold"
         label="Login"
         color="primary"
         variant="soft"
+        class="text-(--accent-text)"
       />
     </template>
     <div v-if="loggedIn">
-      <template v-if="expanded">
-        <div class="flex items-center gap-4 pb-4 border-b border-default">
-          <UAvatar
-            :src="avatarUrlSmall"
-            :alt="avatarAlt"
-            size="2xl"
-            :ui="{ root: 'ring ring-primary shrink-0' }"
-          />
-          <div class="min-w-0">
-            <p class="font-display font-semibold text-highlighted text-lg leading-snug truncate">
-              {{ user?.firstName }} {{ user?.lastName }}
-            </p>
-            <p class="text-sm text-muted truncate mt-0.5">
-              {{ user?.email }}
-            </p>
-          </div>
-        </div>
-
-        <div class="py-4 border-b border-default space-y-3">
-          <NuxtLink
-            to="/profil/meine-anmeldungen"
-            class="flex items-center gap-3 text-sm text-default hover:text-primary transition-colors"
-            @click="isOpen = false"
-          >
-            <UIcon
-              name="i-ph-calendar-check-bold"
-              class="size-5 text-muted shrink-0"
-            />
-            Meine Anmeldungen
-          </NuxtLink>
-          <NuxtLink
-            to="/profil/benachrichtigungen"
-            class="flex items-center gap-3 text-sm text-default hover:text-primary transition-colors"
-            @click="isOpen = false"
-          >
-            <UIcon
-              name="i-ph-bell-bold"
-              class="size-5 text-muted shrink-0"
-            />
-            Benachrichtigungen
-          </NuxtLink>
-          <NuxtLink
-            v-if="isAdmin"
-            to="/admin"
-            class="flex items-center gap-3 text-sm text-default hover:text-primary transition-colors"
-            @click="isOpen = false"
-          >
-            <UIcon
-              name="i-ph-shield-check-bold"
-              class="size-5 text-muted shrink-0"
-            />
-            Admin
-          </NuxtLink>
-          <NuxtLink
-            v-if="isSuperuser"
-            to="/superuser/notifications"
-            class="flex items-center gap-3 text-sm text-default hover:text-primary transition-colors"
-            @click="isOpen = false"
-          >
-            <UIcon
-              name="i-ph-key-bold"
-              class="size-5 text-muted shrink-0"
-            />
-            Superuser
-          </NuxtLink>
-        </div>
-
-        <div class="flex items-center gap-3 py-4 border-b border-default">
-          <UIcon
-            :name="colorModeIcon"
-            class="size-5 text-muted shrink-0"
-          />
-          <span class="text-sm text-default flex-1">Darstellung</span>
-          <div class="flex items-center rounded-[--ui-radius] bg-accented p-0.5">
-            <button
-              class="px-3 py-1.5 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
-              :class="colorMode.value === 'light' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-              @click="colorMode.preference = 'light'"
-            >
-              Light
-            </button>
-            <button
-              class="px-3 py-1.5 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
-              :class="colorMode.value === 'dark' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-              @click="colorMode.preference = 'dark'"
-            >
-              Dark
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-4">
-          <button
-            class="flex items-center gap-3 text-sm text-muted hover:text-error transition-colors cursor-pointer"
-            @click="logout"
-          >
-            <UIcon
-              name="i-ph-sign-out-bold"
-              class="size-5 shrink-0"
-            />
-            Ausloggen
-          </button>
-        </div>
-      </template>
-
-      <!-- ── Desktop / Header: popover trigger ─────────────────────── -->
       <UPopover
-        v-else
         v-model:open="isOpen"
         :content="{ align: 'end', side: 'bottom', sideOffset: 10 }"
       >
         <UButton
+          ref="trigger"
           color="neutral"
           variant="ghost"
           size="lg"
@@ -172,14 +59,14 @@ async function logout() {
               :src="avatarUrlSmall"
               :alt="avatarAlt"
               size="md"
-              :ui="{ root: 'ring ring-primary' }"
+              :class="{ 'ring ring-primary': isAdmin }"
             />
           </template>
           <span class="font-display font-semibold tracking-tight">{{ user?.firstName }}</span>
           <template #trailing>
             <UIcon
               :name="isOpen ? 'i-ph-caret-up-bold' : 'i-ph-caret-down-bold'"
-              class="size-5 text-primary transition-transform duration-200"
+              class="size-5 text-(--accent-text) transition-transform duration-200"
             />
           </template>
         </UButton>
@@ -195,7 +82,8 @@ async function logout() {
                 :src="avatarUrlSmall"
                 :alt="avatarAlt"
                 size="2xl"
-                :ui="{ root: 'ring-2 ring-primary shrink-0' }"
+                class="shrink-0"
+                :class="{ 'ring-2 ring-primary': isAdmin }"
               />
               <div class="min-w-0">
                 <p class="font-display font-semibold text-highlighted text-base leading-snug truncate">
@@ -209,22 +97,22 @@ async function logout() {
 
             <div class="h-px bg-border mx-4" />
 
-            <!-- Profil + Admin-Links -->
+            <!-- Profil -->
             <div class="p-2">
               <NuxtLink
-                to="/profil/meine-anmeldungen"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-[--ui-radius] text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                to="/profil"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon
-                  name="i-ph-calendar-check-bold"
+                  name="i-ph-user-circle-bold"
                   class="size-5 shrink-0"
                 />
-                Meine Anmeldungen
+                Profil
               </NuxtLink>
               <NuxtLink
                 to="/profil/benachrichtigungen"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-[--ui-radius] text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
                 @click="isOpen = false"
               >
                 <UIcon
@@ -233,57 +121,41 @@ async function logout() {
                 />
                 Benachrichtigungen
               </NuxtLink>
-              <NuxtLink
-                v-if="isAdmin"
-                to="/admin"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-[--ui-radius] text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
-                @click="isOpen = false"
-              >
-                <UIcon
-                  name="i-ph-shield-check-bold"
-                  class="size-5 shrink-0"
-                />
-                Admin
-              </NuxtLink>
-              <NuxtLink
-                v-if="isSuperuser"
-                to="/superuser/notifications"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-[--ui-radius] text-sm text-default hover:text-primary hover:bg-primary/10 transition-colors"
-                @click="isOpen = false"
-              >
-                <UIcon
-                  name="i-ph-key-bold"
-                  class="size-5 shrink-0"
-                />
-                Superuser
-              </NuxtLink>
             </div>
+
+            <!-- Verwaltung -->
+            <template v-if="adminPages.length">
+              <div class="h-px bg-border mx-4" />
+              <div class="p-2">
+                <NuxtLink
+                  v-for="page in adminPages"
+                  :key="page.path"
+                  :to="page.path"
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-(--accent-text) hover:bg-primary/10 transition-colors"
+                  @click="isOpen = false"
+                >
+                  <UIcon
+                    :name="ADMIN_PAGE_ICONS[page.path]"
+                    class="size-5 shrink-0"
+                  />
+                  <span class="flex-1">{{ page.label }}</span>
+                  <RegistrationLadvTodoCount v-if="page.path === '/admin/ladv-todos'" />
+                </NuxtLink>
+              </div>
+            </template>
 
             <div class="h-px bg-border mx-4" />
 
-            <!-- Color mode toggle -->
-            <div class="px-4 py-3 flex items-center gap-3">
-              <UIcon
-                :name="colorModeIcon"
-                class="size-5 text-muted shrink-0"
-              />
-              <span class="text-sm text-default flex-1">Darstellung</span>
-              <div class="flex items-center rounded-[--ui-radius] bg-accented p-0.5">
-                <button
-                  class="px-2.5 py-1 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
-                  :class="colorMode.value === 'light' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-                  @click="colorMode.preference = 'light'"
-                >
-                  Light
-                </button>
-                <button
-                  class="px-2.5 py-1 text-xs rounded-[--ui-radius] font-medium transition-colors cursor-pointer"
-                  :class="colorMode.value === 'dark' ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-                  @click="colorMode.preference = 'dark'"
-                >
-                  Dark
-                </button>
+            <!-- Darstellung -->
+            <div class="space-y-2.5 px-4 py-3">
+              <div class="flex items-center gap-3 px-1">
+                <UIcon
+                  name="i-ph-sun-bold"
+                  class="size-5 shrink-0"
+                />
+                <span class="text-sm text-default">Darstellung</span>
               </div>
+              <AppColorModeSelect />
             </div>
 
             <div class="h-px bg-border mx-4" />
@@ -291,8 +163,8 @@ async function logout() {
             <!-- Logout -->
             <div class="p-2">
               <button
-                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-[--ui-radius] text-sm text-default hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
-                @click="logout"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-default hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
+                @click="openLogout"
               >
                 <UIcon
                   name="i-ph-sign-out-bold"
@@ -304,6 +176,11 @@ async function logout() {
           </div>
         </template>
       </UPopover>
+
+      <LogoutConfirm
+        v-model:open="logoutOpen"
+        :return-focus="triggerElement"
+      />
     </div>
   </AuthState>
 </template>

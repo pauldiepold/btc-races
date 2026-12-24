@@ -7,7 +7,6 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxthub/core',
     'nuxt-auth-utils',
-    '@pinia/nuxt',
     'nuxt-email-renderer',
     '@nuxt/fonts',
     'nuxt-og-image',
@@ -58,8 +57,8 @@ export default defineNuxtConfig({
     turnstile: {
       secretKey: '', // override: NUXT_TURNSTILE_SECRET_KEY
     },
+    // Session wird mit einem aus NUXT_APP_SECRET abgeleiteten Key versiegelt (nuxt-auth-utils >= 0.6)
     session: {
-      password: '',
       maxAge: 2678400,
     },
     public: {
@@ -71,9 +70,20 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/profil': { redirect: '/profil/meine-anmeldungen' },
-    '/meine-anmeldungen': { redirect: '/profil/meine-anmeldungen' },
+    '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
+    '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
+    '/admin': { redirect: '/admin/ladv-todos' },
+    '/admin/sync': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/admin/avatare': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/superuser': { redirect: { to: '/admin/system', statusCode: 301 } },
+    '/superuser/members': { redirect: { to: '/admin/mitglieder', statusCode: 301 } },
+    '/superuser/notifications': { redirect: { to: '/admin/versand', statusCode: 301 } },
+  },
+
+  experimental: {
+    // Wann und wie eine Seite gleitet, entscheidet `page-motion.client.ts`.
+    viewTransition: true,
   },
 
   compatibilityDate: '2025-12-29',
@@ -106,10 +116,29 @@ export default defineNuxtConfig({
         '@vue/devtools-core',
         '@vue/devtools-kit',
         'zod',
-        'workbox-precaching',
-        'workbox-routing',
         '@internationalized/date',
       ],
+    },
+  },
+
+  typescript: {
+    // Nicht auflösbare Komponenten im Template als Typfehler melden. Ohne diese
+    // Option rendert Vue einen unbekannten Tag stillschweigend als Custom Element
+    // (so fehlte z.B. das Folgen/Stummschalten-Menü, siehe #279).
+    appTsConfig: {
+      vueCompilerOptions: {
+        checkUnknownComponents: true,
+      },
+    },
+  },
+
+  hooks: {
+    // Ohne das stünde in jeder Seite mit Chat ein `prefetch` auf die Emoji-Daten. Sie sollen erst
+    // mit der Auswahl laden (`useEmojiCatalog`).
+    'build:manifest': (manifest) => {
+      for (const file of Object.values(manifest)) {
+        if (/emojis\.[^/]*json$/.test(file.file)) file.prefetch = false
+      }
     },
   },
 
@@ -123,6 +152,10 @@ export default defineNuxtConfig({
     families: [
       { name: 'Raleway', provider: 'google', weights: [400, 500, 600, 700] },
       { name: 'Space Grotesk', provider: 'google', weights: [500, 600, 700] },
+      // Nur vom Gerät (`--font-emoji`). Ohne das lüde das Modul die Schrift von Google und lieferte sie aus.
+      { name: 'Apple Color Emoji', provider: 'none' },
+      { name: 'Segoe UI Emoji', provider: 'none' },
+      { name: 'Noto Color Emoji', provider: 'none' },
     ],
   },
 
@@ -131,6 +164,9 @@ export default defineNuxtConfig({
     cssLayer: 'base',
     clientBundle: {
       scan: true,
+      // Ohne das Paket ihrer Sammlung ließe der Scan sie still weg, und Gäste bekommen sie nicht
+      // nachgeladen: `/api/_nuxt_icon` antwortet ohne Session mit 401. So bricht der Build ab.
+      icons: ['simple-icons:instagram', 'simple-icons:github'],
     },
     customCollections: [{
       prefix: 'btc',
@@ -146,11 +182,11 @@ export default defineNuxtConfig({
   },
 
   pwa: {
-    strategies: 'injectManifest',
-    srcDir: 'service-worker',
-    filename: 'sw.ts',
+    // TS-Service-Worker wird seit @vite-pwa/nuxt v2 per `buildSW` gebaut (Output: sw.js)
+    strategies: 'buildSW',
     registerType: 'autoUpdate',
-    injectManifest: {
+    buildSW: {
+      swSrc: 'app/service-worker/sw.ts',
       globPatterns: [],
     },
     manifest: {
@@ -158,13 +194,15 @@ export default defineNuxtConfig({
       short_name: 'Berlin Track Club',
       description: 'Wettkampf & Trainingsverwaltung des Berlin Track Clubs',
       lang: 'de',
-      theme_color: '#ffb700',
+      theme_color: '#09090b',
+      // Startbildschirm auf Android, hell wie dunkel derselbe. Gleich dem Hintergrund der Icons, sonst
+      // steht das Logo in einem Kasten. Für das iPhone siehe `startup-images.ts`.
       background_color: '#18181b',
       display: 'standalone',
       start_url: '/',
       icons: [
-        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
         { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png', purpose: 'any' },
         { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -172,15 +210,15 @@ export default defineNuxtConfig({
       shortcuts: [
         {
           name: 'Wettkämpfe',
-          url: '/',
+          url: '/?art=wettkampf',
           description: 'Alle aktuellen Wettkämpfe',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
         {
           name: 'Meine Anmeldungen',
-          url: '/profil/meine-anmeldungen',
+          url: '/anmeldungen',
           description: 'Eigene Anmeldungen einsehen',
-          icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
         },
       ],
     },

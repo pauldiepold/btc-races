@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { EVENT_TYPES, getEventTypeLabel } from '~~/shared/utils/registration'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { getEventTypeLabel } from '~~/shared/utils/registration'
 
 const changeSchema = z.object({
   field: z.enum(['date', 'startTime', 'location']),
@@ -13,18 +14,13 @@ export const eventChanged = defineNotificationType({
   type: 'event_changed',
   actor: 'optional',
   meta: {
-    label: 'Event geändert',
-    description: 'Wenn sich Datum, Uhrzeit oder Ort eines Events ändern, für das du angemeldet bist.',
     adminOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: false },
     push: { default: true, mandatory: false },
   },
-  payload: z.object({
-    eventName: z.string(),
-    eventType: z.enum(EVENT_TYPES),
-    eventLink: z.string(),
+  payload: eventPayload.extend({
     changes: z.array(changeSchema),
   }),
   email: {
@@ -33,7 +29,7 @@ export const eventChanged = defineNotificationType({
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} geändert`,
-    body: `${p.eventName} wurde geändert.`,
+    body: `${eventNameWithPeriod(p)} wurde geändert.`,
     url: p.eventLink,
   }),
 })

@@ -4,7 +4,7 @@ export type DeadlineAction = 'create' | 'change' | 'cancel' | 'change-wish'
 
 export type EventTypeCapabilities = {
   source: 'manual' | 'ladv'
-  /** Filter-Kategorie — fasst mehrere Event-Typen zur UI-Filterung zusammen (z. B. ladv + competition → competition). */
+  /** Event-Art (Glossar) — fasst mehrere Event-Typen für Anzeige und Filter zusammen (z. B. ladv + competition → competition). */
   category: EventCategory
   isPubliclyVisible: boolean
   hasCompetitionMetadata: boolean
@@ -12,7 +12,6 @@ export type EventTypeCapabilities = {
   hasLadvStandManagement: boolean
   status: {
     initial: RegistrationStatus
-    validInitial: RegistrationStatus[]
     validNext: Partial<Record<RegistrationStatus, RegistrationStatus[]>>
   }
   showsRegistrationDeadline: boolean
@@ -35,7 +34,6 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     hasLadvStandManagement: true,
     status: {
       initial: 'registered',
-      validInitial: ['registered'],
       validNext: {
         registered: ['canceled'],
         canceled: ['registered'],
@@ -57,7 +55,6 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     hasLadvStandManagement: false,
     status: {
       initial: 'registered',
-      validInitial: ['registered', 'maybe'],
       validNext: {
         registered: ['maybe', 'no'],
         maybe: ['registered', 'no'],
@@ -80,7 +77,6 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     hasLadvStandManagement: false,
     status: {
       initial: 'registered',
-      validInitial: ['registered', 'maybe'],
       validNext: {
         registered: ['maybe', 'no'],
         maybe: ['registered', 'no'],
@@ -103,7 +99,6 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     hasLadvStandManagement: false,
     status: {
       initial: 'yes',
-      validInitial: ['yes', 'maybe', 'no'],
       validNext: {
         yes: ['maybe', 'no'],
         maybe: ['yes', 'no'],
@@ -126,7 +121,6 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     hasLadvStandManagement: false,
     status: {
       initial: 'yes',
-      validInitial: ['yes', 'maybe', 'no'],
       validNext: {
         yes: ['maybe', 'no'],
         maybe: ['yes', 'no'],
@@ -153,12 +147,17 @@ export function getEventTypesWith(cap: BooleanCapabilityKey): EventType[] {
     .filter(t => eventTypeCapabilities[t][cap])
 }
 
-/** Alle Event-Typen, die zur Filter-Kategorie `category` gehören. */
-export function getEventTypesByCategory(category: EventCategory): EventType[] {
-  return (Object.keys(eventTypeCapabilities) as EventType[])
-    .filter(t => eventTypeCapabilities[t].category === category)
-}
-
 export function getPublicEventTypes(): EventType[] {
   return getEventTypesWith('isPubliclyVisible')
+}
+
+/**
+ * Gültige Status-Optionen bei der Erstanmeldung.
+ * hasLadvStandManagement → nur [initial]: Commitment-Anmeldung, Coach meldet bei LADV.
+ * Sonst → [initial, 'maybe', 'no']: reine Tracking-Teilnahme.
+ */
+export function getValidInitialStatuses(eventType: EventType): [RegistrationStatus, ...RegistrationStatus[]] {
+  const caps = eventTypeCapabilities[eventType]
+  if (caps.hasLadvStandManagement) return [caps.status.initial]
+  return [caps.status.initial, 'maybe', 'no']
 }

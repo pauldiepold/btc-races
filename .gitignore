@@ -27,6 +27,9 @@ tmp
 
 .wrangler
 
+# Browser-Harness: Build, Test-Datenbank, Bilder und Wegwerf-Skripte (docs/agents/testing.md)
+.browser
+
 # vite-pwa dev artifacts (im public/ ausgeliefert, nie committen)
 public/sw.js
 public/sw.js.map
@@ -40,3 +43,8 @@ public/registerSW.js
 .skilld
 
 btc-races-v1
+
+.claude/worktrees
+
+# Lokale Notizen
+/*.local.md

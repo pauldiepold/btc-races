@@ -15,10 +15,14 @@ pnpm typecheck        # TypeScript-Typen prüfen — immer mit Exit-Code prüfen
 pnpm lint             # ESLint
 pnpm lint:fix         # ESLint mit Auto-Fix
 
+# Browser-Prüfung (eigener Server und eigene Test-DB, siehe docs/agents/testing.md)
+pnpm browser:build    # Production build des Arbeitsstands für die Prüfung
+pnpm browser:test     # Die vier dauerhaften Abläufe
+pnpm browser:run x    # Wegwerf-Skript .browser/scripts/x.ts
+
 # Datenbank
 pnpm db:generate      # Migrationen aus Schema-Änderungen generieren
 pnpm db:migrate       # Migrationen lokal anwenden
-pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 ```
 
 **Typecheck/Lint immer wörtlich so ausführen** — keine ad-hoc `| tail`/`| head` oder abweichenden `echo`-Texte anhängen (jede Variante triggert eine neue Permission-Nachfrage):
@@ -28,7 +32,7 @@ pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 ## Architecture
 
 ### Stack
-- **Frontend**: Nuxt 4, Vue 3, @nuxt/ui (Tailwind-basiert), Pinia + @pinia/colada
+- **Frontend**: Nuxt 4, Vue 3, @nuxt/ui (Tailwind-basiert)
 - **Backend**: Nitro (Nuxt Server Engine) mit API-Routes und Tasks
 - **Datenbank**: Cloudflare D1 (SQLite) via NuxtHub, ORM: Drizzle
 - **Auth**: Passwordless Magic-Link via `nuxt-auth-utils` (Cookie-Session)
@@ -36,11 +40,12 @@ pnpm db:remote:migrate # Migrationen auf Cloudflare D1 (Produktion) anwenden
 - **Deployment**: Cloudflare Pages via NuxtHub
 
 ### Verzeichnisstruktur
-- `app/` — Frontend (pages, components, middleware, email-templates, assets)
+- `app/` — Frontend (pages, components, middleware, emails, assets)
+  - `components/` — nach Domäne sortiert, nicht nach Seite: `admin/`, `event/`, `member/`, `notification/`, `registration/`, `threads/`. Domänenfreie Bausteine in `app/`, Dateiname = Tag (`AppTopBar`). **Regel:** `app/` importiert nie aus Domänen-Ordnern und kennt keine Domain-Typen. Verschoben wird nur, was ohnehin angefasst wird.
+  - `layouts/` — nur `subpage` („Unterseite“): `AppTopBar` statt Header und Footer auf dem Handy. Jede Seite setzt es selbst
 - `server/` — Backend (api-routes, db-schema, tasks, email-service, external APIs)
-- `shared/` — Typen, die server- und clientseitig geteilt werden
+- `shared/` — server- und clientseitig geteilt: Typen (`types/`), reine Funktionen (`utils/`), feste Daten (`data/`)
 - `btc-races-v1/` — Altes Vorgänger-Projekt (eingefroren, nicht anfassen)
-- [`FEATURES.md`](./FEATURES.md) — Hochrangige Übersicht aller implementierten Features
 
 ### Datenbank (Drizzle + NuxtHub)
 
@@ -54,23 +59,53 @@ import { db, schema } from 'hub:db'
 2. `pnpm db:generate` — Migration automatisch generieren lassen
 3. `pnpm db:migrate` — lokal anwenden (oder einfach `pnpm dev`)
 4. **Niemals** manuell SQL-Migrationsdateien in `server/db/migrations/` erstellen
+5. Migrationen innerhalb eines Releases **nur additiv** (expand/contract): kein `DROP TABLE`/`DROP COLUMN`/`RENAME`, kein Drizzle-Tabellen-Rebuild (`__new_`, entsteht z. B. bei NOT NULL/FK-Änderungen). Destruktives erst im Folge-Release, PR mit Label `destructive-migration`. Der CI-Workflow `migration-guard.yml` prüft das. Siehe [ADR-0006](docs/adr/0006-migrationen-nur-additiv.md).
 
 Typen für client/server-sharing in `shared/types/` ablegen (auto-importiert):
 ```ts
 export type User = typeof schema.users.$inferSelect
 ```
 
+## Remote-Datenbanken & Produktion — nur der User
+
+**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:preview`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+
+Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:preview` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+
+**Cloudflare-CLI `cf`:** Arbeitet **ohne** `--remote` direkt auf den Remote-Ressourcen, nur `--local` bleibt lokal. Agenten nutzen `cf` im ganzen Account nur lesend. Für dieses Projekt bleibt Wrangler das Tool, `cf migrate` erst mit #289.
+
+**Anmeldung:** Lokal per `pnpm db:login`. `CLOUDFLARE_API_TOKEN` und `NUXT_CRON_TOKEN` nicht in der Shell exportieren; der API-Token liegt nur als GitHub-Secret.
+
+**Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Steht im Text ein Kommando wie `pnpm db:remote:migrate:prod`, läuft es dann tatsächlich. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
+
+Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), `main` → Produktion. D1-Migrationen laufen beim Deploy **nicht** automatisch.
+
 ## Testing
 
-Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`.
+Setup: `vitest`. `pnpm test` (einmalig) / `pnpm test:watch`. Tests in `test/unit/`. Seiten im Browser prüfen: `pnpm browser:*`, Abläufe in `test/browser/flows/`.
 
-**TDD ist der Standard.** Für neue Features und Bugfixes `/tdd` nutzen — test-first, red-green-refactor. `/test` zieht nach der Umsetzung fehlende Tests nach (Backfill).
+**TDD ist der Standard.** Für neue Features und Bugfixes `/mattpocock-skills:tdd` nutzen — test-first, red-green-refactor. `/test` zieht nach der Umsetzung fehlende Tests nach (Backfill).
 
 Was getestet wird, was nicht, und alle Konventionen: **`docs/agents/testing.md`** — verbindlich für beide Skills und für Ad-hoc-Arbeit.
 
 ## Commit & GitHub
 
-Am Ende jeder Session `/commit` aufrufen — der Skill übernimmt Issue-Anlage, FEATURES.md-Update und Commit.
+Committen nur auf Anweisung.
+
+- Commits nur auf `develop` oder Feature-Branches, nie auf `main`.
+- Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
+- Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
+- Kein `Co-Authored-By`.
+- PRs mergen, sobald `ci` und `migration-guard` grün sind. Nie auf den Check „Cloudflare Pages“ warten, also kein `gh pr checks --watch` ohne Auswahl. Ob gemergt wird, entscheidet der User.
+
+## Wohin mit Wissen
+
+Es gibt keine Feature-Übersicht zum Nachtragen. Festgehalten wird nur, was der Code nicht selbst zeigt, an genau einer Stelle:
+
+- Fachbegriffe und Regeln der Domäne: `GLOSSARY.md`
+- Schwer umkehrbare Entscheidungen mit echten Alternativen: `docs/adr/`
+- UI-Regeln, die für mehrere Seiten gelten: `docs/agents/design.md` und die Dateien, auf die es verweist
+- Alles andere: als Kommentar an der Stelle im Code
 
 
 ## Neue E-Mail Templates
@@ -89,4 +124,8 @@ Kanonische Default-Namen: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` + `docs/adr/` am Repo-Root. Siehe `docs/agents/domain.md`.
+
+### Design
+
+Vor jeder Arbeit an Seiten, Sheets oder Styles lesen: `docs/agents/design.md` (Prinzipien, App-Bausteine, Rezept für neue Seiten, Stolperfallen). Für Listen und Zurück dazu `design-listen.md`, für Formulare `design-formulare.md`.

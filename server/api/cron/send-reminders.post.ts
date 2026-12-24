@@ -53,12 +53,14 @@ async function getAdminParticipantList(eventId: number): Promise<Array<{ name: s
       ),
     )
 
-  return rows.map((row) => {
-    const name = `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim()
-    const wish = (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
-    const labels = formatDisciplineLabels(wish)
-    return { name, disciplines: labels.length > 0 ? labels : undefined }
-  })
+  return rows
+    .sort((a, b) => (a.firstName ?? '').localeCompare(b.firstName ?? '', 'de'))
+    .map((row) => {
+      const name = `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim()
+      const wish = (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
+      const labels = formatDisciplineLabels(wish)
+      return { name, disciplines: labels.length > 0 ? labels : undefined }
+    })
 }
 
 export default defineEventHandler(async (event) => {
@@ -69,8 +71,8 @@ export default defineEventHandler(async (event) => {
   const results: ReminderResult[] = []
 
   // -----------------------------------------------------------------------
-  // N-06: Meldefrist in 5 Tagen → angemeldete Mitglieder
-  // N-07: Meldefrist in 3 Tagen → Admins (inkl. Teilnehmerliste)
+  // Meldefrist in 5 Tagen → angemeldete Mitglieder
+  // Meldefrist in 3 Tagen → Admins (inkl. Teilnehmerliste)
   // -----------------------------------------------------------------------
   const deadlineReminders = [
     { days: 5, type: 'reminder_deadline_athlete' as const },
@@ -136,7 +138,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // -----------------------------------------------------------------------
-  // N-08: Event in 2 Tagen → angemeldete Mitglieder
+  // Event in 2 Tagen (bei mehrtägigen zählt der erste) → angemeldete Mitglieder
   // -----------------------------------------------------------------------
   {
     const type = 'reminder_event' as const

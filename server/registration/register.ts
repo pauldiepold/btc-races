@@ -13,7 +13,7 @@ import {
   reactivateRegistration,
   type AppDb,
 } from './persistence'
-import { isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
+import { assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
 import { dispatchNotifications } from './notifier'
 
 export type RegisterMemberInput = {
@@ -49,7 +49,9 @@ export async function registerMember(
   // 2. Event laden
   const dbEvent = await loadEventById(db, input.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
+  // Abgesagt: auch ein Admin meldet niemanden neu an.
   if (dbEvent.cancelledAt) throw new RegistrationError('event_canceled')
+  assertRegistrationNotLocked(actor, dbEvent)
 
   // 3. Target-User laden (immer, für Notifications + Startpass-Check)
   const targetUser = await loadUserById(db, input.userId)
@@ -97,6 +99,7 @@ export async function registerMember(
   // sofern setLadv nicht gesetzt ist: der LADV-Stand wird ausschließlich vom Coach
   // gepflegt, nicht durch Self-Cancel/Reaktivierung.
   const now = new Date()
+  const committedAt = committedAtFor(dbEvent.type, status, now)
   let registrationId: number
   let reactivated: boolean
 
@@ -106,6 +109,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ...(setLadv ? { ladvDisciplines: wishDisciplines } : {}),
+      committedAt,
       now,
     })
     registrationId = existing.id
@@ -119,6 +123,7 @@ export async function registerMember(
       notes: input.notes ?? null,
       wishDisciplines,
       ladvDisciplines: setLadv ? wishDisciplines : null,
+      committedAt,
       now,
     })
     reactivated = false

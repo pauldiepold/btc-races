@@ -22,6 +22,7 @@ export {
 export { VALID_INITIAL, getInitialStatus, getValidNextStatuses } from './state'
 
 export {
+  assertRegistrationNotLocked,
   validateInitialStatus,
   requiresWishDisciplinesForLadvMeldung,
   isDeadlineEnforcedFor,
@@ -71,6 +72,9 @@ export type {
   SetLadvStandDeps,
   SetLadvStandResult,
 } from './set-ladv-stand'
+
+export { listCommitments } from './list-commitments'
+export type { ListCommitmentsInput, ListCommitmentsDeps } from './list-commitments'
 
 export { errorToHttpStatus } from './http-error'
 

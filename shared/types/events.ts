@@ -28,12 +28,22 @@ export type RegistrationDetail = {
   ladvDisciplines: RegistrationDisciplinePair[] | null
 }
 
+/** Zusage im Verlauf der Kommentare: wer dabei ist und seit wann. */
+export type Commitment = Pick<RegistrationDetail, 'userId' | 'firstName' | 'lastName'> & { committedAt: Date }
+
 export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
   id: string
   ladvData: LadvAusschreibung | null
   registrations: RegistrationDetail[]
   createdByName: string | null
 }
+
+/** Was Eventliste und Detailseite gemeinsam haben; dient der Detailseite als Startwert. */
+export type EventBasics = Pick<
+  EventDetail & EventListItem,
+  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'description'
+  | 'registrationDeadline' | 'cancelledAt' | 'raceType' | 'championshipType' | 'isWrc' | 'priority'
+>
 
 export type EventPublicRegistrationCounts = Partial<Record<RegistrationStatus, number>>
 
@@ -46,6 +56,10 @@ export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {
 export type EventListPublicItem = Omit<EventListItem, 'ownRegistrationStatus' | 'ownRegistrationId' | 'createdBy'>
 
 export type EventResponse = EventDetail | EventPublicDetail
+/** Kommende oder vergangene Events, jede Liste für sich. */
+export type EventListTimeRange = 'upcoming' | 'past'
+/** Zeile der Eventliste, für Mitglieder oder Gäste. */
+export type EventListEntry = EventListItem | EventListPublicItem
 export type EventListResponse = EventListItem[] | EventListPublicItem[]
 
 export type LadvTodo = {
@@ -94,6 +108,9 @@ export type MyRegistration = {
     id: string // Sqid — wird für URL-Navigation genutzt
     name: string
     date: string | null
+    endDate: string | null
+    startTime: string | null
+    location: string | null
     type: EventType
     cancelledAt: Date | null
     registrationDeadline: string | null

@@ -70,12 +70,12 @@ describe('LADV_FIELD_RULES — Klassifizierung', () => {
 
   it('listet die protected Felder', () => {
     expect(byMode('ladv-protected').sort()).toEqual(
-      ['date', 'location', 'name', 'raceType', 'registrationDeadline'],
+      ['date', 'location', 'name', 'raceType', 'registrationDeadline', 'startTime'],
     )
   })
 
   it('listet die always-Felder', () => {
-    expect(byMode('ladv-always').sort()).toEqual(['isWrc', 'startTime'])
+    expect(byMode('ladv-always').sort()).toEqual(['isWrc'])
   })
 
   it('enthält keine Nicht-LADV-Felder (priority, championshipType, description, announcementLink)', () => {
@@ -165,16 +165,24 @@ describe('mergeLadvSync — ladv-protected mit manuellem Override', () => {
     const updates = mergeLadvSync(dbEvent, normalizeLadvData(newRaw))
     expect(updates.raceType).toBeUndefined()
   })
-})
 
-describe('mergeLadvSync — ladv-always', () => {
-  it('übernimmt startTime auch wenn DB-Wert vom letzten LADV-Wert abweicht', () => {
+  it('does not overwrite a startTime that was changed by hand', () => {
     const dbEvent = buildEvent({ startTime: '14:00' })
     const newRaw: LadvAusschreibung = { ...BASE_RAW, datum: JUNE_20_2024_BERLIN_MS }
     const updates = mergeLadvSync(dbEvent, normalizeLadvData(newRaw))
-    expect(updates.startTime).toBe('18:30')
+    expect(updates.startTime).toBeUndefined()
   })
+})
 
+describe('mergeLadvSync — unchanged values', () => {
+  it('returns only what really changes, so nothing saved meanwhile is written back', () => {
+    const dbEvent = buildEvent()
+    expect(mergeLadvSync(dbEvent, BASE_NORMALIZED)).toEqual({})
+    expect(mergeLadvSync(dbEvent, normalizeLadvData({ ...BASE_RAW, name: 'Neuer Name' }))).toEqual({ name: 'Neuer Name' })
+  })
+})
+
+describe('mergeLadvSync — ladv-always', () => {
   it('übernimmt isWrc auch bei Abweichung', () => {
     const dbEvent = buildEvent({ isWrc: 0 })
     const newRaw: LadvAusschreibung = { ...BASE_RAW, wrc: true }

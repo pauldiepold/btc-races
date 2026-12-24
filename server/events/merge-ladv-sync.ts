@@ -1,4 +1,5 @@
 import { normalizeLadvData } from '~~/server/utils/ladv'
+import { moveFirstDay } from '~~/shared/utils/event-days'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import type { EventInsert, EventRow } from './persistence'
 
@@ -9,6 +10,10 @@ export type LadvFieldRule = {
   mode: LadvFieldMode
   fromDb: (event: EventRow) => unknown
   fromLadv: (data: NormalizedLadvData) => unknown
+  /** Nennt LADV keinen Wert mehr, bleibt unserer stehen. Ein späterer, anderer LADV-Wert gilt dann als Abweichung. */
+  keepWhenMissing?: boolean
+  /** Gibt es bei mehrtägigen Events nicht. */
+  singleDayOnly?: boolean
 }
 
 export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
@@ -44,9 +49,11 @@ export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   },
   {
     column: 'startTime',
-    mode: 'ladv-always',
+    mode: 'ladv-protected',
     fromDb: e => e.startTime,
     fromLadv: d => d.start_time,
+    keepWhenMissing: true,
+    singleDayOnly: true,
   },
   {
     column: 'isWrc',
@@ -56,6 +63,11 @@ export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   },
 ]
 
+/**
+ * Nur, was sich wirklich ändert: Unveränderte Werte würden beim Schreiben fremde Änderungen überdecken.
+ * LADV kennt keinen letzten Tag. Ein mehrtägiges Event bleibt mehrtägig: Es bekommt keine Startzeit,
+ * und der letzte Tag wandert mit dem ersten mit.
+ */
 export function mergeLadvSync(
   dbEvent: EventRow,
   ladvData: NormalizedLadvData,
@@ -64,21 +76,31 @@ export function mergeLadvSync(
     ? normalizeLadvData(dbEvent.ladvData as LadvAusschreibung)
     : null
 
-  const updates: Record<string, unknown> = {}
+  const updates: Partial<Record<keyof EventInsert, unknown>> = {}
 
   for (const rule of LADV_FIELD_RULES) {
+    if (rule.singleDayOnly && dbEvent.endDate) continue
+
     const newValue = rule.fromLadv(ladvData)
+    const dbValue = rule.fromDb(dbEvent)
+    if (newValue === dbValue) continue
 
     if (rule.mode === 'ladv-always') {
       updates[rule.column] = newValue
       continue
     }
 
-    const dbValue = rule.fromDb(dbEvent)
+    if (rule.keepWhenMissing && newValue === null) continue
+
     const lastSeenValue = lastSeen ? rule.fromLadv(lastSeen) : null
     if (dbValue === lastSeenValue) {
       updates[rule.column] = newValue
     }
+  }
+
+  if (dbEvent.date && dbEvent.endDate && 'date' in updates) {
+    const from = { date: dbEvent.date.slice(0, 10), endDate: dbEvent.endDate }
+    updates.endDate = moveFirstDay(from, ladvData.date).endDate
   }
 
   return updates as Partial<EventInsert>

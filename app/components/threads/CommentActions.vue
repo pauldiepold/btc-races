@@ -128,7 +128,7 @@ function pick(kind: CommentActionKind) {
   }
   const c = shown.value
   if (!c) return
-  if (kind === 'edit') skipNextFocusReturn()
+  if (kind === 'edit' || kind === 'reactions') skipNextFocusReturn()
   emit('select', kind, c.id)
 }
 

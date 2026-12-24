@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommentReaction } from '~~/shared/types/threads'
-import { ownEmojis, quickReactions, reactionTags, withReaction } from '~~/shared/utils/comment-reactions'
+import { ownEmojis, quickReactions, reactionNames, reactionTags, withReaction } from '~~/shared/utils/comment-reactions'
 
 const ROBIN = { userId: 1, name: 'Robin T.' }
 const NOA = { userId: 2, name: 'Noa W.' }
@@ -15,9 +15,9 @@ describe('reactionTags', () => {
     ]
 
     expect(reactionTags(reactions, ROBIN.userId)).toEqual([
-      { emoji: '🎉', count: 3, own: true, label: '🎉, 3 Reaktionen, auch von dir' },
-      { emoji: '👍', count: 1, own: false, label: '👍, 1 Reaktion' },
-      { emoji: '💪', count: 1, own: true, label: '💪, 1 Reaktion, von dir' },
+      { emoji: '🎉', count: 3, own: true, names: ['Du', 'Noa W.', 'Sascha P.'], label: '🎉, 3 Reaktionen, auch von dir' },
+      { emoji: '👍', count: 1, own: false, names: ['Noa W.'], label: '👍, 1 Reaktion' },
+      { emoji: '💪', count: 1, own: true, names: ['Du'], label: '💪, 1 Reaktion, von dir' },
     ])
   })
 
@@ -27,6 +27,20 @@ describe('reactionTags', () => {
 
   it('ist ohne Reaktionen leer', () => {
     expect(reactionTags([], ROBIN.userId)).toEqual([])
+  })
+})
+
+describe('reactionNames', () => {
+  it('nennt alle, die mit dem Emoji reagiert haben, in der Reihenfolge der Vergabe', () => {
+    expect(reactionNames({ emoji: '🎉', members: [NOA, ROBIN, SASCHA] }, null)).toEqual(['Noa W.', 'Robin T.', 'Sascha P.'])
+  })
+
+  it('stellt einen selbst als „Du“ an den Anfang', () => {
+    expect(reactionNames({ emoji: '🎉', members: [NOA, SASCHA, ROBIN] }, ROBIN.userId)).toEqual(['Du', 'Noa W.', 'Sascha P.'])
+  })
+
+  it('nennt Mitglieder ohne Namen „Unbekannt“', () => {
+    expect(reactionNames({ emoji: '🎉', members: [{ userId: 9, name: null }] }, ROBIN.userId)).toEqual(['Unbekannt'])
   })
 })
 

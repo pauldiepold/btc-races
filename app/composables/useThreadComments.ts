@@ -50,6 +50,7 @@ export function useThreadComments(options: {
       isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
       threadDeleted: !t || t.deletedAt !== null,
       hasPinned: pinnedComments.value.length > 0,
+      hasReactions: c.reactions.length > 0,
     })
   }
 

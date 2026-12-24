@@ -6,7 +6,7 @@
  * Der Server bleibt die Autorität.
  */
 
-export type CommentActionKind = 'pin' | 'unpin' | 'edit' | 'copy' | 'delete'
+export type CommentActionKind = 'pin' | 'unpin' | 'edit' | 'copy' | 'reactions' | 'delete'
 
 export type CommentAction = { kind: CommentActionKind, hint?: string }
 
@@ -18,10 +18,12 @@ export type CommentActionsInput = {
   threadDeleted: boolean
   /** Ist im Thread schon ein (nicht gelöschter) Kommentar angeheftet? */
   hasPinned: boolean
+  /** Hat schon jemand auf den Kommentar reagiert? */
+  hasReactions: boolean
 }
 
 export function buildCommentActions(input: CommentActionsInput): CommentAction[] {
-  const { comment, isOwn, isAdmin, isThreadAuthor, threadDeleted, hasPinned } = input
+  const { comment, isOwn, isAdmin, isThreadAuthor, threadDeleted, hasPinned, hasReactions } = input
   if (comment.deletedAt !== null) return []
 
   const actions: CommentAction[] = []
@@ -39,6 +41,7 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
   }
   if (isOwn) actions.push({ kind: 'edit' })
   actions.push({ kind: 'copy' })
+  if (hasReactions) actions.push({ kind: 'reactions' })
   if (isOwn || isAdmin) actions.push({ kind: 'delete' })
 
   return actions
@@ -49,6 +52,7 @@ export const COMMENT_ACTION_ENTRIES: Record<CommentActionKind, { label: string, 
   unpin: { label: 'Lösen', icon: 'i-ph-push-pin-slash' },
   edit: { label: 'Bearbeiten', icon: 'i-ph-pencil-simple' },
   copy: { label: 'Text kopieren', icon: 'i-ph-copy' },
+  reactions: { label: 'Reaktionen ansehen', icon: 'i-ph-smiley' },
   delete: { label: 'Löschen', icon: 'i-ph-trash' },
 }
 

@@ -11,6 +11,7 @@ function input(overrides: Partial<Input> = {}): Input {
     isThreadAuthor: false,
     threadDeleted: false,
     hasPinned: false,
+    hasReactions: false,
     ...overrides,
   }
 }
@@ -70,5 +71,16 @@ describe('buildCommentActions', () => {
   it('der angeheftete selbst bietet Lösen ohne Hinweis', () => {
     const actions = buildCommentActions(input({ isAdmin: true, hasPinned: true, comment: { deletedAt: null, pinnedAt: new Date() } }))
     expect(actions[0]).toEqual({ kind: 'unpin' })
+  })
+
+  it('mit Reaktionen kommt „Reaktionen ansehen“ dazu, auch bei fremden Kommentaren und im gelöschten Thread', () => {
+    expect(kinds(input({ hasReactions: true }))).toEqual(['copy', 'reactions'])
+    expect(kinds(input({ hasReactions: true, isAdmin: true, isOwn: true })))
+      .toEqual(['pin', 'edit', 'copy', 'reactions', 'delete'])
+    expect(kinds(input({ hasReactions: true, threadDeleted: true }))).toEqual(['copy', 'reactions'])
+  })
+
+  it('ein gelöschter Kommentar bietet auch mit Reaktionen nichts an', () => {
+    expect(kinds(input({ hasReactions: true, comment: { deletedAt: new Date(), pinnedAt: null } }))).toEqual([])
   })
 })

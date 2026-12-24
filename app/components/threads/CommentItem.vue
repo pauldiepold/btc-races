@@ -18,6 +18,8 @@ const emit = defineEmits<{
   'cancel-edit': []
   'save': [body: string]
   'react': [emoji: string, active: boolean]
+  /** Nachsehen, wer reagiert hat. Danach geht der Fokus ans erste Ziel, das es noch gibt. */
+  'show-reactions': [focusTargets: HTMLElement[]]
 }>()
 
 const comment = computed(() => props.entry.comment)
@@ -58,6 +60,10 @@ async function onReact(emoji: string, active: boolean) {
   await nextTick()
   // Mit der letzten Reaktion verschwindet das Etikett und mit ihm der Fokus.
   if (hadFocus && !tagsEl.value?.contains(document.activeElement)) bubbleEl.value?.focus({ preventScroll: true })
+}
+
+function onShowMembers(tag: HTMLElement) {
+  emit('show-reactions', bubbleEl.value ? [tag, bubbleEl.value] : [tag])
 }
 
 // Lokaler Entwurf: wird beim Wechsel in den Edit-Modus mit dem Body befüllt.
@@ -190,6 +196,7 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
           :disabled="!canReact"
           :class="own ? 'justify-end' : ''"
           @react="onReact"
+          @show-members="onShowMembers"
         />
       </div>
     </div>

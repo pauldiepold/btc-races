@@ -56,7 +56,8 @@ const modalOpen = computed({
   },
 })
 
-let wantsDelete = false
+/** Öffnet erst, wenn das Menü zu ist und den Fokus abgegeben hat. */
+let afterClose: 'delete' | 'reactions' | null = null
 
 // Unsichtbarer Trigger deckt die Blase ab (Dokument-Koordinaten, scrollt mit).
 const box = ref({ top: 0, left: 0, width: 0, height: 0 })
@@ -71,7 +72,7 @@ watch(() => [props.commentId, props.anchor] as const, ([id, el]) => {
   shownId.value = id
   measure()
   reset()
-  wantsDelete = false
+  afterClose = null
   emojiStep.value = 'closed'
 }, { flush: 'sync' })
 
@@ -106,8 +107,8 @@ const actionItems = computed<DropdownMenuItem[]>(() =>
     color: i.color,
     ui: i.iconClass ? { itemLeadingIcon: i.iconClass } : undefined,
     onSelect: () => {
-      if (i.kind === 'delete') {
-        wantsDelete = true
+      if (i.kind === 'delete' || i.kind === 'reactions') {
+        afterClose = i.kind
         return
       }
       if (shownId.value === null) return
@@ -168,9 +169,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 function onMenuCloseAutoFocus(e: Event) {
   e.preventDefault()
-  if (wantsDelete) {
-    wantsDelete = false
+  const next = afterClose
+  afterClose = null
+  if (next === 'delete') {
     confirming.value = true
+    return
+  }
+  if (next === 'reactions') {
+    if (shownId.value !== null) emit('select', next, shownId.value)
     return
   }
   if (emojiStep.value === 'next') {

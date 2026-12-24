@@ -56,12 +56,32 @@ function findOpenable(id: number) {
   return props.comments.find(c => c.id === id && !c.deletedAt) ?? null
 }
 
+// ─── Wer hat reagiert ─────────────────────────────────────────────────────────
+const reactionsId = ref<number | null>(null)
+const reactionsFocusTargets = shallowRef<HTMLElement[]>([])
+
+const shownReactions = computed(() => {
+  const c = props.comments.find(c => c.id === reactionsId.value && !c.deletedAt)
+  return c ? reactionTags(c.reactions, ownUserId.value) : []
+})
+
+// Sind alle zurückgenommen, schließt das Sheet und bleibt zu.
+watch(shownReactions, (reactions) => {
+  if (!reactions.length) reactionsId.value = null
+})
+
+function showReactions(id: number, focusTargets: HTMLElement[]) {
+  reactionsFocusTargets.value = focusTargets
+  reactionsId.value = id
+}
+
 function onSelect(kind: CommentSelectKind, id: number) {
   const c = findOpenable(id)
   openId.value = null
   if (!c) return
   if (kind === 'pin' || kind === 'unpin') props.controller.togglePin(c)
   else if (kind === 'edit') props.controller.startEditComment(c)
+  else if (kind === 'reactions') showReactions(id, anchor.value ? [anchor.value] : [])
   else props.controller.copyComment(c)
 }
 
@@ -107,6 +127,7 @@ function onDelete(id: number) {
         @cancel-edit="controller.cancelEditComment()"
         @save="controller.saveCommentEdit(item.comment.id, $event)"
         @react="(emoji, active) => controller.react(item.comment.id, emoji, active)"
+        @show-reactions="showReactions(item.comment.id, $event)"
       />
     </template>
   </ul>
@@ -136,5 +157,12 @@ function onDelete(id: number) {
     @select="onSelect"
     @react="onReact"
     @delete="onDelete"
+  />
+
+  <!-- Nach den Aktionen: Deren Sheet muss zuerst schließen, damit „Zurück“ stimmt. -->
+  <ThreadsReactionSheet
+    :reactions="shownReactions"
+    :return-focus="() => reactionsFocusTargets.find(el => el.isConnected)"
+    @close="reactionsId = null"
   />
 </template>

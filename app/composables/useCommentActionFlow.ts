@@ -4,7 +4,7 @@ export function useCommentActionFlow(anchor: () => HTMLElement | null) {
   const confirming = ref(false)
   let skipFocusReturn = false
 
-  /** Fokus nicht zurückgeben (Bearbeiten, Löschen: Blase wird ersetzt). */
+  /** Fokus nicht zurückgeben (Bearbeiten, Löschen: Blase wird ersetzt; Reaktionen: das nächste Sheet hat ihn). */
   function skipNextFocusReturn() {
     skipFocusReturn = true
   }

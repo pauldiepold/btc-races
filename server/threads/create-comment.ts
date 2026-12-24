@@ -38,11 +38,9 @@ export async function createComment(
   if (!thread) throw new ThreadError('thread_not_found')
   if (thread.deletedAt !== null) throw new ThreadError('thread_deleted')
 
-  if (input.replyToId !== undefined) {
-    // Gelöscht darf er sein: Das kann während des Tippens passieren, das Zitat zeigt es dann.
-    const quoted = await findCommentById(deps.db, input.replyToId)
-    if (quoted?.threadId !== input.threadId) throw new ThreadError('reply_target_not_found')
-  }
+  const quoted = input.replyToId === undefined ? undefined : await findCommentById(deps.db, input.replyToId)
+  // Gelöscht darf er sein: Das kann während des Tippens passieren, das Zitat zeigt es dann.
+  if (input.replyToId !== undefined && quoted?.threadId !== input.threadId) throw new ThreadError('reply_target_not_found')
 
   const comment = await insertComment(deps.db, {
     threadId: input.threadId,
@@ -53,7 +51,7 @@ export async function createComment(
 
   await touchThreadActivity(deps.db, input.threadId, comment.createdAt)
 
-  await dispatchNewCommentNotification(thread, comment, actor.userId, deps.db)
+  await dispatchNewCommentNotification(thread, comment, quoted, actor.userId, deps.db)
 
   return { id: comment.id }
 }

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const result = await runSyncMembers(db, new CampaiContactsService())
 
   // Damit der Lauf im Log des Cron-Workers als Fehler auftaucht.
-  if (result.stats.notDeactivated > 0) {
+  if (result.status !== 'completed') {
     throw createError({ statusCode: 500, message: result.result, data: result.stats })
   }
 

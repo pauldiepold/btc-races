@@ -44,6 +44,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage`: Felder in den Standard-Slot, Buttons in den Slot `footer`, dazu `mobileNav: false`. Was über den Buttons steht (am Desktop links daneben), in den Slot `notice`; bei offener Tastatur fehlt es. Vorbilder `ThreadsThreadForm` und `EventForm` |
 | Datum oder Uhrzeit eingeben | `AppDateField` als Feld, `AppDateRow` als Zeile mit Wert |
 | Einen von wenigen Werten wählen, ohne dass die Möglichkeiten Platz brauchen | `AppChoiceRow`: Zeile mit Wert, die Auswahl im Sheet; Einträge als `options`, der mit `null` heißt „nichts gewählt“ |
+| Zwischen zwei bis drei kurzen Möglichkeiten umschalten, die immer zu sehen sind | `AppSegmentedControl` mit `options` (auch mit `icon`) und `label` für Screenreader, `null` heißt „noch nichts gewählt“. Vorbilder `app/pages/installieren.vue` und `AppColorModeSelect` |
 | Etwas ein- und ausschalten | `AppSwitchRow`: Die ganze Zeile schaltet um; `icon` und `description` wie bei `AppListRow`, anderer Text kommt in den Slot |
 | Eingabe als Entwurf auf dem Gerät | `useFormDraft` mit eigenem Schlüssel und eigenen `DraftRules`, dazu `AppDraftNotice` über den Feldern. Vorbilder `useEventDraft` mit `event-draft.ts` (nur geänderte Felder, auf den aktuellen Stand gelegt) und `useThreadDraft` mit `thread-draft.ts` (ganzer Text, mit Hinweis auf fremde Änderungen). Eine neue Art in `DRAFT_KINDS` eintragen. Senden nur über `send`: Wer währenddessen zurückgeht und das Formular wieder öffnet, findet es gesperrt, bis das Ergebnis da ist. `useLogout` löscht alle Entwürfe |
 | Mehrzeiliges Feld, das mitwächst, während die Seite scrollt | `AppGrowingTextarea`, nicht `autoresize`: Damit schrumpft die Seite beim Tippen kurz und springt am Ende |
@@ -157,6 +158,7 @@ Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von
 
 **Icons**
 - Namen in `.vue`-Dateien schreiben, nicht in `.ts`: Nur dort findet sie der Scan für das Client-Bundle, sonst lädt das Icon erst nach.
+- Das Nachladen klappt nur eingeloggt, Gäste bekommen 401. Eine neue Sammlung braucht deshalb ihr Paket `@iconify-json/…`, sonst lässt der Scan ihre Icons ohne Meldung weg.
 
 **Texte**
 - „Thread“ ist ein interner Begriff. In der Oberfläche, in E-Mails und Pushes heißt es Beitrag, Event oder Kommentare (GLOSSARY.md).

@@ -123,7 +123,7 @@ Hochrangige Übersicht aller implementierten Features. Details und Hintergrund i
 
 - Automatische Synchronisation aktiver Mitglieder von der Campai-API in die lokale `users`-Tabelle
 - Läuft auf Prod jede Nacht (Cron-Worker, `POST /api/cron/sync-members`, Bearer-Token), sonst manuell unter `/admin/system` — #410
-- Notbremse: Fehlen in Campai mehr als 10 % der aktiven Mitglieder, wird niemand deaktiviert, Anlegen und Aktualisieren laufen weiter. Der Cron-Endpunkt antwortet dann mit 500. Übergehen können sie nur Superuser im manuellen Sync, bis zur bestätigten Anzahl (`confirmedDeactivations`) — #410
+- Notbremse: Fehlen in Campai mehr als 10 % der aktiven Mitglieder, wird niemand deaktiviert, Anlegen und Aktualisieren laufen weiter. Der Cron-Endpunkt antwortet dann mit 500, ebenso bei einer leeren Liste aus Campai. Übergehen können sie nur Superuser im manuellen Sync, bis zur bestätigten Anzahl (`confirmedDeactivations`) — #410
 - `avatarNeedsResync`-Flag: wird gesetzt wenn Campai-Avatar-URL sich ändert
 
 ---

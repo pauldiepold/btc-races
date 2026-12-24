@@ -96,33 +96,12 @@ const helpOpen = ref(false)
           Im Vollbild, mit eigenem Icon. Auf dem iPhone gibt es Push nur in der installierten App.
         </p>
 
-        <div
-          role="radiogroup"
-          aria-label="Gerät"
-          class="mt-4 flex rounded-md bg-accented p-0.75 dark:bg-muted"
-        >
-          <label
-            v-for="option in PLATFORMS"
-            :key="option.value"
-            class="relative flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary"
-            :class="platform === option.value ? 'bg-default text-default shadow-(--selected-shadow) dark:bg-(--ui-border-accented)' : 'text-muted hover:text-default'"
-          >
-            <!-- `autocomplete`: Firefox stellt sonst beim Neuladen eine alte Auswahl her. -->
-            <input
-              v-model="platform"
-              type="radio"
-              name="platform"
-              class="sr-only"
-              autocomplete="off"
-              :value="option.value"
-            >
-            <UIcon
-              :name="option.icon"
-              class="size-[18px]"
-            />
-            {{ option.label }}
-          </label>
-        </div>
+        <AppSegmentedControl
+          v-model="platform"
+          label="Gerät"
+          :options="PLATFORMS"
+          class="mt-4 *:h-10 *:flex-1"
+        />
 
         <div
           v-if="platform === 'ios'"
@@ -150,7 +129,7 @@ const helpOpen = ref(false)
             <span
               v-if="index < steps.length - 1"
               aria-hidden="true"
-              class="absolute top-9 bottom-0 left-[17px] w-px bg-(--ui-border-accented)"
+              class="absolute top-9 bottom-0 left-4.25 w-px bg-(--ui-border-accented)"
             />
             <span
               aria-hidden="true"

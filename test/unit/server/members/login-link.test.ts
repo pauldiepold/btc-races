@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { inspect } from 'node:util'
+import { sql } from 'drizzle-orm'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { redeemLoginLink } from '~~/server/members/login-link'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
@@ -115,5 +117,20 @@ describe('redeemLoginLink', () => {
 
     expect((await lastLoginOf(id))!.getTime()).toBeGreaterThanOrEqual(before)
     expect(await lastLoginOf(other)).toBeNull()
+  })
+  it('logs in, still only once, when the last login cannot be saved', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => log.mockRestore())
+    const id = await seedMember()
+    await sendLink('valid', id)
+    await testDb.db.run(sql`
+      CREATE TRIGGER last_login_fails BEFORE UPDATE OF last_login_at ON users
+      BEGIN SELECT RAISE(ABORT, 'database is busy'); END
+    `)
+
+    expect(await redeemLoginLink(testDb.db, 'valid')).toMatchObject({ status: 'valid', user: { id } })
+    expect(await redeemLoginLink(testDb.db, 'valid')).toEqual({ status: 'expired' })
+    expect(log).toHaveBeenCalledOnce()
+    expect(inspect(log.mock.calls, { depth: null })).not.toContain('kim@example.com')
   })
 })

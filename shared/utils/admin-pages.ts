@@ -1,3 +1,4 @@
+import { pathSegments } from './path-segments'
 import type { UserRole } from './thread-rules'
 
 export interface AdminPage {
@@ -15,14 +16,9 @@ export const ADMIN_PAGES = [
   { path: '/admin/system', label: 'System', role: 'admin' },
 ] as const satisfies readonly AdminPage[]
 
-/** Der Router ignoriert Groß- und Kleinschreibung und den Schrägstrich am Ende, also auch hier. */
-function segmentsOf(path: string): string[] {
-  return (path.split(/[?#]/)[0] ?? '').toLowerCase().split('/').filter(Boolean)
-}
-
 /** Die Verwaltungsseite zu einer Adresse, auch für alles unterhalb davon. */
 function adminPageOf(path: string): AdminPage | undefined {
-  const [area, page] = segmentsOf(path)
+  const [area, page] = pathSegments(path)
   return ADMIN_PAGES.find(entry => entry.path === `/${area}/${page}`)
 }
 
@@ -31,7 +27,7 @@ function adminPageOf(path: string): AdminPage | undefined {
  * immer `true`, den Login verlangt die Middleware. Jeder Endpunkt prüft die Rolle zusätzlich selbst.
  */
 export function canOpenPath(path: string, role: UserRole | null | undefined): boolean {
-  if (segmentsOf(path)[0] !== 'admin') return true
+  if (pathSegments(path)[0] !== 'admin') return true
   if (role === 'superuser') return true
   return role === 'admin' && adminPageOf(path)?.role !== 'superuser'
 }

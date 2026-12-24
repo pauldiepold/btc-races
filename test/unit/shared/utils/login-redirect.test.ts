@@ -32,7 +32,7 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath(value)).toBeUndefined()
   })
 
-  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1', '/login/abgelaufen?redirect=%2F'])('refuses %s, where a member has nothing to do', (path) => {
+  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1', '/login/abgelaufen?redirect=%2F', '/login/abgelaufen/', '/Login?redirect=%2F'])('refuses %s, where a member has nothing to do', (path) => {
     expect(safeRedirectPath(path)).toBeUndefined()
   })
 })
@@ -53,6 +53,11 @@ describe('loginPath', () => {
       .toBe('/login?redirect=%2Fabc123')
   })
 
+  it('keeps the destination when the login page is spelled differently', () => {
+    expect(loginPath({ path: '/Login/abgelaufen/', fullPath: '/Login/abgelaufen/?redirect=/abc123', query: { redirect: '/abc123' } }))
+      .toBe('/login?redirect=%2Fabc123')
+  })
+
   it('needs no destination on the login page without one', () => {
     expect(loginPath({ path: '/login', fullPath: '/login', query: {} })).toBe('/login')
   })
@@ -60,6 +65,10 @@ describe('loginPath', () => {
 
 describe('isLoginPage', () => {
   it.each(['/login', '/link-gesendet', '/login/abgelaufen'])('knows %s', (path) => {
+    expect(isLoginPage(path)).toBe(true)
+  })
+
+  it.each(['/login/', '/Login', '/link-gesendet/', '/login/abgelaufen/', '/LOGIN/Abgelaufen'])('knows %s, which the router opens as well', (path) => {
     expect(isLoginPage(path)).toBe(true)
   })
 

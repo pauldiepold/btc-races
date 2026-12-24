@@ -12,7 +12,7 @@ Production, alle Zeiten in UTC. Berlin ist im Winter eine, im Sommer zwei Stunde
 | `* * * * *` | jede Minute                   | `POST /api/cron/process-notifications` | Queue abarbeiten, höchstens 50 Zustellungen pro Lauf    |
 | `0 1 * * *` | täglich 2:00/3:00             | `POST /api/cron/sync-ladv-events`      | LADV-Sync                                               |
 | `0 2 * * 7` | Samstag 3:00/4:00             | `POST /api/cron/cleanup-notifications` | Alte Done-Jobs entfernen (90 Tage)                      |
-| `0 3 * * *` | täglich 4:00/5:00             | `POST /api/cron/sync-members`          | Campai-Sync, antwortet mit 500, wenn die Notbremse greift |
+| `0 3 * * *` | täglich 4:00/5:00             | `POST /api/cron/sync-members`          | Campai-Sync, antwortet mit 500, wenn die Notbremse greift oder Campai keine Mitglieder liefert |
 | `0 7 * * *` | täglich 8:00/9:00             | `POST /api/cron/send-reminders`        | Reminder-Jobs anlegen (N-06/07/08)                      |
 
 Preview hat eine eigene Liste mit nur einem Eintrag und zeigt auf die develop-URL. LADV- und Campai-Sync laufen dort nicht automatisch.

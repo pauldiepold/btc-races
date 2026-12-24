@@ -50,6 +50,12 @@ export async function redeemLoginLink(db: AppDb, token: string): Promise<LoginLi
   const [used] = await db.delete(authTokens).where(eq(authTokens.token, token)).returning({ token: authTokens.token })
   if (!used) return { status: 'expired' }
 
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, member.id))
+  // Der Link ist verbraucht: Scheitert nur dieser Eintrag, darf das den Login nicht kosten.
+  try {
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, member.id))
+  }
+  catch (error) {
+    console.error(`[login] lastLoginAt not saved for user ${member.id}:`, error)
+  }
   return { status: 'valid', user: toSessionUser(member) }
 }

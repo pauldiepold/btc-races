@@ -145,6 +145,9 @@ export default defineNuxtConfig({
     cssLayer: 'base',
     clientBundle: {
       scan: true,
+      // Ohne das Paket ihrer Sammlung ließe der Scan sie still weg, und Gäste bekommen sie nicht
+      // nachgeladen: `/api/_nuxt_icon` antwortet ohne Session mit 401. So bricht der Build ab.
+      icons: ['simple-icons:instagram', 'simple-icons:github'],
     },
     customCollections: [{
       prefix: 'btc',

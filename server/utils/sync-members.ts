@@ -9,7 +9,16 @@ type AppDb = typeof hubDb
 
 export type ActiveMemberSource = Pick<CampaiContactsService, 'getActiveMembers'>
 
+/**
+ * `completed`: Der ganze Bestand ist abgeglichen.
+ * `braked`: Die Notbremse hat gegriffen, fehlende aktive Mitglieder bleiben aktiv.
+ * `empty`: Campai hat keine Mitglieder geliefert, der Sync hat nichts geändert.
+ */
+export type SyncMembersStatus = 'completed' | 'braked' | 'empty'
+
 export type SyncMembersResult = {
+  status: SyncMembersStatus
+  /** Das Ergebnis als Satz. */
   result: string
   stats: {
     created: number
@@ -164,14 +173,25 @@ export async function runSyncMembers(
     }
   }
 
+  let status: SyncMembersStatus = 'completed'
+  let result = 'Member sync completed successfully'
+  if (activeMembers.length === 0) {
+    status = 'empty'
+    result = 'Campai hat keine Mitglieder geliefert, niemand wurde geändert'
+    console.warn('🛑 Campai returned no members, nothing changed')
+  }
+  else if (notDeactivated > 0) {
+    status = 'braked'
+    result = `Notbremse: ${notDeactivated} Mitglieder fehlen in Campai und wurden nicht deaktiviert`
+  }
+
   const duration = ((Date.now() - startTime) / 1000).toFixed(2)
-  console.log(`✅ Sync completed in ${duration}s`)
+  console.log(`${status === 'completed' ? '✅' : '⚠️ '} Sync ${status} in ${duration}s`)
   console.log(`   Created: ${created} | Updated: ${updated} | Skipped: ${skipped}`)
 
   return {
-    result: notDeactivated > 0
-      ? `Notbremse: ${notDeactivated} Mitglieder fehlen in Campai und wurden nicht deaktiviert`
-      : 'Member sync completed successfully',
+    status,
+    result,
     stats: { created, updated, skipped, deactivated, notDeactivated, duration: `${duration}s` },
   }
 }

@@ -106,9 +106,10 @@ describe('runSyncMembers', () => {
   it('deactivates nobody when Campai returns an empty list', async () => {
     await seedMembers(['m1', 'm2'])
 
-    const { stats } = await runSyncMembers(db, campai([]))
+    const { status, stats } = await runSyncMembers(db, campai([]))
 
     expect(await inactiveEmails()).toEqual([])
+    expect(status).toBe('empty')
     expect(stats.deactivated).toBe(0)
   })
 
@@ -128,13 +129,14 @@ describe('runSyncMembers', () => {
   it('creates new members and reactivates returning ones', async () => {
     await seedMembers(['returning'], { membershipStatus: 'inactive' })
 
-    const { stats } = await runSyncMembers(db, campai([contact('returning'), contact('new')]))
+    const { status, stats } = await runSyncMembers(db, campai([contact('returning'), contact('new')]))
 
     const users = await testDb.db.query.users.findMany()
     expect(users.map(u => [u.email, u.membershipStatus])).toEqual([
       ['returning@example.com', 'active'],
       ['new@example.com', 'active'],
     ])
+    expect(status).toBe('completed')
     expect(stats).toMatchObject({ created: 1, updated: 1, deactivated: 0 })
   })
 
@@ -165,9 +167,10 @@ describe('runSyncMembers', () => {
       const staying = ids('m', 89)
       await seedMembers([...staying, ...ids('left', 11)])
 
-      const { stats } = await runSyncMembers(db, campai([...staying, ...ids('new', 20)].map(id => contact(id))))
+      const { status, stats } = await runSyncMembers(db, campai([...staying, ...ids('new', 20)].map(id => contact(id))))
 
       expect(await inactiveEmails()).toEqual([])
+      expect(status).toBe('braked')
       expect(stats).toMatchObject({ created: 20, updated: 89, deactivated: 0, notDeactivated: 11 })
     })
 
@@ -194,9 +197,10 @@ describe('runSyncMembers', () => {
     it('deactivates nobody on an empty list, even when confirmed', async () => {
       await seedMembers(['m1', 'm2'])
 
-      const { stats } = await runSyncMembers(db, campai([]), { confirmedDeactivations: 2 })
+      const { status, stats } = await runSyncMembers(db, campai([]), { confirmedDeactivations: 2 })
 
       expect(await inactiveEmails()).toEqual([])
+      expect(status).toBe('empty')
       expect(stats).toMatchObject({ deactivated: 0, notDeactivated: 0 })
     })
 

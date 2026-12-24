@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
       >
         <UIcon
           name="i-ph-circle-notch"
-          class="size-[18px] shrink-0 animate-spin"
+          class="size-4.5 shrink-0 animate-spin"
         />
         Die App wartet auf deinen Tipp in der Mail
       </p>

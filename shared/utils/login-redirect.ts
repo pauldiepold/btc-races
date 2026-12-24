@@ -1,3 +1,5 @@
+import { pathSegments } from './path-segments'
+
 /** Nur zum Auflösen, die Adresse wird nie aufgerufen. */
 const BASE = 'http://app.invalid'
 
@@ -7,7 +9,7 @@ const REFUSED_LOGIN_PATH = '/login/abgelaufen'
 const LOGIN_PAGES = ['/login', '/link-gesendet', REFUSED_LOGIN_PATH]
 
 export function isLoginPage(path: string): boolean {
-  return LOGIN_PAGES.includes(path)
+  return LOGIN_PAGES.includes(`/${pathSegments(path).join('/')}`)
 }
 
 /**

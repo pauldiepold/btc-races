@@ -14,9 +14,11 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Mitgliedsstatus** *(`membershipStatus`)* — diskriminiert, ob ein Mitglied aktuell zum Verein gehört. Zwei Werte: `active`, `inactive`. Wird ausschließlich vom Campai-Sync gesetzt; neu angelegte Rows starten auf `inactive`.
 
-**Aktives Mitglied** — ein Mitglied, das beim letzten Campai-Sync in der Aktiv-Liste von Campai stand.
+**Aktives Mitglied** — ein Mitglied, das der Campai-Sync in der Aktiv-Liste von Campai gefunden und seitdem nicht deaktiviert hat. Meist stand es auch beim letzten Sync darin. Hat dabei die **Notbremse** gegriffen, bleibt es aktiv, obwohl es fehlt.
 
-**Inaktives Mitglied** — ein Mitglied, das beim letzten Campai-Sync *nicht* mehr in der Aktiv-Liste stand (Vereinsaustritt o. ä.). Zwei harte Domain-Konsequenzen: kein App-Zugang (der Login wird abgewiesen) und keinerlei Notifications — weder E-Mail noch Push. Das „keine Notifications"-Versprechen gilt ausnahmslos für jeden Notification-Typ, auch admin-gerichtete. Wird ein Mitglied später wieder aktiv, laufen Zugang und Notifications automatisch erneut an — es gibt keinen separaten Reaktivierungs-Schritt.
+**Inaktives Mitglied** — ein Mitglied, das der Campai-Sync deaktiviert hat, weil es *nicht* mehr in der Aktiv-Liste stand (Vereinsaustritt o. ä.). Zwei harte Domain-Konsequenzen: kein App-Zugang (der Login wird abgewiesen) und keinerlei Notifications — weder E-Mail noch Push. Das „keine Notifications"-Versprechen gilt ausnahmslos für jeden Notification-Typ, auch admin-gerichtete. Wird ein Mitglied später wieder aktiv, laufen Zugang und Notifications automatisch erneut an — es gibt keinen separaten Reaktivierungs-Schritt.
+
+**Notbremse** — Schutz im Campai-Sync vor einer unvollständigen Aktiv-Liste: Fehlen darin mehr als 10 % der aktiven Mitglieder, deaktiviert der Sync niemanden. Anlegen und Aktualisieren laufen weiter. Nur Superuser können sie übergehen, bis zu der Anzahl, die sie bestätigt haben. Liefert Campai gar keine Mitglieder, ändert der Sync nichts, das lässt sich nicht übergehen.
 
 ## Event-Typ
 

@@ -34,6 +34,11 @@ export function quickReactions(reactions: readonly CommentReaction[], ownUserId:
   return QUICK_REACTIONS.map(emoji => ({ emoji, own: isOwn(reactions.find(r => r.emoji === emoji), ownUserId) }))
 }
 
+/** Emojis, mit denen man selbst reagiert hat. */
+export function ownEmojis(reactions: readonly CommentReaction[], ownUserId: number | null): string[] {
+  return reactions.filter(reaction => isOwn(reaction, ownUserId)).map(({ emoji }) => emoji)
+}
+
 /** Der Stand, nachdem `member` mit `emoji` reagiert (`active`) oder das zurückgenommen hat. */
 export function withReaction(
   reactions: readonly CommentReaction[],

@@ -14,13 +14,13 @@ function setup() {
       isCancelled: () => false,
       endPush: step('push off'),
       endSession: step('session ended'),
-      clearDrafts: () => { log.push('drafts cleared') },
+      clearMemberData: () => { log.push('member data cleared') },
       reload: () => { log.push('reloaded') },
     },
   }
 }
 
-const LOGGED_OUT = ['session ended', 'drafts cleared', 'reloaded']
+const LOGGED_OUT = ['session ended', 'member data cleared', 'reloaded']
 
 describe('runLogout', () => {
   beforeEach(() => {
@@ -32,7 +32,7 @@ describe('runLogout', () => {
     vi.restoreAllMocks()
   })
 
-  it('turns push off while the session still exists, then clears drafts and reloads', async () => {
+  it('turns push off while the session still exists, then clears member data and reloads', async () => {
     const { log, steps } = setup()
     await runLogout(steps)
     expect(log).toEqual(['push off', ...LOGGED_OUT])

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { quickReactions, reactionTags } from '~~/shared/utils/comment-reactions'
+import { ownEmojis, quickReactions, reactionTags } from '~~/shared/utils/comment-reactions'
 import { buildCommentStream } from '~~/shared/utils/comment-stream'
 import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
@@ -28,6 +28,8 @@ const openQuickReactions = computed(() =>
     ? quickReactions(openComment.value.reactions, ownUserId.value)
     : [],
 )
+
+const openOwnEmojis = computed(() => ownEmojis(openComment.value?.reactions ?? [], ownUserId.value))
 
 // Pro Liste ist höchstens ein Kommentar „offen" (Aktions-Sheet).
 const openId = ref<number | null>(null)
@@ -115,6 +117,7 @@ function onDelete(id: number) {
     :comment-id="openComment?.id ?? null"
     :actions="openComment ? controller.actionsFor(openComment) : []"
     :reactions="openQuickReactions"
+    :own-emojis="openOwnEmojis"
     :anchor="anchor"
     @close="openId = null"
     @select="onSelect"
@@ -127,6 +130,7 @@ function onDelete(id: number) {
     :own="openComment ? controller.isOwn(openComment) : false"
     :actions="openComment ? controller.actionsFor(openComment) : []"
     :reactions="openQuickReactions"
+    :own-emojis="openOwnEmojis"
     :anchor="anchor"
     @close="openId = null"
     @select="onSelect"

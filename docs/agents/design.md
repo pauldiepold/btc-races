@@ -68,7 +68,7 @@ Wie Seiten und Overlays in dieser App gebaut werden. Vorbilder sind die Event-De
 | Etwas über die Bildschirmtastatur setzen | `useAreaAboveKeyboard`; `AppSheet` kann es schon |
 | Gast zum Login und zurück | `useLoginLink`, ausloggen nur über die Rückfrage `LogoutConfirm` (darunter `useLogout`). Eine neue Seite auf dem Weg zum Login gehört in `LOGIN_PAGES` (`login-redirect.ts`): Damit ist sie öffentlich und nie Rücksprungziel. Die E-Mail-Adresse geht nur über `useSentLinkEmail` weiter, nie über die URL |
 
-Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt.
+Einzige Ausnahme von `AppSheet`: `ThreadsCommentActions` nutzt `UDrawer` direkt. Das Sheet kommt auf Touch-Geräten immer von unten und scrollt die Seite nach seiner Höhe, damit die angetippte Blase darüber sichtbar bleibt. Alle Emojis (`ThreadsEmojiPicker`) sind ein zweiter Schritt darin, am Desktop ein Popover an derselben Blase.
 
 Fehlt einem Baustein etwas, erweitere ihn. `app/components/app/` bleibt frei von Domänen-Importen und Domain-Typen.
 

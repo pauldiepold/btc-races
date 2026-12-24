@@ -29,7 +29,7 @@ const emit = defineEmits<{ react: [emoji: string, active: boolean] }>()
         :class="tag.own ? 'border-primary/50 bg-(--accent-bg-strong) text-(--accent-text)' : 'border-accented bg-elevated text-default'"
         @click="emit('react', tag.emoji, !tag.own)"
       >
-        <span>{{ tag.emoji }}</span>
+        <span class="font-emoji">{{ tag.emoji }}</span>
         <span>{{ tag.count }}</span>
       </button>
     </li>

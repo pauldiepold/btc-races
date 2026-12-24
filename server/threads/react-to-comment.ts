@@ -1,7 +1,7 @@
-import { toReactionEmoji } from '~~/shared/utils/reaction-emojis'
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { deleteReaction, findCommentById, findThreadById, insertReaction, type AppDb } from './persistence'
+import { toReactionEmoji } from './reaction-emoji'
 
 export type ReactionInput = {
   commentId: number

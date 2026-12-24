@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommentReaction } from '~~/shared/types/threads'
-import { quickReactions, reactionTags, withReaction } from '~~/shared/utils/comment-reactions'
+import { ownEmojis, quickReactions, reactionTags, withReaction } from '~~/shared/utils/comment-reactions'
 
 const ROBIN = { userId: 1, name: 'Robin T.' }
 const NOA = { userId: 2, name: 'Noa W.' }
@@ -41,6 +41,15 @@ describe('quickReactions', () => {
       { emoji: '🎉', own: false },
       { emoji: '💪', own: false },
     ])
+  })
+})
+
+describe('ownEmojis', () => {
+  it('nennt die Emojis, mit denen man selbst reagiert hat', () => {
+    const reactions = [{ emoji: '🍰', members: [NOA, ROBIN] }, { emoji: '👍', members: [NOA] }]
+
+    expect(ownEmojis(reactions, ROBIN.userId)).toEqual(['🍰'])
+    expect(ownEmojis(reactions, null)).toEqual([])
   })
 })
 

@@ -7,12 +7,13 @@
 /* Fonts                                                                */
 /* ------------------------------------------------------------------ */
 
+/* `--font-emoji` erst nach der Textschrift: Emoji-Schriften enthalten auch Ziffern. */
 body {
-  font-family: 'Raleway', sans-serif;
+  font-family: 'Raleway', var(--font-emoji);
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Space Grotesk', 'Raleway', sans-serif;
+  font-family: 'Space Grotesk', 'Raleway', var(--font-emoji);
 }
 
 .font-numeric {
@@ -24,6 +25,10 @@ h1, h2, h3, h4, .font-display {
 /* ------------------------------------------------------------------ */
 
 @theme static {
+  /* Farbige Emojis des Geräts, `font-emoji` für Flächen nur mit Emojis. Ohne sie nimmt mancher
+     Browser für ältere Emojis eine einfarbige Systemschrift. Wird nicht ausgeliefert (`nuxt.config.ts`). */
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+
   /* BTC Yellow — Primärfarbe #ffb700 */
   --color-yellow-50: #fffeea;
   --color-yellow-100: #fff9c5;

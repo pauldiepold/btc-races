@@ -109,7 +109,18 @@ describe('addReaction', () => {
     expect(await reactionsOf(threadId, commentId)).toEqual(['\u2764\uFE0F: Noa W., Robin T.'])
   })
 
-  it.each(['', 'a', '👍👍', '👍🏽', '🥕', '<b>'])('lehnt unbekannte Zeichen ab: „%s“', async (emoji) => {
+  it('nimmt jedes angebotene Emoji an, in einheitlicher Schreibweise', async () => {
+    const { noa, robin, threadId, commentId } = await setup()
+
+    await addReaction({ commentId, emoji: '🥕' }, noa, { db })
+    await addReaction({ commentId, emoji: '🏃\u200D♀\uFE0F' }, noa, { db })
+    await addReaction({ commentId, emoji: '🏃\u200D♀' }, robin, { db })
+
+    expect(await reactionsOf(threadId, commentId)).toEqual(['🥕: Noa W.', '🏃\u200D♀\uFE0F: Noa W., Robin T.'])
+  })
+
+  // Zuletzt: Hautfarbe, Emoji 15.1 und 16.0. Die Auswahl bietet sie nicht an.
+  it.each(['', 'a', '1', '👍👍', '<b>', '👍🏽', '🐦\u200D🔥', '🫩'])('lehnt unbekannte Zeichen ab: „%s“', async (emoji) => {
     const { robin, threadId, commentId } = await setup()
 
     await expect(addReaction({ commentId, emoji }, robin, { db })).rejects.toMatchObject({ code: 'emoji_not_allowed' })

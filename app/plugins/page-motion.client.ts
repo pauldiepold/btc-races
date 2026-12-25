@@ -25,8 +25,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   router.beforeEach((to, from) => {
     const motion = pageMotion({
-      from: from.path,
-      to: to.path,
+      from: from.fullPath,
+      to: to.fullPath,
       history,
       leaving: isLeavingPage(),
       redirected: !!to.redirectedFrom,

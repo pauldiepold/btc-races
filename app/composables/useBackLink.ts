@@ -8,6 +8,7 @@ import { resolveBackLink, type BackLinkTarget } from '~~/shared/utils/back-link'
 export function useBackLink(fallback: MaybeRefOrGetter<BackLinkTarget>) {
   const route = useRoute()
   const router = useRouter()
+  const { loggedIn } = useUserSession()
 
   const readPrevious = () => (window.history.state?.back as string | null | undefined) ?? null
 
@@ -22,6 +23,7 @@ export function useBackLink(fallback: MaybeRefOrGetter<BackLinkTarget>) {
     previous: previous.value,
     current: route.path,
     fallback: toValue(fallback),
+    loggedIn: loggedIn.value,
   }))
 
   const label = computed(() => link.value.label)

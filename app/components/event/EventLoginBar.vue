@@ -36,6 +36,7 @@ useHead({ htmlAttrs: { class: 'scroll-pb-24' } })
         :to="loginTo"
         label="Einloggen"
         class="h-11 shrink-0 rounded-full px-[18px] text-base font-bold"
+        @click.exact="showLoginField"
       />
     </section>
   </AppFloating>

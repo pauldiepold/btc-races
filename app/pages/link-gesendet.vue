@@ -9,7 +9,7 @@ const { loggedIn, fetch: refreshSession } = useUserSession()
 const { pollClaim } = useLoginClaim()
 const route = useRoute()
 const loginTo = useLoginLink()
-const back = useBackLink(() => ({ to: loginTo.value, label: 'Login' }))
+const back = useBackLink(() => ({ to: loginTo.value, label: 'Events' }))
 
 const sentLinkEmail = useSentLinkEmail()
 const text = computed(() => sentLinkEmail.value
@@ -20,10 +20,11 @@ const claimId = typeof route.query.claim === 'string' ? route.query.claim : null
 const isPolling = ref(!!claimId)
 let stopPolling: (() => void) | null = null
 
+// Weiter geht es immer mit Ersetzen: Mit Zurück käme man sonst hierher und gleich wieder vor.
 async function handleLoggedIn() {
   stopPolling?.()
   stopPolling = null
-  await navigateTo(safeRedirectPath(route.query.redirect) ?? '/')
+  await navigateTo(safeRedirectPath(route.query.redirect) ?? '/', { replace: true })
 }
 
 // Falls die Session direkt gesetzt wird (z. B. weil iOS den Magic-Link doch
@@ -38,7 +39,7 @@ onMounted(() => {
     if (res.status === 'ready') {
       isPolling.value = false
       await refreshSession()
-      await navigateTo(safeRedirectPath(res.redirect) ?? '/')
+      await navigateTo(safeRedirectPath(res.redirect) ?? '/', { replace: true })
     }
     else if (res.status === 'expired') {
       isPolling.value = false

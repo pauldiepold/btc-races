@@ -77,6 +77,8 @@ export default defineNuxtConfig({
     '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
+    // Bis #470 eine eigene Seite. Die Query mit dem Ziel nach dem Login wandert mit.
+    '/login': { redirect: '/' },
     '/admin': { redirect: '/admin/ladv-todos' },
     '/admin/sync': { redirect: { to: '/admin/system', statusCode: 301 } },
     '/admin/avatare': { redirect: { to: '/admin/system', statusCode: 301 } },

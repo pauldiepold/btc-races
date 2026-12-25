@@ -9,6 +9,8 @@
  * Hauptseite: Zurück über dem großen Titel, beides scrollt mit.
  * Mit `v-model:search` hat sie mobil ein Suchfeld, das Titel und Aktionen ersetzt. Am
  * Desktop zeigt die Seite stattdessen ein eigenes.
+ * Mit `section` steht über ihr schon eine Begrüßung (`AppHeroPage` mit `above`): Ihr Titel ist dann eine
+ * h2, mobil kleiner und ohne Logo.
  * Ohne `title` zeigt sie nur Zurück, ohne Linie. Die Überschrift bringt dann die Seite mit
  * (`AppHeroPage`).
  */
@@ -30,6 +32,8 @@ const props = defineProps<{
   titleElement?: HTMLElement | null
   /** Unterseite mit großem Titel am Desktop, ohne `titleElement`. Aktionen zeigt sie nur mobil. */
   largeTitle?: boolean
+  /** Hauptseite, deren Überschrift schon über der Leiste steht. */
+  section?: boolean
   /** Hauptseite ohne eigene Linie darunter: Die Leiste bekommt ihre mobil, sobald die Seite gescrollt ist. */
   lineOnScroll?: boolean
   /** Beschriftung des Suchfelds */
@@ -150,17 +154,19 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
         : ['gap-1 pl-[max(0.25rem,env(safe-area-inset-left))] lg:px-1.5', largeTitle ? 'lg:flex-col lg:items-start lg:gap-3.5' : '']"
     >
       <UIcon
-        v-if="isMainPage"
+        v-if="isMainPage && !section"
         name="i-btc-logo"
         aria-hidden="true"
         class="mr-2 -ml-1 size-9 shrink-0 text-yellow-500 lg:hidden"
       />
-      <h1
+      <component
+        :is="section ? 'h2' : 'h1'"
         v-if="isMainPage"
-        class="min-w-0 flex-1 truncate text-2xl leading-[1.15] tracking-[-0.025em] text-default lg:text-[30px]"
+        class="min-w-0 flex-1 truncate leading-[1.15] tracking-[-0.025em] text-default lg:text-[30px]"
+        :class="section ? 'text-xl' : 'text-2xl'"
       >
         {{ title }}
-      </h1>
+      </component>
       <AppTopBarButton
         v-else
         :to="backTo"

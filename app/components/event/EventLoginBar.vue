@@ -4,6 +4,11 @@
  * Desktop am unteren Rand der Spalte. Muss dafür direkt in der Spalte liegen, als letztes
  * Element. Den Leerraum am Seitenende (mobil) stellt die Seite ein.
  */
+defineProps<{
+  /** Der Login steht gerade schon auf der Seite. */
+  redundant?: boolean
+}>()
+
 const loginTo = useLoginLink()
 
 // Gäste haben keine Navigation, die sonst misst, ob gerade getippt wird.
@@ -16,8 +21,9 @@ useHead({ htmlAttrs: { class: 'scroll-pb-24' } })
 
 <template>
   <AppFloating
-    :away="typing"
+    :away="typing || redundant"
     class="z-30 px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] lg:sticky lg:bottom-6 lg:mt-8 lg:px-4"
+    :class="redundant ? 'lg:invisible' : ''"
   >
     <section
       aria-label="Login"

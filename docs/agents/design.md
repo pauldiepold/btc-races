@@ -54,7 +54,8 @@ Props, Slots und Verhalten stehen im Kommentar des Bausteins. Lies ihn, bevor du
 | Zeile zum Ein- und Ausschalten | `AppSwitchRow` |
 | Zeile mit Button, Ergebnis oder Fehler darunter | `AdminActionRow` mit `useRowAction` (Vorbild `AdminLadvSyncRow`) |
 | Leere Liste, keine Treffer, Ladefehler | `AppEmptyState`; leer und keine Treffer mit `accent`, Fehler grau mit `role="alert"` |
-| Seite mit einer einzigen Aussage (Fehler, Login) | `AppHeroPage` (Vorbild `app/pages/login/index.vue`) |
+| Seite mit einer einzigen Aussage (Fehler, Login) | `AppHeroPage` (Vorbild `app/pages/login/index.vue`), als Begrüßung über einer Liste mit `above` (Vorbild `EventGuestStart`) |
+| Login-Feld | `LoginForm` |
 | Alles, was sich über die Seite legt | `AppSheet`; einzige Ausnahme ist `ThreadsCommentActions`, dort steht warum |
 | Rückfrage vor einem endgültigen Schritt | `AppConfirm` mit `useConfirmedAction` (Vorbild `AdminTestPushRow`) |
 | Formular auf eigener Seite mit festem Hauptbutton | `AppFormPage` (Vorbild `EventForm`) |

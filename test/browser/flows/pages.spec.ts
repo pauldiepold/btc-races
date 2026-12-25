@@ -3,7 +3,7 @@ import { EVENTS, eventPath, expect, POSTS, test, visit, type Visitor } from '../
 /** Seite und ihre Überschrift. Jede Rolle prüft nur, was die davor nicht schon zeigt. */
 const PAGES: Partial<Record<Visitor, [path: string, heading: string | RegExp][]>> = {
   guest: [
-    ['/', 'Events'],
+    ['/', 'Berlin Track Club'],
     ['/events/vergangen', 'Vergangene Events'],
     [eventPath('ladv'), EVENTS.ladv.name],
     ['/login', 'Einloggen'],

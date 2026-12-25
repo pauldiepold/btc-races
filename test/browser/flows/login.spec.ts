@@ -6,7 +6,7 @@ test('Login per Link führt zur ursprünglich gewünschten Seite', async ({ open
   await expect(page.getByRole('heading', { name: 'Einloggen' })).toBeVisible()
 
   await page.getByRole('textbox', { name: /E-Mail-Adresse/ }).fill(PEOPLE.fatma.email)
-  await page.getByRole('button', { name: 'Link anfordern' }).click()
+  await page.getByRole('button', { name: 'Login-Link schicken' }).click()
   await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible()
 
   await visit(page, await loginLinkFromMail('fatma'))

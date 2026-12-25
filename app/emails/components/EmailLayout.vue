@@ -19,6 +19,8 @@ const { quiet = false } = defineProps<{
   intro: string
   buttonText: string
   buttonHref?: string
+  /** Klein unter dem Button */
+  buttonNote?: string
   /** Button nur als Umriss, für Absagen */
   quiet?: boolean
   /** Erste Zeile der Fußzeile statt des Links zu den Benachrichtigungen */
@@ -59,6 +61,7 @@ const styles = {
   },
   intro: { margin: '8px 0 22px', color: '#c4c4cc', fontFamily: FONT, fontSize: '16px', lineHeight: '24px' },
   button: { maxWidth: '342px', margin: '0 auto' },
+  buttonNote: { marginTop: '12px', color: '#c4c4cc', fontFamily: FONT, fontSize: '14px', lineHeight: '20px' },
   content: { padding: '24px 20px 28px', backgroundColor: COLOR.white },
   footer: {
     marginTop: '24px',
@@ -126,6 +129,12 @@ const styles = {
                         :text="buttonText"
                         :quiet="quiet"
                       />
+                    </div>
+                    <div
+                      v-if="buttonNote"
+                      :style="styles.buttonNote"
+                    >
+                      {{ buttonNote }}
                     </div>
                   </div>
                 </td>

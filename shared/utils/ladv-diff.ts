@@ -57,7 +57,7 @@ export function diffLadvRegistration(
   return diffs
 }
 
-type LadvRegistration = {
+export type LadvRegistration = {
   status: RegistrationStatus | null
   wishDisciplines: RegistrationDisciplinePair[]
   ladvDisciplines: RegistrationDisciplinePair[] | null

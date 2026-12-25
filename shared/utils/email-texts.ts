@@ -21,8 +21,3 @@ export function changedFieldsText(fields: (keyof typeof CHANGED_FIELDS)[]): stri
   const names = fields.map(field => CHANGED_FIELDS[field])
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0] ?? 'das Event'
 }
-
-export function registeredCountText(count: number): string {
-  if (count === 0) return 'Bisher ist niemand angemeldet.'
-  return count === 1 ? 'Bisher ist 1 Person angemeldet.' : `Bisher sind ${count} Personen angemeldet.`
-}

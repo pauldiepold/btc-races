@@ -15,7 +15,7 @@ const { firstName, adminName } = defineProps<{
   eventLink?: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat deine Meldung zurückgezogen. Fragen? Wende dich an das Trainer-Team.`
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat deine Meldung zurückgezogen.`
 </script>
 
 <template>

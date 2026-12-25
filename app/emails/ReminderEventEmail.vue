@@ -15,7 +15,7 @@ const { firstName } = defineProps<{
   eventLink?: string
 }>()
 
-const intro = `${emailGreeting(firstName)} hier noch mal alles Wichtige auf einen Blick.`
+const intro = `${emailGreeting(firstName)} hier sind die Infos zu deinem Wettkampf.`
 </script>
 
 <template>

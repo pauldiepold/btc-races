@@ -20,7 +20,7 @@ const { firstName, adminName, eventType } = defineProps<{
 const type = eventType ?? 'competition'
 // Ohne Person kommt die Absage aus dem LADV-Abgleich, dort gibt es nur Wettkämpfe.
 const what = adminName ? `${adminName} hat ${eventTypeObject(type, 'definite')} abgesagt.` : 'laut LADV wurde der Wettkampf abgesagt.'
-const intro = `${emailGreeting(firstName)} ${what} Du musst nichts weiter tun.`
+const intro = `${emailGreeting(firstName)} ${what}`
 </script>
 
 <template>

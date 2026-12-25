@@ -13,7 +13,7 @@ const event = {
 }
 
 const actor = { userId: 2, name: 'Alex B.' }
-const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], participants: [], changes: [] }
+const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], open: [], reported: [], ladvTodosLink: '', changes: [] }
 
 /** Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
 function pushBody(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {

@@ -10,4 +10,6 @@ export const COLOR = {
   text: '#18181b',
   muted: '#5f5f68',
   line: '#d4d4d8',
+  open: '#c2410c',
+  done: '#166534',
 }

@@ -30,7 +30,7 @@ const { firstName, adminName, changes = [] } = defineProps<{
 const what = adminName
   ? `${adminName} hat ${changedFieldsText(changes.map(change => change.field))} geändert.`
   : 'laut LADV gibt es Änderungen.'
-const intro = `${emailGreeting(firstName)} ${what} Passt es für dich noch?`
+const intro = `${emailGreeting(firstName)} ${what}`
 
 const EMPTY_PLACEHOLDER = '—'
 

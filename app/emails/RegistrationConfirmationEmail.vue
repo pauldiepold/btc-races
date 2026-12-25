@@ -18,7 +18,7 @@ const { firstName, disciplines = [] } = defineProps<{
 }>()
 
 const ladvPending = disciplines.some(discipline => discipline.ladvPending)
-const intro = `${emailGreeting(firstName)} deine Anmeldung ist da.${ladvPending ? ' Wir melden dich noch bei LADV.' : ''}`
+const intro = `${emailGreeting(firstName)} ${ladvPending ? 'die Coaches melden dich noch bei LADV.' : 'du bist auch schon bei LADV gemeldet.'}`
 </script>
 
 <template>

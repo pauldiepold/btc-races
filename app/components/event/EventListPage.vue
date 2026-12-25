@@ -37,6 +37,15 @@ const pastSearch = computed(() => {
   return { path: PAST_EVENTS_PATH, query: eventFilterQuery({ ...emptyEventFilter, search }) }
 })
 
+/** Gäste begrüßt die Startseite mit dem Login. */
+const hasStart = computed(() => !isPast && !loggedIn.value)
+const startVisible = ref(hasStart.value)
+
+/** Die Kopfleiste steht unter der Begrüßung oft dort, wo gleich die Tastatur liegt. */
+function scrollToList() {
+  if (hasStart.value) list.value?.$el.scrollIntoView()
+}
+
 await loaded
 </script>
 
@@ -45,13 +54,19 @@ await loaded
     class="[--event-filters-top:var(--app-top-bar-height)] lg:[--event-filters-top:calc(var(--ui-header-height)+3.75rem)]"
     :style="{ '--event-list-top': `calc(var(--event-filters-top) + ${activeFiltersHeight}px)` }"
   >
+    <!-- `Lazy`: Eingeloggte brauchen den Code dafür nicht. -->
+    <LazyEventGuestStart
+      v-if="hasStart"
+      v-model:visible="startVisible"
+    />
     <!--
       Über den Monaten kleben mobil die Kopfleiste, am Desktop Kopfnavigation und Filterzeile
       (`--event-filters-top`), darunter die aktiven Filter (`--event-list-top`).
     -->
     <AppTopBar
       v-model:search="search"
-      :title="isPast ? 'Vergangene Events' : 'Events'"
+      :title="isPast ? 'Vergangene Events' : hasStart ? 'Nächste Wettkämpfe' : 'Events'"
+      :section="hasStart"
       :large-title="isPast"
       :back-label="isPast ? back.label.value : undefined"
       :back-to="back.to.value"
@@ -71,7 +86,7 @@ await loaded
           icon="i-ph-magnifying-glass"
           label="Suchen"
           class="lg:hidden"
-          @click="openSearch"
+          @click="openSearch($event); scrollToList()"
         />
         <AppFilterButton
           v-if="!loggedIn"
@@ -85,10 +100,14 @@ await loaded
       </template>
     </AppTopBar>
 
-    <!-- Leerraum am Seitenende, mobil für die Filterleiste bzw. bei Gästen die Login-Leiste. Den für Navigation und sicheren Rand bringt app.vue mit. -->
+    <!--
+      Leerraum am Seitenende, mobil für die Filterleiste bzw. bei Gästen die Login-Leiste. Den für Navigation und
+      sicheren Rand bringt app.vue mit. Unter der Begrüßung mindestens ein Bildschirm: So bleibt die Kopfleiste
+      beim Suchen oben, auch mit wenigen Treffern.
+    -->
     <div
       class="mx-auto w-full max-w-(--app-column-width) lg:pb-14"
-      :class="loggedIn ? 'max-lg:pb-14' : 'max-lg:pb-29'"
+      :class="[loggedIn ? 'max-lg:pb-14' : 'max-lg:pb-29', hasStart ? 'min-h-svh' : '']"
     >
       <EventFilterBar
         ref="filterBar"
@@ -120,10 +139,10 @@ await loaded
           <PushNotice :visible="!!pushNotice" />
         </template>
       </EventList>
-      <template v-if="!loggedIn">
-        <EventGuestSteps v-if="!isPast" />
-        <EventLoginBar />
-      </template>
+      <EventLoginBar
+        v-if="!loggedIn"
+        :redundant="hasStart && startVisible"
+      />
     </div>
 
     <EventFilterSheet

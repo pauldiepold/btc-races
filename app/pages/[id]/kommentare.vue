@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type { EventDetail } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { isEventPublicDetail } from '~~/shared/utils/events'
+import { isEventDetail } from '~~/shared/utils/events'
 import { getComingStatus } from '~~/shared/utils/registration-ui'
 
 // Login-pflichtig (kein `public`). Den Scroll-Stand setzt der Chat selbst: Er beginnt am Ende.
@@ -35,7 +34,7 @@ usePolling(refreshCommitments)
 // ─── Sheet „Anmeldungen“ ──────────────────────────────────────────────────────
 const today = useToday()
 const registrationsOpen = ref(false)
-const eventDetail = computed(() => event.value && !isEventPublicDetail(event.value) ? event.value as EventDetail : null)
+const eventDetail = computed(() => event.value && isEventDetail(event.value) ? event.value : null)
 
 /** Lädt Event und Zusagen neu, damit Sheet und Zeile zusammenpassen. */
 async function openRegistrations() {

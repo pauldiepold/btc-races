@@ -20,6 +20,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
     ['/admin/ladv-todos', 'LADV-Todos'],
     ['/admin/mitglieder?suche=anna', 'Mitglieder'],
+    ['/admin/orte', 'Orte'],
     ['/admin/versand', 'Versand'],
     ['/admin/system', 'System'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {
@@ -92,6 +93,18 @@ describe('resolveBackLink – Fallback', () => {
     for (const previous of ['/login', '/login/abgelaufen', '/admin', '/admin/sync', '/admin/mitglieder/7', '/superuser/members', '/xyz789/bearbeiten', '/events/neu', '/events/vergangen/x', '/anmeldungen/x']) {
       expect(resolveBackLink({ previous, current: '/abc123', fallback: eventFallback }).kind).toBe('fallback')
     }
+  })
+})
+
+describe('resolveBackLink – Startseite mit Ziel nach dem Login', () => {
+  const input = { previous: '/?redirect=%2Fxyz789', current: '/xyz789', fallback: eventFallback }
+
+  it('eingeloggt → Fallback, denn dort ginge es gleich wieder zum Ziel', () => {
+    expect(resolveBackLink({ ...input, loggedIn: true })).toEqual({ kind: 'fallback', to: '/', label: 'Events' })
+  })
+
+  it('als Gast → History-Zurück dorthin', () => {
+    expect(resolveBackLink({ ...input, loggedIn: false })).toEqual({ kind: 'history', label: 'Events' })
   })
 })
 

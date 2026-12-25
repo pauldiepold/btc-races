@@ -29,7 +29,6 @@ export async function dispatchNotifications(
   const { recipients } = await import('~~/server/notifications/recipients')
 
   const siteUrl = useRuntimeConfig().public.siteUrl
-  const basePayload = buildEventPayload(ctx.dbEvent, siteUrl)
   const targetRecipient = {
     userId: ctx.targetUser.id,
     email: ctx.targetUser.email,
@@ -38,6 +37,7 @@ export async function dispatchNotifications(
 
   for (const decision of decisions) {
     try {
+      const basePayload = await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db)
       switch (decision.type) {
         case 'registration_confirmation':
           await notify({

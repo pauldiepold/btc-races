@@ -5,6 +5,7 @@ import { pathSegments } from './path-segments'
 export type PageMotion = 'in' | 'out' | null
 
 export interface PageChange {
+  /** Ganze Adressen: Die Startseite mit einem Ziel nach dem Login zählt als Login-Seite. */
   from: string
   to: string
   /** Richtung im Verlauf. Fehlt bei Links und Weiterleitungen aus dem Code. */
@@ -17,9 +18,9 @@ export interface PageChange {
 /** Startseiten der vier Tabs. Alles andere ist eine Unterseite, egal in welchem Tab. */
 const MAIN_PAGES = ['/', '/beitraege', '/anmeldungen', '/profil']
 
-const isMainPage = (path: string) => MAIN_PAGES.includes(`/${pathSegments(path).join('/')}`)
+const isMainPage = (address: string) => MAIN_PAGES.includes(`/${pathSegments(address).join('/')}`)
 
-const isAroundLogin = (path: string) => isLoginPage(path) || pathSegments(path)[0] === 'anmeldung-bestaetigt'
+const isAroundLogin = (address: string) => isLoginPage(address) || pathSegments(address)[0] === 'anmeldung-bestaetigt'
 
 export function pageMotion({ from, to, history, leaving = false, redirected = false }: PageChange): PageMotion {
   if (redirected || isAroundLogin(from) || isAroundLogin(to)) return null

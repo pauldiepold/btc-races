@@ -41,7 +41,7 @@ export async function dispatchEventNotifications(
             type: 'new_event',
             recipients: await recipients.allMembers(ctx.db),
             actorUserId: ctx.actorUserId,
-            payload: buildEventPayload(ctx.dbEvent, siteUrl),
+            payload: await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
@@ -59,7 +59,7 @@ export async function dispatchEventNotifications(
             recipients: eventRecipients,
             actorUserId: ctx.actorUserId,
             payload: {
-              ...buildEventPayload(ctx.dbEvent, siteUrl),
+              ...await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
               reason: ctx.dbEvent.cancelReason ?? undefined,
             },
             eventId: ctx.dbEvent.id,
@@ -81,7 +81,7 @@ export async function dispatchEventNotifications(
             type: 'event_uncanceled',
             recipients: eventRecipients,
             actorUserId: ctx.actorUserId,
-            payload: buildEventPayload(ctx.dbEvent, siteUrl),
+            payload: await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break

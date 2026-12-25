@@ -1,9 +1,10 @@
 import type { schema } from 'hub:db'
 import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
+import { eventDateFields, eventLocationFields } from './payload-helpers'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/deadlines'
-import { formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
+import { formatEventDays } from '~~/shared/utils/events'
 import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
 
 type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
@@ -34,8 +35,8 @@ function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
 export async function notifyEventChanged(
   eventBefore: EventCoreSnapshot,
   eventAfter: EventAfter,
-  actorUserId?: number,
-  db?: NotifyDb,
+  actorUserId: number | undefined,
+  db: NotifyDb,
   now?: Date,
 ): Promise<void> {
   if (eventAfter.cancelledAt != null) return
@@ -61,7 +62,8 @@ export async function notifyEventChanged(
       eventName: eventAfter.name,
       eventType: eventAfter.type,
       eventLink: `${siteUrl}/${encodeEventId(eventAfter.id)}`,
-      eventPeriod: formatEventPeriod(eventAfter) ?? undefined,
+      ...eventDateFields(eventAfter),
+      ...await eventLocationFields(eventAfter, db),
       changes,
     },
     eventId: eventAfter.id,

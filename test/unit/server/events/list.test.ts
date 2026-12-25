@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
+import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListTimeRange } from '~~/shared/types/events'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
@@ -256,5 +257,22 @@ describe('listEvents — disciplines', () => {
 
     expect(event).toMatchObject({ disciplines: ['100', '200'], ageClasses: ['M', 'W'] })
     expect(event).not.toHaveProperty('ladvData')
+  })
+})
+
+describe('listEvents — fixed locations', () => {
+  it('brings address and link for members and guests, never for places from LADV', async () => {
+    await createFixedLocation(db, { name: 'Stadion', address: 'Weg 1', mapsUrl: 'https://maps.app.goo.gl/x' })
+    await seedEvent({ location: 'stadion ' })
+    await seedEvent({ location: 'Park' })
+    await seedEvent({ type: 'ladv', location: 'Stadion' })
+
+    for (const viewer of [member(), null]) {
+      expect(await listEvents(db, { viewer, now: NOW })).toMatchObject([
+        { location: 'stadion ', locationAddress: 'Weg 1', locationMapsUrl: 'https://maps.app.goo.gl/x' },
+        { location: 'Park', locationAddress: null, locationMapsUrl: null },
+        { location: 'Stadion', locationAddress: null, locationMapsUrl: null },
+      ])
+    }
   })
 })

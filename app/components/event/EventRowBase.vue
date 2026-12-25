@@ -7,8 +7,8 @@ import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
 
 /**
- * Zeile eines Events mit Datumsspalte (erster Tag), Name, Status-Icon, Startzeit oder Zeitraum, Ort und Angaben. Was darin
- * steht, bestimmt die Zeile der jeweiligen Liste (Vorbild `EventListRow`). Mit `id` ist die
+ * Zeile eines Events mit Datumsspalte (erster Tag), Name, Status-Icon, Icon der Art, Startzeit oder
+ * Zeitraum, Ort und Angaben. Was darin steht, bestimmt die Zeile der jeweiligen Liste (Vorbild `EventListRow`). Mit `id` ist die
  * ganze Zeile ein Link, sonst reine Anzeige (`EventLadvPreview`). Daher nur Fließelemente (`span`), auch in den Slots.
  * Sie ist `relative` wegen des `sr-only`-Texts: Ohne diesen Bezug wirkt `overflow-anchor: none`
  * am Dokument nicht mehr, und die Liste verrutscht beim Filtern (`change` in `useListFilter`).
@@ -61,12 +61,19 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status
       :date="event.date"
       :today="today"
       :show-month="showMonth"
-      class="w-[34px] pt-4"
+      class="-ml-[3px] w-[34px] pt-4"
+    />
+
+    <!-- Schlanker Trenner, gelb nur bei Wettkämpfen. Die negativen Ränder halten den Text an seiner Stelle. -->
+    <span
+      aria-hidden="true"
+      class="-mx-1.5 my-[19px] w-px shrink-0"
+      :class="category === 'competition' ? 'bg-primary' : 'bg-(--ui-border-accented)'"
     />
 
     <span
       class="min-w-0 flex-1 py-4 text-sm leading-5 text-muted"
-      :class="{ 'border-b border-accented': divider }"
+      :class="{ 'border-b border-default': divider }"
     >
       <span class="flex items-start gap-2 text-[17px] leading-[23px] font-semibold">
         <span class="sr-only">{{ `${eventCategoryLabels[category]}: ` }}</span>
@@ -93,6 +100,12 @@ const statusIcon = computed(() => !props.event.cancelledAt && props.status
         v-if="when || location || $slots.aside"
         class="mt-0.5 flex items-center gap-2.5"
       >
+        <!-- Die Art steht für Screenreader schon vor dem Namen. -->
+        <UIcon
+          :name="eventCategoryIcons[category]"
+          aria-hidden="true"
+          class="-mr-1 size-4 shrink-0"
+        />
         <span class="min-w-0 flex-1 truncate">
           <span
             v-if="when"

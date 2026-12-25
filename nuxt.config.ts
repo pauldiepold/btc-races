@@ -66,13 +66,19 @@ export default defineNuxtConfig({
       vapidPublicKey: '',
       turnstileSiteKey: '',
       isLive: process.env.CF_PAGES_BRANCH === 'main',
+      // Tönt die Kopfleisten (`main.css`): `preview` sind Deploys von `develop` und allen anderen Branches.
+      stage: !process.env.CF_PAGES_BRANCH ? 'local' : process.env.CF_PAGES_BRANCH === 'main' ? 'live' : 'preview',
     },
   },
 
   routeRules: {
+    // Schriften und Bilder der E-Mails: Webmail lädt Schriften nur mit CORS-Freigabe.
+    '/email/**': { cors: true },
     '/profil/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/meine-anmeldungen': { redirect: { to: '/anmeldungen', statusCode: 301 } },
     '/events': { redirect: '/' },
+    // Bis #470 eine eigene Seite. Die Query mit dem Ziel nach dem Login wandert mit.
+    '/login': { redirect: '/' },
     '/admin': { redirect: '/admin/ladv-todos' },
     '/admin/sync': { redirect: { to: '/admin/system', statusCode: 301 } },
     '/admin/avatare': { redirect: { to: '/admin/system', statusCode: 301 } },
@@ -166,7 +172,8 @@ export default defineNuxtConfig({
       scan: true,
       // Ohne das Paket ihrer Sammlung ließe der Scan sie still weg, und Gäste bekommen sie nicht
       // nachgeladen: `/api/_nuxt_icon` antwortet ohne Session mit 401. So bricht der Build ab.
-      icons: ['simple-icons:instagram', 'simple-icons:github'],
+      // `ph:users-three` (Social) steht nur in `app/utils/event.ts`, dort sucht der Scan nicht.
+      icons: ['simple-icons:instagram', 'simple-icons:github', 'ph:users-three'],
     },
     customCollections: [{
       prefix: 'btc',

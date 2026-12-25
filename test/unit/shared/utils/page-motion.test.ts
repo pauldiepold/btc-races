@@ -10,6 +10,7 @@ describe('pageMotion', () => {
     ['/admin/ladv-todos', '/wrnk'],
     ['/wrnk', '/events/wrnk/bearbeiten'],
     ['/events/neu', '/wrnk'],
+    ['/?wrc=1', '/wrnk'],
   ])('slides a subpage in: %s → %s', (from, to) => {
     expect(pageMotion({ from, to })).toBe('in')
   })
@@ -45,8 +46,9 @@ describe('pageMotion', () => {
   })
 
   it.each([
-    ['/wrnk', '/login'],
-    ['/login', '/link-gesendet'],
+    ['/wrnk', '/?redirect=%2Fwrnk'],
+    ['/?redirect=%2Fwrnk', '/wrnk'],
+    ['/?redirect=%2Fwrnk', '/link-gesendet'],
     ['/link-gesendet', '/wrnk'],
     ['/anmeldung-bestaetigt', '/wrnk'],
   ])('has no motion around the login: %s → %s', (from, to) => {

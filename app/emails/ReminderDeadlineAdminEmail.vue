@@ -1,134 +1,60 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailPeople from './components/EmailPeople.vue'
+import type { LadvPerson } from '~~/shared/utils/ladv-todos'
+import { COLOR } from './components/styles'
 
-import type { EventType } from '~~/shared/utils/registration'
-
-interface Participant {
-  name: string
-  disciplines?: string[]
-}
-
-interface Props {
+const { open, reported, registrationDeadline } = defineProps<{
+  /** Fehlt wie `reported` in älteren Aufträgen, die jemand erneut sendet. */
+  open?: LadvPerson[]
+  reported?: LadvPerson[]
+  ladvTodosLink?: string
+  registrationDeadline?: string
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
-  participants?: Participant[]
-  eventType?: EventType
-}
+}>()
 
-const {
-  participants = [],
-  eventType,
-} = defineProps<Props>()
+const openCount = open?.length ?? 0
+const allReported = openCount === 0 && !!reported?.length
+const nobody = open?.length === 0 && reported?.length === 0
 
-const styles = {
-  listBox: {
-    backgroundColor: '#fafafa',
-    border: '1px solid #e4e4e7',
-    borderRadius: '3px',
-    padding: '16px',
-    margin: '16px 0',
-  },
-  listTitle: {
-    margin: '0 0 10px 0',
-    fontSize: '14px',
-    fontWeight: '700' as const,
-    color: '#09090b',
-  },
-  listItem: {
-    margin: '8px 0',
-    fontSize: '14px',
-    lineHeight: '1.5',
-    color: '#18181b',
-  },
-  listItemName: {
-    margin: '0',
-    fontSize: '14px',
-    fontWeight: '600' as const,
-    color: '#09090b',
-    lineHeight: '1.5',
-  },
-  disciplineList: {
-    margin: '2px 0 0 0',
-    paddingLeft: '20px',
-    fontSize: '14px',
-    color: '#71717a',
-    lineHeight: '1.5',
-  },
-  disciplineItem: {
-    margin: '2px 0',
-  },
-  emptyText: {
-    margin: '0',
-    fontSize: '14px',
-    color: '#71717a',
-    fontStyle: 'italic' as const,
-  },
-}
-
-const participantCount = participants?.length ?? 0
+const title = openCount > 0
+  ? `Noch ${openCount} LADV-${openCount === 1 ? 'Todo' : 'Todos'} offen`
+  : allReported ? 'Keine LADV-Todos offen' : 'Meldefrist endet bald'
+const intro = `Liebe Coaches, die Meldefrist endet am ${registrationDeadline}.${nobody ? ' Bisher ist niemand angemeldet.' : ''} Möchtet ihr das Team noch mal erinnern?`
 </script>
 
 <template>
   <EmailLayout
-    header-title="Meldefrist-Erinnerung"
-    show-unsubscribe
+    :image="allReported ? 'haken' : 'frist'"
+    :title="title"
+    :intro="intro"
+    :button-text="openCount > 0 ? 'LADV-Todos ansehen' : 'Event ansehen'"
+    :button-href="openCount > 0 ? ladvTodosLink : eventLink"
   >
-    <EmailText>
-      Liebe Coaches,
-    </EmailText>
-
-    <EmailText>
-      die Meldefrist für <strong>{{ eventName }}</strong> endet am <strong>{{ registrationDeadline }}</strong>.
-      Aktuell liegen <strong>{{ participantCount }} Anmeldung{{ participantCount === 1 ? '' : 'en' }}</strong> vor.
-    </EmailText>
-
-    <ESection :style="styles.listBox">
-      <EText :style="styles.listTitle">
-        Angemeldete Teilnehmerinnen
-      </EText>
-      <EText
-        v-if="participants.length === 0"
-        :style="styles.emptyText"
-      >
-        Noch keine Anmeldungen.
-      </EText>
-      <ESection
-        v-for="(p, idx) in participants"
-        :key="idx"
-        :style="styles.listItem"
-      >
-        <EText :style="styles.listItemName">
-          {{ p.name }}
-        </EText>
-        <ul
-          v-if="p.disciplines && p.disciplines.length > 0"
-          :style="styles.disciplineList"
-        >
-          <li
-            v-for="(d, dIdx) in p.disciplines"
-            :key="dIdx"
-            :style="styles.disciplineItem"
-          >
-            {{ d }}
-          </li>
-        </ul>
-      </ESection>
-    </ESection>
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
+    />
+    <EmailPeople
+      title="Noch offen"
+      :color="COLOR.open"
+      :people="open ?? []"
+    />
+    <EmailPeople
+      title="✓ Bei LADV gemeldet"
+      :color="COLOR.done"
+      :people="reported ?? []"
     />
   </EmailLayout>
 </template>

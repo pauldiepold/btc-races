@@ -1,31 +1,32 @@
 <script setup lang="ts">
-interface Props {
+import { COLOR, FONT } from './styles'
+
+const { quiet = false } = defineProps<{
   href: string
   text: string
-}
+  /** Nur Umriss, für Absagen */
+  quiet?: boolean
+}>()
 
-defineProps<Props>()
-
-const styles = {
-  button: {
-    display: 'inline-block',
-    backgroundColor: '#09090b',
-    color: '#ffffff',
-    textDecoration: 'none',
-    padding: '12px 24px',
-    borderRadius: '3px',
-    margin: '8px 0 0 0',
-    fontSize: '14px',
-    fontWeight: '700' as const,
-    textAlign: 'center' as const,
-    letterSpacing: '0.01em',
-  },
+const style = {
+  display: 'block',
+  boxSizing: 'border-box' as const,
+  padding: '11px 24px',
+  border: `1px solid ${quiet ? '#71717a' : COLOR.yellow}`,
+  borderRadius: '6px',
+  backgroundColor: quiet ? COLOR.black : COLOR.yellow,
+  color: quiet ? COLOR.white : COLOR.black,
+  fontFamily: FONT,
+  fontSize: '16px',
+  lineHeight: '24px',
+  fontWeight: '700' as const,
+  textAlign: 'center' as const,
 }
 </script>
 
 <template>
   <EButton
-    :style="styles.button"
+    :style="style"
     :href="href"
   >
     {{ text }}

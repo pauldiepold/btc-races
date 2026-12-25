@@ -227,3 +227,27 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 }, t => [
   unique().on(t.userId, t.endpoint),
 ])
+
+// Kalender-Abo: höchstens eine Zeile je Mitglied, angelegt beim ersten Öffnen der Seite.
+// Die Voreinstellungen stehen in `shared/utils/calendar-settings.ts`.
+export const calendarSubscriptions = sqliteTable('calendar_subscriptions', {
+  userId: integer({ mode: 'number' }).primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  token: text().notNull().unique(), // im Klartext, weil die Seite den Link wieder braucht
+  competition: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
+  training: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
+  social: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
+  blocksTime: integer({ mode: 'boolean' }).notNull().default(true), // Zusagen als „beschäftigt“, sonst alles „frei“
+  ...timestamps(),
+})
+
+// Feste Orte (GLOSSARY.md), gepflegt von Admins. Bewusst keine Relation zu `events`: Der Ort eines Events
+// bleibt Text und gehört über den Namen dazu. So passen auch getippte und ältere Events, und einmalige
+// Orte brauchen keinen Eintrag. Zugriff nur über `server/locations/`.
+export const fixedLocations = sqliteTable('fixed_locations', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
+  name: text().notNull(),
+  nameKey: text().notNull().unique(), // `locationKey(name)`; `lower()` in SQLite lässt „Ö“ stehen
+  address: text(),
+  mapsUrl: text(),
+  ...timestamps(),
+})

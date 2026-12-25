@@ -6,7 +6,7 @@ import type { EventType } from '../utils/registration'
  * Raum-Filter. Die vollständige Raum-Konfiguration (Titel, Anlage-Rechte, mandatory)
  * liegt in `shared/utils/rooms.ts`.
  */
-export const ROOM_SLUGS = ['announcements', 'training', 'team', 'races', 'social'] as const
+export const ROOM_SLUGS = ['announcements', 'races', 'training', 'social', 'team'] as const
 
 export type RoomSlug = typeof ROOM_SLUGS[number]
 

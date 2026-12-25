@@ -10,6 +10,9 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
 })
 
+// Gilt für alle Seiten, die Event-Seite setzt ihr eigenes Bild.
+defineOgImage('Default', {}, OG_IMAGE_SIZES)
+
 useAppHead()
 
 // `definePageMeta({ mobileNav: false })`: Seiten, die den unteren Rand selbst brauchen (Chat).
@@ -25,7 +28,7 @@ const usesBottomEdge = computed(() => route.meta.mobileNav === false)
       duration: 3000,
       progress: false,
       // Unter der Kopfleiste, damit deren Knöpfe frei bleiben. Unten lägen Navigation, Anmelde-Leiste und Tastatur.
-      ui: { viewport: 'app-toaster top-[calc(max(var(--ui-header-height),var(--app-top-bar-bottom))+0.5rem)] max-w-88' },
+      ui: { viewport: 'app-toaster top-[calc(var(--app-top-bar-bottom)+0.25rem)] max-w-88' },
     }"
   >
     <!-- Nicht `NuxtPwaAssets`: Das setzt ein eigenes `theme-color` und überschriebe die gewählte Darstellung. -->

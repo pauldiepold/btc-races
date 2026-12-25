@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loginLinkOrigin } from '~~/server/utils/login-link-origin'
+import { linkOrigin } from '~~/shared/utils/link-origin'
 
 const preview = { siteUrl: 'https://develop.btc-races.pages.dev', isLive: false }
-const origin = (url: string, config = preview) => loginLinkOrigin(new URL(url), config)
+const origin = (url: string, config = preview) => linkOrigin(new URL(url), config)
 
-describe('loginLinkOrigin', () => {
+describe('linkOrigin', () => {
   it('leads back to the branch preview the login was requested on', () => {
     expect(origin('https://feat-x.btc-races.pages.dev/api/auth/login')).toBe('https://feat-x.btc-races.pages.dev')
   })

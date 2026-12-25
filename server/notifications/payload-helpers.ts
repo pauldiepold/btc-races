@@ -1,8 +1,10 @@
+import { loadFixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { formatEventDate, formatEventDays, formatEventPeriod } from '~~/shared/utils/events'
+import { formatEventDay, formatEventPeriod } from '~~/shared/utils/events'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import type { NotifyDb } from './service'
 
 interface EventPayloadInput {
   id: number
@@ -14,18 +16,38 @@ interface EventPayloadInput {
   registrationDeadline: string | null
 }
 
+/** Termin für E-Mails und Pushes, auch in `event_changed`. */
+export function eventDateFields(event: Pick<EventPayloadInput, 'date' | 'endDate'>) {
+  const period = formatEventPeriod(event) ?? undefined
+  return {
+    eventDate: period ?? formatEventDay(event.date) ?? undefined,
+    // Für das Datumsblatt in der E-Mail
+    eventStart: event.date ?? undefined,
+    // Nur beim mehrtägigen Event. Pushes nennen sonst kein Datum.
+    eventPeriod: period,
+  }
+}
+
+/** Ort für E-Mails, beim festen Ort mit seinen Angaben. Auch in `event_changed`. */
+export async function eventLocationFields(event: Pick<EventPayloadInput, 'type' | 'location'>, db: NotifyDb) {
+  const fixedLocation = event.location ? (await loadFixedLocationLookup(db))(event) : null
+  return {
+    eventLocation: event.location ?? undefined,
+    eventAddress: fixedLocation?.address ?? undefined,
+    eventMapsUrl: fixedLocation?.mapsUrl ?? undefined,
+  }
+}
+
 /**
  * Standard-Felder, die in fast allen Event-bezogenen Notification-Payloads gleich aussehen.
  */
-export function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string) {
+export async function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string, db: NotifyDb) {
   return {
     eventName: dbEvent.name,
     eventType: dbEvent.type,
-    eventDate: formatEventDays(dbEvent) ?? undefined,
-    // Nur beim mehrtägigen Event. Pushes nennen sonst kein Datum.
-    eventPeriod: formatEventPeriod(dbEvent) ?? undefined,
-    eventLocation: dbEvent.location ?? undefined,
-    registrationDeadline: formatEventDate(dbEvent.registrationDeadline) ?? undefined,
+    ...eventDateFields(dbEvent),
+    ...await eventLocationFields(dbEvent, db),
+    registrationDeadline: formatEventDay(dbEvent.registrationDeadline) ?? undefined,
     eventLink: `${siteUrl}/${encodeEventId(dbEvent.id)}`,
   }
 }

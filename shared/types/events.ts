@@ -1,11 +1,12 @@
 import type { Event, RegistrationDisciplinePair } from './db'
+import type { EventLocationDetails } from './locations'
 import type { LadvAusschreibung, LadvWettbewerb } from './ladv'
 import type { EventType, RegistrationStatus } from '../utils/registration'
 import type { LadvRegistrationDiffEntry } from '../utils/ladv-diff'
 
 // Event-IDs werden in der API als Sqid-Strings zurückgegeben (enkodierter Integer)
 // cancelReason wird nur in der Detail-Ansicht angezeigt, nicht in der Liste.
-export type EventListItem = Omit<Event, 'ladvData' | 'id' | 'cancelReason'> & {
+export type EventListItem = Omit<Event, 'ladvData' | 'id' | 'cancelReason'> & EventLocationDetails & {
   id: string
   participantCount: number
   ownRegistrationStatus: 'registered' | 'canceled' | 'maybe' | 'yes' | 'no' | null
@@ -31,7 +32,7 @@ export type RegistrationDetail = {
 /** Zusage im Verlauf der Kommentare: wer dabei ist und seit wann. */
 export type Commitment = Pick<RegistrationDetail, 'userId' | 'firstName' | 'lastName'> & { committedAt: Date }
 
-export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
+export type EventDetail = Omit<Event, 'ladvData' | 'id'> & EventLocationDetails & {
   id: string
   ladvData: LadvAusschreibung | null
   registrations: RegistrationDetail[]
@@ -41,13 +42,13 @@ export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
 /** Was Eventliste und Detailseite gemeinsam haben; dient der Detailseite als Startwert. */
 export type EventBasics = Pick<
   EventDetail & EventListItem,
-  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'description'
+  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'locationAddress' | 'locationMapsUrl' | 'description'
   | 'registrationDeadline' | 'cancelledAt' | 'raceType' | 'championshipType' | 'isWrc' | 'priority'
 >
 
 export type EventPublicRegistrationCounts = Partial<Record<RegistrationStatus, number>>
 
-export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {
+export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & EventLocationDetails & {
   id: string
   ladvData: LadvAusschreibung | null
   registrationCounts: EventPublicRegistrationCounts
@@ -55,7 +56,20 @@ export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {
 
 export type EventListPublicItem = Omit<EventListItem, 'ownRegistrationStatus' | 'ownRegistrationId' | 'createdBy'>
 
-export type EventResponse = EventDetail | EventPublicDetail
+/**
+ * Internes Event für Gäste: nur, was die Link-Vorschau zeigen darf (GLOSSARY.md). `location` fehlt, wo der
+ * Ort intern bleibt. Entsteht nur in `eventLinkPreview`, erkannt wird es mit `isEventLinkPreview`.
+ */
+export type EventLinkPreview = Pick<Event, 'type' | 'name' | 'date' | 'endDate' | 'cancelledAt'> & {
+  id: string
+  location?: string | null
+  registrations?: never
+  registrationCounts?: never
+}
+
+/** Event, das man ansehen darf: als Mitglied oder als Gast ein öffentliches. */
+export type ViewableEvent = EventDetail | EventPublicDetail
+export type EventResponse = ViewableEvent | EventLinkPreview
 /** Kommende oder vergangene Events, jede Liste für sich. */
 export type EventListTimeRange = 'upcoming' | 'past'
 /** Zeile der Eventliste, für Mitglieder oder Gäste. */

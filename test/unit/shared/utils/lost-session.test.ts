@@ -12,7 +12,7 @@ describe('hintsAtLostSession', () => {
     expect(hintsAtLostSession({ status: 200, url: `${ORIGIN}/api/events`, guestView: true }, ORIGIN)).toBe(true)
   })
 
-  it('notices when an event is missing that guests must not see', () => {
+  it('notices when an event is missing', () => {
     expect(hintsAtLostSession({ status: 404, url: `${ORIGIN}/api/events/abc` }, ORIGIN)).toBe(true)
   })
 

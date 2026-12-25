@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addDaysToIsoDate, todayIsoDate } from '../../../../shared/utils/reminder-dates'
+import { addDaysToIsoDate } from '../../../../shared/utils/reminder-dates'
 
 describe('addDaysToIsoDate', () => {
   it('adds positive days within same month', () => {
@@ -30,19 +30,5 @@ describe('addDaysToIsoDate', () => {
   it('supports negative days', () => {
     expect(addDaysToIsoDate('2026-04-22', -5)).toBe('2026-04-17')
     expect(addDaysToIsoDate('2026-01-02', -3)).toBe('2025-12-30')
-  })
-})
-
-describe('todayIsoDate', () => {
-  it('returns YYYY-MM-DD for a given Date', () => {
-    expect(todayIsoDate(new Date('2026-04-22T10:30:00Z'))).toBe('2026-04-22')
-  })
-
-  it('uses UTC (early-morning UTC stays on same day)', () => {
-    expect(todayIsoDate(new Date('2026-04-22T00:00:00Z'))).toBe('2026-04-22')
-  })
-
-  it('uses UTC (late-evening UTC stays on same day)', () => {
-    expect(todayIsoDate(new Date('2026-04-22T23:59:59Z'))).toBe('2026-04-22')
   })
 })

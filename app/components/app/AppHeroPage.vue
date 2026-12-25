@@ -6,25 +6,43 @@
  *
  * Bei wenig Höhe (Querformat, offene Tastatur) werden Bahnen und Zeichen kleiner. Ihre Maße
  * stehen deshalb in `em` und hängen an der Schriftgröße der Fläche, 1 em sind sonst 16 px.
+ *
+ * Die Offline-Seite (`app/service-worker/offline-page.ts`) ist eine Kopie davon: Änderungen dort nachziehen.
  */
-defineProps<{
+const props = defineProps<{
   title: string
   text?: string
   icon?: string
   sign?: string
+  /** Begrüßung über weiterem Inhalt derselben Seite, ohne Kopfleiste darüber. */
+  above?: boolean
 }>()
 
 defineSlots<{ default?: () => unknown }>()
 
 // Die Tastatur verkleinert nur die sichtbare Fläche, `@media (height)` bemerkt sie nicht.
-const area = useAreaAboveKeyboard(ref(true))
+// Steht mehr auf der Seite, zählt sie nur für Felder hier: Bei der Suche in der Liste darunter bleibt alles
+// in seiner Größe. Und nicht schon beim Verlassen des Felds, sonst rückt der Button unter dem Finger weg.
+const active = ref(!props.above)
+const area = useAreaAboveKeyboard(active)
+
+const root = useTemplateRef<HTMLElement>('root')
+if (props.above) {
+  const onFocusIn = (event: FocusEvent) => {
+    active.value = !!root.value?.contains(event.target as Node)
+  }
+  onMounted(() => document.addEventListener('focusin', onFocusIn))
+  onBeforeUnmount(() => document.removeEventListener('focusin', onFocusIn))
+}
 </script>
 
 <template>
   <!-- `overflow-x-clip`: Die Bahnen sind breiter als ein schmales Handy. -->
   <div
+    ref="root"
     class="relative isolate mx-auto w-full max-w-md overflow-x-clip px-6"
-    :style="{ paddingBottom: area ? `${area.bottom}px` : undefined }"
+    :class="above ? 'max-lg:pt-[env(safe-area-inset-top)]' : ''"
+    :style="{ paddingBottom: area && !above ? `${area.bottom}px` : undefined }"
   >
     <div
       class="relative h-[15.5em]"
@@ -69,7 +87,7 @@ const area = useAreaAboveKeyboard(ref(true))
         />
       </div>
     </div>
-    <div class="pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]">
+    <div :class="above ? 'pb-6' : 'pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]'">
       <h1
         class="text-center text-[28px] leading-[1.15] tracking-[-0.025em]"
         :class="area ? 'mt-4' : 'mt-7 [@media(height<30rem)]:mt-4'"
@@ -78,7 +96,7 @@ const area = useAreaAboveKeyboard(ref(true))
       </h1>
       <p
         v-if="text"
-        class="mt-2 text-center text-pretty wrap-anywhere text-muted"
+        class="mt-2 text-center text-balance wrap-anywhere text-muted"
       >
         {{ text }}
       </p>

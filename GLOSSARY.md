@@ -32,11 +32,18 @@ _Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
 **Untergrund** *(`raceType`)* — worauf ein Wettkampf gelaufen wird: Bahn, Straße oder Trail.
 _Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Streckentyp“ (klingen nach Distanz, die gehört zur **Disziplin**).
 
+**Internes Event** — ein Event, dessen Seite nur Mitglieder sehen: Training und Social. In der öffentlichen Eventliste fehlt es. Seine **Link-Vorschau** ist trotzdem für jeden abrufbar.
+_Avoid_: „privates Event“, „geschütztes Event“ (die Adresse ist erratbar).
+
+**Link-Vorschau** — was ein Messenger wie WhatsApp zu einem geteilten Link zeigt: Bild, Titel und Beschreibung. Bei internen Events verrät sie nur Event-Art, Name, Datum, Absage und Ort, bei Socials auch den Ort nicht: Er kann eine Privatadresse sein.
+_Avoid_: „OG-Image“ in Texten für Mitglieder.
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `category` — die **Event-Art**.
-- `isPubliclyVisible` — sichtbar ohne Login.
+- `isPubliclyVisible` — sichtbar ohne Login. Sonst ist es ein **internes Event**.
+- `isLocationPublic` — der Ort darf in die **Link-Vorschau**.
 - `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
 - `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, Mitteilungen zur LADV-Meldung). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
@@ -101,6 +108,13 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 **Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
 
 **Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Niemand kann ein Event in die Vergangenheit legen, weder beim Erstellen noch beim Import oder Verschieben; nur der LADV-Sync übernimmt auch ein vergangenes Datum.
+
+## Ort
+
+**Ort** *(`location`)* — wo ein Event stattfindet, als freier Text. Er kann einmalig sein oder den Namen eines festen Orts tragen.
+
+**Fester Ort** — ein Ort, den der Verein immer wieder nutzt und den Admins pflegen: Name, dazu optional eine Adresse und ein Google-Maps-Link. Er gehört zu jedem von Hand angelegten Event, dessen Ort so heißt wie er. Orte aus LADV sind nie feste Orte.
+_Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
 
 ## Aktor (Event)
 
@@ -168,6 +182,13 @@ _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des T
 
 **Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
 
+## Kalender-Abo
+
+**Kalender-Abo** — der persönliche Kalender eines Mitglieds, den es über einen geheimen Link in seiner Kalender-App abonniert. Er zeigt Events, ändert aber nichts in der App. Jedes Mitglied hat höchstens eines. Mit dem Ende der Mitgliedschaft wird es leer, nach einer Rückkehr füllt es sich wieder.
+_Avoid_: „Abo“ allein, siehe Flagged ambiguities.
+
+**Kalender-Auswahl** — welche Events einer **Event-Art** ins Kalender-Abo kommen: alle, **Zusagen** und „Vielleicht“, nur Zusagen oder keine. Unabhängig davon belegen Zusagen die Zeit als „beschäftigt“, außer das Mitglied schaltet das ab.
+
 ## Installierte App
 
 **Installierte App** — die zum Home-Bildschirm hinzugefügte, im Standalone-Modus laufende Variante von Berlin Track Club (technisch eine PWA). Nutzerseitig heißt sie immer „App" bzw. „installierte App" — der Begriff „PWA" erscheint nie in der UI.
@@ -207,7 +228,7 @@ _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` d
 
 **Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
 
-**Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Training, Team, Races, Social. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Races, `social`→Social).
+**Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Wettkampf, Training, Social, Sonstiges. Je Event-Art gibt es einen Raum, er heißt wie im Art-Filter der Events. **Sonstiges** nimmt alles auf, was zu keiner Event-Art passt. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Wettkampf, `social`→Social).
 
 **Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge dürfen dort nur Admins anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
 
@@ -225,5 +246,6 @@ _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 ## Flagged ambiguities
 
 - „Subscription" meinte bisher ausschließlich das Browser-Web-Push-Abo (`pushSubscriptions`). Das Thread-seitige Abo-Konzept heißt bewusst **Folgen** / **Stummschalten** (Override gegenüber **automatischen Empfängern**), um die Begriffe nicht zu vermischen.
+- „Abo“ ohne Zusatz ist mehrdeutig: Gemeint sein kann das Browser-Web-Push-Abo oder das **Kalender-Abo**. Immer den vollen Begriff verwenden.
 - „Pin": Es gibt nur den **angehefteten Kommentar** (innerhalb eines Threads). Threads selbst lassen sich nicht anheften.
 - „Anmelden": umgangssprachlich sowohl „sich einloggen" als auch „sich für ein Event anmelden". **Anmeldung** ist reserviert für die Event-Registrierung (siehe Abschnitt *Anmeldung*). Für die Authentifizierung **Login** / **Einloggen** verwenden.

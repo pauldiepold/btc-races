@@ -3,9 +3,10 @@ import type { EventBasics } from '~~/shared/types/events'
 import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/events'
-import { externalReportingHint } from '~~/shared/utils/registration'
+import { mapsTarget } from '~~/shared/utils/locations'
+import { reportingInfo } from '~~/shared/utils/registration'
 
-/** Absage-Hinweis, Ort, Meldeschluss, Hinweis zur Meldung und Beschreibung. */
+/** Absage-Hinweis, Ort, Meldeschluss, wer beim Veranstalter meldet, und Beschreibung. */
 const props = defineProps<{
   /** Der Absage-Grund fehlt, solange nur die Daten der Eventliste da sind. */
   event: EventBasics & { cancelReason?: string | null }
@@ -13,10 +14,11 @@ const props = defineProps<{
   today: Date
 }>()
 
-const mapsUrl = computed(() => props.event.location
-  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.event.location)}`
-  : undefined,
-)
+const mapsUrl = computed(() => mapsTarget({
+  name: props.event.location,
+  address: props.event.locationAddress,
+  mapsUrl: props.event.locationMapsUrl,
+}))
 
 const DEADLINE_CLASSES: Record<DeadlineUrgency, { icon: string, badge: string }> = {
   normal: { icon: 'text-primary', badge: 'bg-(--ui-border) text-default' },
@@ -35,7 +37,7 @@ const deadline = computed(() => {
   }
 })
 
-const reportingHint = computed(() => props.event.cancelledAt ? null : externalReportingHint(props.event.type))
+const reporting = computed(() => reportingInfo(props.event, props.today))
 </script>
 
 <template>
@@ -66,7 +68,7 @@ const reportingHint = computed(() => props.event.cancelledAt ? null : externalRe
     </section>
 
     <div
-      v-if="event.location || deadline || reportingHint"
+      v-if="event.location || deadline || reporting"
       :class="event.cancelledAt ? 'pt-1' : 'pt-3'"
     >
       <AppListRow
@@ -74,50 +76,51 @@ const reportingHint = computed(() => props.event.cancelledAt ? null : externalRe
         icon="i-ph-map-pin"
         :icon-tone="event.cancelledAt ? 'muted' : 'accent'"
         :title="event.location"
+        :description="event.locationAddress ?? undefined"
         :to="mapsUrl"
         external
       />
-      <!-- Linie erst ab dem Text, wie in den Listen -->
+      <!-- Linien erst ab dem Text, wie in den Listen -->
       <div
-        v-if="event.location && (deadline || reportingHint)"
+        v-if="event.location && deadline"
         class="ms-12.5 me-4 border-t border-accented"
       />
       <div
-        v-if="deadline || reportingHint"
+        v-if="deadline"
         class="flex gap-3 px-4 py-3"
-        :class="deadline ? '' : 'items-center'"
       >
         <UIcon
-          :name="deadline ? 'i-ph-hourglass-medium' : 'i-ph-info'"
+          name="i-ph-hourglass-medium"
           class="mt-px size-[22px] shrink-0"
-          :class="deadline?.icon ?? 'text-muted'"
+          :class="deadline.icon"
         />
-        <div class="min-w-0 flex-1">
-          <div
-            v-if="deadline"
-            class="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 last:mb-0"
-          >
-            <div>
-              <p class="text-sm leading-5 text-muted">
-                Meldeschluss
-              </p>
-              <p class="font-semibold">
-                {{ deadline.day }}
-              </p>
-            </div>
-            <span
-              class="ms-auto shrink-0 rounded-sm px-2 py-0.5 text-sm leading-5 font-semibold"
-              :class="deadline.badge"
-            >{{ deadline.countdown }}</span>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div>
+            <p class="text-sm leading-5 text-muted">
+              Meldeschluss
+            </p>
+            <p class="font-semibold">
+              {{ deadline.day }}
+            </p>
           </div>
-          <p
-            v-if="reportingHint"
-            class="text-sm leading-[1.4] text-balance text-muted"
-          >
-            {{ reportingHint }}
-          </p>
+          <span
+            class="ms-auto shrink-0 rounded-sm px-2 py-0.5 text-sm leading-5 font-semibold"
+            :class="deadline.badge"
+          >{{ deadline.countdown }}</span>
         </div>
       </div>
+      <div
+        v-if="(event.location || deadline) && reporting"
+        class="ms-12.5 me-4 border-t border-accented"
+      />
+      <AppListRow
+        v-if="reporting"
+        icon="i-ph-info"
+        align-top
+        :title="reporting.title"
+        :description="reporting.description"
+        class="py-3"
+      />
     </div>
 
     <p

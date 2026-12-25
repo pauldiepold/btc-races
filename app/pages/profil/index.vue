@@ -105,14 +105,12 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           class="min-h-16"
         />
         <AppListRow
-          icon="i-ph-sun"
-          title="Darstellung"
-          class="min-h-14"
-        >
-          <template #trailing>
-            <AppColorModeSelect />
-          </template>
-        </AppListRow>
+          icon="i-ph-calendar-plus"
+          title="Kalender-Abo"
+          description="Events in deiner Kalender-App"
+          to="/profil/kalender"
+          class="min-h-16"
+        />
         <!-- Der Server kennt die installierte App nicht. Dort blendet das CSS die Zeile vom ersten Bild an aus. -->
         <AppListRow
           v-if="!isInstalledPwa"
@@ -121,6 +119,15 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           to="/installieren"
           class="min-h-14 [@media(display-mode:standalone)]:hidden"
         />
+        <AppListRow
+          icon="i-ph-sun"
+          title="Darstellung"
+          class="min-h-14"
+        >
+          <template #trailing>
+            <AppColorModeSelect />
+          </template>
+        </AppListRow>
       </section>
 
       <section
@@ -147,6 +154,13 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
               class="block text-sm text-(--status-negative)"
             >{{ ladvTodosLine.text }}</span>
           </AppListRow>
+          <AppListRow
+            icon="i-ph-map-pin"
+            title="Orte"
+            description="Auswahl beim Erstellen von Events"
+            to="/admin/orte"
+            class="min-h-16"
+          />
           <AppListRow
             v-if="isSuperuser"
             icon="i-ph-users"

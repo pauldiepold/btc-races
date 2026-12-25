@@ -1,52 +1,49 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import EmailLayout from './components/EmailLayout.vue'
-import EmailText from './components/EmailText.vue'
-import EventDetails from './components/EventDetails.vue'
-import type { EventType } from '~~/shared/utils/registration'
-import { getEventTypeLabel, getNewEventLabel } from '~~/shared/utils/registration'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import EmailEvent from './components/EmailEvent.vue'
+import EmailRow from './components/EmailRow.vue'
+import { emailGreeting, eventTypeObject } from '~~/shared/utils/email-texts'
+import { getNewEventLabel, type EventType } from '~~/shared/utils/registration'
 
-interface Props {
+const { firstName, adminName, eventType } = defineProps<{
   firstName?: string
   adminName?: string
+  eventType?: EventType
+  registrationDeadline?: string
   eventName?: string
   eventDate?: string
+  eventStart?: string
   eventLocation?: string
-  registrationDeadline?: string
-  eventVenue?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
-  eventType?: EventType
-}
+}>()
 
-const { adminName, eventType } = defineProps<Props>()
-
-const eventLabel = computed(() => getEventTypeLabel(eventType ?? 'competition'))
-const newEventLabel = computed(() => getNewEventLabel(eventType ?? 'competition'))
-const isNeuterType = computed(() => eventTypeCapabilities[eventType ?? 'competition'].grammaticalGender === 'n')
+const type = eventType ?? 'competition'
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat ${eventTypeObject(type, 'indefinite')} eingestellt. Bist du dabei?`
 </script>
 
 <template>
   <EmailLayout
-    :header-title="newEventLabel"
-    show-unsubscribe
+    image="neues-event"
+    :title="getNewEventLabel(type)"
+    :intro="intro"
+    button-text="Ansehen und anmelden"
+    :button-href="eventLink"
   >
-    <EmailText>
-      Hallo {{ firstName }},
-    </EmailText>
-
-    <EmailText>
-      {{ adminName ?? 'Ein Admin' }} hat {{ isNeuterType ? 'ein neues' : 'einen neuen' }} {{ eventLabel }} eingestellt: <strong>{{ eventName }}</strong>. Schau rein und melde dich an, wenn du dabei sein möchtest.
-    </EmailText>
-
-    <EventDetails
+    <EmailEvent
       :event-name="eventName"
       :event-date="eventDate"
+      :event-start="eventStart"
       :event-location="eventLocation"
-      :registration-deadline="registrationDeadline"
-      :event-venue="eventVenue"
-      :event-link="eventLink"
-      :event-type="eventType"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
+    <EmailRow
+      v-if="registrationDeadline"
+      label="Meldefrist"
+    >
+      {{ registrationDeadline }}
+    </EmailRow>
   </EmailLayout>
 </template>

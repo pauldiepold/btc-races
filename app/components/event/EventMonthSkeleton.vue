@@ -31,13 +31,14 @@ defineProps<{
       class="flex gap-3.5 px-4"
       :class="row.badge ? 'h-[102px]' : row.details ? 'h-[100px]' : 'h-[78px]'"
     >
-      <div class="flex w-[34px] shrink-0 flex-col items-center gap-2 pt-[19px]">
+      <div class="-ml-[3px] flex w-[34px] shrink-0 flex-col items-center gap-2 pt-[19px]">
         <USkeleton class="h-[11px] w-5 rounded-sm" />
         <USkeleton class="h-5 w-7 rounded-sm" />
       </div>
+      <USkeleton class="-mx-1.5 my-[19px] w-px shrink-0" />
       <div
         class="relative min-w-0 flex-1 pt-5"
-        :class="{ 'border-b border-accented': i < rows.length - 1 }"
+        :class="{ 'border-b border-default': i < rows.length - 1 }"
       >
         <USkeleton
           class="h-[15px] rounded-sm"

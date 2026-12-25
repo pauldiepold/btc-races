@@ -1,8 +1,9 @@
 /// <reference lib="webworker" />
 
 import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
-import { setCatchHandler } from '@vite-pwa/workbox-swkit/routing'
+import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
 import { legacyEventCommentsPath } from '../../shared/utils/thread-reference'
+import { OFFLINE_PAGE } from './offline-page'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -24,15 +25,16 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim())
 })
 
-setCatchHandler(async ({ event }) => {
-  if ((event as FetchEvent).request.destination === 'document') {
-    return new Response(
-      '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline – BTC Races</title><style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100dvh;margin:0;background:#18181b;color:#fff}div{text-align:center}h1{color:#ffb700;font-size:1.5rem;margin-bottom:.5rem}p{color:#a1a1aa}</style></head><body><div><h1>Du bist offline</h1><p>Bitte überprüfe deine Internetverbindung.</p></div></body></html>',
-      { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-    )
+// Seiten kommen immer frisch vom Server, nur ohne Netz erscheint die Offline-Seite. Die Anfrage darf
+// höchstens einmal rausgehen (kein Wiederholen, kein Navigation Preload): Ein Magic-Link gilt nur einmal.
+registerRoute(new NavigationRoute(async ({ request }) => {
+  try {
+    return await fetch(request)
   }
-  return Response.error()
-})
+  catch {
+    return new Response(OFFLINE_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  }
+}))
 
 interface PushPayload {
   title?: string

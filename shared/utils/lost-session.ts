@@ -3,7 +3,7 @@ export const GUEST_VIEW_HEADER = 'x-guest-view'
 
 /**
  * Die Antwort passt nicht zu einem eingeloggten Mitglied: abgelehnt, Gast-Ansicht oder ein Event,
- * das Gäste nicht sehen dürfen. Ob wirklich die Session fehlt, weiß nur der Server.
+ * das es für Gäste nicht gibt. Ob wirklich die Session fehlt, weiß nur der Server.
  */
 export function hintsAtLostSession(
   { status, url, guestView = false }: { status: number, url: string, guestView?: boolean },

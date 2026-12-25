@@ -186,6 +186,13 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
         Aus LADV importiert. Was du hier änderst, bleibt beim nächsten LADV-Sync erhalten.
       </p>
 
+      <p
+        v-if="!event && eventTypeCapabilities[type].requiresExternalRegistration"
+        class="text-sm text-muted"
+      >
+        Alle melden sich selbst beim Veranstalter an, in der App steht nur, wer startet. Trag deshalb unten den Link zur Ausschreibung ein.
+      </p>
+
       <div>
         <label
           :for="`${id}-name`"
@@ -292,7 +299,16 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
           :for="`${id}-location`"
           :class="labelClass"
         >Ort</label>
+        <EventLocationField
+          v-if="eventTypeCapabilities[type].source === 'manual'"
+          :id="`${id}-location`"
+          v-model="values.location"
+          :readonly="locked"
+          :placeholder="texts.locationPlaceholder"
+        />
+        <!-- Ohne Vorschläge: Sie würden den Ort aus LADV versehentlich ersetzen. -->
         <UInput
+          v-else
           :id="`${id}-location`"
           v-model="values.location"
           :readonly="locked"

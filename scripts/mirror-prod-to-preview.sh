@@ -29,12 +29,14 @@ TABLE_ORDER=(
   d1_migrations
   users
   events
+  fixed_locations
   auth_tokens
   registrations
   notification_jobs
   notification_deliveries
   notification_preferences
   push_subscriptions
+  calendar_subscriptions
   threads
   comments
   comment_reactions
@@ -53,19 +55,21 @@ pnpm exec wrangler d1 export "$SOURCE_DB" --remote -y --no-schema --output="$DAT
 echo "==> 2/5 Alle Tabellen in $TARGET_DB droppen (in FK-Reihenfolge)"
 # Reihenfolge: children vor parents. Jeder DROP als eigene execute-Call —
 # Multi-Statement-DROPs über FK-Tabellen lösen sonst D1_RESET_DO aus.
-# Wenn das Schema um Tabellen erweitert wird, hier ergänzen — der Check unten
-# fängt vergessene Tabellen ab.
+# Neue Tabellen hier und in TABLE_ORDER ergänzen. test/unit/infra/mirror-tables.test.ts
+# prüft beide Listen gegen das Schema.
 DROP_TABLES=(
   comment_reactions
   comments
   thread_overrides
   threads
+  calendar_subscriptions
   push_subscriptions
   notification_deliveries
   notification_preferences
   notification_jobs
   registrations
   auth_tokens
+  fixed_locations
   events
   users
   d1_migrations

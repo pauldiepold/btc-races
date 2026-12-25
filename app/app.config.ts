@@ -30,6 +30,9 @@ export default defineAppConfig({
     input: {
       compoundVariants: FIELD_FOCUS_VARIANTS,
     },
+    inputMenu: {
+      compoundVariants: FIELD_FOCUS_VARIANTS,
+    },
     textarea: {
       compoundVariants: FIELD_FOCUS_VARIANTS,
     },
@@ -78,7 +81,18 @@ export default defineAppConfig({
     // Knapp gehalten: Eine Rückmeldung soll den Inhalt nicht verdrängen.
     toast: {
       slots: {
-        root: 'gap-2 px-3 py-2.5 shadow-md',
+        root: 'gap-2 px-3.5 py-3 shadow-lg ring dark:bg-accented',
+      },
+      // Der Rahmen hebt ihn vom Inhalt ab: gelb, bei Warnung und Fehler in deren Farbe.
+      variants: {
+        color: {
+          primary: { root: 'ring-primary' },
+          success: { root: 'ring-primary' },
+          info: { root: 'ring-primary' },
+          neutral: { root: 'ring-primary' },
+          warning: { root: 'ring-warning' },
+          error: { root: 'ring-error' },
+        },
       },
       compoundVariants: [
         { class: { root: FOCUS_OUTSIDE } },

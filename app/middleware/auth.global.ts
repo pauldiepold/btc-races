@@ -1,5 +1,5 @@
 import { canOpenPath } from '~~/shared/utils/admin-pages'
-import { isLoginPage, loginPath } from '~~/shared/utils/login-redirect'
+import { isLoginPage, loginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 export default defineNuxtRouteMiddleware((to) => {
   // Unbekannte Adressen: 404 statt Login, auch für Gäste
@@ -10,6 +10,12 @@ export default defineNuxtRouteMiddleware((to) => {
   if ((import.meta.server || useNuxtApp().isHydrating) && useError().value) return
 
   const { loggedIn, user } = useUserSession()
+
+  // Eingeloggt mit einem Ziel auf der Startseite, etwa über einen alten Link oder mit Zurück: gleich weiter
+  if (to.path === '/' && loggedIn.value) {
+    const target = safeRedirectPath(to.query.redirect)
+    if (target) return navigateTo(target, { replace: true })
+  }
 
   // Öffentlich zugängliche Seiten
   if (
@@ -26,7 +32,7 @@ export default defineNuxtRouteMiddleware((to) => {
     return
   }
 
-  // Wenn nicht eingeloggt, zur Login-Seite weiterleiten (mit redirect zurück zur Zielseite)
+  // Wenn nicht eingeloggt, zum Login auf der Startseite weiterleiten (mit redirect zurück zur Zielseite)
   if (!loggedIn.value) {
     return navigateTo(loginPath(to))
   }

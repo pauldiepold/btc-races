@@ -66,6 +66,8 @@ export default defineNuxtConfig({
       vapidPublicKey: '',
       turnstileSiteKey: '',
       isLive: process.env.CF_PAGES_BRANCH === 'main',
+      // Tönt die Kopfleisten (`main.css`): `preview` sind Deploys von `develop` und allen anderen Branches.
+      stage: !process.env.CF_PAGES_BRANCH ? 'local' : process.env.CF_PAGES_BRANCH === 'main' ? 'live' : 'preview',
     },
   },
 

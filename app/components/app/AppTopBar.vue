@@ -135,7 +135,7 @@ watch([() => props.titleElement, barHeight], ([element, height], _, onCleanup) =
   <header
     ref="bar"
     data-sticky-bar="top"
-    class="sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none"
+    class="stage-bar-mobile sticky top-0 z-40 h-(--app-top-bar-height) border-b bg-default pt-[env(safe-area-inset-top)] transition-colors duration-150 motion-reduce:transition-none"
     :class="[
       titleVisible || scrolled ? 'border-default' : 'border-transparent',
       isHeading && !largeTitle

@@ -14,13 +14,17 @@ export type Room = {
   mandatory: boolean
 }
 
-/** Die fünf Vereinsräume. Reihenfolge wie im Raum-Filter. */
+/**
+ * Die fünf Vereinsräume. Reihenfolge wie im Raum-Filter: Ankündigungen, je Event-Art ein Raum mit
+ * Wort und Reihenfolge des Art-Filters der Events, am Ende alles ohne Event-Art. Die Slugs `races`
+ * und `team` stammen von den früheren Namen und stehen so in der Datenbank.
+ */
 export const ROOMS: readonly Room[] = [
   { slug: 'announcements', title: 'Ankündigungen', allowedCreatorRoles: ['admin'], mandatory: true },
+  { slug: 'races', title: 'Wettkampf', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
   { slug: 'training', title: 'Training', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
-  { slug: 'team', title: 'Team', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
-  { slug: 'races', title: 'Races', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
   { slug: 'social', title: 'Social', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
+  { slug: 'team', title: 'Sonstiges', allowedCreatorRoles: ['self', 'admin'], mandatory: false },
 ]
 
 /** Beiträge in diesem Raum sind Ankündigungen (Glossar). Event-Threads liegen nie darin. */

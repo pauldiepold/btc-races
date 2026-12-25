@@ -72,13 +72,17 @@ describe('filterThreads', () => {
 describe('thread filter in the address', () => {
   it.each([
     ['ankuendigungen', 'announcements'],
+    ['wettkampf', 'races'],
     ['training', 'training'],
-    ['team', 'team'],
-    ['races', 'races'],
     ['social', 'social'],
+    ['sonstiges', 'team'],
   ] as const)('maps raum=%s to the room and back', (raum, room) => {
     expect(parseThreadFilter({ raum })).toEqual(inRoom(room))
     expect(threadFilterQuery(inRoom(room))).toEqual({ raum })
+  })
+
+  it.each([['races', 'races'], ['team', 'team']] as const)('still opens links with the former name raum=%s', (raum, room) => {
+    expect(parseThreadFilter({ raum })).toEqual(inRoom(room))
   })
 
   it.each([['kraftraum'], ['announcements'], ['Training'], [''], [null], [undefined]])('drops the unknown room %o', (raum) => {

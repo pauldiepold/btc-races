@@ -107,7 +107,7 @@ describe('threadRowOrigin', () => {
   const now = new Date('2026-05-05T10:00:00Z')
 
   it('names the room of a post', () => {
-    expect(threadRowOrigin({ roomSlug: 'races', event: null }, now)).toBe('Races')
+    expect(threadRowOrigin({ roomSlug: 'races', event: null }, now)).toBe('Wettkampf')
   })
 
   it('calls a post in the announcements room by what it is', () => {
@@ -144,7 +144,7 @@ describe('threadRowOrigin', () => {
 
 describe('threadRowLabel', () => {
   it('names room and announcement like the full origin', () => {
-    expect(threadRowLabel({ roomSlug: 'races', event: null })).toBe('Races')
+    expect(threadRowLabel({ roomSlug: 'races', event: null })).toBe('Wettkampf')
     expect(threadRowLabel({ roomSlug: 'announcements', event: null })).toBe('Ankündigung')
   })
 

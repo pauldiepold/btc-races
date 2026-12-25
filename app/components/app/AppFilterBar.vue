@@ -67,7 +67,7 @@ const { visible: navVisible, typing } = useNavBarVisibility()
             isSelected(value)
               ? 'bg-(--accent-bg-strong) text-(--accent-text) lg:border-primary lg:bg-(--accent-bg)'
               : 'text-default lg:border-accented lg:hover:bg-muted',
-            iconOnly ? 'max-lg:w-14 max-lg:shrink-0' : 'flex-auto px-1.5',
+            iconOnly ? 'max-lg:w-11 max-lg:shrink-0' : 'flex-auto px-1.5',
           ]"
           @click="emit('toggle', value)"
         >

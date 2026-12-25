@@ -43,12 +43,12 @@ describe('writableRooms', () => {
   const slugs = (role: 'member' | 'admin' | 'superuser' | undefined) => writableRooms(role).map(room => room.slug)
 
   it('leaves out Ankündigungen for members', () => {
-    expect(slugs('member')).toEqual(['training', 'team', 'races', 'social'])
+    expect(slugs('member')).toEqual(['races', 'training', 'social', 'team'])
   })
 
   it('includes Ankündigungen for admins and superusers', () => {
-    expect(slugs('admin')).toEqual(['announcements', 'training', 'team', 'races', 'social'])
-    expect(slugs('superuser')).toEqual(['announcements', 'training', 'team', 'races', 'social'])
+    expect(slugs('admin')).toEqual(['announcements', 'races', 'training', 'social', 'team'])
+    expect(slugs('superuser')).toEqual(['announcements', 'races', 'training', 'social', 'team'])
   })
 
   it('offers nothing without a session', () => {

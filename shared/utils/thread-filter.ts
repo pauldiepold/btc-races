@@ -25,13 +25,15 @@ export function filterThreads<T extends SearchableThread & { roomSlug: RoomSlug 
 
 // ─── Adresse ──────────────────────────────────────────────────────────────────
 
-/** Wert in der Adresse → Raum. */
+/** Wert in der Adresse → Raum. Geschrieben wird je Raum der erste Name, die früheren gelten für alte Links weiter. */
 const ROOM_NAMES = {
   ankuendigungen: 'announcements',
+  wettkampf: 'races',
   training: 'training',
-  team: 'team',
-  races: 'races',
   social: 'social',
+  sonstiges: 'team',
+  races: 'races',
+  team: 'team',
 } as const satisfies Record<string, RoomSlug>
 
 /** Filter aus den Query-Parametern der Adresse. Unbekanntes entfällt. */

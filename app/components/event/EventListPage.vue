@@ -121,7 +121,7 @@ await loaded
         </template>
       </EventList>
       <template v-if="!loggedIn">
-        <EventGuestSteps v-if="!isPast" />
+        <EventGuestIntro v-if="!isPast && visibleEvents?.length" />
         <EventLoginBar />
       </template>
     </div>

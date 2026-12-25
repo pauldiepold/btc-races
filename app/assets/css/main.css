@@ -194,6 +194,51 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Umgebung erkennen: Preview violett, lokal petrol (`stage`)           */
+/* ------------------------------------------------------------------ */
+
+/* `stage-bar` trägt der Header, `stage-bar-mobile` die Kopfleiste der Seiten: Am Desktop steht sie
+   unter dem Header und bleibt neutral. `--stage-bar-bg` steht auch als `theme-color` in `useAppHead`. */
+[data-stage='preview'] {
+  --stage-bar-bg: #ede4ff;
+  --stage-bar-border: var(--color-violet-300);
+  --stage-bar-text-muted: var(--color-zinc-600);
+}
+
+[data-stage='preview'].dark {
+  --stage-bar-bg: #2e1465;
+  --stage-bar-border: var(--color-violet-800);
+  --stage-bar-text-muted: var(--color-violet-300);
+}
+
+[data-stage='local'] {
+  --stage-bar-bg: #cffafe;
+  --stage-bar-border: var(--color-cyan-300);
+  --stage-bar-text-muted: var(--color-zinc-600);
+}
+
+[data-stage='local'].dark {
+  --stage-bar-bg: #083344;
+  --stage-bar-border: var(--color-cyan-800);
+  --stage-bar-text-muted: var(--color-cyan-300);
+}
+
+[data-stage]:not([data-stage='live']) .stage-bar {
+  --ui-bg: var(--stage-bar-bg);
+  --ui-border: var(--stage-bar-border);
+  --ui-text-muted: var(--stage-bar-text-muted);
+  background-color: var(--ui-bg);
+}
+
+@media (width < 64rem) {
+  [data-stage]:not([data-stage='live']) .stage-bar-mobile {
+    --ui-bg: var(--stage-bar-bg);
+    --ui-border: var(--stage-bar-border);
+    --ui-text-muted: var(--stage-bar-text-muted);
+  }
+}
+
 /* Gewähltes Feld eines Umschalters (`AppSegmentedControl`) */
 :root {
   --selected-bg: var(--ui-bg);

@@ -46,11 +46,27 @@ export function isDeadlineLocked(event: RegistrationDeadline, now: Date = new Da
   return eventTypeCapabilities[event.type].enforcesDeadline && isDeadlineExpired(event.registrationDeadline, now)
 }
 
-/** Wer Mitglieder beim Veranstalter meldet; `null`, wenn es keine Meldung braucht. */
-export function externalReportingHint(eventType: EventType): string | null {
-  const caps = eventTypeCapabilities[eventType]
-  if (caps.hasLadvStandManagement) return 'Die Meldung bei LADV erfolgt durch die Coaches.'
-  if (caps.requiresExternalRegistration) return 'Du meldest dich eigenständig beim Veranstalter an.'
+/**
+ * Wer Mitglieder beim Veranstalter meldet, auf der Event-Seite; `null`, wenn es keine Meldung braucht
+ * oder die App keine Anmeldung mehr annimmt.
+ */
+export function reportingInfo(
+  event: RegistrationDeadline & Parameters<typeof isRegistrationLocked>[0],
+  now: Date = new Date(),
+): { title: string, description: string } | null {
+  if (isRegistrationLocked(event, now) || isDeadlineLocked(event, now)) return null
+  const caps = eventTypeCapabilities[event.type]
+  if (caps.hasLadvStandManagement) {
+    return { title: 'Die Coaches melden dich bei LADV', description: 'Du meldest dich nur hier in der App an.' }
+  }
+  if (caps.requiresExternalRegistration) {
+    return {
+      title: 'Beim Veranstalter selbst anmelden',
+      description: caps.source === 'ladv'
+        ? 'Der Wettkampf steht in LADV, die Coaches melden dich hier aber nicht. In der App trägst du nur ein, ob du startest.'
+        : 'Die App macht das nicht für dich. Hier trägst du nur ein, ob du startest.',
+    }
+  }
   return null
 }
 
@@ -80,7 +96,9 @@ export function registrationHint({ type, isRegistered, deadlineLocked, ladvDisci
   if (isRegistered && ladvDisciplines?.length) {
     return 'Du bist schon bei LADV gemeldet. Die Coaches werden über Änderungen informiert.'
   }
-  return externalReportingHint(type)
+  return eventTypeCapabilities[type].hasLadvStandManagement
+    ? 'Die Coaches melden dich bei LADV. Du bekommst Bescheid, sobald das erledigt ist.'
+    : null
 }
 
 /** „Bei LADV gemeldet“, mit Altersklasse, wenn sie von der gewählten abweicht. */

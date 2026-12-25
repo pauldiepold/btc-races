@@ -1,10 +1,19 @@
 import { startupImagePath, STARTUP_SCREENS } from '~~/shared/data/startup-images'
 
+const BAR_COLORS = {
+  live: { dark: '#09090b', light: '#ffffff' },
+  preview: { dark: '#2e1465', light: '#ede4ff' },
+  local: { dark: '#083344', light: '#cffafe' },
+}
+
 /** Angaben im `head`, die jede Ansicht braucht: `app.vue` und die Fehlerseite, die ohne sie auskommen muss. */
 export function useAppHead() {
-  // Statusleiste in der Farbe der Kopfleiste (`--ui-bg`). Ändert sie sich, auch das Manifest in `nuxt.config.ts` nachziehen.
+  // Statusleiste in der Farbe der Kopfleiste. `live` ist `--ui-bg`; ändert es sich, auch das Manifest in
+  // `nuxt.config.ts` nachziehen. Die anderen beiden sind `--stage-bar-bg` in `main.css`.
+  const { stage } = useRuntimeConfig().public
+  const barColors = BAR_COLORS[stage as keyof typeof BAR_COLORS] ?? BAR_COLORS.live
   const colorMode = useColorMode()
-  const themeColor = computed(() => colorMode.value === 'dark' ? '#09090b' : '#ffffff')
+  const themeColor = computed(() => colorMode.value === 'dark' ? barColors.dark : barColors.light)
 
   useHead({
     meta: [
@@ -21,7 +30,8 @@ export function useAppHead() {
       media: `screen and (device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: portrait)`,
     })),
     htmlAttrs: {
-      lang: 'de',
+      'lang': 'de',
+      'data-stage': stage,
     },
   })
 }

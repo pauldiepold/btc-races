@@ -17,7 +17,7 @@ const desktopNavItems = computed(() =>
   <UHeader
     title="Berlin Track Club"
     :toggle="false"
-    class="pt-[env(safe-area-inset-top)]"
+    class="stage-bar pt-[env(safe-area-inset-top)]"
   >
     <template #title>
       <div class="group flex items-center gap-6">

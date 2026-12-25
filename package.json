@@ -23,7 +23,7 @@
     "db:remote:prod": "wrangler d1 migrations list btc-races-prod --remote",
     "db:remote:preview": "wrangler d1 migrations list btc-races-preview --remote --env preview",
     "db:remote:migrate:prod": "bash scripts/confirm-remote-db.sh btc-races-prod 'Migrationen anwenden' && wrangler d1 migrations apply btc-races-prod --remote",
-    "db:remote:migrate:preview": "bash scripts/confirm-remote-db.sh btc-races-preview 'Migrationen anwenden' && wrangler d1 migrations apply btc-races-preview --remote --env preview",
+    "db:remote:migrate:preview": "wrangler d1 migrations apply btc-races-preview --remote --env preview",
     "db:mirror:preview": "bash scripts/confirm-remote-db.sh btc-races-preview 'Komplett ersetzen durch Prod-Stand' && bash scripts/mirror-prod-to-preview.sh",
     "seed:preview": "bash scripts/remote-cron-request.sh btc-races-preview 'Datenbank leeren und Testdaten anlegen' https://develop.btc-races.pages.dev/api/cron/seed",
     "sync:members:preview": "bash scripts/remote-cron-request.sh btc-races-preview 'Mitglieder aus Campai abgleichen' https://develop.btc-races.pages.dev/api/cron/sync-members",

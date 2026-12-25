@@ -3,6 +3,7 @@ import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/event
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
 import { eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/link-preview'
+import { linkOrigin } from '~~/shared/utils/link-origin'
 import { loginPath } from '~~/shared/utils/login-redirect'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 
@@ -44,7 +45,7 @@ useSeoMeta({
   twitterTitle: pageTitle,
   twitterDescription: () => generateEventOgDescription(response.value),
 
-  ogUrl: `${config.public.siteUrl}/${id}`,
+  ogUrl: `${linkOrigin(useRequestURL(), config.public)}/${id}`,
   ogType: 'website',
 })
 

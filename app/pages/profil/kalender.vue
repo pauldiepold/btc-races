@@ -151,7 +151,7 @@ await loaded
               <div
                 v-if="openGuide === guide.title"
                 :id="`${id}-guide-${index}`"
-                class="space-y-2 px-4 pb-4 text-[15px] wrap-anywhere"
+                class="space-y-2 px-4 pt-1.5 pb-4 text-[15px] wrap-anywhere"
               >
                 <p>{{ guide.intro }}</p>
                 <ol class="list-decimal space-y-1 pl-5 marker:text-muted">

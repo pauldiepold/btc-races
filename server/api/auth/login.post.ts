@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { emailService } from '~~/server/email/service'
 import type { EmailMessage } from '~~/server/email/email.types'
 import { createLoginLink, LOGIN_LINK_MINUTES } from '~~/server/members/login-link'
-import { loginLinkOrigin } from '~~/server/utils/login-link-origin'
+import { linkOrigin } from '~~/shared/utils/link-origin'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireTurnstilePass } from '~~/server/utils/turnstile-check'
 import { safeRedirectPath } from '~~/shared/utils/login-redirect'
@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // 4. Magic Link senden
-  const magicLinkBase = `${loginLinkOrigin(getRequestURL(event), runtimeConfig.public)}/magic-link/${token}`
+  const magicLinkBase = `${linkOrigin(getRequestURL(event), runtimeConfig.public)}/magic-link/${token}`
   const params = new URLSearchParams()
   if (redirectParam) params.set('redirect', redirectParam)
   if (claimId) params.set('claim', claimId)

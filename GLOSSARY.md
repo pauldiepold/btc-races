@@ -168,6 +168,13 @@ _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des T
 
 **Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
 
+## Kalender-Abo
+
+**Kalender-Abo** — der persönliche Kalender eines Mitglieds, den es über einen geheimen Link in seiner Kalender-App abonniert. Er zeigt Events, ändert aber nichts in der App. Jedes Mitglied hat höchstens eines. Mit dem Ende der Mitgliedschaft wird es leer, nach einer Rückkehr füllt es sich wieder.
+_Avoid_: „Abo“ allein, siehe Flagged ambiguities.
+
+**Kalender-Auswahl** — welche Events einer **Event-Art** ins Kalender-Abo kommen: alle, **Zusagen** und „Vielleicht“, nur Zusagen oder keine. Unabhängig davon belegen Zusagen die Zeit als „beschäftigt“, außer das Mitglied schaltet das ab.
+
 ## Installierte App
 
 **Installierte App** — die zum Home-Bildschirm hinzugefügte, im Standalone-Modus laufende Variante von Berlin Track Club (technisch eine PWA). Nutzerseitig heißt sie immer „App" bzw. „installierte App" — der Begriff „PWA" erscheint nie in der UI.
@@ -225,5 +232,6 @@ _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 ## Flagged ambiguities
 
 - „Subscription" meinte bisher ausschließlich das Browser-Web-Push-Abo (`pushSubscriptions`). Das Thread-seitige Abo-Konzept heißt bewusst **Folgen** / **Stummschalten** (Override gegenüber **automatischen Empfängern**), um die Begriffe nicht zu vermischen.
+- „Abo“ ohne Zusatz ist mehrdeutig: Gemeint sein kann das Browser-Web-Push-Abo oder das **Kalender-Abo**. Immer den vollen Begriff verwenden.
 - „Pin": Es gibt nur den **angehefteten Kommentar** (innerhalb eines Threads). Threads selbst lassen sich nicht anheften.
 - „Anmelden": umgangssprachlich sowohl „sich einloggen" als auch „sich für ein Event anmelden". **Anmeldung** ist reserviert für die Event-Registrierung (siehe Abschnitt *Anmeldung*). Für die Authentifizierung **Login** / **Einloggen** verwenden.

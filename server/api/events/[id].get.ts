@@ -5,7 +5,7 @@ import { authorName } from '~~/server/threads/author'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
-import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
+import { toEventLadvData } from '~~/shared/utils/ladv'
 import type { EventDetail, EventPublicDetail, EventResponse, RegistrationDetail } from '~~/shared/types/events'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
@@ -39,12 +39,7 @@ export default defineEventHandler(async (event): Promise<EventResponse> => {
     }
 
     const rawLadvData = dbEvent.ladvData as LadvAusschreibung | null
-    const ladvData = rawLadvData
-      ? {
-          ...rawLadvData,
-          wettbewerbe: (rawLadvData.wettbewerbe ?? []).filter(w => isRunningDiscipline(w.disziplinNew)),
-        }
-      : null
+    const ladvData = rawLadvData && toEventLadvData(rawLadvData)
 
     const { createdBy: _createdBy, ladvData: _ladvData, ...eventFields } = dbEvent
     const result: EventPublicDetail = {
@@ -96,12 +91,7 @@ export default defineEventHandler(async (event): Promise<EventResponse> => {
   })
 
   const rawLadvData = dbEvent.ladvData as LadvAusschreibung | null
-  const ladvData = rawLadvData
-    ? {
-        ...rawLadvData,
-        wettbewerbe: (rawLadvData.wettbewerbe ?? []).filter(w => isRunningDiscipline(w.disziplinNew)),
-      }
-    : null
+  const ladvData = rawLadvData && toEventLadvData(rawLadvData)
 
   const creator = dbEvent.createdBy
     ? await db.query.users.findFirst({

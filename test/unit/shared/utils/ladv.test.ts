@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { LadvAusschreibung } from '../../../../shared/types/ladv'
-import { detectLadvDiff, ladvAttachmentHref, parseLadvLink, timestampToTime } from '../../../../shared/utils/ladv'
+import type { EventLadvData } from '../../../../shared/types/ladv'
+import { detectLadvDiff, ladvAttachmentHref, parseLadvLink, timestampToTime, toEventLadvData } from '../../../../shared/utils/ladv'
 
 const JUNE_15_2024_BERLIN_MS = new Date('2024-06-15T00:00:00+02:00').getTime()
 const AUG_01_2024_BERLIN_MS = new Date('2024-08-01T00:00:00+02:00').getTime()
@@ -54,7 +54,8 @@ describe('parseLadvLink', () => {
   })
 })
 
-const BASE_LADV: LadvAusschreibung = {
+const BASE_LADV: EventLadvData = {
+  raceType: 'track',
   id: 42008,
   name: 'Abendsportfest Zehlendorf',
   sportstaette: 'Stadion Zehlendorf',
@@ -142,16 +143,27 @@ describe('detectLadvDiff', () => {
     expect(diff.registrationDeadline).toBe('2024-08-01')
   })
 
-  it('detects raceType difference when stored is road but LADV has bahn', () => {
+  it('detects raceType difference when stored is road but LADV says track', () => {
     const event = { ...BASE_EVENT, raceType: 'road' as const }
-    const diff = detectLadvDiff(event, BASE_LADV) // BASE_LADV has kategorien: ['bahn']
+    const diff = detectLadvDiff(event, BASE_LADV)
     expect(diff.raceType).toBe('track')
   })
 
   it('detects no raceType diff when both match road', () => {
     const event = { ...BASE_EVENT, raceType: 'road' as const }
-    const ladv = { ...BASE_LADV, kategorien: ['straße'] }
+    const ladv = { ...BASE_LADV, raceType: 'road' as const }
     expect(detectLadvDiff(event, ladv).raceType).toBeUndefined()
+  })
+
+  it('derives the LADV raceType from all disciplines, also those the event page does not show', () => {
+    const announcement = (...codes: string[]) => toEventLadvData({
+      ...BASE_LADV,
+      kategorien: ['aktive'],
+      wettbewerbe: codes.map(code => ({ disziplin: code, klasse: 'M', disziplinNew: code, klasseNew: 'M' })),
+    })
+    expect(detectLadvDiff(BASE_EVENT, announcement('L5K0'))).toEqual({})
+    expect(detectLadvDiff(BASE_EVENT, announcement('THOC', 'TKUG_6000'))).toEqual({})
+    expect(detectLadvDiff(BASE_EVENT, announcement('L800', 'GS5'))).toEqual({ raceType: 'road' })
   })
 
   it('ignores white space around name and location', () => {
@@ -190,5 +202,12 @@ describe('ladvAttachmentHref', () => {
   it('also works for addresses without a host', () => {
     expect(ladvAttachmentHref('/anhang/12')).toBe('/anhang/12?file=true')
     expect(ladvAttachmentHref('/anhang?id=12')).toBe('/anhang?id=12&file=true')
+  })
+})
+
+describe('toEventLadvData', () => {
+  it('keeps only running disciplines', () => {
+    const wettbewerbe = ['L800', 'THOC', 'S5K'].map(code => ({ disziplin: code, klasse: 'M', disziplinNew: code, klasseNew: 'M' }))
+    expect(toEventLadvData({ ...BASE_LADV, wettbewerbe }).wettbewerbe.map(w => w.disziplinNew)).toEqual(['L800', 'S5K'])
   })
 })

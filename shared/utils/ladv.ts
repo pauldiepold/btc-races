@@ -1,4 +1,5 @@
-import type { LadvAusschreibung } from '../types/ladv'
+import type { EventLadvData, LadvAusschreibung } from '../types/ladv'
+import { isRunningDiscipline } from './ladv-labels'
 
 export type LadvDiff = Partial<{
   name: string
@@ -6,7 +7,7 @@ export type LadvDiff = Partial<{
   startTime: string // HH:MM (LADV-Wert)
   location: string // LADV-Wert
   registrationDeadline: string // YYYY-MM-DD (LADV-Wert)
-  raceType: 'track' | 'road' | 'trail' // LADV-abgeleiteter Wert aus kategorien
+  raceType: 'track' | 'road' | 'trail' // aus den Disziplinen, siehe `ladvRaceType`
   // championshipType bewusst nicht im Diff — LADV-Daten enthalten diese Info nicht zuverlässig
 }>
 
@@ -67,6 +68,30 @@ export function ladvAttachmentHref(url: string): string {
   }
 }
 
+/** Straße und Gelände: Läufe (`S…`, auch Cross, Trail und Berglauf), Gehen (`GS…`), Rollstuhl (`BS…`), Marathonstaffel. */
+const OFF_TRACK_DISCIPLINE = /^(S|GS|BS|XMARS)/
+
+/**
+ * Untergrund einer Ausschreibung. Es entscheiden die Disziplinen: Die Kategorie `bahn` setzen viele
+ * Veranstalter nicht. Eine einzige Disziplin abseits der Bahn genügt für Straße. „Trail“ kommt nie
+ * heraus, das setzt der Coach von Hand, auch bei Cross.
+ */
+export function ladvRaceType({ wettbewerbe, kategorien }: LadvAusschreibung): 'track' | 'road' {
+  const isTrack = wettbewerbe?.length
+    ? !wettbewerbe.some(w => OFF_TRACK_DISCIPLINE.test(w.disziplinNew))
+    : kategorien.includes('bahn') || kategorien.includes('halle')
+  return isTrack ? 'track' : 'road'
+}
+
+/** Die Eventseite zeigt nur Läufe. Der Untergrund braucht alle Disziplinen und wird deshalb vorher bestimmt. */
+export function toEventLadvData(raw: LadvAusschreibung): EventLadvData {
+  return {
+    ...raw,
+    raceType: ladvRaceType(raw),
+    wettbewerbe: (raw.wettbewerbe ?? []).filter(w => isRunningDiscipline(w.disziplinNew)),
+  }
+}
+
 /** Leerraum am Rand zählt nicht: Das Formular schneidet ihn ab, „Übernehmen“ bliebe sonst ohne Wirkung. */
 function isSameText(a: string, b: string): boolean {
   return a.trim() === b.trim()
@@ -91,7 +116,7 @@ export function detectLadvDiff(
     registrationDeadline: string | null
     raceType: string | null
   },
-  ladvData: LadvAusschreibung,
+  ladvData: EventLadvData,
 ): LadvDiff {
   const diff: LadvDiff = {}
 
@@ -111,8 +136,7 @@ export function detectLadvDiff(
   const ladvDeadline = timestampToDate(ladvData.meldDatum)
   if ((event.registrationDeadline?.slice(0, 10) ?? null) !== ladvDeadline) diff.registrationDeadline = ladvDeadline
 
-  const ladvRaceType = ladvData.kategorien.includes('bahn') ? 'track' : 'road'
-  if (event.raceType !== ladvRaceType) diff.raceType = ladvRaceType
+  if (event.raceType !== ladvData.raceType) diff.raceType = ladvData.raceType
 
   return diff
 }

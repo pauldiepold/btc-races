@@ -18,6 +18,22 @@ useAppHead()
 // `definePageMeta({ mobileNav: false })`: Seiten, die den unteren Rand selbst brauchen (Chat).
 const route = useRoute()
 const usesBottomEdge = computed(() => route.meta.mobileNav === false)
+
+const TOAST_ICONS: Record<string, string> = {
+  success: 'i-ph-check-circle-fill',
+  warning: 'i-ph-warning-fill',
+  error: 'i-ph-warning-circle-fill',
+}
+
+// Icon nach Farbe, damit es nicht an jedem Aufruf steht. Schließen kann man nur, was von selbst stehen bleibt.
+// `sync`: noch bevor der Toast gerendert ist.
+const { toasts } = useToast()
+watch(toasts, (list) => {
+  for (const toast of list) {
+    toast.icon ??= TOAST_ICONS[toast.color ?? '']
+    toast.close ??= toast.duration === 0
+  }
+}, { flush: 'sync' })
 </script>
 
 <template>
@@ -28,7 +44,8 @@ const usesBottomEdge = computed(() => route.meta.mobileNav === false)
       duration: 3000,
       progress: false,
       // Unter der Kopfleiste, damit deren Knöpfe frei bleiben. Unten lägen Navigation, Anmelde-Leiste und Tastatur.
-      ui: { viewport: 'app-toaster top-[calc(var(--app-top-bar-bottom)+0.25rem)] max-w-88' },
+      // `clip-path`: Beim Hereingleiten kommt der Streifen unter der Leiste hervor, statt über sie zu laufen.
+      ui: { viewport: 'app-toaster top-(--app-top-bar-bottom) w-full [clip-path:inset(0_-100vw_-100vh)] sm:w-full lg:top-[calc(var(--app-top-bar-bottom)+0.5rem)] lg:w-96' },
     }"
   >
     <!-- Nicht `NuxtPwaAssets`: Das setzt ein eigenes `theme-color` und überschriebe die gewählte Darstellung. -->

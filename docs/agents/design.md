@@ -18,7 +18,7 @@ Hierher gehört nur, was für mehrere Seiten gilt. Was eine einzelne Stelle betr
 - **Nichts springt:** Bekannte Daten stehen sofort da, der Rest lädt mit Platzhaltern in Endgröße.
 - **Gelb heißt Hauptaktion, „hier bist du“ oder „Heute“.** Als Marke steht es außerdem am Logo, an leeren Listen und in den Bahnen von `AppHeroPage`. In Listen steht wenig Farbe. Die übrigen gelben Stellen im Code sind einzeln beschlossen und kein Vorbild: Eine neue braucht die Zustimmung des Users. **Orange heißt Warnung oder „Vielleicht“**, Gelb heißt das nie. Status hat eigene Farben und immer auch Icon oder Text.
 - **Animationen antworten auf einen Tipp:** Sie laufen einmal, nie beim Laden oder dauerhaft, und verzögern weder Navigation noch Speichern. Möglichst nur `transform` und `opacity`. Bei „Bewegung reduzieren“ entfallen sie.
-- **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts liegen unter der Kopfleiste, damit deren Knöpfe frei bleiben. Eingaben und alter Stand bleiben erhalten.
+- **Fehler stehen dort, wo gehandelt wird:** im offenen Sheet als Alert, sonst als Toast. Toasts sind ein Streifen direkt unter der Kopfleiste, damit deren Knöpfe frei bleiben. Das Icon kommt aus `color` (`app.vue`). Eingaben und alter Stand bleiben erhalten.
 - **Für alle bedienbar:** Tippflächen in Fingergröße, Beschriftung an jedem Icon-Button, Fokus kehrt zum Auslöser zurück, ab 360 px Breite ohne seitliches Scrollen.
 
 ## Seitenübergänge

@@ -2,10 +2,7 @@ import { z } from 'zod'
 import { defineNotificationType } from './_define'
 import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
-const participantSchema = z.object({
-  name: z.string(),
-  disciplines: z.array(z.string()).optional(),
-})
+const peopleSchema = z.array(z.object({ name: z.string(), lines: z.array(z.string()) }))
 
 export const reminderDeadlineAdmin = defineNotificationType({
   type: 'reminder_deadline_admin',
@@ -18,7 +15,9 @@ export const reminderDeadlineAdmin = defineNotificationType({
     push: { default: true, mandatory: false },
   },
   payload: eventPayload.extend({
-    participants: z.array(participantSchema),
+    open: peopleSchema,
+    reported: peopleSchema,
+    ladvTodosLink: z.string(),
   }),
   email: {
     component: 'ReminderDeadlineAdminEmail',

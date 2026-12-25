@@ -3,13 +3,13 @@ import EmailLayout from './components/EmailLayout.vue'
 import { emailGreeting } from '~~/shared/utils/email-texts'
 import { COLOR, FONT } from './components/styles'
 
-const { firstName, expiryMinutes } = defineProps<{
+const { firstName } = defineProps<{
   firstName?: string
   magicLink: string
   expiryMinutes: number
 }>()
 
-const intro = `${emailGreeting(firstName)} tippe auf den Button, dann bist du drin. Der Link gilt ${expiryMinutes} Minuten und nur einmal.`
+const intro = `${emailGreeting(firstName)} hier ist dein Link zum Einloggen.`
 
 const styles = {
   text: { color: COLOR.muted, fontFamily: FONT, fontSize: '14px', lineHeight: '21px', textAlign: 'center' as const },
@@ -24,6 +24,7 @@ const styles = {
     :intro="intro"
     button-text="Jetzt einloggen"
     :button-href="magicLink"
+    :button-note="`${expiryMinutes} Minuten gültig, nur einmal nutzbar`"
     footnote="Du hast keinen Link angefordert? Dann ignoriere diese E-Mail."
   >
     <div :style="styles.text">

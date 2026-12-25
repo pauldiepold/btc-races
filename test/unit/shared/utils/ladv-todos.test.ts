@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LadvTodo } from '~~/shared/types/events'
-import { groupLadvTodos, ladvTodosSummary, ladvTodoSteps, nextLadvTodo } from '~~/shared/utils/ladv-todos'
+import { groupLadvTodos, ladvReportingOverview, ladvTodosSummary, ladvTodoSteps, nextLadvTodo } from '~~/shared/utils/ladv-todos'
 
 const todo = (registrationId: number, eventId: string, values: Partial<LadvTodo> = {}): LadvTodo => ({
   type: 'register',
@@ -111,5 +111,36 @@ describe('nextLadvTodo', () => {
   it('is missing after the last todo of the list', () => {
     expect(nextLadvTodo(shown, 4, [1, 2, 3])).toBeNull()
     expect(nextLadvTodo([1], 1, [])).toBeNull()
+  })
+})
+
+describe('ladvReportingOverview', () => {
+  const S10K = { discipline: 'S10K', ageClass: 'W' }
+  const L800 = { discipline: 'L800', ageClass: 'W' }
+
+  it('separates open from reported registrations and says what is to do', () => {
+    expect(ladvReportingOverview([
+      { name: 'Tom', status: 'canceled', wishDisciplines: [S10K], ladvDisciplines: [S10K] },
+      { name: 'Aylin', status: 'registered', wishDisciplines: [S10K, L800], ladvDisciplines: null },
+      { name: 'Mara', status: 'registered', wishDisciplines: [S10K], ladvDisciplines: [S10K] },
+    ])).toEqual({
+      open: [
+        { name: 'Aylin', lines: ['Anmelden: 800 m, Frauen · 10 km Straße, Frauen'] },
+        { name: 'Tom', lines: ['Abmelden: 10 km Straße, Frauen'] },
+      ],
+      reported: [{ name: 'Mara', lines: ['10 km Straße, Frauen'] }],
+    })
+  })
+
+  it('never claims a registration without disciplines is reported', () => {
+    expect(ladvReportingOverview([
+      { name: 'Kim', status: 'registered', wishDisciplines: [], ladvDisciplines: null },
+    ])).toEqual({ open: [{ name: 'Kim', lines: ['Keine Disziplin gewählt'] }], reported: [] })
+  })
+
+  it('leaves out cancellations that LADV does not know', () => {
+    expect(ladvReportingOverview([
+      { name: 'Finn', status: 'canceled', wishDisciplines: [S10K], ladvDisciplines: null },
+    ])).toEqual({ open: [], reported: [] })
   })
 })

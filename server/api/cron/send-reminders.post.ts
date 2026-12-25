@@ -1,11 +1,12 @@
 import { db, schema } from 'hub:db'
-import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { notify } from '~~/server/notifications/service'
 import { recipients } from '~~/server/notifications/recipients'
-import { buildEventPayload, formatDisciplineLabels } from '~~/server/notifications/payload-helpers'
+import { buildEventPayload } from '~~/server/notifications/payload-helpers'
 import { requireCronAuth } from '~~/server/utils/cron-auth'
 import { addDaysToIsoDate, todayIsoDate } from '~~/shared/utils/reminder-dates'
 import { getEventTypesWith } from '~~/shared/utils/event-types/capabilities'
+import { ladvReportingOverview } from '~~/shared/utils/ladv-todos'
 import type { NotificationType } from '~~/shared/types/notifications'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 
@@ -35,32 +36,34 @@ async function hasExistingJob(type: NotificationType, eventId: number): Promise<
   return rows.length > 0
 }
 
-async function getAdminParticipantList(eventId: number): Promise<Array<{ name: string, disciplines?: string[] }>> {
+async function getLadvReportingOverview(eventId: number) {
   const rows = await db.select({
     firstName: schema.users.firstName,
     lastName: schema.users.lastName,
+    status: schema.registrations.status,
     wishDisciplines: schema.registrations.wishDisciplines,
+    ladvDisciplines: schema.registrations.ladvDisciplines,
   })
     .from(schema.registrations)
     .innerJoin(schema.users, eq(schema.registrations.userId, schema.users.id))
     .where(
       and(
         eq(schema.registrations.eventId, eventId),
-        inArray(schema.registrations.status, ['registered', 'yes']),
-        // Inaktive Mitglieder gehören nicht in die Teilnehmerliste — der
-        // Coach soll sie nicht mehr bei LADV melden.
-        eq(schema.users.membershipStatus, 'active'),
+        or(
+          // Inaktive Mitglieder soll der Coach nicht mehr bei LADV melden, …
+          and(eq(schema.registrations.status, 'registered'), eq(schema.users.membershipStatus, 'active')),
+          // … eine alte Meldung muss er aber auch bei ihnen zurückziehen.
+          and(eq(schema.registrations.status, 'canceled'), isNotNull(schema.registrations.ladvDisciplines)),
+        ),
       ),
     )
 
-  return rows
-    .sort((a, b) => (a.firstName ?? '').localeCompare(b.firstName ?? '', 'de'))
-    .map((row) => {
-      const name = `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim()
-      const wish = (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
-      const labels = formatDisciplineLabels(wish)
-      return { name, disciplines: labels.length > 0 ? labels : undefined }
-    })
+  return ladvReportingOverview(rows.map(row => ({
+    name: `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim(),
+    status: row.status,
+    wishDisciplines: (row.wishDisciplines as RegistrationDisciplinePair[] | null) ?? [],
+    ladvDisciplines: row.ladvDisciplines as RegistrationDisciplinePair[] | null,
+  })))
 }
 
 export default defineEventHandler(async (event) => {
@@ -72,7 +75,7 @@ export default defineEventHandler(async (event) => {
 
   // -----------------------------------------------------------------------
   // Meldefrist in 5 Tagen → angemeldete Mitglieder
-  // Meldefrist in 3 Tagen → Admins (inkl. Teilnehmerliste)
+  // Meldefrist in 3 Tagen → Admins (inkl. Stand der LADV-Meldungen)
   // -----------------------------------------------------------------------
   const deadlineReminders = [
     { days: 5, type: 'reminder_deadline_athlete' as const },
@@ -114,11 +117,11 @@ export default defineEventHandler(async (event) => {
           })
         }
         else {
-          const participants = await getAdminParticipantList(dbEvent.id)
+          const overview = await getLadvReportingOverview(dbEvent.id)
           await notify({
             type,
             recipients: await recipients.allAdmins(),
-            payload: { ...payload, participants },
+            payload: { ...payload, ...overview, ladvTodosLink: `${siteUrl}/admin/ladv-todos` },
             eventId: dbEvent.id,
           })
         }

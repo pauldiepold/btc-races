@@ -60,18 +60,37 @@ describe('normalizeLadvData', () => {
     expect(normalizeLadvData(BASE_RAW).ladv_data).toBe(BASE_RAW)
   })
 
-  it('sets race_type to "track" when "bahn" is in kategorien', () => {
-    const raw = { ...BASE_RAW, kategorien: ['bahn', 'freiluft'] }
-    expect(normalizeLadvData(raw).race_type).toBe('track')
-  })
+  describe('race_type', () => {
+    const raceType = (disciplines: string[], kategorien: string[] = []) => normalizeLadvData({
+      ...BASE_RAW,
+      kategorien,
+      wettbewerbe: disciplines.map(code => ({ disziplin: code, klasse: 'M', disziplinNew: code, klasseNew: 'M' })),
+    }).race_type
 
-  it('sets race_type to "road" when "bahn" is not in kategorien', () => {
-    const raw = { ...BASE_RAW, kategorien: ['straße'] }
-    expect(normalizeLadvData(raw).race_type).toBe('road')
-  })
+    it('is "track" for stadium disciplines, even without the category "bahn"', () => {
+      expect(raceType(['L5K0', 'L10K'], ['aktive', 'jugend'])).toBe('track')
+      expect(raceType(['L60', 'H60_0991', 'X4X2', 'THOC', 'TKUG_6000'], ['halle'])).toBe('track')
+      expect(raceType(['GB5'])).toBe('track')
+    })
 
-  it('sets race_type to "road" when kategorien is empty', () => {
-    expect(normalizeLadvData(BASE_RAW).race_type).toBe('road')
+    it('is "road" for road and cross-country disciplines', () => {
+      expect(raceType(['SHAL'], ['strasse', 'volkslauf'])).toBe('road')
+      expect(raceType(['SCR', 'SCRL'])).toBe('road')
+      expect(raceType(['GS10'])).toBe('road')
+      expect(raceType(['BS10K'])).toBe('road')
+      expect(raceType(['XMARS'])).toBe('road')
+    })
+
+    it('is "road" as soon as one discipline is off the track, whatever the category says', () => {
+      expect(raceType(['L800', 'S10K'], ['bahn'])).toBe('road')
+    })
+
+    it('falls back to the categories when there are no disciplines', () => {
+      expect(raceType([], ['jugend', 'bahn'])).toBe('track')
+      expect(raceType([], ['jugend', 'halle'])).toBe('track')
+      expect(raceType([], ['strasse'])).toBe('road')
+      expect(raceType([])).toBe('road')
+    })
   })
 
   it('sets is_wrc to 1 when wrc is true', () => {

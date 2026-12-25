@@ -1,6 +1,6 @@
 import type { Event, RegistrationDisciplinePair } from './db'
 import type { EventLocationDetails } from './locations'
-import type { LadvAusschreibung, LadvWettbewerb } from './ladv'
+import type { EventLadvData, LadvWettbewerb } from './ladv'
 import type { EventType, RegistrationStatus } from '../utils/registration'
 import type { LadvRegistrationDiffEntry } from '../utils/ladv-diff'
 
@@ -34,7 +34,7 @@ export type Commitment = Pick<RegistrationDetail, 'userId' | 'firstName' | 'last
 
 export type EventDetail = Omit<Event, 'ladvData' | 'id'> & EventLocationDetails & {
   id: string
-  ladvData: LadvAusschreibung | null
+  ladvData: EventLadvData | null
   registrations: RegistrationDetail[]
   createdByName: string | null
 }
@@ -50,7 +50,7 @@ export type EventPublicRegistrationCounts = Partial<Record<RegistrationStatus, n
 
 export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & EventLocationDetails & {
   id: string
-  ladvData: LadvAusschreibung | null
+  ladvData: EventLadvData | null
   registrationCounts: EventPublicRegistrationCounts
 }
 

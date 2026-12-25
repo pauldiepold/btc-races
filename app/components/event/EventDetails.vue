@@ -18,6 +18,7 @@ const ausrichter = computed(() => {
 })
 const beschreibung = computed(() => props.event.ladvData?.beschreibung || null)
 const documents = computed(() => props.event.ladvData?.attachements ?? [])
+const ladvLinks = computed(() => props.event.ladvData?.links ?? [])
 const createdBy = computed(() => 'createdByName' in props.event ? props.event.createdByName : null)
 
 const link = computed(() => {
@@ -57,7 +58,7 @@ function toFacts(values: Record<string, string | null | undefined>): Fact[] {
   return Object.entries(values).flatMap(([label, value]) => value ? [{ label, value }] : [])
 }
 
-const hasLinks = computed(() => !!(competitions.value.length || documents.value.length || link.value))
+const hasLinks = computed(() => !!(competitions.value.length || documents.value.length || ladvLinks.value.length || link.value))
 const hasFacts = computed(() => !!(
   beschreibung.value || competitionFacts.value.length || isWrc.value || peopleFacts.value.length
 ))
@@ -105,6 +106,15 @@ function toggle(discipline: string) {
       icon="i-ph-file-text"
       :title="file.name"
       :to="ladvAttachmentHref(file.url)"
+      external
+    />
+    <AppListRow
+      v-for="ladvLink in ladvLinks"
+      :key="ladvLink.url"
+      light
+      icon="i-ph-link"
+      :title="ladvLink.name"
+      :to="ladvLink.url"
       external
     />
     <AppListRow

@@ -41,6 +41,12 @@ export interface LadvAusschreibung {
   wettbewerbe: LadvWettbewerb[]
 }
 
+/** Ausschreibung, wie die Eventseite sie bekommt. */
+export interface EventLadvData extends LadvAusschreibung {
+  /** Aus allen Disziplinen bestimmt: `wettbewerbe` enthält hier nur noch die Läufe. */
+  raceType: 'track' | 'road'
+}
+
 export interface NormalizedLadvData {
   name: string
   date: string // YYYY-MM-DD (Berliner Ortszeit)

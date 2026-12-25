@@ -11,6 +11,7 @@ export interface AdminPage {
 /** Die Seiten der Verwaltung, in der Reihenfolge von Profil und Benutzermenü. */
 export const ADMIN_PAGES = [
   { path: '/admin/ladv-todos', label: 'LADV-Todos', role: 'admin' },
+  { path: '/admin/orte', label: 'Orte', role: 'admin' },
   { path: '/admin/mitglieder', label: 'Mitglieder', role: 'superuser' },
   { path: '/admin/versand', label: 'Versand', role: 'superuser' },
   { path: '/admin/system', label: 'System', role: 'admin' },

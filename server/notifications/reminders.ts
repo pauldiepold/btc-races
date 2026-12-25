@@ -87,7 +87,7 @@ function remindRegistered(type: 'reminder_deadline_athlete' | 'reminder_event') 
   return async (db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> => {
     const registered = await recipients.registeredFor(event.id, { withDisciplines: true }, db)
     if (registered.length === 0) return false
-    await notify({ type, recipients: registered, payload: buildEventPayload(event, siteUrl), eventId: event.id }, db)
+    await notify({ type, recipients: registered, payload: await buildEventPayload(event, siteUrl, db), eventId: event.id }, db)
     return true
   }
 }
@@ -97,7 +97,7 @@ async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Pro
     type: 'reminder_deadline_admin',
     recipients: await recipients.allAdmins(db),
     payload: {
-      ...buildEventPayload(event, siteUrl),
+      ...await buildEventPayload(event, siteUrl, db),
       ...await getLadvReportingOverview(db, event.id),
       ladvTodosLink: `${siteUrl}/admin/ladv-todos`,
     },

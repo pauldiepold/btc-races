@@ -1,12 +1,15 @@
 import { and, asc, eq, gte, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { lastDayColumn } from '~~/server/events/persistence'
+import { loadFixedLocationLookup, type FixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import { isInCalendar } from '~~/shared/utils/calendar-settings'
 import { berlinDay, isEventPast } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/events'
+import { locationLine } from '~~/shared/utils/locations'
 import { isAttending, type RegistrationStatus } from '~~/shared/utils/registration'
+import { oneYearBefore } from '~~/shared/utils/reminder-dates'
 import { berlinInstant } from './berlin-time'
 import { toICalendar, type CalendarEntry, type CalendarTime } from './icalendar'
 import { findCalendarOwner, type AppDb } from './subscription'
@@ -29,11 +32,6 @@ export interface RenderCalendarOptions {
   now: Date
   /** Adresse der App für die Links zu den Events, ohne Schrägstrich am Ende. */
   baseUrl: string
-}
-
-/** Derselbe Kalendertag ein Jahr früher. Den 29. Februar gibt es dort nicht, als untere Grenze passt er trotzdem. */
-function oneYearBefore(day: string): string {
-  return `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
 }
 
 /** Nur was ein Termin braucht: `ladvData` ist groß. */
@@ -90,17 +88,24 @@ function entryDescription(event: CalendarEvent, link: string, now: Date): string
   ].filter(Boolean).join('\n')
 }
 
-function toEntry(event: CalendarEvent, blocksTime: boolean, { now, baseUrl }: RenderCalendarOptions): CalendarEntry {
+function toEntry(
+  event: CalendarEvent,
+  blocksTime: boolean,
+  findLocation: FixedLocationLookup,
+  { now, baseUrl }: RenderCalendarOptions,
+): CalendarEntry {
+  const fixedLocation = findLocation(event)
+  const changes = [event.updatedAt, event.answeredAt, fixedLocation?.updatedAt].map(at => at?.getTime() ?? 0)
   return {
     // Nicht die Adresse der App: Zieht sie um, stünde sonst jeder Termin doppelt da.
     uid: `event-${event.id}@berlin-track-club.de`,
     title: entryTitle(event),
     time: entryTime(event),
-    location: event.location,
+    location: locationLine(event.location, fixedLocation?.address),
     description: entryDescription(event, `${baseUrl}/${encodeEventId(event.id)}`, now),
     // Abgesagte Events bekommen nicht den Status `CANCELLED`: Manche Apps blenden den Termin dann aus.
     busy: blocksTime && !event.cancelledAt && !!event.status && isAttending(event.status),
-    changedAt: event.answeredAt && event.answeredAt > event.updatedAt ? event.answeredAt : event.updatedAt,
+    changedAt: new Date(Math.max(...changes)),
   }
 }
 
@@ -108,8 +113,10 @@ function toEntry(event: CalendarEvent, blocksTime: boolean, { now, baseUrl }: Re
 export async function renderCalendar(db: AppDb, options: RenderCalendarOptions): Promise<string | null> {
   const owner = await findCalendarOwner(db, options.token)
   if (!owner) return null
-  const events = owner.isActive ? await loadEvents(db, owner.userId, options.now) : []
+  const [events, findLocation] = owner.isActive
+    ? await Promise.all([loadEvents(db, owner.userId, options.now), loadFixedLocationLookup(db)])
+    : [[], () => null]
   return toICalendar(CALENDAR_NAME, events
     .filter(event => isInCalendar(owner.settings[eventTypeCapabilities[event.type].category], event.status))
-    .map(event => toEntry(event, owner.settings.blocksTime, options)))
+    .map(event => toEntry(event, owner.settings.blocksTime, findLocation, options)))
 }

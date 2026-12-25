@@ -14,6 +14,8 @@ const { firstName, adminName, eventType } = defineProps<{
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
 }>()
 
@@ -34,6 +36,8 @@ const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat ${eve
       :event-date="eventDate"
       :event-start="eventStart"
       :event-location="eventLocation"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
     <EmailRow
       v-if="registrationDeadline"

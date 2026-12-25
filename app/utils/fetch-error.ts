@@ -3,8 +3,8 @@ import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 
 /**
- * Domain-Fehlercodes des Threads- und des Events-Moduls (server/threads/errors.ts,
- * server/events/errors.ts). Der Server liefert den Code als `statusMessage`; hier wird
+ * Domain-Fehlercodes des Threads-, des Events- und des Orte-Moduls (server/threads/errors.ts,
+ * server/events/errors.ts, server/locations/errors.ts). Der Server liefert den Code als `statusMessage`; hier wird
  * er nutzerfreundlich übersetzt.
  */
 const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
@@ -26,6 +26,10 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   invalid_times: 'Das Ende muss am selben Tag nach dem Start liegen.',
   invalid_last_day: 'Der letzte Tag muss nach dem ersten liegen.',
   last_day_with_times: 'Ein mehrtägiges Event hat keine Uhrzeiten.',
+  location_not_found: 'Diesen Ort gibt es nicht mehr.',
+  location_name_required: 'Der Name fehlt.',
+  location_name_taken: 'Einen Ort mit diesem Namen gibt es schon.',
+  invalid_maps_link: 'Das ist kein Link von Google Maps.',
 }
 
 /**

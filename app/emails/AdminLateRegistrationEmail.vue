@@ -13,6 +13,8 @@ const { athleteName, action } = defineProps<{
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
 }>()
 
@@ -32,6 +34,8 @@ const intro = `Liebe Coaches, ${athleteName} hat sich kurz vor Meldeschluss ${ac
       :event-date="eventDate"
       :event-start="eventStart"
       :event-location="eventLocation"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
     <EmailRow label="Person">
       {{ athleteName }}

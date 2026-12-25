@@ -299,7 +299,16 @@ const inputUi = { base: 'h-12 px-3 text-base md:text-base ring-(--field-border)'
           :for="`${id}-location`"
           :class="labelClass"
         >Ort</label>
+        <EventLocationField
+          v-if="eventTypeCapabilities[type].source === 'manual'"
+          :id="`${id}-location`"
+          v-model="values.location"
+          :readonly="locked"
+          :placeholder="texts.locationPlaceholder"
+        />
+        <!-- Ohne Vorschläge: Sie würden den Ort aus LADV versehentlich ersetzen. -->
         <UInput
+          v-else
           :id="`${id}-location`"
           v-model="values.location"
           :readonly="locked"

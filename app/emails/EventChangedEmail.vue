@@ -24,6 +24,8 @@ const { firstName, adminName, changes = [] } = defineProps<{
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
 }>()
 
@@ -73,6 +75,8 @@ const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration:
       :event-date="eventDate"
       :event-start="eventStart"
       :event-location="eventLocation"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
     <EmailRow
       v-for="change in changes"

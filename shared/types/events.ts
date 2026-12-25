@@ -1,11 +1,12 @@
 import type { Event, RegistrationDisciplinePair } from './db'
+import type { EventLocationDetails } from './locations'
 import type { LadvAusschreibung, LadvWettbewerb } from './ladv'
 import type { EventType, RegistrationStatus } from '../utils/registration'
 import type { LadvRegistrationDiffEntry } from '../utils/ladv-diff'
 
 // Event-IDs werden in der API als Sqid-Strings zurückgegeben (enkodierter Integer)
 // cancelReason wird nur in der Detail-Ansicht angezeigt, nicht in der Liste.
-export type EventListItem = Omit<Event, 'ladvData' | 'id' | 'cancelReason'> & {
+export type EventListItem = Omit<Event, 'ladvData' | 'id' | 'cancelReason'> & EventLocationDetails & {
   id: string
   participantCount: number
   ownRegistrationStatus: 'registered' | 'canceled' | 'maybe' | 'yes' | 'no' | null
@@ -31,7 +32,7 @@ export type RegistrationDetail = {
 /** Zusage im Verlauf der Kommentare: wer dabei ist und seit wann. */
 export type Commitment = Pick<RegistrationDetail, 'userId' | 'firstName' | 'lastName'> & { committedAt: Date }
 
-export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
+export type EventDetail = Omit<Event, 'ladvData' | 'id'> & EventLocationDetails & {
   id: string
   ladvData: LadvAusschreibung | null
   registrations: RegistrationDetail[]
@@ -41,13 +42,13 @@ export type EventDetail = Omit<Event, 'ladvData' | 'id'> & {
 /** Was Eventliste und Detailseite gemeinsam haben; dient der Detailseite als Startwert. */
 export type EventBasics = Pick<
   EventDetail & EventListItem,
-  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'description'
+  | 'id' | 'type' | 'name' | 'date' | 'endDate' | 'startTime' | 'duration' | 'location' | 'locationAddress' | 'locationMapsUrl' | 'description'
   | 'registrationDeadline' | 'cancelledAt' | 'raceType' | 'championshipType' | 'isWrc' | 'priority'
 >
 
 export type EventPublicRegistrationCounts = Partial<Record<RegistrationStatus, number>>
 
-export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & {
+export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & EventLocationDetails & {
   id: string
   ladvData: LadvAusschreibung | null
   registrationCounts: EventPublicRegistrationCounts

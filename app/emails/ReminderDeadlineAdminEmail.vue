@@ -15,6 +15,8 @@ const { open, reported, registrationDeadline } = defineProps<{
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
 }>()
 
@@ -41,6 +43,8 @@ const intro = `Liebe Coaches, die Meldefrist endet am ${registrationDeadline}.${
       :event-date="eventDate"
       :event-start="eventStart"
       :event-location="eventLocation"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
     <EmailPeople
       title="Noch offen"

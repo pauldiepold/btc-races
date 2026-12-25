@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canOpenPath } from '~~/shared/utils/admin-pages'
 
 describe('canOpenPath', () => {
-  it.each(['/admin/ladv-todos', '/admin/system'])('lets admins and superusers open %s, but no members or guests', (path) => {
+  it.each(['/admin/ladv-todos', '/admin/orte', '/admin/system'])('lets admins and superusers open %s, but no members or guests', (path) => {
     expect(canOpenPath(path, 'superuser')).toBe(true)
     expect(canOpenPath(path, 'admin')).toBe(true)
     expect(canOpenPath(path, 'member')).toBe(false)

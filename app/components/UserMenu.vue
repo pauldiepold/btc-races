@@ -10,6 +10,7 @@ const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.l
 
 const ADMIN_PAGE_ICONS: Record<typeof ADMIN_PAGES[number]['path'], string> = {
   '/admin/ladv-todos': 'i-ph-list-checks-bold',
+  '/admin/orte': 'i-ph-map-pin-bold',
   '/admin/mitglieder': 'i-ph-users-bold',
   '/admin/versand': 'i-ph-paper-plane-tilt-bold',
   '/admin/system': 'i-ph-gear-bold',

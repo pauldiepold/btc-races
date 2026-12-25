@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { eventDateTile } from '~~/shared/utils/event-date-block'
+import { mapsTarget } from '~~/shared/utils/locations'
 import { COLOR, FONT, FONT_DISPLAY } from './styles'
 
 /** Event mit Datumsblatt. Ohne `eventStart` (älterer Auftrag oder kein Datum) entfällt das Blatt. */
-const { eventLocation, eventStart, canceled = false } = defineProps<{
+const { eventLocation, eventAddress, eventMapsUrl, eventStart, canceled = false } = defineProps<{
   eventName?: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   canceled?: boolean
 }>()
 
 const tile = eventStart ? eventDateTile({ date: eventStart, endDate: null, cancelled: canceled }) : null
-const mapsUrl = eventLocation && `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventLocation)}`
+const mapsUrl = mapsTarget({ name: eventLocation, address: eventAddress, mapsUrl: eventMapsUrl })
 
 const line = { fontFamily: FONT, fontSize: '15px', lineHeight: '22px' }
 const styles = {
@@ -39,6 +42,7 @@ const styles = {
   },
   date: { ...line, marginTop: '4px', color: COLOR.text, fontWeight: '600' as const },
   location: { ...line, color: COLOR.muted, textDecoration: 'none' },
+  address: { fontSize: '13px', lineHeight: '18px' },
 }
 </script>
 
@@ -79,7 +83,7 @@ const styles = {
             v-if="mapsUrl"
             :href="mapsUrl"
             :style="styles.location"
-          >{{ eventLocation }}</a>
+          >{{ eventLocation }}<template v-if="eventAddress"><br><span :style="styles.address">{{ eventAddress }}</span></template></a>
         </td>
       </tr>
     </tbody>

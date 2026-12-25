@@ -78,24 +78,24 @@ export default defineAppConfig({
         { class: { base: FOCUS_OUTSIDE } },
       ],
     },
+    // Streifen direkt unter der Kopfleiste, am Desktop ein kleiner Kasten (Ort in `app.vue`).
     // Knapp gehalten: Eine Rückmeldung soll den Inhalt nicht verdrängen.
     toast: {
       slots: {
-        root: 'gap-2 px-3.5 py-3 shadow-lg ring dark:bg-accented',
+        root: 'items-center gap-3 rounded-none border-b border-accented bg-accented py-2.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] shadow-md ring-0 lining-nums dark:bg-elevated lg:rounded-md lg:border lg:px-4',
+        title: 'text-[15px] leading-5 font-semibold',
+        description: 'text-[13px] leading-[18px] text-(--surface-text-muted)',
       },
-      // Der Rahmen hebt ihn vom Inhalt ab: gelb, bei Warnung und Fehler in deren Farbe.
       variants: {
         color: {
-          primary: { root: 'ring-primary' },
-          success: { root: 'ring-primary' },
-          info: { root: 'ring-primary' },
-          neutral: { root: 'ring-primary' },
-          warning: { root: 'ring-warning' },
-          error: { root: 'ring-error' },
+          success: { icon: 'text-(--status-positive)' },
+          warning: { icon: 'text-(--status-tentative)' },
+          error: { icon: 'text-(--status-negative)' },
         },
+        title: { true: { description: 'mt-0' } },
       },
       compoundVariants: [
-        { class: { root: FOCUS_OUTSIDE } },
+        { class: { root: FOCUS_INSIDE } },
       ],
     },
     // Sichere Ränder links/rechts im Querformat (viewport-fit=cover)

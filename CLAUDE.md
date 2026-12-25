@@ -94,8 +94,11 @@ Was getestet wird, was nicht, und alle Konventionen: **`docs/agents/testing.md`*
 ## Commit & GitHub
 
 - Ist eine Umsetzung fertig: ohne Rückfrage auf einem Branch von `develop` (`feat/470-kurzname`) committen, pushen, PR nach `develop` öffnen. Der User prüft auf dem Preview und entscheidet über den Merge.
-- Winziges darf direkt auf `develop`. Nie auf `main` committen.
-- Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
+- Winziges darf direkt auf `develop`, ohne Issue: Die Commit-Message sagt, was und warum. Nie auf `main` committen.
+- Jeder PR referenziert ein Issue (`Closes #n` im PR-Text). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
+- PRs nach `develop` per Squash mergen: PR-Titel und PR-Text werden zur Commit-Message, der Titel folgt deshalb dem Format unten.
+- Braucht eine Änderung beim Release Handarbeit oder eine Prüfung auf Prod (Secret, einmaliger Klick, echter Versand, Cron), bekommt der PR-Text den Abschnitt `## Beim Release`. Der Skill `/release` sammelt diese Abschnitte ein.
+- Nach `main` geht es nur über `/release`, auch bei Hotfixes.
 - Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
 - Kein `Co-Authored-By`.
 - Mergebar, sobald `ci` und `migration-guard` grün sind. Nie auf den Check „Cloudflare Pages“ warten, also kein `gh pr checks --watch` ohne Auswahl.

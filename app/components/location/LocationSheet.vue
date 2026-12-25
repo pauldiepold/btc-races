@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FixedLocation, LocationSuggestion } from '~~/shared/types/locations'
-import { locationInput, locationLinkProblem, type LocationFormValues } from '~~/shared/utils/locations'
+import { locationChanges, locationInput, locationLinkProblem, type LocationFormValues } from '~~/shared/utils/locations'
 
 /**
  * Einen festen Ort anlegen, bearbeiten, löschen oder aus einem Vorschlag übernehmen. Je Ort mit
@@ -51,10 +51,9 @@ async function save() {
 
   saving.value = true
   problem.value = ''
-  const body = locationInput(values)
   try {
-    if (props.location) await $fetch(`/api/admin/locations/${props.location.id}`, { method: 'PUT', body })
-    else await $fetch('/api/admin/locations', { method: 'POST', body: { ...body, fromName: props.suggestion?.name } })
+    if (props.location) await $fetch(`/api/admin/locations/${props.location.id}`, { method: 'PATCH', body: locationChanges(props.location, values) })
+    else await $fetch('/api/admin/locations', { method: 'POST', body: { ...locationInput(values), fromName: props.suggestion?.name } })
   }
   catch (err) {
     fail(err)
@@ -71,7 +70,7 @@ async function save() {
 function fail(err: unknown) {
   const message = fetchErrorMessage(err, 'Der Ort wurde nicht gespeichert. Versuche es noch einmal.')
   if (!open.value) toast.add({ title: 'Ort nicht gespeichert', description: message, color: 'error' })
-  else if ((err as { statusCode?: number }).statusCode === 409) nameProblem.value = message
+  else if ((err as { data?: { message?: string } }).data?.message === 'location_name_taken') nameProblem.value = message
   else problem.value = message
 }
 

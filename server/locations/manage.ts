@@ -1,11 +1,11 @@
 import { and, eq, gte, inArray, isNotNull } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
-import type { FixedLocation, LocationSuggestion } from '~~/shared/types/locations'
+import type { FixedLocation, FixedLocationInput, LocationSuggestion } from '~~/shared/types/locations'
+import { oneYearBefore } from '~~/shared/utils/calendar-day'
 import { berlinDay } from '~~/shared/utils/deadlines'
 import { isGoogleMapsLink, locationKey } from '~~/shared/utils/locations'
 import { MANUAL_EVENT_TYPES } from '~~/shared/utils/registration'
-import { oneYearBefore } from '~~/shared/utils/reminder-dates'
 import { LocationError } from './errors'
 import type { AppDb } from './lookup'
 
@@ -16,12 +16,6 @@ const isManual = inArray(events.type, MANUAL_EVENT_TYPES)
 
 /** Ab so vielen Events wird ein Ort vorgeschlagen. */
 const SUGGESTED_FROM = 2
-
-export type FixedLocationInput = {
-  name: string
-  address: string | null
-  mapsUrl: string | null
-}
 
 /** Wie oft jede Schreibweise vorkommt, nach `locationKey`. Zählt Events der letzten zwölf Monate und alle künftigen. */
 async function loadUsage(db: AppDb, now: Date): Promise<Map<string, string[]>> {
@@ -69,8 +63,10 @@ function toValues(input: FixedLocationInput) {
   return { name, nameKey: locationKey(name), address: input.address?.trim() || null, mapsUrl }
 }
 
+const findByKey = (db: AppDb, nameKey: string) => db.query.fixedLocations.findFirst({ where: eq(fixedLocations.nameKey, nameKey) })
+
 async function assertNameFree(db: AppDb, nameKey: string, ownId?: number) {
-  const taken = await db.query.fixedLocations.findFirst({ where: eq(fixedLocations.nameKey, nameKey) })
+  const taken = await findByKey(db, nameKey)
   if (taken && taken.id !== ownId) throw new LocationError('location_name_taken')
 }
 
@@ -97,6 +93,8 @@ export async function createFixedLocation(
 ): Promise<{ id: number }> {
   const values = toValues(input)
   await assertNameFree(db, values.nameKey)
+  // Den Vorschlag hat inzwischen jemand übernommen: Seine Events gehören jetzt zu dessen Ort.
+  if (fromName && await findByKey(db, locationKey(fromName))) throw new LocationError('suggestion_already_used')
   const renames = fromName?.trim() ? await renameEventsQueries(db, fromName, values.name) : []
   const [[created]] = await withNameConflict(db, values.nameKey, undefined, () => db.batch([
     db.insert(fixedLocations).values(values).returning({ id: fixedLocations.id }),
@@ -105,11 +103,11 @@ export async function createFixedLocation(
   return created!
 }
 
-/** Ändert einen festen Ort. Ein neuer Name geht gemeinsam mit ihm auf seine Events über, oder gar nicht. */
-export async function updateFixedLocation(db: AppDb, id: number, input: FixedLocationInput): Promise<void> {
-  const values = toValues(input)
+/** Ändert die genannten Angaben. Ein neuer Name geht gemeinsam mit ihm auf seine Events über, oder gar nicht. */
+export async function updateFixedLocation(db: AppDb, id: number, changes: Partial<FixedLocationInput>): Promise<void> {
   const current = await db.query.fixedLocations.findFirst({ where: eq(fixedLocations.id, id) })
   if (!current) throw new LocationError('location_not_found')
+  const values = toValues({ ...current, ...changes })
   await assertNameFree(db, values.nameKey, id)
   const renames = await renameEventsQueries(db, current.name, values.name)
   await withNameConflict(db, values.nameKey, id, () => db.batch([

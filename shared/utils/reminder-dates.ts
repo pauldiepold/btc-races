@@ -8,8 +8,3 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
-
-/** Derselbe Kalendertag ein Jahr früher. Den 29. Februar gibt es dort nicht, als untere Grenze passt er trotzdem. */
-export function oneYearBefore(day: string): string {
-  return `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
-}

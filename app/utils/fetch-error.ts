@@ -1,3 +1,4 @@
+import { FOREIGN_LINK_MESSAGE } from '~~/shared/utils/locations'
 import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
 
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
@@ -29,7 +30,8 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   location_not_found: 'Diesen Ort gibt es nicht mehr.',
   location_name_required: 'Der Name fehlt.',
   location_name_taken: 'Einen Ort mit diesem Namen gibt es schon.',
-  invalid_maps_link: 'Das ist kein Link von Google Maps.',
+  suggestion_already_used: 'Diesen Vorschlag hat schon jemand übernommen.',
+  invalid_maps_link: FOREIGN_LINK_MESSAGE,
 }
 
 /**

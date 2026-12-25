@@ -1,13 +1,10 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { createFixedLocation, withLocationErrorMapping } from '~~/server/locations'
+import { createFixedLocation, fixedLocationSchema, withLocationErrorMapping } from '~~/server/locations'
 import { requireAdmin } from '~~/server/utils/auth'
 import { parseBody } from '~~/server/utils/parse-body'
 
-const bodySchema = z.object({
-  name: z.string(),
-  address: z.string().nullable(),
-  mapsUrl: z.string().nullable(),
+const bodySchema = fixedLocationSchema.extend({
   /** Name des übernommenen Vorschlags. */
   fromName: z.string().optional(),
 })

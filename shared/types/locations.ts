@@ -6,6 +6,9 @@ export type FixedLocation = {
   mapsUrl: string | null
 }
 
+/** Was sich an einem festen Ort eingeben lässt. */
+export type FixedLocationInput = Omit<FixedLocation, 'id'>
+
 /** Mehrfach von Hand eingetragener Ort, der noch kein fester ist. */
 export type LocationSuggestion = {
   name: string

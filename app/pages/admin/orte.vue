@@ -10,19 +10,19 @@ const back = useBackLink({ to: '/profil', label: 'Profil' })
 const id = useId()
 
 const STALE_TITLE = 'Orte konnten nicht aktualisiert werden'
-const places = useFixedLocations({ staleTitle: STALE_TITLE })
+const fixed = useFixedLocations({ staleTitle: STALE_TITLE })
 const suggested = useCachedList<LocationSuggestion[]>({
   key: 'location-suggestions',
   url: '/api/admin/locations/suggestions',
   staleTitle: STALE_TITLE,
 })
-const locations = places.locations
+const locations = fixed.locations
 const suggestions = suggested.data
 
 const isLoaded = computed(() => !!locations.value && !!suggestions.value)
-const failed = computed(() => !isLoaded.value && [places.status.value, suggested.status.value].includes('error'))
+const failed = computed(() => !isLoaded.value && [fixed.status.value, suggested.status.value].includes('error'))
 
-const reload = () => Promise.all([places.update(), suggested.update()])
+const reload = () => Promise.all([fixed.update(), suggested.update()])
 
 // ─── Sheet ────────────────────────────────────────────────────────────────────
 /** Was das Sheet zeigt, ohne beides ein neuer Ort. `count` hängt es bei jedem Öffnen frisch ein. */
@@ -66,7 +66,7 @@ watch([locations, suggestions], async () => {
   if (document.activeElement === document.body) focusTarget(focused, order)?.focus({ preventScroll: true })
 })
 
-await Promise.all([places.loaded, suggested.loaded])
+await Promise.all([fixed.loaded, suggested.loaded])
 </script>
 
 <template>

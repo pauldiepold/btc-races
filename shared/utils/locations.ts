@@ -1,6 +1,6 @@
 /** Feste Orte (GLOSSARY.md): Namensvergleich, Ziel in Google Maps und Prüfung der Eingaben. */
 
-import type { EventLocationDetails, FixedLocation } from '../types/locations'
+import type { EventLocationDetails, FixedLocation, FixedLocationInput } from '../types/locations'
 import { completeLink } from './event-form'
 import { eventTypeCapabilities } from './event-types/capabilities'
 import type { EventType } from './registration'
@@ -72,7 +72,7 @@ export function matchingLocations<T extends Pick<FixedLocation, 'name' | 'addres
 export type LocationFormValues = { name: string, address: string, mapsUrl: string }
 
 /** Was das Formular sendet. Ein Link ohne `https://` am Anfang wird ergänzt. */
-export function locationInput({ name, address, mapsUrl }: LocationFormValues): Omit<FixedLocation, 'id'> {
+export function locationInput({ name, address, mapsUrl }: LocationFormValues): FixedLocationInput {
   return {
     name: name.trim(),
     address: address.trim() || null,
@@ -80,8 +80,20 @@ export function locationInput({ name, address, mapsUrl }: LocationFormValues): O
   }
 }
 
+/** Nur das Geänderte: Hat inzwischen jemand anderes den Ort umbenannt, bleibt das bestehen. */
+export function locationChanges(saved: FixedLocationInput, values: LocationFormValues): Partial<FixedLocationInput> {
+  const input = locationInput(values)
+  return {
+    ...(input.name !== saved.name && { name: input.name }),
+    ...(input.address !== saved.address && { address: input.address }),
+    ...(input.mapsUrl !== saved.mapsUrl && { mapsUrl: input.mapsUrl }),
+  }
+}
+
+export const FOREIGN_LINK_MESSAGE = 'Das ist kein Link von Google Maps.'
+
 /** Was am Link nicht stimmt, `null` ohne Link oder wenn er passt. */
 export function locationLinkProblem(link: string): string | null {
   const { mapsUrl } = locationInput({ name: '', address: '', mapsUrl: link })
-  return !mapsUrl || isGoogleMapsLink(mapsUrl) ? null : 'Das ist kein Link von Google Maps.'
+  return !mapsUrl || isGoogleMapsLink(mapsUrl) ? null : FOREIGN_LINK_MESSAGE
 }

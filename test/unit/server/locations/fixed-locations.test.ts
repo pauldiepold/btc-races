@@ -130,6 +130,15 @@ describe('creating', () => {
     expect(await suggestions()).toEqual([])
   })
 
+  it('does not take events from a location that someone added in the meantime', async () => {
+    const id = await seedEvent('Dominicus')
+    await add('dominicus')
+
+    await expect(add('Sportplatz', { fromName: 'Dominicus' })).rejects.toMatchObject({ code: 'suggestion_already_used' })
+    expect((await loadEvent(id)).location).toBe('Dominicus')
+    expect(await names()).toEqual(['dominicus'])
+  })
+
   it('renames nothing when a suggestion keeps a name that is already taken', async () => {
     await add('Stadion')
     const id = await seedEvent('Dominicus')
@@ -190,6 +199,17 @@ describe('changing', () => {
 
     expect(await loadEvent(eventId)).toMatchObject({ location: 'stadion', updatedAt: CHANGED })
     expect(await listFixedLocations(db, NOW)).toMatchObject([{ address: 'Weg 1' }])
+  })
+
+  it('changes only what is given, so an outdated form does not undo a rename', async () => {
+    const { id } = await add('Stadion', { mapsUrl: 'https://maps.app.goo.gl/x' })
+    const eventId = await seedEvent('Stadion')
+    await updateFixedLocation(db, id, { name: 'Arena' })
+
+    await updateFixedLocation(db, id, { address: 'Weg 1' })
+
+    expect(await listFixedLocations(db, NOW)).toMatchObject([{ name: 'Arena', address: 'Weg 1', mapsUrl: 'https://maps.app.goo.gl/x' }])
+    expect((await loadEvent(eventId)).location).toBe('Arena')
   })
 
   it('rejects the name of another fixed location and changes nothing', async () => {

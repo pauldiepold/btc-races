@@ -1,6 +1,5 @@
 import { loadFixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay, formatEventPeriod } from '~~/shared/utils/events'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration'
@@ -31,8 +30,7 @@ export function eventDateFields(event: Pick<EventPayloadInput, 'date' | 'endDate
 
 /** Ort für E-Mails, beim festen Ort mit seinen Angaben. Auch in `event_changed`. */
 export async function eventLocationFields(event: Pick<EventPayloadInput, 'type' | 'location'>, db: NotifyDb) {
-  const isManual = eventTypeCapabilities[event.type].source === 'manual'
-  const fixedLocation = event.location && isManual ? (await loadFixedLocationLookup(db))(event) : null
+  const fixedLocation = event.location ? (await loadFixedLocationLookup(db))(event) : null
   return {
     eventLocation: event.location ?? undefined,
     eventAddress: fixedLocation?.address ?? undefined,

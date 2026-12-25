@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isGoogleMapsLink, locationInput, locationKey, locationLine, locationLinkProblem, mapsTarget, matchingLocations } from '~~/shared/utils/locations'
+import { isGoogleMapsLink, locationChanges, locationInput, locationKey, locationLine, locationLinkProblem, mapsTarget, matchingLocations } from '~~/shared/utils/locations'
 
 const search = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 
@@ -96,6 +96,15 @@ describe('location form', () => {
     expect(locationInput({ name: ' Stadion ', address: ' ', mapsUrl: '' })).toEqual({ name: 'Stadion', address: null, mapsUrl: null })
     expect(locationInput({ name: 'Stadion', address: 'Weg 1 ', mapsUrl: ' maps.app.goo.gl/x' }))
       .toEqual({ name: 'Stadion', address: 'Weg 1', mapsUrl: 'https://maps.app.goo.gl/x' })
+  })
+
+  it('sends only what was changed', () => {
+    const saved = { name: 'Stadion', address: null, mapsUrl: 'https://maps.app.goo.gl/x' }
+    const shown = { name: 'Stadion', address: '', mapsUrl: 'https://maps.app.goo.gl/x' }
+
+    expect(locationChanges(saved, { ...shown, name: 'Stadion ' })).toEqual({})
+    expect(locationChanges(saved, { ...shown, address: 'Weg 1' })).toEqual({ address: 'Weg 1' })
+    expect(locationChanges(saved, { ...shown, name: 'Arena', mapsUrl: '' })).toEqual({ name: 'Arena', mapsUrl: null })
   })
 
   it.each(['', '  ', 'https://maps.app.goo.gl/x', 'maps.app.goo.gl/x'])('has no complaint about the link “%s”', (link) => {

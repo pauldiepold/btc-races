@@ -67,11 +67,13 @@ Typen für client/server-sharing in `shared/types/` ablegen (auto-importiert):
 export type User = typeof schema.users.$inferSelect
 ```
 
-## Remote-Datenbanken & Produktion — nur der User
+## Remote-Datenbanken & Produktion
 
-**Niemals** selbst etwas ausführen, das eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert. Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:*`, `pnpm db:mirror:preview`, `pnpm seed:preview`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+**Preview-Migrationen führt der Agent selbst aus**, ohne Rückfrage und nur mit `pnpm db:remote:migrate:preview`. Vorher mit `pnpm db:remote:preview` ansehen, was ansteht. Danach im Ergebnis nennen, was angewendet wurde.
 
-Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:preview` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
+**Alles andere, was eine Remote-D1 (`btc-races-prod`, `btc-races-preview`) verändert, führt nur der User aus.** Entscheidend ist die Wirkung, nicht das Tool: Das gilt für `pnpm db:remote:migrate:prod`, `pnpm db:mirror:preview`, `pnpm seed:preview`, `pnpm sync:members:*`, `wrangler d1 migrations apply|execute|import` mit `--remote`, schreibende `cf d1`-Befehle, direkte Aufrufe der Cloudflare-API oder der Cron-Endpunkte sowie für alles, was diese Befehle indirekt auslöst. Diese Schritte nennt man dem User; er führt sie selbst im Terminal aus. Lesende Abfragen (`db:remote:prod`, `db:remote:preview`, `SELECT` per `wrangler d1 execute`) sind erlaubt.
+
+Die Scripts `db:remote:migrate:prod`, `db:mirror:preview`, `seed:preview` und `sync:members:*` verlangen deshalb ein interaktives Terminal und die Eingabe des Datenbanknamens (`scripts/confirm-remote-db.sh`). Diese Sperre nicht umgehen.
 
 **Cloudflare-CLI `cf`:** Arbeitet **ohne** `--remote` direkt auf den Remote-Ressourcen, nur `--local` bleibt lokal. Agenten nutzen `cf` im ganzen Account nur lesend. Für dieses Projekt bleibt Wrangler das Tool, `cf migrate` erst mit #289.
 
@@ -79,7 +81,7 @@ Die Scripts `db:remote:migrate:*`, `db:mirror:preview`, `seed:preview` und `sync
 
 **Shell:** Heredocs immer quoten (`<<'EOF'`). Text mit Backticks oder `$` nie ungequotet an die Shell geben: Backticks werden sonst als Befehl ausgeführt. Steht im Text ein Kommando wie `pnpm db:remote:migrate:prod`, läuft es dann tatsächlich. Dateien mit Markdown lieber mit dem Write-Tool schreiben.
 
-Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), `main` → Produktion. D1-Migrationen laufen beim Deploy **nicht** automatisch.
+Deploy-Ziele: `develop` → Preview (D1 `btc-races-preview`, E-Mail-Testmodus), `main` → Produktion. D1-Migrationen laufen beim Deploy **nicht** automatisch: Preview migriert der Agent, Produktion der User.
 
 ## Testing
 

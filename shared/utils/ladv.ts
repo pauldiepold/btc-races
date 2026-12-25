@@ -6,7 +6,7 @@ export type LadvDiff = Partial<{
   startTime: string // HH:MM (LADV-Wert)
   location: string // LADV-Wert
   registrationDeadline: string // YYYY-MM-DD (LADV-Wert)
-  raceType: 'track' | 'road' | 'trail' // LADV-abgeleiteter Wert aus kategorien
+  raceType: 'track' | 'road' | 'trail' // aus den Disziplinen, siehe `ladvRaceType`
   // championshipType bewusst nicht im Diff — LADV-Daten enthalten diese Info nicht zuverlässig
 }>
 
@@ -67,6 +67,21 @@ export function ladvAttachmentHref(url: string): string {
   }
 }
 
+/** Straße und Gelände: Läufe (`S…`, auch Cross, Trail und Berglauf), Gehen (`GS…`), Rollstuhl (`BS…`). */
+const OFF_TRACK_DISCIPLINE = /^(S|GS|BS)/
+
+/**
+ * Untergrund einer Ausschreibung. Es entscheiden die Disziplinen: Die Kategorie `bahn` setzen viele
+ * Veranstalter nicht. Eine einzige Disziplin abseits der Bahn genügt für Straße. „Trail“ kommt nie
+ * heraus, das setzt der Coach von Hand, auch bei Cross.
+ */
+export function ladvRaceType({ wettbewerbe, kategorien }: LadvAusschreibung): 'track' | 'road' {
+  const isTrack = wettbewerbe.length
+    ? !wettbewerbe.some(w => OFF_TRACK_DISCIPLINE.test(w.disziplinNew))
+    : kategorien.includes('bahn') || kategorien.includes('halle')
+  return isTrack ? 'track' : 'road'
+}
+
 /** Leerraum am Rand zählt nicht: Das Formular schneidet ihn ab, „Übernehmen“ bliebe sonst ohne Wirkung. */
 function isSameText(a: string, b: string): boolean {
   return a.trim() === b.trim()
@@ -111,8 +126,8 @@ export function detectLadvDiff(
   const ladvDeadline = timestampToDate(ladvData.meldDatum)
   if ((event.registrationDeadline?.slice(0, 10) ?? null) !== ladvDeadline) diff.registrationDeadline = ladvDeadline
 
-  const ladvRaceType = ladvData.kategorien.includes('bahn') ? 'track' : 'road'
-  if (event.raceType !== ladvRaceType) diff.raceType = ladvRaceType
+  const raceType = ladvRaceType(ladvData)
+  if (event.raceType !== raceType) diff.raceType = raceType
 
   return diff
 }

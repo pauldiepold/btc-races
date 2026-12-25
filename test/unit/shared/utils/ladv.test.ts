@@ -154,6 +154,13 @@ describe('detectLadvDiff', () => {
     expect(detectLadvDiff(event, ladv).raceType).toBeUndefined()
   })
 
+  it('derives the LADV raceType from the disciplines', () => {
+    const wettbewerbe = [{ disziplin: 'L5K0', klasse: 'M', disziplinNew: 'L5K0', klasseNew: 'M' }]
+    const ladv = { ...BASE_LADV, kategorien: ['aktive'], wettbewerbe }
+    expect(detectLadvDiff(BASE_EVENT, ladv)).toEqual({})
+    expect(detectLadvDiff({ ...BASE_EVENT, raceType: 'road' }, ladv)).toEqual({ raceType: 'track' })
+  })
+
   it('ignores white space around name and location', () => {
     const ladv = { ...BASE_LADV, name: 'Abendsportfest Zehlendorf ', sportstaette: 'Stadion Zehlendorf ' }
     expect(detectLadvDiff(BASE_EVENT, ladv)).toEqual({})

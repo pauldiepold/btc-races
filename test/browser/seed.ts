@@ -88,7 +88,7 @@ function ladvData(ladvId: number, name: string, date: string, deadline: string):
     veranstaltungen: [],
     lvs: 'BE',
     landesverband: ['BE'],
-    links: [],
+    links: [{ name: 'Live-Ergebnisse', url: 'https://example.invalid/ergebnisse' }],
     attachements: [{ name: 'Zeitplan', extension: '.pdf', url: 'https://example.invalid/zeitplan.pdf' }],
     wettbewerbe: competitions,
   }

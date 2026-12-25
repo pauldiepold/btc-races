@@ -106,7 +106,7 @@ await loaded
       </AppEmptyState>
 
       <template v-else>
-        <section aria-label="Abo einrichten">
+        <section aria-label="Kalender-Abo einrichten">
           <div class="px-4 pt-3 pb-5">
             <p>
               Abonniere deinen persönlichen Kalender einmal in deiner Kalender-App. Neue, geänderte und abgesagte Events
@@ -213,7 +213,7 @@ await loaded
     <AppConfirm
       v-model:open="resetOpen"
       title="Link zurücksetzen?"
-      description="Der alte Link ist sofort ungültig. Du musst den Kalender danach auf allen Geräten neu abonnieren und das alte Abo in der Kalender-App selbst löschen."
+      description="Der alte Link ist sofort ungültig. Du musst den Kalender danach auf allen Geräten neu abonnieren und das alte Kalender-Abo in der Kalender-App selbst löschen."
       confirm-label="Zurücksetzen"
       destructive
       :loading="resetting"

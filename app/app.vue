@@ -10,6 +10,9 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
 })
 
+// Gilt für alle Seiten, die Event-Seite setzt ihr eigenes Bild.
+defineOgImage('Default', {}, OG_IMAGE_SIZES)
+
 useAppHead()
 
 // `definePageMeta({ mobileNav: false })`: Seiten, die den unteren Rand selbst brauchen (Chat).

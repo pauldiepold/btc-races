@@ -1,9 +1,9 @@
 const PREVIEW_HOST_SUFFIX = '.btc-races.pages.dev'
 
 /**
- * Basis für Links, die außerhalb der App landen: Login-Link und Kalender-Abo. `siteUrl` ist auf allen
- * Previews die von `develop`. Damit beides auch auf der Preview eines Branches geht, führt der Link
- * dort auf den Host der Anfrage zurück.
+ * Basis für Links, die außerhalb der App landen: Login-Link, Kalender-Abo und Link-Vorschau.
+ * `siteUrl` ist auf allen Previews die von `develop`. Damit sie auch auf der Preview eines Branches
+ * gehen, führt der Link dort auf den Host der Anfrage zurück.
  *
  * Nur für eigene Preview-Hosts: Sonst könnte ein gefälschter Host-Header das Token umleiten.
  */

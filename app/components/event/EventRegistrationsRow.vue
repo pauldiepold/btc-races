@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { EventResponse, RegistrationDetail } from '~~/shared/types/events'
+import type { RegistrationDetail, ViewableEvent } from '~~/shared/types/events'
 import { isEventPublicDetail } from '~~/shared/utils/events'
 import { isRegistrationLocked } from '~~/shared/utils/registration'
 import { guestRegistrationSummary, registrationSummary } from '~~/shared/utils/registration-summary'
 
 /** Zeile „Anmeldungen“: wer kommt, auf einen Blick. Ein Tipp öffnet alle; Gäste sehen nur Zahlen. */
 const props = defineProps<{
-  event: EventResponse
+  event: ViewableEvent
   /** Aus `useToday`, für „waren angemeldet“ */
   today: Date
 }>()

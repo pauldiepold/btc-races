@@ -133,6 +133,12 @@ export const EVENT_TYPES = Object.keys(eventTypeCapabilities) as [EventType, ...
 /** Alle Event-Arten in der Reihenfolge des Filters. */
 export const EVENT_CATEGORIES = ['competition', 'training', 'social'] as const satisfies readonly EventCategory[]
 
+export const eventCategoryLabels: Record<EventCategory, string> = {
+  competition: 'Wettkampf',
+  training: 'Training',
+  social: 'Social',
+}
+
 /** Event-Typen, die manuell angelegt werden (kein LADV-Sync) — für Create-Form & POST-Validierung. */
 export const MANUAL_EVENT_TYPES = (Object.keys(eventTypeCapabilities) as EventType[])
   .filter(t => eventTypeCapabilities[t].source === 'manual') as [EventType, ...EventType[]]

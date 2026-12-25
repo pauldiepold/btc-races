@@ -1,4 +1,4 @@
-import type { EventResponse } from '~~/shared/types/events'
+import type { EventDetail, EventResponse } from '~~/shared/types/events'
 import type { FixedLocation } from '~~/shared/types/locations'
 import { isSamePath } from '~~/shared/utils/back-link'
 import { editEventPath, type EventFormPatch } from '~~/shared/utils/event-form'
@@ -60,12 +60,12 @@ export function useEventDetail(id: string, options: { lazy?: boolean } = {}) {
   function applyEdit({ endTime, ...changes }: EventFormPatch) {
     // Adresse und Link gehören zum alten Ort. Die des neuen kennt die Auswahl im Formular.
     const findLocation = fixedLocationLookup(readCachedData<FixedLocation[]>(nuxtApp, FIXED_LOCATIONS_KEY) ?? [])
-    changeCachedData<EventResponse>(nuxtApp, key, current => ({
+    changeCachedData<EventDetail>(nuxtApp, key, current => ({
       ...current,
       ...changes,
       ...(changes.location !== undefined && eventLocationDetails(findLocation({ type: current.type, location: changes.location }))),
       ...(endTime && { duration: durationBetween(current.startTime ?? '', endTime) }),
-    }) as EventResponse)
+    }) as EventDetail)
   }
 
   return { loaded, event, status, error, refresh, reload, reloadAfterChange, fromCache, applyEdit }

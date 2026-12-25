@@ -32,11 +32,18 @@ _Avoid_: „Kategorie“; „Typ“, wenn die Art gemeint ist.
 **Untergrund** *(`raceType`)* — worauf ein Wettkampf gelaufen wird: Bahn, Straße oder Trail.
 _Avoid_: „Rennart“ („Art“ meint die Event-Art), „Strecke“ und „Streckentyp“ (klingen nach Distanz, die gehört zur **Disziplin**).
 
+**Internes Event** — ein Event, dessen Seite nur Mitglieder sehen: Training und Social. In der öffentlichen Eventliste fehlt es. Seine **Link-Vorschau** ist trotzdem für jeden abrufbar.
+_Avoid_: „privates Event“, „geschütztes Event“ (die Adresse ist erratbar).
+
+**Link-Vorschau** — was ein Messenger wie WhatsApp zu einem geteilten Link zeigt: Bild, Titel und Beschreibung. Bei internen Events verrät sie nur Event-Art, Name, Datum, Absage und Ort, bei Socials auch den Ort nicht: Er kann eine Privatadresse sein.
+_Avoid_: „OG-Image“ in Texten für Mitglieder.
+
 **Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `category` — die **Event-Art**.
-- `isPubliclyVisible` — sichtbar ohne Login.
+- `isPubliclyVisible` — sichtbar ohne Login. Sonst ist es ein **internes Event**.
+- `isLocationPublic` — der Ort darf in die **Link-Vorschau**.
 - `hasCompetitionMetadata` — `registrationDeadline`, `raceType`, `championshipType` und `priority` werden gepflegt.
 - `hasWishDisciplines` — Athlet pflegt **Wunschstand**.
 - `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, Mitteilungen zur LADV-Meldung). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.

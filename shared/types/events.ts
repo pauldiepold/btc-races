@@ -56,7 +56,20 @@ export type EventPublicDetail = Omit<Event, 'ladvData' | 'createdBy' | 'id'> & E
 
 export type EventListPublicItem = Omit<EventListItem, 'ownRegistrationStatus' | 'ownRegistrationId' | 'createdBy'>
 
-export type EventResponse = EventDetail | EventPublicDetail
+/**
+ * Internes Event für Gäste: nur, was die Link-Vorschau zeigen darf (GLOSSARY.md). `location` fehlt, wo der
+ * Ort intern bleibt. Entsteht nur in `eventLinkPreview`, erkannt wird es mit `isEventLinkPreview`.
+ */
+export type EventLinkPreview = Pick<Event, 'type' | 'name' | 'date' | 'endDate' | 'cancelledAt'> & {
+  id: string
+  location?: string | null
+  registrations?: never
+  registrationCounts?: never
+}
+
+/** Event, das man ansehen darf: als Mitglied oder als Gast ein öffentliches. */
+export type ViewableEvent = EventDetail | EventPublicDetail
+export type EventResponse = ViewableEvent | EventLinkPreview
 /** Kommende oder vergangene Events, jede Liste für sich. */
 export type EventListTimeRange = 'upcoming' | 'past'
 /** Zeile der Eventliste, für Mitglieder oder Gäste. */

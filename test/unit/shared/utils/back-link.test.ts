@@ -96,6 +96,18 @@ describe('resolveBackLink – Fallback', () => {
   })
 })
 
+describe('resolveBackLink – Startseite mit Ziel nach dem Login', () => {
+  const input = { previous: '/?redirect=%2Fxyz789', current: '/xyz789', fallback: eventFallback }
+
+  it('eingeloggt → Fallback, denn dort ginge es gleich wieder zum Ziel', () => {
+    expect(resolveBackLink({ ...input, loggedIn: true })).toEqual({ kind: 'fallback', to: '/', label: 'Events' })
+  })
+
+  it('als Gast → History-Zurück dorthin', () => {
+    expect(resolveBackLink({ ...input, loggedIn: false })).toEqual({ kind: 'history', label: 'Events' })
+  })
+})
+
 describe('resolveBackLink – Verwaltung', () => {
   const fallback = { to: '/profil', label: 'Profil' }
 

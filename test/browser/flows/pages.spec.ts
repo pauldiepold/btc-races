@@ -6,7 +6,6 @@ const PAGES: Partial<Record<Visitor, [path: string, heading: string | RegExp][]>
     ['/', 'Berlin Track Club'],
     ['/events/vergangen', 'Vergangene Events'],
     [eventPath('ladv'), EVENTS.ladv.name],
-    ['/login', 'Einloggen'],
     ['/installieren', /App/],
   ],
   member: [

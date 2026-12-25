@@ -23,7 +23,7 @@ const submitted = ref(false)
 const complete = computed(() => isCompleteEmail(email.value))
 const message = computed(() => loginFieldMessage({ email: email.value, checked: checked.value, serverError: serverError.value }))
 
-// Cloudflare erst laden, wenn sich jemand einloggen will: Das Feld steht auch auf der Startseite.
+// Cloudflare erst laden, wenn sich jemand einloggen will: Das Feld steht auf der Startseite.
 const turnstileNeeded = ref(false)
 const turnstile = useTemplateRef<{ reset: () => void }>('turnstile')
 const turnstileToken = ref('')
@@ -94,6 +94,9 @@ async function send() {
 
 const field = useTemplateRef('field')
 const focused = ref(false)
+
+/** Ohne eigenes Scrollen: Wohin die Seite rückt, bestimmt der Aufrufer. */
+defineExpose({ focus: () => field.value?.inputRef?.focus({ preventScroll: true }) })
 
 function onFocus() {
   focused.value = true

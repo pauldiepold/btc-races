@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { isLoginPage, loginPath, readRefusedLogin, refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { describe, it, expect, vi } from 'vitest'
+import { guestStart, isLoginPage, keptRedirect, loginPath, readRefusedLogin, refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 describe('safeRedirectPath', () => {
   it.each([
@@ -32,7 +32,7 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath(value)).toBeUndefined()
   })
 
-  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1', '/login/abgelaufen?redirect=%2F', '/login/abgelaufen/', '/Login?redirect=%2F'])('refuses %s, where a member has nothing to do', (path) => {
+  it.each(['/login', '/login?redirect=%2F', '/link-gesendet?claim=1', '/login/abgelaufen?redirect=%2F', '/login/abgelaufen/', '/Login?redirect=%2F', '/?redirect=%2Fabc123', '/?wrc=1&redirect=%2Fabc123'])('refuses %s, where a member has nothing to do', (path) => {
     expect(safeRedirectPath(path)).toBeUndefined()
   })
 })
@@ -40,26 +40,92 @@ describe('safeRedirectPath', () => {
 describe('loginPath', () => {
   it('leads back to the current page with its filters', () => {
     expect(loginPath({ path: '/events/vergangen', fullPath: '/events/vergangen?untergrund=bahn&suche=a%26b', query: { untergrund: 'bahn', suche: 'a&b' } }))
-      .toBe('/login?redirect=%2Fevents%2Fvergangen%3Funtergrund%3Dbahn%26suche%3Da%2526b')
+      .toBe('/?redirect=%2Fevents%2Fvergangen%3Funtergrund%3Dbahn%26suche%3Da%2526b')
   })
 
   it('keeps the destination on the pages of the login itself', () => {
+    expect(loginPath({ path: '/link-gesendet', fullPath: '/link-gesendet?redirect=/abc123', query: { redirect: '/abc123' } }))
+      .toBe('/?redirect=%2Fabc123')
+  })
+
+  it('leads straight to the start page with its filters when that is the destination', () => {
     expect(loginPath({ path: '/link-gesendet', fullPath: '/link-gesendet?redirect=/?wrc=1', query: { redirect: '/?wrc=1' } }))
-      .toBe('/login?redirect=%2F%3Fwrc%3D1')
+      .toBe('/?wrc=1')
+  })
+
+  it.each(['/', '/?wrc=1', '/?wrc=1&redirect=%2Fabc123'])('stays on the start page: %s', (fullPath) => {
+    const query = Object.fromEntries(new URL(fullPath, 'https://app.example').searchParams)
+    expect(loginPath({ path: '/', fullPath, query })).toBe(fullPath)
   })
 
   it('keeps the destination after an expired link', () => {
     expect(loginPath({ path: '/login/abgelaufen', fullPath: '/login/abgelaufen?redirect=/abc123', query: { redirect: '/abc123' } }))
-      .toBe('/login?redirect=%2Fabc123')
+      .toBe('/?redirect=%2Fabc123')
   })
 
   it('keeps the destination when the login page is spelled differently', () => {
     expect(loginPath({ path: '/Login/abgelaufen/', fullPath: '/Login/abgelaufen/?redirect=/abc123', query: { redirect: '/abc123' } }))
-      .toBe('/login?redirect=%2Fabc123')
+      .toBe('/?redirect=%2Fabc123')
   })
 
-  it('needs no destination on the login page without one', () => {
-    expect(loginPath({ path: '/login', fullPath: '/login', query: {} })).toBe('/login')
+  it('needs no destination on a login page without a valid one', () => {
+    expect(loginPath({ path: '/link-gesendet', fullPath: '/link-gesendet', query: {} })).toBe('/')
+    expect(loginPath({ path: '/link-gesendet', fullPath: '/link-gesendet?redirect=//evil.example', query: { redirect: '//evil.example' } })).toBe('/')
+  })
+})
+
+describe('guestStart', () => {
+  const USUAL = 'Trainings, Wettkämpfe und Anmeldungen für unsere Mitglieder.'
+  const HINT = 'Logge dich ein, dann geht es direkt weiter.'
+
+  it('greets as usual without a destination', () => {
+    expect(guestStart({ fullPath: '/', query: {} })).toEqual({ text: USUAL, redirect: undefined })
+  })
+
+  it('keeps the filters after the login', () => {
+    expect(guestStart({ fullPath: '/?untergrund=bahn', query: { untergrund: 'bahn' } }))
+      .toEqual({ text: USUAL, redirect: '/?untergrund=bahn' })
+  })
+
+  it('hints at the destination, which goes before the filters', () => {
+    expect(guestStart({ fullPath: '/?untergrund=bahn&redirect=/abc123', query: { untergrund: 'bahn', redirect: '/abc123' } }))
+      .toEqual({ text: HINT, redirect: '/abc123' })
+  })
+
+  it('has no hint when the destination is the start page itself', () => {
+    expect(guestStart({ fullPath: '/?redirect=/?wrc=1', query: { redirect: '/?wrc=1' } }))
+      .toEqual({ text: USUAL, redirect: '/?wrc=1' })
+  })
+
+  it('ignores a foreign destination and keeps the filters', () => {
+    expect(guestStart({ fullPath: '/?untergrund=bahn&redirect=//evil.example', query: { untergrund: 'bahn', redirect: '//evil.example' } }))
+      .toEqual({ text: USUAL, redirect: '/?untergrund=bahn' })
+    expect(guestStart({ fullPath: '/?redirect=//evil.example', query: { redirect: '//evil.example' } }))
+      .toEqual({ text: USUAL, redirect: undefined })
+  })
+})
+
+describe('on iOS 16, where URLSearchParams has no size', () => {
+  it('keeps filters and destination', () => {
+    const size = vi.spyOn(URLSearchParams.prototype, 'size', 'get').mockReturnValue(undefined as unknown as number)
+    try {
+      expect(guestStart({ fullPath: '/?untergrund=bahn', query: { untergrund: 'bahn' } }).redirect).toBe('/?untergrund=bahn')
+      expect(refusedLoginPath({ reason: 'expired', redirect: '/abc123' })).toBe('/login/abgelaufen?redirect=%2Fabc123')
+    }
+    finally {
+      size.mockRestore()
+    }
+  })
+})
+
+describe('keptRedirect', () => {
+  it('survives when the filters rewrite the address', () => {
+    expect(keptRedirect({ wrc: '1', redirect: '/abc123' })).toEqual({ redirect: '/abc123' })
+  })
+
+  it('adds nothing without a valid destination', () => {
+    expect(keptRedirect({ wrc: '1' })).toEqual({})
+    expect(keptRedirect({ redirect: '//evil.example' })).toEqual({})
   })
 })
 
@@ -72,7 +138,11 @@ describe('isLoginPage', () => {
     expect(isLoginPage(path)).toBe(true)
   })
 
-  it.each(['/', '/login/anderes', '/profil', '/abc123'])('does not claim %s', (path) => {
+  it.each(['/?redirect=%2Fabc123', '/?wrc=1&redirect=%2Fabc123', '/link-gesendet?claim=1'])('knows the address %s', (address) => {
+    expect(isLoginPage(address)).toBe(true)
+  })
+
+  it.each(['/', '/?wrc=1', '/login/anderes', '/profil', '/abc123', '/abc123?redirect=%2F'])('does not claim %s', (path) => {
     expect(isLoginPage(path)).toBe(false)
   })
 })

@@ -25,7 +25,7 @@ export default defineConfig({
     command: 'node test/browser/server.ts',
     cwd: ROOT,
     env: { BROWSER_QUIET: '1' },
-    url: `${BASE_URL}/login`,
+    url: `${BASE_URL}/`,
     // Nie einen fremden Server prüfen, der zufällig auf dem Port läuft.
     reuseExistingServer: false,
     timeout: 60_000,

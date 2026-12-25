@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { guestStart } from '~~/shared/utils/login-redirect'
 
 /** Begrüßung für Gäste über der Liste der kommenden Events, mit dem Login gleich darin. */
 const visible = defineModel<boolean>('visible', { required: true })
 
 const route = useRoute()
-/** Gesetzte Filter gelten nach dem Login weiter. */
-const redirect = computed(() => route.fullPath === '/' ? undefined : safeRedirectPath(route.fullPath))
+const start = computed(() => guestStart(route))
+
+const loginForm = useTemplateRef('loginForm')
+useLoginField(() => loginForm.value?.focus())
 
 const root = useTemplateRef('root')
 let observer: IntersectionObserver | null = null
@@ -25,9 +27,12 @@ onBeforeUnmount(() => observer?.disconnect())
     <AppHeroPage
       above
       title="Berlin Track Club"
-      text="Trainings, Wettkämpfe und Anmeldungen für unsere Mitglieder."
+      :text="start.text"
     >
-      <LoginForm :redirect="redirect" />
+      <LoginForm
+        ref="loginForm"
+        :redirect="start.redirect"
+      />
     </AppHeroPage>
   </div>
 </template>

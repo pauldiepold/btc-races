@@ -41,6 +41,7 @@ function openLogout() {
         color="primary"
         variant="soft"
         class="text-(--accent-text)"
+        @click.exact="showLoginField"
       />
     </template>
     <div v-if="loggedIn">

@@ -1,4 +1,5 @@
 import { ADMIN_PAGES } from './admin-pages'
+import { isLoginPage } from './login-redirect'
 import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, PAST_REGISTRATIONS_PATH, WRITE_THREAD_PATH } from './route-class'
 
 export interface BackLinkTarget {
@@ -47,12 +48,15 @@ export function resolveBackLink(input: {
   previous: string | null | undefined
   current: string
   fallback: BackLinkTarget
+  loggedIn?: boolean
 }): BackLink {
-  const { previous, current, fallback } = input
+  const { previous, current, fallback, loggedIn = false } = input
   const fallbackLink: BackLink = { kind: 'fallback', to: fallback.to, label: fallback.label }
 
   if (!previous || !previous.startsWith('/') || previous.startsWith('//')) return fallbackLink
   if (pathOf(previous) === pathOf(current)) return fallbackLink
+  // Eingeloggt leitet eine Login-Seite gleich weiter, meist wieder hierher.
+  if (loggedIn && isLoginPage(previous)) return fallbackLink
   // Von der eigenen Unterseite hierher (Kommentare → Event): Deren Zurück führt hierher,
   // mit History-Zurück ginge es im Kreis.
   if (pathOf(previous).startsWith(`${pathOf(current)}/`)) return fallbackLink

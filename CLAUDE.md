@@ -93,13 +93,12 @@ Was getestet wird, was nicht, und alle Konventionen: **`docs/agents/testing.md`*
 
 ## Commit & GitHub
 
-Committen nur auf Anweisung.
-
-- Commits nur auf `develop` oder Feature-Branches, nie auf `main`.
+- Ist eine Umsetzung fertig: ohne Rückfrage auf einem Branch von `develop` (`feat/470-kurzname`) committen, pushen, PR nach `develop` öffnen. Der User prüft auf dem Preview und entscheidet über den Merge.
+- Winziges darf direkt auf `develop`. Nie auf `main` committen.
 - Jeder Commit referenziert ein Issue (`Closes #n`). Gibt es keins: `gh issue create --label session-log` mit Titel aus der Session.
 - Format: `<type>(<scope>): <kurze deutsche Beschreibung>` — Types: feat | fix | refactor | docs | chore | test.
 - Kein `Co-Authored-By`.
-- PRs mergen, sobald `ci` und `migration-guard` grün sind. Nie auf den Check „Cloudflare Pages“ warten, also kein `gh pr checks --watch` ohne Auswahl. Ob gemergt wird, entscheidet der User.
+- Mergebar, sobald `ci` und `migration-guard` grün sind. Nie auf den Check „Cloudflare Pages“ warten, also kein `gh pr checks --watch` ohne Auswahl.
 
 ## Wohin mit Wissen
 

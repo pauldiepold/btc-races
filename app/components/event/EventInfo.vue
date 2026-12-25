@@ -3,6 +3,7 @@ import type { EventBasics } from '~~/shared/types/events'
 import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/events'
+import { mapsTarget } from '~~/shared/utils/locations'
 import { reportingInfo } from '~~/shared/utils/registration'
 
 /** Absage-Hinweis, Ort, Meldeschluss, wer beim Veranstalter meldet, und Beschreibung. */
@@ -13,10 +14,11 @@ const props = defineProps<{
   today: Date
 }>()
 
-const mapsUrl = computed(() => props.event.location
-  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.event.location)}`
-  : undefined,
-)
+const mapsUrl = computed(() => mapsTarget({
+  name: props.event.location,
+  address: props.event.locationAddress,
+  mapsUrl: props.event.locationMapsUrl,
+}))
 
 const DEADLINE_CLASSES: Record<DeadlineUrgency, { icon: string, badge: string }> = {
   normal: { icon: 'text-primary', badge: 'bg-(--ui-border) text-default' },
@@ -74,6 +76,7 @@ const reporting = computed(() => reportingInfo(props.event, props.today))
         icon="i-ph-map-pin"
         :icon-tone="event.cancelledAt ? 'muted' : 'accent'"
         :title="event.location"
+        :description="event.locationAddress ?? undefined"
         :to="mapsUrl"
         external
       />

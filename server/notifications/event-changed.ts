@@ -1,7 +1,7 @@
 import type { schema } from 'hub:db'
 import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
-import { eventDateFields } from './payload-helpers'
+import { eventDateFields, eventLocationFields } from './payload-helpers'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/deadlines'
 import { formatEventDays } from '~~/shared/utils/events'
@@ -35,8 +35,8 @@ function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
 export async function notifyEventChanged(
   eventBefore: EventCoreSnapshot,
   eventAfter: EventAfter,
-  actorUserId?: number,
-  db?: NotifyDb,
+  actorUserId: number | undefined,
+  db: NotifyDb,
   now?: Date,
 ): Promise<void> {
   if (eventAfter.cancelledAt != null) return
@@ -63,7 +63,7 @@ export async function notifyEventChanged(
       eventType: eventAfter.type,
       eventLink: `${siteUrl}/${encodeEventId(eventAfter.id)}`,
       ...eventDateFields(eventAfter),
-      eventLocation: eventAfter.location ?? undefined,
+      ...await eventLocationFields(eventAfter, db),
       changes,
     },
     eventId: eventAfter.id,

@@ -12,6 +12,8 @@ const { actorName } = defineProps<{
   eventDate?: string
   eventStart?: string
   eventLocation?: string
+  eventAddress?: string
+  eventMapsUrl?: string
   eventLink?: string
 }>()
 
@@ -31,6 +33,8 @@ const intro = `Liebe Coaches, ${actorName} hat die Disziplinen nach der LADV-Mel
       :event-date="eventDate"
       :event-start="eventStart"
       :event-location="eventLocation"
+      :event-address="eventAddress"
+      :event-maps-url="eventMapsUrl"
     />
     <EmailRow label="Person">
       {{ actorName }}

@@ -239,3 +239,15 @@ export const calendarSubscriptions = sqliteTable('calendar_subscriptions', {
   blocksTime: integer({ mode: 'boolean' }).notNull().default(true), // Zusagen als „beschäftigt“, sonst alles „frei“
   ...timestamps(),
 })
+
+// Feste Orte (GLOSSARY.md), gepflegt von Admins. Bewusst keine Relation zu `events`: Der Ort eines Events
+// bleibt Text und gehört über den Namen dazu. So passen auch getippte und ältere Events, und einmalige
+// Orte brauchen keinen Eintrag. Zugriff nur über `server/locations/`.
+export const fixedLocations = sqliteTable('fixed_locations', {
+  id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
+  name: text().notNull(),
+  nameKey: text().notNull().unique(), // `locationKey(name)`; `lower()` in SQLite lässt „Ö“ stehen
+  address: text(),
+  mapsUrl: text(),
+  ...timestamps(),
+})

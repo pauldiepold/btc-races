@@ -102,6 +102,13 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Vergangenes Event** — ein Event, dessen Datum vor dem heutigen Kalendertag liegt (Berliner Zeit); bei einem mehrtägigen Event zählt der letzte Tag. Am Event-Tag selbst ist es noch nicht vergangen, ein Event ohne Datum nie. Wird aus dem Datum abgeleitet, nicht gespeichert. Niemand kann ein Event in die Vergangenheit legen, weder beim Erstellen noch beim Import oder Verschieben; nur der LADV-Sync übernimmt auch ein vergangenes Datum.
 
+## Ort
+
+**Ort** *(`location`)* — wo ein Event stattfindet, als freier Text. Er kann einmalig sein oder den Namen eines festen Orts tragen.
+
+**Fester Ort** — ein Ort, den der Verein immer wieder nutzt und den Admins pflegen: Name, dazu optional eine Adresse und ein Google-Maps-Link. Er gehört zu jedem von Hand angelegten Event, dessen Ort so heißt wie er. Orte aus LADV sind nie feste Orte.
+_Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
+
 ## Aktor (Event)
 
 

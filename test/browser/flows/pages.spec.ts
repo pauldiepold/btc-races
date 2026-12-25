@@ -28,6 +28,7 @@ const PAGES: Partial<Record<Visitor, [path: string, heading: string | RegExp][]>
     ['/events/neu', 'Neues Training'],
     ['/events/ladv-importieren', 'Wettkampf aus LADV'],
     ['/admin/ladv-todos', 'LADV-Todos'],
+    ['/admin/orte', 'Orte'],
     ['/admin/system', 'System'],
   ],
   superuser: [

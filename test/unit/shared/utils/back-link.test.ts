@@ -20,6 +20,7 @@ describe('resolveBackLink – In-App-Vorgänger', () => {
     ['/abc123/kommentare', 'Zurück zu den Kommentaren'],
     ['/admin/ladv-todos', 'LADV-Todos'],
     ['/admin/mitglieder?suche=anna', 'Mitglieder'],
+    ['/admin/orte', 'Orte'],
     ['/admin/versand', 'Versand'],
     ['/admin/system', 'System'],
   ])('Vorgänger %s → History-Zurück mit Label „%s“', (previous, label) => {

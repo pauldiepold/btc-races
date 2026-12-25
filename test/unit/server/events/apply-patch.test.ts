@@ -6,6 +6,7 @@ import {
   type EventActor,
   type EventPatch,
 } from '~~/server/events'
+import { createFixedLocation } from '~~/server/locations'
 import type { EventType } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
@@ -105,6 +106,18 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'event_changed', actorUserId: ownerId })
+  })
+
+  it('event_changed names the address of the new fixed location', async () => {
+    await createFixedLocation(db, { name: 'Potsdam', address: 'Weg 1', mapsUrl: null })
+    const ownerId = await seedUser()
+    const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin' })
+    await seedRegisteredAttendee(eventId)
+
+    await applyEventPatch(eventId, { location: 'Potsdam' }, selfActor(ownerId), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job.payload).toMatchObject({ eventLocation: 'Potsdam', eventAddress: 'Weg 1' })
   })
 
   it('Core-Field-Change (location) → event_changed', async () => {

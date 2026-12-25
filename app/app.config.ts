@@ -30,6 +30,9 @@ export default defineAppConfig({
     input: {
       compoundVariants: FIELD_FOCUS_VARIANTS,
     },
+    inputMenu: {
+      compoundVariants: FIELD_FOCUS_VARIANTS,
+    },
     textarea: {
       compoundVariants: FIELD_FOCUS_VARIANTS,
     },

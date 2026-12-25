@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openCalendarSubscription, renderCalendar, resetCalendarLink, saveCalendarSettings } from '~~/server/calendar'
 import type { EventInsert } from '~~/server/events'
+import { createFixedLocation, updateFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
@@ -75,6 +76,28 @@ describe('calendar entry', () => {
       LOCATION: 'Stadion',
       DESCRIPTION: `Noch keine Antwort\n${BASE_URL}/${encodeEventId(id)}`,
     })])
+  })
+})
+
+describe('place of a calendar entry', () => {
+  it('adds the address of the fixed location, for manual events only', async () => {
+    await createFixedLocation(db, { name: 'Stadion', address: 'Weg 1, 10829 Berlin', mapsUrl: null })
+    await seedEvent({ location: 'stadion ' })
+    await seedEvent({ location: 'Park' })
+    await seedEvent({ type: 'ladv', location: 'Stadion' }, 'registered')
+
+    expect((await entries()).map(entry => entry.LOCATION)).toEqual(['stadion, Weg 1, 10829 Berlin', 'Park', 'Stadion'])
+  })
+
+  it('counts as changed when the fixed location changes', async () => {
+    await seedEvent({ location: 'Stadion' })
+    expect((await entries())[0]!.DTSTAMP).toBe('20260601T080000Z')
+
+    const { id } = await createFixedLocation(db, { name: 'Stadion', address: null, mapsUrl: null })
+    await updateFixedLocation(db, id, { name: 'Stadion', address: 'Weg 1', mapsUrl: null })
+    const { updatedAt } = (await db.query.fixedLocations.findFirst())!
+
+    expect((await entries())[0]!.DTSTAMP).toBe(`${updatedAt.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`)
   })
 })
 

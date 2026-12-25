@@ -155,6 +155,13 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             >{{ ladvTodosLine.text }}</span>
           </AppListRow>
           <AppListRow
+            icon="i-ph-map-pin"
+            title="Orte"
+            description="Auswahl beim Erstellen von Events"
+            to="/admin/orte"
+            class="min-h-16"
+          />
+          <AppListRow
             v-if="isSuperuser"
             icon="i-ph-users"
             title="Mitglieder"

@@ -1,8 +1,10 @@
+import { loadFixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import { formatEventDay, formatEventPeriod } from '~~/shared/utils/events'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import type { NotifyDb } from './service'
 
 interface EventPayloadInput {
   id: number
@@ -26,15 +28,25 @@ export function eventDateFields(event: Pick<EventPayloadInput, 'date' | 'endDate
   }
 }
 
+/** Ort für E-Mails, beim festen Ort mit seinen Angaben. Auch in `event_changed`. */
+export async function eventLocationFields(event: Pick<EventPayloadInput, 'type' | 'location'>, db: NotifyDb) {
+  const fixedLocation = event.location ? (await loadFixedLocationLookup(db))(event) : null
+  return {
+    eventLocation: event.location ?? undefined,
+    eventAddress: fixedLocation?.address ?? undefined,
+    eventMapsUrl: fixedLocation?.mapsUrl ?? undefined,
+  }
+}
+
 /**
  * Standard-Felder, die in fast allen Event-bezogenen Notification-Payloads gleich aussehen.
  */
-export function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string) {
+export async function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: string, db: NotifyDb) {
   return {
     eventName: dbEvent.name,
     eventType: dbEvent.type,
     ...eventDateFields(dbEvent),
-    eventLocation: dbEvent.location ?? undefined,
+    ...await eventLocationFields(dbEvent, db),
     registrationDeadline: formatEventDay(dbEvent.registrationDeadline) ?? undefined,
     eventLink: `${siteUrl}/${encodeEventId(dbEvent.id)}`,
   }

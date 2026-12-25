@@ -29,6 +29,7 @@ TABLE_ORDER=(
   d1_migrations
   users
   events
+  fixed_locations
   auth_tokens
   registrations
   notification_jobs
@@ -68,6 +69,7 @@ DROP_TABLES=(
   notification_jobs
   registrations
   auth_tokens
+  fixed_locations
   events
   users
   d1_migrations

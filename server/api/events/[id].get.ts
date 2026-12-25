@@ -1,5 +1,6 @@
 import { db, schema } from 'hub:db'
 import { asc, eq, sql } from 'drizzle-orm'
+import { loadFixedLocationLookup } from '~~/server/locations'
 import { authorName } from '~~/server/threads/author'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
@@ -8,6 +9,7 @@ import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
 import type { EventDetail, EventPublicDetail, RegistrationDetail } from '~~/shared/types/events'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import { eventLocationDetails } from '~~/shared/utils/locations'
 import { getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
 
 export default defineEventHandler(async (event): Promise<EventDetail | EventPublicDetail> => {
@@ -16,6 +18,7 @@ export default defineEventHandler(async (event): Promise<EventDetail | EventPubl
   const id = requireEventIdParam(event)
   const dbEvent = await loadEventOrThrow(id)
   const sqid = encodeEventId(id)
+  const locationDetails = eventLocationDetails((await loadFixedLocationLookup(db))(dbEvent))
 
   if (!isAuthenticated) {
     if (!getPublicEventTypes().includes(dbEvent.type)) {
@@ -47,6 +50,7 @@ export default defineEventHandler(async (event): Promise<EventDetail | EventPubl
     const { createdBy: _createdBy, ladvData: _ladvData, ...eventFields } = dbEvent
     const result: EventPublicDetail = {
       ...eventFields,
+      ...locationDetails,
       id: sqid,
       ladvData,
       registrationCounts,
@@ -110,6 +114,7 @@ export default defineEventHandler(async (event): Promise<EventDetail | EventPubl
 
   const result: EventDetail = {
     ...dbEvent,
+    ...locationDetails,
     id: sqid,
     ladvData,
     registrations,

@@ -12,12 +12,12 @@ const options = [
   {
     value: 'ladv',
     label: 'Über LADV',
-    description: 'Mitglieder wählen in der App ihre Disziplinen, die Coaches melden sie bei LADV.',
+    description: 'Der Normalfall: Mitglieder wählen in der App ihre Disziplinen, die Coaches melden sie bei LADV.',
   },
   {
     value: 'ladv_external',
     label: 'Direkt beim Veranstalter',
-    description: 'Alle melden sich selbst an, etwa per E-Mail oder Formular. In der App steht nur, wer startet.',
+    description: 'Wenn die Ausschreibung einen anderen Meldeweg nennt, etwa E-Mail oder Formular. Alle melden sich dort selbst an, in der App steht nur, wer startet.',
   },
 ] as const
 </script>

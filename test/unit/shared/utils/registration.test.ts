@@ -83,8 +83,14 @@ describe('reportingInfo', () => {
       title: 'Die Coaches melden dich bei LADV',
       description: 'Du meldest dich nur hier in der App an.',
     })
-    expect(reportingInfo({ ...open, type: 'ladv_external' }, before)).toEqual(SELF)
     expect(reportingInfo({ ...open, type: 'competition' }, before)).toEqual(SELF)
+  })
+
+  it('says that the coaches do not report competitions from LADV with their own registration', () => {
+    expect(reportingInfo({ ...open, type: 'ladv_external' }, before)).toEqual({
+      title: 'Beim Veranstalter selbst anmelden',
+      description: 'Der Wettkampf steht in LADV, die Coaches melden dich hier aber nicht. In der App trägst du nur ein, ob du startest.',
+    })
   })
 
   it('has nothing to say about training and social events', () => {

@@ -57,15 +57,17 @@ async function saveAnswer(status: RegistrationStatus) {
 
 /** „Angemeldet“ klingt, als wäre alles erledigt. Beim Veranstalter ist man es damit noch nicht. */
 function remindOfOrganiser() {
-  const { type, announcementLink } = props.event!
+  const { type, ladvData, announcementLink } = props.event!
   if (!eventTypeCapabilities[type].requiresExternalRegistration) return
+  // Importierte Wettkämpfe haben nur den Link zu LADV.
+  const link = ladvData?.url || announcementLink
   toast.add({
     id: 'organiser-reminder',
     title: 'Auch beim Veranstalter angemeldet?',
     description: 'Das musst du selbst machen, die App meldet dich dort nicht an.',
     duration: 8000,
-    actions: announcementLink
-      ? [{ label: 'Zur Ausschreibung', to: announcementLink, target: '_blank', color: 'neutral', variant: 'outline' }]
+    actions: link
+      ? [{ label: 'Zur Ausschreibung', to: link, target: '_blank', color: 'neutral', variant: 'outline' }]
       : undefined,
   })
 }

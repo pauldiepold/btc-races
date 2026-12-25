@@ -62,7 +62,9 @@ export function reportingInfo(
   if (caps.requiresExternalRegistration) {
     return {
       title: 'Beim Veranstalter selbst anmelden',
-      description: 'Die App macht das nicht für dich. Hier trägst du nur ein, ob du startest.',
+      description: caps.source === 'ladv'
+        ? 'Der Wettkampf steht in LADV, die Coaches melden dich hier aber nicht. In der App trägst du nur ein, ob du startest.'
+        : 'Die App macht das nicht für dich. Hier trägst du nur ein, ob du startest.',
     }
   }
   return null

@@ -1,2 +1,2 @@
 export { renderCalendar } from './feed'
-export { openCalendarSubscription, resetCalendarLink, saveCalendarSelection } from './subscription'
+export { openCalendarSubscription, resetCalendarLink, saveCalendarSettings } from './subscription'

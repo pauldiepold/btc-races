@@ -173,7 +173,7 @@ _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des T
 **Kalender-Abo** — der persönliche Kalender eines Mitglieds, den es über einen geheimen Link in seiner Kalender-App abonniert. Er zeigt Events, ändert aber nichts in der App. Jedes Mitglied hat höchstens eines. Mit dem Ende der Mitgliedschaft wird es leer, nach einer Rückkehr füllt es sich wieder.
 _Avoid_: „Abo“ allein, siehe Flagged ambiguities.
 
-**Kalender-Auswahl** — welche Events einer **Event-Art** ins Kalender-Abo kommen: alle, **Zusagen** und „Vielleicht“, nur Zusagen oder keine.
+**Kalender-Auswahl** — welche Events einer **Event-Art** ins Kalender-Abo kommen: alle, **Zusagen** und „Vielleicht“, nur Zusagen oder keine. Unabhängig davon belegen Zusagen die Zeit als „beschäftigt“, außer das Mitglied schaltet das ab.
 
 ## Installierte App
 

@@ -3,15 +3,16 @@ import type { FetchError } from 'ofetch'
 import type { CalendarSubscription } from '~~/shared/types/calendar'
 import { createAnswerSaver } from '~~/shared/utils/answer-saver'
 import { calendarLink } from '~~/shared/utils/calendar-link'
-import type { CalendarLevel, CalendarSelection } from '~~/shared/utils/calendar-selection'
+import type { CalendarSettings } from '~~/shared/utils/calendar-settings'
 import { linkOrigin } from '~~/shared/utils/link-origin'
-import type { EventCategory } from '~~/shared/utils/registration'
 
 const SUBSCRIPTION_URL = '/api/user/calendar-subscription'
 
+type Key = keyof CalendarSettings
+
 /**
- * Kalender-Abo des Mitglieds: Link und Auswahl. Eine Änderung der Auswahl ist sofort zu sehen und wird
- * je Event-Art für sich gespeichert. Scheitert das, springt nur sie zurück, und `onError` wird gerufen.
+ * Kalender-Abo des Mitglieds: Link und Einstellungen. Eine Änderung ist sofort zu sehen und wird je
+ * Einstellung für sich gespeichert. Scheitert das, springt nur sie zurück, und `onError` wird gerufen.
  * Vor dem Rendern auf `loaded` warten.
  */
 export function useCalendarSubscription({ onError }: { onError: () => void }) {
@@ -22,47 +23,47 @@ export function useCalendarSubscription({ onError }: { onError: () => void }) {
   const origin = linkOrigin(useRequestURL(), useRuntimeConfig().public)
   const link = computed(() => data.value && calendarLink(origin, data.value.token))
 
-  /** Noch nicht bestätigte Auswahl: Sie gilt vor den geladenen Daten. */
-  const pending = reactive(new Map<EventCategory, CalendarLevel>())
-  const selection = computed<CalendarSelection | undefined>(() => data.value && { ...data.value.selection, ...Object.fromEntries(pending) })
+  /** Noch nicht bestätigte Einstellungen: Sie gelten vor den geladenen Daten. */
+  const pending = reactive(new Map<Key, CalendarSettings[Key]>())
+  const settings = computed<CalendarSettings | undefined>(() => data.value && { ...data.value.settings, ...Object.fromEntries(pending) })
 
-  function createLevelSaver(category: EventCategory) {
+  function createSettingSaver(key: Key) {
     let saved = false
 
-    function store(level: CalendarLevel) {
-      if (data.value) data.value = { ...data.value, selection: { ...data.value.selection, [category]: level } }
+    function store(value: CalendarSettings[Key]) {
+      if (data.value) data.value = { ...data.value, settings: { ...data.value.settings, [key]: value } }
     }
 
-    return createAnswerSaver<CalendarLevel>({
-      stored: () => data.value?.selection[category] ?? null,
-      save: async (level) => {
+    return createAnswerSaver<CalendarSettings[Key]>({
+      stored: () => data.value?.settings[key] ?? null,
+      save: async (value) => {
         saved = false
-        await $fetch(SUBSCRIPTION_URL, { method: 'PUT', body: { [category]: level } })
+        await $fetch(SUBSCRIPTION_URL, { method: 'PUT', body: { [key]: value } })
         saved = true
-        store(level)
+        store(value)
       },
-      // Nur nach einem Fehler nötig. Übernommen wird allein diese Event-Art, die anderen speichern vielleicht gerade selbst.
+      // Nur nach einem Fehler nötig. Übernommen wird allein diese Einstellung, die anderen speichern vielleicht gerade selbst.
       reload: async () => {
         if (saved) return true
         try {
-          store((await $fetch<CalendarSubscription>(SUBSCRIPTION_URL)).selection[category])
+          store((await $fetch<CalendarSubscription>(SUBSCRIPTION_URL)).settings[key])
           return true
         }
         catch {
           return false
         }
       },
-      show: level => level === null ? pending.delete(category) : pending.set(category, level),
+      show: value => value === null ? pending.delete(key) : pending.set(key, value),
       onError,
     })
   }
 
-  const savers: Record<EventCategory, ReturnType<typeof createLevelSaver>> = {
-    competition: createLevelSaver('competition'),
-    training: createLevelSaver('training'),
-    social: createLevelSaver('social'),
+  const savers = new Map<Key, ReturnType<typeof createSettingSaver>>()
+
+  function setSetting<K extends Key>(key: K, value: CalendarSettings[K]) {
+    if (!savers.has(key)) savers.set(key, createSettingSaver(key))
+    return savers.get(key)!.choose(value)
   }
-  const setLevel = (category: EventCategory, level: CalendarLevel) => savers[category].choose(level)
 
   /** Neuer Link, der alte ist sofort ungültig. Wirft, wenn es nicht geklappt hat. */
   async function resetLink() {
@@ -70,5 +71,5 @@ export function useCalendarSubscription({ onError }: { onError: () => void }) {
     if (data.value) data.value = { ...data.value, token }
   }
 
-  return { loaded, link, selection, status, refresh, setLevel, resetLink }
+  return { loaded, link, settings, status, refresh, setSetting, resetLink }
 }

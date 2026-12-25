@@ -2,7 +2,7 @@ import { and, asc, eq, gte, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { lastDayColumn } from '~~/server/events/persistence'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { isInCalendar } from '~~/shared/utils/calendar-selection'
+import { isInCalendar } from '~~/shared/utils/calendar-settings'
 import { berlinDay, isEventPast } from '~~/shared/utils/deadlines'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/events'
@@ -90,7 +90,7 @@ function entryDescription(event: CalendarEvent, link: string, now: Date): string
   ].filter(Boolean).join('\n')
 }
 
-function toEntry(event: CalendarEvent, { now, baseUrl }: RenderCalendarOptions): CalendarEntry {
+function toEntry(event: CalendarEvent, blocksTime: boolean, { now, baseUrl }: RenderCalendarOptions): CalendarEntry {
   return {
     // Nicht die Adresse der App: Zieht sie um, stünde sonst jeder Termin doppelt da.
     uid: `event-${event.id}@berlin-track-club.de`,
@@ -99,7 +99,7 @@ function toEntry(event: CalendarEvent, { now, baseUrl }: RenderCalendarOptions):
     location: event.location,
     description: entryDescription(event, `${baseUrl}/${encodeEventId(event.id)}`, now),
     // Abgesagte Events bekommen nicht den Status `CANCELLED`: Manche Apps blenden den Termin dann aus.
-    busy: !event.cancelledAt && !!event.status && isAttending(event.status),
+    busy: blocksTime && !event.cancelledAt && !!event.status && isAttending(event.status),
     changedAt: event.answeredAt && event.answeredAt > event.updatedAt ? event.answeredAt : event.updatedAt,
   }
 }
@@ -110,6 +110,6 @@ export async function renderCalendar(db: AppDb, options: RenderCalendarOptions):
   if (!owner) return null
   const events = owner.isActive ? await loadEvents(db, owner.userId, options.now) : []
   return toICalendar(CALENDAR_NAME, events
-    .filter(event => isInCalendar(owner.selection[eventTypeCapabilities[event.type].category], event.status))
-    .map(event => toEntry(event, options)))
+    .filter(event => isInCalendar(owner.settings[eventTypeCapabilities[event.type].category], event.status))
+    .map(event => toEntry(event, owner.settings.blocksTime, options)))
 }

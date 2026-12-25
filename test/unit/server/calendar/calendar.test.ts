@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { openCalendarSubscription, renderCalendar, resetCalendarLink, saveCalendarSelection } from '~~/server/calendar'
+import { openCalendarSubscription, renderCalendar, resetCalendarLink, saveCalendarSettings } from '~~/server/calendar'
 import type { EventInsert } from '~~/server/events'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
@@ -215,6 +215,19 @@ describe('text of a calendar entry', () => {
       .toEqual(['OPAQUE', 'OPAQUE', 'TRANSPARENT', 'TRANSPARENT', 'TRANSPARENT', 'TRANSPARENT'])
   })
 
+  it('blocks no time at all when the member wants every entry to be free', async () => {
+    await seedEvent({ name: 'zugesagt' }, 'yes')
+    await seedEvent({ name: 'angemeldet', type: 'competition' }, 'registered')
+    await seedEvent({ name: 'offen' })
+    const transparency = async () => (await entries()).map(entry => entry.TRANSP)
+
+    await saveCalendarSettings(db, me, { blocksTime: false })
+    expect(await transparency()).toEqual(['TRANSPARENT', 'TRANSPARENT', 'TRANSPARENT'])
+
+    await saveCalendarSettings(db, me, { blocksTime: true })
+    expect(await transparency()).toEqual(['OPAQUE', 'OPAQUE', 'TRANSPARENT'])
+  })
+
   it('carries the time of the last change to the event or the own answer', async () => {
     await seedEvent({ updatedAt: new Date('2026-06-02T08:00:00Z') })
     const answered = await seedEvent({ updatedAt: new Date('2026-06-02T08:00:00Z') })
@@ -289,16 +302,16 @@ describe('calendar link', () => {
     expect(await render('made-up')).toBeNull()
   })
 
-  it('stops working when it is reset, the new one keeps the selection', async () => {
+  it('stops working when it is reset, the new one keeps the settings', async () => {
     await seedEvent()
-    await saveCalendarSelection(db, me, { social: 'none' })
+    await saveCalendarSettings(db, me, { social: 'none' })
     const { token: old } = await openCalendarSubscription(db, me)
 
-    const { token, selection } = await resetCalendarLink(db, me)
+    const { token, settings } = await resetCalendarLink(db, me)
 
     expect(await render(old)).toBeNull()
     expect(await render(token)).toContain('SUMMARY:Bahntraining')
-    expect(selection).toEqual({ competition: 'attending', training: 'all', social: 'none' })
+    expect(settings).toEqual({ competition: 'attending', training: 'all', social: 'none', blocksTime: true })
   })
 
   it('shows an empty calendar while the membership is inactive and fills up again afterwards', async () => {
@@ -346,7 +359,7 @@ describe('calendar selection', () => {
       ['none', []],
     ] as const)('with "%s" contains %j', async (level, expected) => {
       await seedOneOfEach(type)
-      await saveCalendarSelection(db, me, { [type]: level })
+      await saveCalendarSettings(db, me, { [type]: level })
 
       expect(await titles()).toEqual(expected)
     })
@@ -370,12 +383,12 @@ describe('calendar selection', () => {
 
   it('changes one kind of event without touching the others or the link', async () => {
     const { token } = await openCalendarSubscription(db, me)
-    await saveCalendarSelection(db, me, { training: 'none' })
+    await saveCalendarSettings(db, me, { training: 'none' })
 
-    expect(await saveCalendarSelection(db, me, { competition: 'all' }))
-      .toEqual({ token, selection: { competition: 'all', training: 'none', social: 'all' } })
+    expect(await saveCalendarSettings(db, me, { competition: 'all' }))
+      .toEqual({ token, settings: { competition: 'all', training: 'none', social: 'all', blocksTime: true } })
     expect(await openCalendarSubscription(db, me))
-      .toEqual({ token, selection: { competition: 'all', training: 'none', social: 'all' } })
+      .toEqual({ token, settings: { competition: 'all', training: 'none', social: 'all', blocksTime: true } })
   })
 
   it('ignores what other members answered and never names them', async () => {
@@ -384,7 +397,7 @@ describe('calendar selection', () => {
     await seedRegistration(id, 'registered', other)
     expect(await titles()).toEqual([])
 
-    await saveCalendarSelection(db, me, { competition: 'all' })
+    await saveCalendarSettings(db, me, { competition: 'all' })
     expect(await titles()).toEqual(['Bahntraining'])
     expect(await feed()).not.toMatch(/Frieda|Fremd/)
   })

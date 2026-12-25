@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { hasAppleCalendar, webcalLink } from '~~/shared/utils/calendar-link'
-import { CALENDAR_LEVEL_LABELS, CALENDAR_LEVELS } from '~~/shared/utils/calendar-selection'
+import { CALENDAR_LEVEL_LABELS, CALENDAR_LEVELS } from '~~/shared/utils/calendar-settings'
 import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
 
 definePageMeta({ title: 'Kalender-Abo', layout: 'subpage' })
@@ -49,7 +49,7 @@ const toast = useToast()
 const back = useBackLink({ to: '/profil', label: 'Profil' })
 const id = useId()
 
-const { loaded, link, selection, status, refresh, setLevel, resetLink } = useCalendarSubscription({
+const { loaded, link, settings, status, refresh, setSetting, resetLink } = useCalendarSubscription({
   onError: () => toast.add({ title: 'Das wurde nicht gespeichert. Versuche es noch einmal.', color: 'error' }),
 })
 
@@ -186,9 +186,18 @@ await loaded
               :key="category"
               :title="eventCategoryNouns[category].plural"
               :options="LEVEL_OPTIONS"
-              :model-value="selection?.[category] ?? null"
-              :disabled="!selection"
-              @update:model-value="level => level && setLevel(category, level)"
+              :model-value="settings?.[category] ?? null"
+              :disabled="!settings"
+              @update:model-value="level => level && setSetting(category, level)"
+            />
+            <!-- Bis die Einstellung geladen ist, steht der Schalter gesperrt in der Voreinstellung. -->
+            <AppSwitchRow
+              label="Zusagen als „beschäftigt“ eintragen"
+              description="Alle anderen Termine stehen immer als „frei“ im Kalender."
+              :model-value="settings?.blocksTime ?? true"
+              :disabled="!settings"
+              class="py-3"
+              @update:model-value="on => setSetting('blocksTime', on)"
             />
           </div>
         </section>

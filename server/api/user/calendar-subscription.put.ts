@@ -1,15 +1,17 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { saveCalendarSelection } from '~~/server/calendar'
+import { saveCalendarSettings } from '~~/server/calendar'
 import { parseBody } from '~~/server/utils/parse-body'
-import { CALENDAR_LEVELS } from '~~/shared/utils/calendar-selection'
-import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
+import { CALENDAR_LEVELS } from '~~/shared/utils/calendar-settings'
 
-/** Nur die geänderten Event-Arten. */
-const bodySchema = z.partialRecord(z.enum(EVENT_CATEGORIES), z.enum(CALENDAR_LEVELS))
-  .refine(selection => Object.keys(selection).length > 0, 'Keine Auswahl angegeben')
+const level = z.enum(CALENDAR_LEVELS)
+
+/** Nur die geänderten Einstellungen. */
+const bodySchema = z.object({ competition: level, training: level, social: level, blocksTime: z.boolean() })
+  .partial()
+  .refine(settings => Object.keys(settings).length > 0, 'Keine Einstellung angegeben')
 
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event)
-  return saveCalendarSelection(db, user.id, await parseBody(event, bodySchema))
+  return saveCalendarSettings(db, user.id, await parseBody(event, bodySchema))
 })

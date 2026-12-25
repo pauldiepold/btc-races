@@ -1,0 +1,1 @@
+ALTER TABLE `calendar_subscriptions` ADD `blocks_time` integer DEFAULT true NOT NULL;

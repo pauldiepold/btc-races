@@ -6,6 +6,8 @@
  *
  * Bei wenig Höhe (Querformat, offene Tastatur) werden Bahnen und Zeichen kleiner. Ihre Maße
  * stehen deshalb in `em` und hängen an der Schriftgröße der Fläche, 1 em sind sonst 16 px.
+ *
+ * Die Offline-Seite (`app/service-worker/offline-page.ts`) ist eine Kopie davon: Änderungen dort nachziehen.
  */
 const props = defineProps<{
   title: string

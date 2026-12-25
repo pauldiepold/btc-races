@@ -227,3 +227,14 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 }, t => [
   unique().on(t.userId, t.endpoint),
 ])
+
+// Kalender-Abo: höchstens eine Zeile je Mitglied, angelegt beim ersten Öffnen der Seite.
+// Die Voreinstellung der Kalender-Auswahl steht in `shared/utils/calendar-selection.ts`.
+export const calendarSubscriptions = sqliteTable('calendar_subscriptions', {
+  userId: integer({ mode: 'number' }).primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  token: text().notNull().unique(), // im Klartext, weil die Seite den Link wieder braucht
+  competition: text().notNull().$type<import('~~/shared/utils/calendar-selection').CalendarLevel>(),
+  training: text().notNull().$type<import('~~/shared/utils/calendar-selection').CalendarLevel>(),
+  social: text().notNull().$type<import('~~/shared/utils/calendar-selection').CalendarLevel>(),
+  ...timestamps(),
+})

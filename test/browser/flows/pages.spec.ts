@@ -20,6 +20,7 @@ const PAGES: Partial<Record<Visitor, [path: string, heading: string | RegExp][]>
     ['/anmeldungen', 'Meine Anmeldungen'],
     ['/profil', 'Profil'],
     ['/profil/benachrichtigungen', 'Benachrichtigungen'],
+    ['/profil/kalender', 'Kalender-Abo'],
   ],
   admin: [
     [eventPath('ladv'), EVENTS.ladv.name],

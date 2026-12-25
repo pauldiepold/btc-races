@@ -105,6 +105,13 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           class="min-h-16"
         />
         <AppListRow
+          icon="i-ph-calendar-plus"
+          title="Kalender-Abo"
+          description="Events in deiner Kalender-App"
+          to="/profil/kalender"
+          class="min-h-16"
+        />
+        <AppListRow
           icon="i-ph-sun"
           title="Darstellung"
           class="min-h-14"

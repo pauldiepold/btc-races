@@ -21,7 +21,7 @@ const intro = `${emailGreeting(firstName)} hier sind die Infos zu deinem Wettkam
 <template>
   <EmailLayout
     image="termin"
-    title="In zwei Tagen geht’s los"
+    title="Bald geht’s los"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

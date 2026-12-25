@@ -8,7 +8,3 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
-
-export function todayIsoDate(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10)
-}

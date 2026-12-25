@@ -3,7 +3,7 @@ import type { EventDetail } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
 import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
 import { eventMenuItems } from '~~/shared/utils/event-menu'
-import { isEventPublicDetail } from '~~/shared/utils/events'
+import { isEventDetail } from '~~/shared/utils/events'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event bearbeiten', layout: 'subpage', mobileNav: false })
@@ -36,7 +36,7 @@ const loadFailed = computed(() => status.value === 'error' && error.value?.statu
 
 /** Ob man das Event bearbeiten darf. Ist die Session abgelaufen, kommt es ohne Ersteller an. */
 function canEdit(event: NonNullable<typeof loadedEvent.value>): event is EventDetail {
-  return !isEventPublicDetail(event) && eventMenuItems(event, user.value).includes('edit')
+  return isEventDetail(event) && eventMenuItems(event, user.value).includes('edit')
 }
 
 /** Gespeicherter Stand, von dem das Formular ausgeht. `null`, solange er fehlt oder man ihn nicht ändern darf. */

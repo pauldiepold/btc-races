@@ -7,6 +7,8 @@ export type EventTypeCapabilities = {
   /** Event-Art (Glossar) — fasst mehrere Event-Typen für Anzeige und Filter zusammen (z. B. ladv + competition → competition). */
   category: EventCategory
   isPubliclyVisible: boolean
+  /** Der Ort darf in die Link-Vorschau, die jeder abrufen kann. Bei Socials kann er eine Privatadresse sein. */
+  isLocationPublic: boolean
   hasCompetitionMetadata: boolean
   hasWishDisciplines: boolean
   hasLadvStandManagement: boolean
@@ -29,6 +31,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     source: 'ladv',
     category: 'competition',
     isPubliclyVisible: true,
+    isLocationPublic: true,
     hasCompetitionMetadata: true,
     hasWishDisciplines: true,
     hasLadvStandManagement: true,
@@ -50,6 +53,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     source: 'ladv',
     category: 'competition',
     isPubliclyVisible: true,
+    isLocationPublic: true,
     hasCompetitionMetadata: true,
     hasWishDisciplines: false,
     hasLadvStandManagement: false,
@@ -72,6 +76,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     source: 'manual',
     category: 'competition',
     isPubliclyVisible: true,
+    isLocationPublic: true,
     hasCompetitionMetadata: true,
     hasWishDisciplines: false,
     hasLadvStandManagement: false,
@@ -94,6 +99,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     source: 'manual',
     category: 'training',
     isPubliclyVisible: false,
+    isLocationPublic: true,
     hasCompetitionMetadata: false,
     hasWishDisciplines: false,
     hasLadvStandManagement: false,
@@ -116,6 +122,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     source: 'manual',
     category: 'social',
     isPubliclyVisible: false,
+    isLocationPublic: false,
     hasCompetitionMetadata: false,
     hasWishDisciplines: false,
     hasLadvStandManagement: false,

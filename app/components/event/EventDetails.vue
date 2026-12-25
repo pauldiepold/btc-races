@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { EventResponse } from '~~/shared/types/events'
+import type { ViewableEvent } from '~~/shared/types/events'
 import { competitionsByDiscipline } from '~~/shared/utils/discipline-selection'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvAttachmentHref } from '~~/shared/utils/ladv'
 
 /** Abschnitt „Details“: alles aus der Ausschreibung und wer das Event angelegt hat. */
-const props = defineProps<{ event: EventResponse }>()
+const props = defineProps<{ event: ViewableEvent }>()
 
 const headingId = useId()
 

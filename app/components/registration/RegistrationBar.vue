@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventResponse } from '~~/shared/types/events'
+import type { ViewableEvent } from '~~/shared/types/events'
 import { createAnswerSaver } from '~~/shared/utils/answer-saver'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { isEventPublicDetail } from '~~/shared/utils/events'
@@ -14,7 +14,7 @@ import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
  */
 const props = defineProps<{
   /** `null`, solange das Event lädt. */
-  event: EventResponse | null
+  event: ViewableEvent | null
   /** Aus `useToday`, für Meldeschluss und vergangene Events */
   today: Date
   /** Lädt das Event neu; `false`, wenn das nicht ging. */

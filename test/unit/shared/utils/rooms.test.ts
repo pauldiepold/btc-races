@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventCategoryLabels } from '~~/app/utils/event'
-import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
+import { EVENT_CATEGORIES, eventCategoryLabels } from '~~/shared/utils/registration'
 import { isAnnouncementRoom, ROOMS } from '~~/shared/utils/rooms'
 
 describe('ROOMS', () => {

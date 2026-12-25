@@ -1,4 +1,4 @@
-import type { EventPublicDetail, EventResponse } from '../types/events'
+import type { EventDetail, EventPublicDetail, EventResponse } from '../types/events'
 import { dayRangeLabel } from './calendar-day'
 import type { EventDays } from './event-days'
 import { getEventTypeLabel } from './registration'
@@ -82,6 +82,11 @@ export function isEventPublicDetail(e: EventResponse): e is EventPublicDetail {
   return 'registrationCounts' in e
 }
 
+/** Das ganze Event, wie es Mitglieder sehen. */
+export function isEventDetail(e: EventResponse): e is EventDetail {
+  return 'registrations' in e
+}
+
 export function generateEventOgDescription(event: EventResponse | undefined): string {
   if (!event) return 'Wettkampf – Berlin Track Club'
 
@@ -92,7 +97,7 @@ export function generateEventOgDescription(event: EventResponse | undefined): st
 
   if (event.location) parts.push(event.location)
 
-  const excerpt = excerptForOg(event.description)
+  const excerpt = 'description' in event ? excerptForOg(event.description) : null
   if (excerpt) parts.push(excerpt)
 
   if (parts.length > 0) return parts.join(' · ')

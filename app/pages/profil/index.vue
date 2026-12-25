@@ -111,6 +111,14 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           to="/profil/kalender"
           class="min-h-16"
         />
+        <!-- Der Server kennt die installierte App nicht. Dort blendet das CSS die Zeile vom ersten Bild an aus. -->
+        <AppListRow
+          v-if="!isInstalledPwa"
+          icon="i-ph-device-mobile"
+          title="App installieren"
+          to="/installieren"
+          class="min-h-14 [@media(display-mode:standalone)]:hidden"
+        />
         <AppListRow
           icon="i-ph-sun"
           title="Darstellung"
@@ -120,14 +128,6 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             <AppColorModeSelect />
           </template>
         </AppListRow>
-        <!-- Der Server kennt die installierte App nicht. Dort blendet das CSS die Zeile vom ersten Bild an aus. -->
-        <AppListRow
-          v-if="!isInstalledPwa"
-          icon="i-ph-device-mobile"
-          title="App installieren"
-          to="/installieren"
-          class="min-h-14 [@media(display-mode:standalone)]:hidden"
-        />
       </section>
 
       <section

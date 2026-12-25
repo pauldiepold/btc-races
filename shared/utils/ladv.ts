@@ -1,4 +1,5 @@
-import type { LadvAusschreibung } from '../types/ladv'
+import type { EventLadvData, LadvAusschreibung } from '../types/ladv'
+import { isRunningDiscipline } from './ladv-labels'
 
 export type LadvDiff = Partial<{
   name: string
@@ -67,8 +68,8 @@ export function ladvAttachmentHref(url: string): string {
   }
 }
 
-/** Straße und Gelände: Läufe (`S…`, auch Cross, Trail und Berglauf), Gehen (`GS…`), Rollstuhl (`BS…`). */
-const OFF_TRACK_DISCIPLINE = /^(S|GS|BS)/
+/** Straße und Gelände: Läufe (`S…`, auch Cross, Trail und Berglauf), Gehen (`GS…`), Rollstuhl (`BS…`), Marathonstaffel. */
+const OFF_TRACK_DISCIPLINE = /^(S|GS|BS|XMARS)/
 
 /**
  * Untergrund einer Ausschreibung. Es entscheiden die Disziplinen: Die Kategorie `bahn` setzen viele
@@ -76,10 +77,19 @@ const OFF_TRACK_DISCIPLINE = /^(S|GS|BS)/
  * heraus, das setzt der Coach von Hand, auch bei Cross.
  */
 export function ladvRaceType({ wettbewerbe, kategorien }: LadvAusschreibung): 'track' | 'road' {
-  const isTrack = wettbewerbe.length
+  const isTrack = wettbewerbe?.length
     ? !wettbewerbe.some(w => OFF_TRACK_DISCIPLINE.test(w.disziplinNew))
     : kategorien.includes('bahn') || kategorien.includes('halle')
   return isTrack ? 'track' : 'road'
+}
+
+/** Die Eventseite zeigt nur Läufe. Der Untergrund braucht alle Disziplinen und wird deshalb vorher bestimmt. */
+export function toEventLadvData(raw: LadvAusschreibung): EventLadvData {
+  return {
+    ...raw,
+    raceType: ladvRaceType(raw),
+    wettbewerbe: (raw.wettbewerbe ?? []).filter(w => isRunningDiscipline(w.disziplinNew)),
+  }
 }
 
 /** Leerraum am Rand zählt nicht: Das Formular schneidet ihn ab, „Übernehmen“ bliebe sonst ohne Wirkung. */
@@ -106,7 +116,7 @@ export function detectLadvDiff(
     registrationDeadline: string | null
     raceType: string | null
   },
-  ladvData: LadvAusschreibung,
+  ladvData: EventLadvData,
 ): LadvDiff {
   const diff: LadvDiff = {}
 
@@ -126,8 +136,7 @@ export function detectLadvDiff(
   const ladvDeadline = timestampToDate(ladvData.meldDatum)
   if ((event.registrationDeadline?.slice(0, 10) ?? null) !== ladvDeadline) diff.registrationDeadline = ladvDeadline
 
-  const raceType = ladvRaceType(ladvData)
-  if (event.raceType !== raceType) diff.raceType = raceType
+  if (event.raceType !== ladvData.raceType) diff.raceType = ladvData.raceType
 
   return diff
 }

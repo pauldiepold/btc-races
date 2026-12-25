@@ -78,6 +78,7 @@ describe('normalizeLadvData', () => {
       expect(raceType(['SCR', 'SCRL'])).toBe('road')
       expect(raceType(['GS10'])).toBe('road')
       expect(raceType(['BS10K'])).toBe('road')
+      expect(raceType(['XMARS'])).toBe('road')
     })
 
     it('is "road" as soon as one discipline is off the track, whatever the category says', () => {

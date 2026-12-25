@@ -4,6 +4,7 @@ import { isSamePath } from '~~/shared/utils/back-link'
 import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
 import { eventMenuItems } from '~~/shared/utils/event-menu'
 import { isEventDetail } from '~~/shared/utils/events'
+import { isEventLinkPreview } from '~~/shared/utils/link-preview'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event bearbeiten', layout: 'subpage', mobileNav: false })
@@ -63,7 +64,8 @@ onMounted(() => {
   if (fromCache) reload()
 
   // Erst im Browser: Eine Weiterleitung vom Server verlöre die Meldung.
-  watch(() => !!loadedEvent.value && !event.value, (blocked) => {
+  // Kommt nur die Link-Vorschau, fehlt die Session, und `lost-session.client.ts` führt zum Login.
+  watch(() => !!loadedEvent.value && !isEventLinkPreview(loadedEvent.value) && !event.value, (blocked) => {
     if (!blocked) return
     toast.add({ title: 'Nur Admins oder wer das Event erstellt hat, können es bearbeiten.', color: 'error' })
     leaveForEvent()

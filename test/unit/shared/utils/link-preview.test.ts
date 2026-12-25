@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from '~~/shared/types/db'
 import type { EventDetail, EventPublicDetail } from '~~/shared/types/events'
-import { generateEventOgDescription } from '~~/shared/utils/events'
+import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/events'
 import { eventLinkPreview, eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/link-preview'
 
 /** Event mit allem, was intern bleiben muss. */
@@ -72,12 +72,14 @@ describe('eventLinkPreview', () => {
   })
 })
 
-describe('isEventLinkPreview', () => {
-  it('tells the preview from what guests and members see of an event', () => {
+describe('isEventLinkPreview and isEventDetail', () => {
+  it('tell the preview, the public view and the member view apart', () => {
     const event = { ...storedEvent(), id: 'abc', ladvData: null, locationAddress: null, locationMapsUrl: null }
-    expect(isEventLinkPreview(eventLinkPreview(storedEvent(), 'abc'))).toBe(true)
-    expect(isEventLinkPreview({ ...event, registrationCounts: {} } satisfies EventPublicDetail)).toBe(false)
-    expect(isEventLinkPreview({ ...event, registrations: [], createdByName: null } satisfies EventDetail)).toBe(false)
+    const preview = eventLinkPreview(storedEvent(), 'abc')
+    const publicView: EventPublicDetail = { ...event, registrationCounts: {} }
+    const memberView: EventDetail = { ...event, registrations: [], createdByName: null }
+    expect([preview, publicView, memberView].map(isEventLinkPreview)).toEqual([true, false, false])
+    expect([preview, publicView, memberView].map(isEventDetail)).toEqual([false, false, true])
   })
 })
 
@@ -126,5 +128,9 @@ describe('description of an internal event', () => {
 
   it('names only the day of a social', () => {
     expect(generateEventOgDescription(eventLinkPreview(storedEvent({ type: 'social' }), 'abc'))).toBe('24.01.2027')
+    const memberView: EventDetail = {
+      ...storedEvent({ type: 'social', description: null }), id: 'abc', ladvData: null, locationAddress: null, locationMapsUrl: null, registrations: [], createdByName: null,
+    }
+    expect(generateEventOgDescription(memberView)).toBe('24.01.2027')
   })
 })

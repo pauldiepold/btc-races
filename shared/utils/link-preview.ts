@@ -1,20 +1,19 @@
 /** Link-Vorschau eines Events (GLOSSARY.md): was Gäste von internen Events erfahren und was im Bild steht. */
 
-import type { Event } from '../types/db'
 import type { EventLinkPreview, EventResponse } from '../types/events'
 import { atNoon, weekdayLabel } from './calendar-day'
 import { eventTypeCapabilities } from './event-types/capabilities'
-import { formatEventDate, formatEventPeriod } from './events'
+import { formatEventDate, formatEventPeriod, publicLocation } from './events'
 import { eventCategoryLabels } from './registration'
 
-type PreviewSource = Pick<Event, 'type' | 'name' | 'date' | 'endDate' | 'cancelledAt'> & { location?: string | null }
+type PreviewSource = Pick<EventLinkPreview, 'type' | 'name' | 'date' | 'endDate' | 'cancelledAt' | 'location'>
 
 /**
  * Alles, was Gäste von einem internen Event bekommen. Jedes Feld steht hier einzeln: So wird eine neue
  * Spalte am Event nie versehentlich öffentlich.
  */
 export function eventLinkPreview(event: PreviewSource, id: string): EventLinkPreview {
-  const { type, name, date, endDate, cancelledAt, location } = event
+  const { type, name, date, endDate, cancelledAt } = event
   return {
     id,
     type,
@@ -22,7 +21,7 @@ export function eventLinkPreview(event: PreviewSource, id: string): EventLinkPre
     date,
     endDate,
     cancelledAt,
-    ...(eventTypeCapabilities[type].isLocationPublic && { location: location ?? null }),
+    ...publicLocation(event),
   }
 }
 
@@ -42,10 +41,10 @@ export type EventPreviewImage = {
 }
 
 export function eventPreviewImage(event: PreviewSource): EventPreviewImage {
-  const { category, isLocationPublic } = eventTypeCapabilities[event.type]
+  const { category } = eventTypeCapabilities[event.type]
   const cancelled = !!event.cancelledAt
   const day = previewDay(event)
-  const place = isLocationPublic && event.location?.trim()
+  const place = publicLocation(event).location?.trim()
   return {
     label: cancelled ? 'Abgesagt' : eventCategoryLabels[category],
     cancelled,

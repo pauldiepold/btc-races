@@ -21,7 +21,7 @@ const { loaded, event: response, status, error, refresh, reload, reloadAfterChan
 await loaded
 
 /** Gast bei einem internen Event: Es gibt nur die Angaben für die Link-Vorschau, die Seite führt zum Login. */
-const isInternal = computed(() => !!response.value && isEventLinkPreview(response.value))
+const needsLogin = computed(() => !!response.value && isEventLinkPreview(response.value))
 const event = computed(() => response.value && !isEventLinkPreview(response.value) ? response.value : null)
 const basics = computed(() => event.value ?? preview)
 
@@ -31,7 +31,7 @@ const pageTitle = computed(() => {
 })
 useHead(() => ({
   title: pageTitle.value,
-  meta: isInternal.value ? [{ name: 'robots', content: 'noindex' }] : [],
+  meta: needsLogin.value ? [{ name: 'robots', content: 'noindex' }] : [],
 }))
 
 useSeoMeta({
@@ -49,20 +49,20 @@ useSeoMeta({
 })
 
 // Ersetzt das Standardbild aus `app.vue`. Ohne Event (404) bleibt es dabei.
-if (response.value) defineOgImage('Event', eventPreviewImage(response.value), OG_IMAGE_SIZES)
+const pictured = response.value ?? preview
+if (pictured) defineOgImage('Event', eventPreviewImage(pictured), OG_IMAGE_SIZES)
 
 // Datumsblatt und Fristen stimmen auch, wenn die Seite über Mitternacht offen bleibt.
 const today = useToday()
 
 // `idle`: Mit Startwert beginnt das Laden erst beim Einhängen der Seite.
-// Bei internen Events bleiben die Platzhalter stehen, bis der Login da ist.
-const isLoading = computed(() => isInternal.value || (!event.value && (status.value === 'pending' || status.value === 'idle')))
+const isLoading = computed(() => !response.value && (status.value === 'pending' || status.value === 'idle'))
 // Bei 404 geht es zurück zur Eventliste.
 const loadFailed = computed(() => !event.value && !!error.value && error.value.statusCode !== 404)
 
 // Kein Platzhalter für die Leiste, wenn schon die Eventliste weiß, dass keine kommt.
 const showBar = computed(() =>
-  !!event.value || (isLoading.value && !isInternal.value && !(basics.value && isRegistrationLocked(basics.value, today.value))),
+  !!event.value || (isLoading.value && !(basics.value && isRegistrationLocked(basics.value, today.value))),
 )
 const hasRegistrationSheet = computed(() =>
   !!event.value && eventTypeCapabilities[event.value.type].hasWishDisciplines,
@@ -79,8 +79,8 @@ const { session, loggedIn } = useUserSession()
 // führte Zurück vom Login wieder hierher und damit zum Login. Endet die Session eines Mitglieds, führt
 // `lost-session.client.ts` zum Login; hier leitete die Startseite es sofort zurück.
 onMounted(() => {
-  watch(() => isInternal.value && !loggedIn.value, (needsLogin) => {
-    if (needsLogin) navigateTo(loginPath(route), { replace: true })
+  watch(() => needsLogin.value && !loggedIn.value, (leave) => {
+    if (leave) navigateTo(loginPath(route), { replace: true })
   }, { immediate: true })
 })
 const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
@@ -179,7 +179,7 @@ function shareEvent() {
         />
       </template>
       <div
-        v-else-if="isLoading"
+        v-else-if="isLoading || needsLogin"
         class="px-4 pt-2"
       >
         <USkeleton class="h-[22px] w-40" />
@@ -194,7 +194,7 @@ function shareEvent() {
       </div>
 
       <EventDetailSkeleton
-        v-if="isLoading && !isInternal"
+        v-if="isLoading"
         :show-comments="loggedIn"
       />
 

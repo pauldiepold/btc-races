@@ -1,6 +1,7 @@
 import type { EventDetail, EventPublicDetail, EventResponse } from '../types/events'
 import { dayRangeLabel } from './calendar-day'
 import type { EventDays } from './event-days'
+import { eventTypeCapabilities } from './event-types/capabilities'
 import { getEventTypeLabel } from './registration'
 
 const OG_EXCERPT_MAX = 160
@@ -87,6 +88,11 @@ export function isEventDetail(e: EventResponse): e is EventDetail {
   return 'registrations' in e
 }
 
+/** Der Ort, soweit ihn die Link-Vorschau zeigen darf. Ohne Eintrag, wo er intern bleibt. */
+export function publicLocation({ type, location }: Pick<EventResponse, 'type' | 'location'>): { location?: string | null } {
+  return eventTypeCapabilities[type].isLocationPublic ? { location: location ?? null } : {}
+}
+
 export function generateEventOgDescription(event: EventResponse | undefined): string {
   if (!event) return 'Wettkampf – Berlin Track Club'
 
@@ -95,7 +101,8 @@ export function generateEventOgDescription(event: EventResponse | undefined): st
   const dateStr = formatEventDays(event)
   if (dateStr) parts.push(dateStr)
 
-  if (event.location) parts.push(event.location)
+  const { location } = publicLocation(event)
+  if (location) parts.push(location)
 
   const excerpt = 'description' in event ? excerptForOg(event.description) : null
   if (excerpt) parts.push(excerpt)

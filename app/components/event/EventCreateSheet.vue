@@ -4,8 +4,8 @@ const open = ref(false)
 
 const options = [
   { title: 'Training', description: 'Trainingstermin erstellen', icon: eventTypeIcons['training']!, to: '/events/neu?type=training' },
-  { title: 'Wettkampf aus LADV', description: 'Ausschreibung aus der LADV-Datenbank importieren', icon: 'i-ph-download-simple', to: '/events/ladv-importieren' },
-  { title: 'Wettkampf', description: 'Wettkampf manuell anlegen', icon: eventTypeIcons['competition']!, to: '/events/neu?type=competition' },
+  { title: 'Wettkampf aus LADV', description: 'Ausschreibung per Link importieren. Meist melden die Coaches bei LADV.', icon: 'i-ph-download-simple', to: '/events/ladv-importieren' },
+  { title: 'Anderer Wettkampf', description: 'Nicht in LADV. Alle melden sich selbst beim Veranstalter an.', icon: eventTypeIcons['competition']!, to: '/events/neu?type=competition' },
   { title: 'Social', description: 'Gemeinschaftsevent anlegen', icon: eventTypeIcons['social']!, to: '/events/neu?type=social' },
 ]
 </script>

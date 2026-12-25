@@ -12,7 +12,7 @@ const options = [
   {
     value: 'ladv',
     label: 'Über LADV',
-    description: 'Mitglieder wählen in der App ihre Disziplinen, der Coach meldet sie in LADV.',
+    description: 'Mitglieder wählen in der App ihre Disziplinen, die Coaches melden sie bei LADV.',
   },
   {
     value: 'ladv_external',

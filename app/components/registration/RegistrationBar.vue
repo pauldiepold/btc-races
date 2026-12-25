@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EventResponse } from '~~/shared/types/events'
 import { createAnswerSaver } from '~~/shared/utils/answer-saver'
+import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { isEventPublicDetail } from '~~/shared/utils/events'
 import { isCommitment, type RegistrationStatus } from '~~/shared/utils/registration'
 import { registrationBarState, type RegistrationBarAction } from '~~/shared/utils/registration-bar'
@@ -43,13 +44,30 @@ async function saveAnswer(status: RegistrationStatus) {
   const id = ownRegistration.value?.id ?? createdId
   if (id !== null) {
     await $fetch(`/api/registrations/${id}`, { method: 'PATCH', body: { status } })
-    return
   }
-  const created = await $fetch<{ id: number }>(`/api/events/${props.event!.id}/registrations`, {
-    method: 'POST',
-    body: { status },
+  else {
+    const created = await $fetch<{ id: number }>(`/api/events/${props.event!.id}/registrations`, {
+      method: 'POST',
+      body: { status },
+    })
+    createdId = created.id
+  }
+  if (status === 'registered') remindOfOrganiser()
+}
+
+/** „Angemeldet“ klingt, als wäre alles erledigt. Beim Veranstalter ist man es damit noch nicht. */
+function remindOfOrganiser() {
+  const { type, announcementLink } = props.event!
+  if (!eventTypeCapabilities[type].requiresExternalRegistration) return
+  toast.add({
+    id: 'organiser-reminder',
+    title: 'Auch beim Veranstalter angemeldet?',
+    description: 'Das musst du selbst machen, die App meldet dich dort nicht an.',
+    duration: 8000,
+    actions: announcementLink
+      ? [{ label: 'Zur Ausschreibung', to: announcementLink, target: '_blank', color: 'neutral', variant: 'outline' }]
+      : undefined,
   })
-  createdId = created.id
 }
 
 const saver = createAnswerSaver<RegistrationStatus>({

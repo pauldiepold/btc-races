@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  externalReportingHint,
   isAttending,
   isCommitment,
   ladvReportLabel,
   registrationHint,
   registrationIssue,
+  reportingInfo,
   unregisterWarning,
 } from '~~/shared/utils/registration'
 
@@ -15,6 +15,7 @@ const before = new Date('2026-05-10T20:00:00Z')
 const after = new Date('2026-05-11T08:00:00Z')
 
 const EXPIRED = 'Die Meldefrist ist abgelaufen. Du kannst dich danach nicht wieder anmelden.'
+const COACHES = 'Die Coaches melden dich bei LADV. Du bekommst Bescheid, sobald das erledigt ist.'
 const REPORTED = 'Du bist schon bei LADV gemeldet. Die Coaches werden informiert.'
 
 describe('isAttending', () => {
@@ -70,16 +71,35 @@ describe('unregisterWarning', () => {
   })
 })
 
-describe('externalReportingHint', () => {
+describe('reportingInfo', () => {
+  const open = { ...event, date: '2026-05-20', endDate: null, cancelledAt: null }
+  const SELF = {
+    title: 'Beim Veranstalter selbst anmelden',
+    description: 'Die App macht das nicht für dich. Hier trägst du nur ein, ob du startest.',
+  }
+
   it('tells who reports members to the organiser of a competition', () => {
-    expect(externalReportingHint('ladv')).toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
-    expect(externalReportingHint('ladv_external')).toBe('Du meldest dich eigenständig beim Veranstalter an.')
-    expect(externalReportingHint('competition')).toBe('Du meldest dich eigenständig beim Veranstalter an.')
+    expect(reportingInfo(open, before)).toEqual({
+      title: 'Die Coaches melden dich bei LADV',
+      description: 'Du meldest dich nur hier in der App an.',
+    })
+    expect(reportingInfo({ ...open, type: 'ladv_external' }, before)).toEqual(SELF)
+    expect(reportingInfo({ ...open, type: 'competition' }, before)).toEqual(SELF)
   })
 
   it('has nothing to say about training and social events', () => {
-    expect(externalReportingHint('training')).toBeNull()
-    expect(externalReportingHint('social')).toBeNull()
+    expect(reportingInfo({ ...open, type: 'training' }, before)).toBeNull()
+    expect(reportingInfo({ ...open, type: 'social' }, before)).toBeNull()
+  })
+
+  it('stays quiet once members can no longer register in the app', () => {
+    expect(reportingInfo(open, after)).toBeNull()
+    expect(reportingInfo({ ...open, cancelledAt: '2026-05-01T10:00:00Z' }, before)).toBeNull()
+    expect(reportingInfo({ ...open, type: 'competition' }, new Date('2026-05-22T08:00:00Z'))).toBeNull()
+  })
+
+  it('keeps reminding members to register themselves after a deadline the app does not enforce', () => {
+    expect(reportingInfo({ ...open, type: 'competition' }, after)).toEqual(SELF)
   })
 })
 
@@ -113,9 +133,9 @@ describe('registrationHint', () => {
   const open = { type: 'ladv', isRegistered: false, deadlineLocked: false, ladvDisciplines: null } as const
 
   it('explains that the coaches report to LADV', () => {
-    expect(registrationHint(open)).toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+    expect(registrationHint(open)).toBe(COACHES)
     expect(registrationHint({ ...open, isRegistered: true, ladvDisciplines: [] }))
-      .toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+      .toBe(COACHES)
   })
 
   it('tells registered members that the coaches hear about changes once they are reported', () => {
@@ -125,7 +145,7 @@ describe('registrationHint', () => {
 
   it('does not call members reported who have unregistered', () => {
     expect(registrationHint({ ...open, ladvDisciplines: reported }))
-      .toBe('Die Meldung bei LADV erfolgt durch die Coaches.')
+      .toBe(COACHES)
   })
 
   it('names what is left to do after the deadline', () => {

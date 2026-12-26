@@ -21,7 +21,7 @@ async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
     membershipStatus: 'active',
     role,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 function selfActor(userId: number): ThreadActor {

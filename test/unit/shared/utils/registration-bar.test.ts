@@ -7,12 +7,13 @@ const now = new Date('2026-05-11T10:00:00Z')
 const ladvEvent = {
   type: 'ladv',
   date: '2026-05-30',
+  endDate: null,
   cancelledAt: null,
   registrationDeadline: '2026-05-16',
 } as const
 const expired = { ...ladvEvent, registrationDeadline: '2026-05-10' } as const
 const selfReport = { ...ladvEvent, type: 'competition' } as const
-const training = { type: 'training', date: '2026-05-30', cancelledAt: null, registrationDeadline: null } as const
+const training = { type: 'training', date: '2026-05-30', endDate: null, cancelledAt: null, registrationDeadline: null } as const
 
 const member = { hasLadvStartpass: true }
 const withoutStartpass = { hasLadvStartpass: false }

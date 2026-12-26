@@ -35,7 +35,7 @@ async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 type SeedEventOpts = {
@@ -64,7 +64,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
     priority: opts.priority ?? null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedRegisteredAttendee(eventId: number): Promise<number> {
@@ -117,7 +117,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
     await applyEventPatch(eventId, { location: 'Potsdam' }, selfActor(ownerId), { db })
 
     const [job] = await loadNotificationJobs(testDb)
-    expect(job.payload).toMatchObject({ eventLocation: 'Potsdam', eventAddress: 'Weg 1' })
+    expect(job!.payload).toMatchObject({ eventLocation: 'Potsdam', eventAddress: 'Weg 1' })
   })
 
   it('Core-Field-Change (location) → event_changed', async () => {
@@ -129,7 +129,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0].type).toBe('event_changed')
+    expect(jobs[0]!.type).toBe('event_changed')
   })
 
   it('Nicht-Core-Change (description) → keine Notification', async () => {

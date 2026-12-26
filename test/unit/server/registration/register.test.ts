@@ -39,7 +39,7 @@ async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
     membershipStatus: opts.membershipStatus ?? 'active',
     hasLadvStartpass: opts.hasLadvStartpass ?? 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 type SeedEventOpts = {
@@ -59,7 +59,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
     cancelledAt: opts.cancelled ? new Date() : null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function loadRegistration(id: number) {
@@ -220,7 +220,7 @@ describe('registerMember — Reaktivierung', () => {
       { db },
     )
 
-    expect(result.id).toBe(pre.id)
+    expect(result.id).toBe(pre!.id)
     expect(result.reactivated).toBe(true)
 
     const reg = await loadRegistration(result.id)
@@ -251,7 +251,7 @@ describe('registerMember — Reaktivierung', () => {
       { db },
     )
 
-    expect(result.id).toBe(pre.id)
+    expect(result.id).toBe(pre!.id)
     expect(result.reactivated).toBe(true)
     const reg = await loadRegistration(result.id)
     expect(reg?.status).toBe('registered')

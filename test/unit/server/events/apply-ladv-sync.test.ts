@@ -8,7 +8,7 @@ import {
 import { updateEvent } from '~~/server/events/persistence'
 import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
-import { detectLadvDiff } from '~~/shared/utils/ladv'
+import { detectLadvDiff, toEventLadvData } from '~~/shared/utils/ladv'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 
@@ -34,7 +34,7 @@ async function seedUser(opts: { suffix?: string } = {}): Promise<number> {
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedRegisteredAttendee(eventId: number): Promise<number> {
@@ -216,7 +216,7 @@ describe('applyLadvSync — start time', () => {
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
 
     const after = await loadEvent(id)
-    expect(detectLadvDiff(after!, after!.ladvData as LadvAusschreibung)).toEqual({ startTime: '20:00' })
+    expect(detectLadvDiff(after!, toEventLadvData(after!.ladvData as LadvAusschreibung))).toEqual({ startTime: '20:00' })
   })
 })
 
@@ -325,7 +325,7 @@ describe('applyLadvSync — Notifications', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0].type).toBe('event_changed')
+    expect(jobs[0]!.type).toBe('event_changed')
   })
 
   it('LADV abgesagt = true → event_canceled-Notification an angemeldete Mitglieder', async () => {
@@ -338,9 +338,9 @@ describe('applyLadvSync — Notifications', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0].type).toBe('event_canceled')
-    expect(jobs[0].actorUserId).toBeNull()
-    expect(jobs[0].payload._recipients.map(r => r.userId)).toContain(attendeeId)
+    expect(jobs[0]!.type).toBe('event_canceled')
+    expect(jobs[0]!.actorUserId).toBeNull()
+    expect(jobs[0]!.payload._recipients.map(r => r.userId)).toContain(attendeeId)
   })
 
   it('LADV abgesagt = true bei bereits gecanceltem Event → keine erneute Notification', async () => {
@@ -373,7 +373,7 @@ describe('applyLadvSync — Notifications', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0].type).toBe('event_canceled')
+    expect(jobs[0]!.type).toBe('event_canceled')
   })
 
   it('Reine ladvData-Aktualisierung ohne Core-Change → keine Notification', async () => {

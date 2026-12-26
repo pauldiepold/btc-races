@@ -32,7 +32,7 @@ async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function loadEvent(id: number) {
@@ -72,8 +72,8 @@ describe('createManualEvent — Insert + Notification', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: ownerId })
-    expect(jobs[0].payload.eventName).toBe('Mein Wettkampf')
-    const recipientIds = jobs[0].payload._recipients.map(r => r.userId).sort()
+    expect(jobs[0]!.payload.eventName).toBe('Mein Wettkampf')
+    const recipientIds = jobs[0]!.payload._recipients.map(r => r.userId).sort()
     expect(recipientIds).toEqual([ownerId, ownerId + 1, ownerId + 2].sort())
   })
 })

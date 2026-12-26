@@ -8,7 +8,7 @@ let db: AppDb
 
 beforeEach(async () => {
   testDb = await createTestDb()
-  db = testDb.db as unknown as AppDb
+  db = testDb.db
   vi.stubGlobal('createError', (opts: { statusCode: number, statusMessage: string }) => {
     const err = new Error(opts.statusMessage) as Error & { statusCode: number, statusMessage: string }
     err.statusCode = opts.statusCode

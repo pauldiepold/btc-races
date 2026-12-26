@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import type { Client, InStatement } from '@libsql/client'
+import type { InStatement } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { notify, type NotifyDb } from '~~/server/notifications/service'
 import { processQueue, retryJob, type OutgoingDelivery } from '~~/server/notifications/process'
@@ -12,7 +12,7 @@ let db: NotifyDb
 
 beforeEach(async () => {
   testDb = await createTestDb()
-  db = testDb.db as unknown as NotifyDb
+  db = testDb.db
 })
 
 afterEach(async () => {
@@ -27,7 +27,7 @@ async function seedUser(opts: { suffix?: string, membershipStatus?: 'active' | '
     role: 'member',
     membershipStatus: opts.membershipStatus ?? 'active',
   }).returning()
-  return { userId: user.id, email, firstName: user.firstName ?? undefined }
+  return { userId: user!.id, email, firstName: user!.firstName ?? undefined }
 }
 
 async function seedUsers(count: number): Promise<NotificationRecipient[]> {
@@ -312,7 +312,7 @@ describe('retryJob — Admin-Retry', () => {
     for (const minute of [0, 5]) await processQueue(db, { sendDelivery: down.sendDelivery, now: () => minutesLater(minute) })
 
     // Nach dem dritten Fehlschlag liest der Lauf den Job als fertig. Bevor er ihn abschließt, kommt der Retry.
-    const client = (testDb.db as unknown as { $client: Client }).$client
+    const client = testDb.db.$client
     const execute = client.execute.bind(client)
     let lastAttemptFailed = false
     vi.spyOn(client, 'execute').mockImplementation(async (statement: InStatement) => {

@@ -36,7 +36,7 @@ async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(createdBy: number, type: EventType = 'competition'): Promise<number> {
@@ -48,7 +48,7 @@ async function seedEvent(createdBy: number, type: EventType = 'competition'): Pr
     registrationDeadline: todayPlus(20),
     createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedRegistration(
@@ -63,7 +63,7 @@ async function seedRegistration(
     wishDisciplines: [],
     ladvDisciplines: null,
   }).returning()
-  return reg.id
+  return reg!.id
 }
 
 async function loadReg(id: number) {

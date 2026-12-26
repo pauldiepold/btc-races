@@ -26,7 +26,7 @@ async function seedUser(opts: { role?: 'member' | 'admin', membershipStatus?: 'a
     role: opts.role ?? 'member',
     membershipStatus: opts.membershipStatus ?? 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 function adminActor(userId: number): ThreadActor {

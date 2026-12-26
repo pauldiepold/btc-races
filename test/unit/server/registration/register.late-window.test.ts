@@ -37,7 +37,7 @@ async function seedUser(opts: { hasLadvStartpass?: 0 | 1, role?: 'member' | 'adm
     membershipStatus: 'active',
     hasLadvStartpass: opts.hasLadvStartpass ?? 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(opts: { type: EventType, deadline: string, createdBy: number }): Promise<number> {
@@ -49,7 +49,7 @@ async function seedEvent(opts: { type: EventType, deadline: string, createdBy: n
     registrationDeadline: opts.deadline,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 function selfActor(userId: number, hasLadvStartpass = false): Actor {

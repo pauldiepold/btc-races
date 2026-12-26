@@ -43,7 +43,7 @@ async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
     lastSyncedAt: opts.lastSyncedAt ?? null,
     membershipStatus: opts.membershipStatus ?? 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(createdBy: number, opts: { name?: string, date?: string | null } = {}): Promise<number> {
@@ -55,7 +55,7 @@ async function seedEvent(createdBy: number, opts: { name?: string, date?: string
     registrationDeadline: '2026-06-20',
     createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedPushDevice(userId: number, endpoint: string): Promise<void> {
@@ -102,7 +102,7 @@ describe('getMemberAdminOverview', () => {
   it('reports never for a member that was never synced from Campai', async () => {
     await seedUser({ campaiId: null })
     const [item] = await getMemberAdminOverview(db, NOW)
-    expect(item.syncState).toBe('never')
+    expect(item!.syncState).toBe('never')
   })
 
   it('counts active push devices per member', async () => {
@@ -111,7 +111,7 @@ describe('getMemberAdminOverview', () => {
     await seedPushDevice(userId, 'https://push/2')
 
     const [item] = await getMemberAdminOverview(db, NOW)
-    expect(item.pushDeviceCount).toBe(2)
+    expect(item!.pushDeviceCount).toBe(2)
   })
 
   it('counts only valid registrations, past events included', async () => {
@@ -166,7 +166,7 @@ describe('getMemberRegistrations', () => {
     await seedRegistration(eventId, userId)
 
     const [reg] = await getMemberRegistrations(db, userId)
-    expect(reg.eventSlug).toBe(encodeEventId(eventId))
+    expect(reg!.eventSlug).toBe(encodeEventId(eventId))
   })
 
   it('returns an empty list for a member without registrations', async () => {

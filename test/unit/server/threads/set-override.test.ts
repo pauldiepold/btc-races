@@ -25,7 +25,7 @@ async function seedUser(): Promise<number> {
     email: `user-${Math.random()}@example.com`,
     membershipStatus: 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedThread(): Promise<number> {
@@ -35,7 +35,7 @@ async function seedThread(): Promise<number> {
     body: 'Body',
     lastActivityAt: new Date('2026-01-01'),
   }).returning()
-  return row.id
+  return row!.id
 }
 
 function selfActor(userId: number): ThreadActor {

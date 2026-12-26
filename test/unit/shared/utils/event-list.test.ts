@@ -112,6 +112,7 @@ describe('eventDeadlineNotice', () => {
   const competition = {
     type: 'competition' as const,
     date: '2026-06-20' as string | null,
+    endDate: null,
     cancelledAt: null,
     registrationDeadline: '2026-05-28' as string | null,
   }
@@ -179,6 +180,7 @@ describe('eventRowDetails', () => {
   const event = {
     type: 'competition' as EventType,
     date: '2026-06-20',
+    endDate: null,
     cancelledAt: null as Date | null,
     registrationDeadline: null as string | null,
     adminTodoCount: undefined as number | undefined,

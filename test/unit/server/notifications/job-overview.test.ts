@@ -11,7 +11,7 @@ let db: NotifyDb
 
 beforeEach(async () => {
   testDb = await createTestDb()
-  db = testDb.db as unknown as NotifyDb
+  db = testDb.db
 })
 
 afterEach(async () => {

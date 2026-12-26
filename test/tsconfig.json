@@ -1,0 +1,15 @@
+// Prüft `test/` mit den Einstellungen des Server-Codes. Teil von `pnpm typecheck` (Referenz in `../tsconfig.json`).
+{
+  "extends": "../.nuxt/tsconfig.server.json",
+  "compilerOptions": {
+    // `dom` statt `webworker`: Die Browser-Tests werten Code in der Seite aus (`page.evaluate`).
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "tsBuildInfoFile": "../.nuxt/cache/typecheck/tsconfig.test.tsbuildinfo"
+  },
+  "include": [
+    "../.nuxt/types/nitro-nuxt.d.ts",
+    "../.nuxt/types/nitro.d.ts",
+    "../shared/**/*.d.ts",
+    "./**/*"
+  ]
+}

@@ -6,6 +6,9 @@ What to test and how — binding for any test work in this repo, whether test-fi
 Setup: `vitest`. Run `pnpm test` (once) or `pnpm test:watch`. Tests live in
 `test/unit/`.
 
+`pnpm typecheck` covers everything under `test/`, browser checks included, with the compiler
+settings of the server code (`test/tsconfig.json`). `vitest` does not check types, so run both.
+
 ## What to test
 
 Test **behaviour through the public interface** — not private functions, not the

@@ -20,7 +20,7 @@ async function seedUser(): Promise<number> {
     email: `user-${Math.random()}@example.com`,
     membershipStatus: 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedThread(lastActivityAt = new Date('2026-01-01')): Promise<number> {
@@ -30,7 +30,7 @@ async function seedThread(lastActivityAt = new Date('2026-01-01')): Promise<numb
     body: 'Body',
     lastActivityAt,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 function selfActor(userId: number): ThreadActor {
@@ -123,7 +123,7 @@ describe('createComment', () => {
 
     await expect(
       createComment(
-        { threadId: row.id, body: 'Antwort' },
+        { threadId: row!.id, body: 'Antwort' },
         selfActor(userId),
         { db },
       ),

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { createClient } from '@libsql/client'
-import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
+import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import * as schema from '~~/server/db/schema'
 
@@ -12,7 +12,8 @@ export const D1_MAX_PARAMS = 100
 export type RecordedQuery = { sql: string, params: unknown[] }
 
 export type TestDb = {
-  db: LibSQLDatabase<typeof schema>
+  /** Gleiche Form wie `db` aus `hub:db`, samt `$client`. */
+  db: ReturnType<typeof drizzle<typeof schema>>
   schema: typeof schema
   /** Alle Abfragen seit dem Anlegen der DB, mit sämtlichen gebundenen Parametern. */
   queries: RecordedQuery[]

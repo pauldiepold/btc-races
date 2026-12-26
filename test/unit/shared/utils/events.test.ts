@@ -12,17 +12,20 @@ function baseEventFields() {
     startTime: null as string | null,
     duration: null as number | null,
     location: 'Berlin',
+    locationAddress: null as string | null,
+    locationMapsUrl: null as string | null,
     description: null as string | null,
     registrationDeadline: null as string | null,
     announcementLink: null as string | null,
     cancelledAt: null as Date | null,
+    cancelReason: null as string | null,
     raceType: null as 'track' | 'road' | 'trail' | null,
     championshipType: null as 'none' | 'bbm' | 'ndm' | 'dm' | null,
     isWrc: 0 as 0 | 1,
     priority: null as 'A' | 'B' | 'C' | null,
     ladvId: null as number | null,
     ladvLastSync: null as Date | null,
-    createdBy: null as string | null,
+    createdBy: null as number | null,
     createdAt: new Date('2025-01-01'),
     updatedAt: new Date('2025-01-01'),
   }
@@ -43,6 +46,7 @@ describe('isEventPublicDetail', () => {
       ...baseEventFields(),
       ladvData: null,
       registrations: [],
+      createdByName: null,
     }
     expect(isEventPublicDetail(e)).toBe(false)
   })
@@ -57,6 +61,7 @@ describe('generateEventOgDescription', () => {
       description: 'Kurzer Teaser fürs Event.',
       ladvData: null,
       registrations: [],
+      createdByName: null,
     }
     expect(generateEventOgDescription(e)).toMatch(/15\.06\.2025/)
     expect(generateEventOgDescription(e)).toContain('Berlin')
@@ -88,6 +93,7 @@ describe('generateEventOgDescription', () => {
       description: null,
       ladvData: null,
       registrations: [],
+      createdByName: null,
     }
     expect(generateEventOgDescription(e)).toBe('Nur der Name')
   })
@@ -101,6 +107,7 @@ describe('generateEventOgDescription', () => {
       description: null,
       ladvData: null,
       registrations: [],
+      createdByName: null,
     }
     expect(generateEventOgDescription(e)).toBe('Wettkampf – Berlin Track Club')
   })
@@ -114,6 +121,7 @@ describe('generateEventOgDescription', () => {
       description: long,
       ladvData: null,
       registrations: [],
+      createdByName: null,
     }
     const s = generateEventOgDescription(e)
     expect(s.length).toBeLessThanOrEqual(160)

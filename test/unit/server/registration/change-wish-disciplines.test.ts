@@ -32,7 +32,7 @@ async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 const berlinDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
@@ -55,7 +55,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
     registrationDeadline: opts.registrationDeadline ?? todayPlus(20),
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 type SeedRegOpts = {
@@ -76,7 +76,7 @@ async function seedRegistration(opts: SeedRegOpts): Promise<number> {
     wishDisciplines: opts.wishDisciplines ?? [],
     ladvDisciplines: opts.ladvDisciplines ?? null,
   }).returning()
-  return reg.id
+  return reg!.id
 }
 
 async function loadReg(id: number) {

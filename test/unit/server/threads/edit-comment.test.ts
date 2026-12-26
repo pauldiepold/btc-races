@@ -21,7 +21,7 @@ async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
     membershipStatus: 'active',
     role,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 const PAST_ACTIVITY = new Date('2026-01-01')
@@ -33,7 +33,7 @@ async function seedThread(): Promise<number> {
     body: 'Body',
     lastActivityAt: PAST_ACTIVITY,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedComment(opts: {
@@ -48,7 +48,7 @@ async function seedComment(opts: {
     body: opts.body ?? 'Original',
     deletedAt: opts.deletedAt ?? null,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 function selfActor(userId: number): ThreadActor {
@@ -157,7 +157,7 @@ describe('editComment', () => {
       lastActivityAt: PAST_ACTIVITY,
       deletedAt: new Date('2026-01-02'),
     }).returning()
-    const commentId = await seedComment({ threadId: thread.id, userId })
+    const commentId = await seedComment({ threadId: thread!.id, userId })
 
     await expect(
       editComment({ commentId, body: 'X' }, selfActor(userId), { db }),

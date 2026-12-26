@@ -20,7 +20,7 @@ async function seedUser(): Promise<number> {
     email: `user-${Math.random()}@example.com`,
     membershipStatus: 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(opts: {
@@ -35,7 +35,7 @@ async function seedEvent(opts: {
     createdBy: opts.createdBy ?? null,
     ...(opts.createdAt ? { createdAt: opts.createdAt, updatedAt: opts.createdAt } : {}),
   }).returning()
-  return { id: row.id, createdAt: row.createdAt }
+  return { id: row!.id, createdAt: row!.createdAt }
 }
 
 async function loadEventThread(eventId: number) {

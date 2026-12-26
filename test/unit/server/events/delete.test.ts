@@ -31,7 +31,7 @@ async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(opts: { createdBy: number }): Promise<number> {
@@ -42,7 +42,7 @@ async function seedEvent(opts: { createdBy: number }): Promise<number> {
     date: FUTURE_DATE,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedRegistration(eventId: number, userId: number): Promise<number> {
@@ -55,7 +55,7 @@ async function seedRegistration(eventId: number, userId: number): Promise<number
     wishDisciplines: [],
     ladvDisciplines: null,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function loadEvent(id: number) {

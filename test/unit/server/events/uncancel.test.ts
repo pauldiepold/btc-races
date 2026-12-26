@@ -32,7 +32,7 @@ async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null, cancelReason?: string | null }): Promise<number> {
@@ -45,7 +45,7 @@ async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null, c
     cancelReason: opts.cancelReason ?? null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedAttendee(eventId: number, status: 'registered' | 'yes' | 'maybe' | 'no' | 'canceled' = 'registered'): Promise<number> {
@@ -93,7 +93,7 @@ describe('uncancelEvent', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'event_uncanceled', actorUserId: ownerId })
-    const recipientIds = jobs[0].payload._recipients.map((r: { userId: number }) => r.userId).sort()
+    const recipientIds = jobs[0]!.payload._recipients.map((r: { userId: number }) => r.userId).sort()
     expect(recipientIds).toEqual([a1, a2, a3].sort())
   })
 

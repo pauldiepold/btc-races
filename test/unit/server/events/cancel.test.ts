@@ -32,7 +32,7 @@ async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null }): Promise<number> {
@@ -44,7 +44,7 @@ async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null })
     cancelledAt: opts.cancelledAt ?? null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedAttendee(eventId: number, status: 'registered' | 'yes' | 'maybe' | 'no' | 'canceled' = 'registered'): Promise<number> {
@@ -92,7 +92,7 @@ describe('cancelEvent', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'event_canceled', actorUserId: ownerId })
-    const recipientIds = jobs[0].payload._recipients.map(r => r.userId).sort()
+    const recipientIds = jobs[0]!.payload._recipients.map(r => r.userId).sort()
     expect(recipientIds).toEqual([a1, a2, a3].sort())
   })
 
@@ -139,7 +139,7 @@ describe('cancelEvent', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0].actorUserId).toBe(adminId)
+    expect(jobs[0]!.actorUserId).toBe(adminId)
   })
 
   it('Leere Recipient-Liste → kein Job, Cancel läuft trotzdem', async () => {
@@ -181,7 +181,7 @@ describe('cancelEvent', () => {
     expect((await loadEvent(eventId))?.cancelReason).toBe('Wegen Unwetter abgesagt')
 
     const jobs = await loadNotificationJobs(testDb)
-    expect(jobs[0].payload.reason).toBe('Wegen Unwetter abgesagt')
+    expect(jobs[0]!.payload.reason).toBe('Wegen Unwetter abgesagt')
   })
 
   it('Cancel mit Whitespace-Grund → cancelReason bleibt null, kein reason im Payload', async () => {
@@ -194,6 +194,6 @@ describe('cancelEvent', () => {
     expect((await loadEvent(eventId))?.cancelReason).toBeNull()
 
     const jobs = await loadNotificationJobs(testDb)
-    expect(jobs[0].payload).not.toHaveProperty('reason')
+    expect(jobs[0]!.payload).not.toHaveProperty('reason')
   })
 })

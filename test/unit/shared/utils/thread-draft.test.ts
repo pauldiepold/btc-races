@@ -49,8 +49,10 @@ describe('writing and reading a draft', () => {
     expect(readDraft(storage, draftKey(8))).toBeNull()
     expect(readDraft(storage, draftKey(7, '12'))).toBeNull()
 
-    writeDraft(storage, draftKey(7, '12'), { ...draft, title: 'Zwölf' })
-    writeDraft(storage, draftKey(7, '1'), { ...draft, title: 'Eins' })
+    const twelve: ThreadDraft = { ...draft, title: 'Zwölf' }
+    const one: ThreadDraft = { ...draft, title: 'Eins' }
+    writeDraft(storage, draftKey(7, '12'), twelve)
+    writeDraft(storage, draftKey(7, '1'), one)
     expect(readDraft(storage, draftKey(7, '12'))?.title).toBe('Zwölf')
     expect(readDraft(storage, draftKey(7, '1'))?.title).toBe('Eins')
     expect(readDraft(storage, draftKey(7))).toEqual(draft)

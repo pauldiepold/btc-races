@@ -21,7 +21,7 @@ async function seedEvent(type: 'training' | 'competition' | 'social' = 'training
     type,
     date: '2026-06-01',
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function countThreadsForEvent(eventId: number): Promise<number> {

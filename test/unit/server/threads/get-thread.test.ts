@@ -23,7 +23,7 @@ async function seedThread(over: { createdBy?: number, eventId?: number, deletedA
     lastActivityAt: new Date('2026-05-01'),
     ...over,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedUser(over: { firstName?: string, lastName?: string, email?: string, rolesOverride?: ClubRole[], avatarSmall?: string } = {}): Promise<number> {
@@ -32,7 +32,7 @@ async function seedUser(over: { firstName?: string, lastName?: string, email?: s
     membershipStatus: 'active',
     ...over,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 describe('getThread', () => {
@@ -82,7 +82,7 @@ describe('getThread', () => {
   it('does not name the creator of an event as author', async () => {
     const createdBy = await seedUser({ firstName: 'Robin' })
     const [event] = await testDb.db.insert(testDb.schema.events).values({ type: 'training', name: 'Bahntraining', createdBy }).returning()
-    const threadId = await seedThread({ createdBy, eventId: event.id })
+    const threadId = await seedThread({ createdBy, eventId: event!.id })
 
     expect((await getThread({ threadId }, { db })).author).toBeNull()
   })

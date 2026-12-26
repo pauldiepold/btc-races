@@ -21,7 +21,7 @@ async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
     membershipStatus: 'active',
     role,
   }).returning()
-  return user.id
+  return user!.id
 }
 
 const PAST_ACTIVITY = new Date('2026-01-01')
@@ -39,7 +39,7 @@ async function seedThread(opts: {
     lastActivityAt: PAST_ACTIVITY,
     createdBy: opts.createdBy ?? null,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedEvent(): Promise<number> {
@@ -48,7 +48,7 @@ async function seedEvent(): Promise<number> {
     type: 'training',
     date: '2026-06-01',
   }).returning()
-  return row.id
+  return row!.id
 }
 
 function selfActor(userId: number): ThreadActor {

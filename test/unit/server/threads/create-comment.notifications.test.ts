@@ -31,7 +31,7 @@ async function seedUser(suffix: string): Promise<number> {
     firstName: suffix,
     membershipStatus: 'active',
   }).returning()
-  return user.id
+  return user!.id
 }
 
 async function seedBeitrag(opts: { createdBy: number }): Promise<number> {
@@ -42,7 +42,7 @@ async function seedBeitrag(opts: { createdBy: number }): Promise<number> {
     lastActivityAt: new Date('2026-01-01'),
     createdBy: opts.createdBy,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedEvent(opts: { createdBy: number }): Promise<number> {
@@ -52,7 +52,7 @@ async function seedEvent(opts: { createdBy: number }): Promise<number> {
     date: '2026-06-01',
     createdBy: opts.createdBy,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedEventThread(eventId: number): Promise<number> {
@@ -61,7 +61,7 @@ async function seedEventThread(eventId: number): Promise<number> {
     eventId,
     lastActivityAt: new Date('2026-01-01'),
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedRegistration(opts: { eventId: number, userId: number, status: 'registered' | 'yes' | 'maybe' | 'no' | 'canceled' }): Promise<void> {

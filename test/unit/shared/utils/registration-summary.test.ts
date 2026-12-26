@@ -6,7 +6,7 @@ import { guestRegistrationSummary, registrationSummary } from '~~/shared/utils/r
 const now = new Date('2026-05-11T10:00:00Z')
 const ME = 0
 
-const ladvEvent = { type: 'ladv', date: '2026-05-30', cancelledAt: null } as const
+const ladvEvent = { type: 'ladv', date: '2026-05-30', endDate: null, cancelledAt: null } as const
 const selfReport = { ...ladvEvent, type: 'competition' } as const
 const training = { ...ladvEvent, type: 'training' } as const
 const past = { date: '2026-05-10' }
@@ -16,7 +16,7 @@ type Event = Parameters<typeof registrationSummary>[0]['event']
 
 let nextId = 1
 function person(firstName: string | null, status: RegistrationStatus = 'registered', userId = nextId++) {
-  return { userId, firstName, lastName: 'Beispiel', status }
+  return { userId, firstName, lastName: 'Beispiel' as string | null, status }
 }
 const people = (count: number, status: RegistrationStatus) =>
   Array.from({ length: count }, (_, i) => person(`Person${i + 1}`, status))

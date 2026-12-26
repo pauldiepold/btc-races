@@ -57,6 +57,10 @@ export interface PushNotificationPayload {
   title: string
   body: string
   url?: string
+  /** Pushes mit derselben Kennung ersetzen sich auf dem Gerät. Ohne Kennung stapeln sie sich. */
+  tag?: string
+  /** Gehört zu `tag`: Die höhere Zahl ist neuer und wird von einer niedrigeren nicht verdrängt. */
+  sequence?: number
 }
 
 export interface NotificationDefinition<

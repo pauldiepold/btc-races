@@ -4,6 +4,7 @@ import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
 import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
 import { legacyEventCommentsPath } from '../../shared/utils/threads/thread-reference'
 import { OFFLINE_PAGE } from './offline-page'
+import { createPushDisplay, type PushData } from './show-push'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -36,14 +37,10 @@ registerRoute(new NavigationRoute(async ({ request }) => {
   }
 }))
 
-interface PushPayload {
-  title?: string
-  body?: string
-  url?: string
-}
+const showPush = createPushDisplay(self.registration)
 
 self.addEventListener('push', (event) => {
-  let data: PushPayload
+  let data: PushData
   try {
     data = event.data?.json() ?? {}
   }
@@ -51,13 +48,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data?.text() }
   }
 
-  event.waitUntil(
-    self.registration.showNotification(data.title ?? 'BTC Races', {
-      body: data.body,
-      icon: '/pwa-192x192.png',
-      data: { url: data.url ?? '/' },
-    }),
-  )
+  event.waitUntil(showPush(data))
 })
 
 self.addEventListener('notificationclick', (event) => {

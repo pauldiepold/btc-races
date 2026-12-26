@@ -9,6 +9,7 @@ import {
 import { getNotificationJob, listNotificationJobs } from '~~/server/notifications/job-overview'
 import { processQueue, type OutgoingDelivery } from '~~/server/notifications/process'
 import { getNotificationDefinition, type AnyNotificationDefinition } from '~~/server/notifications/registry'
+import type { PushNotificationPayload } from '~~/server/notifications/registry/_define'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 import { seedUser } from '../../../helpers/seed-user'
@@ -381,6 +382,56 @@ describe('createComment — notification for a reply', () => {
     await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
 
     expect(await deliver()).toEqual([...general(author), ...general(quoted)])
+  })
+
+  describe('on the lock screen', () => {
+    /** Pushes an eine Person, in der Reihenfolge der Kommentare. */
+    async function pushesTo(userId: number) {
+      const pushes: (PushNotificationPayload & { sequence: number })[] = []
+      await processQueue(db, {
+        sendDelivery: async (d) => {
+          if (d.recipient.userId !== userId || d.channel !== 'push') return
+          const definition: AnyNotificationDefinition = getNotificationDefinition(d.type)
+          const push = definition.push!(definition.payload.parse(d.payload), { actor: d.actor })
+          pushes.push({ ...push, sequence: push.sequence! })
+        },
+      })
+      return pushes.sort((a, b) => a.sequence - b.sequence)
+    }
+
+    it('comments of a thread share a tag, the newer one has the higher sequence', async () => {
+      const { author, robin, threadId } = await seedConversation()
+      await createComment({ threadId, body: 'Eins' }, selfActor(robin), { db })
+      await createComment({ threadId, body: 'Zwei' }, selfActor(robin), { db })
+
+      const pushes = await pushesTo(author)
+
+      expect(pushes.map(p => p.body)).toEqual(['Eins', 'Zwei'])
+      expect(pushes[0]!.tag).toBeTruthy()
+      expect(pushes[1]!.tag).toBe(pushes[0]!.tag)
+      expect(pushes[1]!.sequence).toBeGreaterThan(pushes[0]!.sequence)
+    })
+
+    it('comments of different threads have different tags', async () => {
+      const { author, robin, threadId } = await seedConversation()
+      await createComment({ threadId, body: 'Eins' }, selfActor(robin), { db })
+      await createComment({ threadId: await seedBeitrag({ createdBy: author }), body: 'Zwei' }, selfActor(robin), { db })
+
+      expect(new Set((await pushesTo(author)).map(p => p.tag)).size).toBe(2)
+    })
+
+    it('neither comments nor further replies displace a reply', async () => {
+      const { quoted, robin, threadId, replyToId } = await seedConversation()
+      await createComment({ threadId, body: 'Ich!', replyToId }, selfActor(robin), { db })
+      await createComment({ threadId, body: 'Und Kim auch', replyToId }, selfActor(robin), { db })
+      await createComment({ threadId, body: 'Bis morgen' }, selfActor(robin), { db })
+
+      const tags = (await pushesTo(quoted)).map(p => p.tag)
+
+      expect(tags).toHaveLength(3)
+      expect(tags.every(Boolean)).toBe(true)
+      expect(new Set(tags).size).toBe(3)
+    })
   })
 
   it('shows admins both jobs with their own recipients', async () => {

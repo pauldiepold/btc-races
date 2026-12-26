@@ -108,7 +108,7 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     facts: ['Ankündigung von Lena C.', 'Montag', 'http://test.local/beitraege/1'],
   },
   thread_new_comment: {
-    payload: { threadTitle: 'Neue Halle', roomLabel: 'Training', commentBodyMarkdown: 'Super', commentBodyHtml: '<p>Super</p>', threadLink: 'http://test.local/beitraege/1', isReply: true },
+    payload: { threadTitle: 'Neue Halle', roomLabel: 'Training', commentBodyMarkdown: 'Super', commentBodyHtml: '<p>Super</p>', threadLink: 'http://test.local/beitraege/1', isReply: true, threadId: 1, commentId: 2 },
     facts: ['Es geht um deinen Kommentar in „Neue Halle“.', 'Lena C.', 'Super', 'http://test.local/beitraege/1'],
   },
 }
@@ -214,6 +214,17 @@ describe('messages whose triggering person no longer exists', () => {
   })
 })
 
+describe('pushes on the device', () => {
+  it('stack for every type except comments', async () => {
+    const replacing: NotificationType[] = []
+    for (const type of NOTIFICATION_TYPES.filter(type => channelRules(type).channels.includes('push'))) {
+      await sendDelivery({ type, channel: 'push', recipient, actor, payload: EXAMPLES[type].payload })
+      if (sendPush.mock.lastCall![1].tag !== undefined) replacing.push(type)
+    }
+    expect(replacing).toEqual(['thread_new_comment'])
+  })
+})
+
 describe('jobs stored by older versions', () => {
   const oldEvent = { eventName: 'Sportfest', eventLink: 'http://test.local/abc' }
 
@@ -235,6 +246,12 @@ describe('jobs stored by older versions', () => {
     const changed = await emailFor({ type: 'athlete_changed_after_ladv', payload: { ...oldEvent, wishDisciplines: ['100 m (M30)'], ladvDisciplines: ['5 km (M30)'] } })
     expect(changed.text).toMatch(/Gewünscht\s+100 m \(M30\)/)
     expect(changed.text).toMatch(/In LADV\s+5 km \(M30\)/)
+  })
+
+  it('stack comments that lack the thread', async () => {
+    const { threadId, commentId, ...payload } = EXAMPLES.thread_new_comment.payload as Record<string, unknown>
+    await sendDelivery({ type: 'thread_new_comment', channel: 'push', recipient, actor, payload })
+    expect(sendPush.mock.lastCall![1]).not.toHaveProperty('tag')
   })
 
   it('leave out disciplines they do not have', async () => {

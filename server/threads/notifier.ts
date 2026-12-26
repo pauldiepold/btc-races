@@ -56,6 +56,8 @@ export async function dispatchNewCommentNotification(
       commentBodyMarkdown: comment.body,
       commentBodyHtml: renderMarkdown(comment.body),
       threadLink,
+      threadId: thread.id,
+      commentId: comment.id,
     }
     const enqueue = async (recipients: NotificationRecipient[], extra: { isReply?: true } = {}) => {
       try {

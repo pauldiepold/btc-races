@@ -17,6 +17,9 @@ export const threadNewComment = defineNotificationType({
     threadLink: z.string(),
     /** Antwort auf einen Kommentar der Person, die das liest. Fehlt bei allen anderen. */
     isReply: z.boolean().optional(),
+    /** Fehlen in älteren Aufträgen (vor #509). Deren Pushes stapeln sich. */
+    threadId: z.number().optional(),
+    commentId: z.number().optional(),
   }),
   email: {
     component: 'ThreadNewCommentEmail',
@@ -34,8 +37,15 @@ export const threadNewComment = defineNotificationType({
     title: p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `${ctx.actor.name} in „${p.threadTitle}"`,
     body: stripMarkdown(p.commentBodyMarkdown).slice(0, 140),
     url: p.threadLink,
+    ...replacement(p),
   }),
 })
+
+/** Je Thread bleibt nur der neueste Kommentar stehen. Eine Antwort an die Person verdrängt nichts, auch keine weitere Antwort. */
+function replacement({ threadId, commentId, isReply }: { threadId?: number, commentId?: number, isReply?: boolean }) {
+  if (threadId === undefined || commentId === undefined) return {}
+  return { tag: isReply ? `reply-${commentId}` : `thread-${threadId}`, sequence: commentId }
+}
 
 function replyTitle(threadTitle: string, actorName: string): string {
   return `${actorName} hat dir geantwortet: ${threadTitle}`

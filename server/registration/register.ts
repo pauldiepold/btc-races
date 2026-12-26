@@ -1,4 +1,3 @@
-import { isDeadlineExpired } from '~~/shared/utils/event/deadlines'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
@@ -13,7 +12,7 @@ import {
   reactivateRegistration,
   type AppDb,
 } from './persistence'
-import { assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
+import { assertMayRegister, committedAtFor, requiresWishDisciplinesForLadvMeldung, validateInitialStatus } from './rules'
 import { dispatchNotifications } from './notifier'
 
 export type RegisterMemberInput = {
@@ -49,53 +48,33 @@ export async function registerMember(
   // 2. Event laden
   const dbEvent = await loadEventById(db, input.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
-  // Abgesagt: auch ein Coach meldet niemanden neu an.
-  if (dbEvent.cancelledAt) throw new RegistrationError('event_canceled')
-  assertRegistrationNotLocked(actor, dbEvent)
 
-  // 3. Target-User laden (immer, für Notifications + Startpass-Check)
+  // 3. Target-User laden
   const targetUser = await loadUserById(db, input.userId)
   if (!targetUser) throw new RegistrationError('member_not_found')
-  if (actor.kind === 'admin' && targetUser.membershipStatus !== 'active') {
-    throw new RegistrationError('inactive_member')
-  }
 
-  // 4. Existing-Lookup vor Deadline, damit aktiv Angemeldete den präziseren
-  // already_registered-Fehler bekommen statt deadline_expired.
+  // 4. Darf angemeldet werden? (Sperre, Mitglied, Deadline, Startpass)
   const existing = await loadRegistrationByEventUser(db, input.eventId, input.userId)
-  if (existing && existing.status !== 'canceled') {
-    throw new RegistrationError('already_registered')
-  }
-
-  // 5. Deadline
-  if (isDeadlineEnforcedFor(actor, dbEvent.type, 'create')
-    && isDeadlineExpired(dbEvent.registrationDeadline)) {
-    throw new RegistrationError('deadline_expired')
-  }
+  assertMayRegister(actor, dbEvent, targetUser, existing)
 
   const caps = eventTypeCapabilities[dbEvent.type]
 
-  // 6. LADV-Startpass am Target prüfen
-  if (caps.hasLadvStandManagement && targetUser.hasLadvStartpass !== 1) {
-    throw new RegistrationError('no_ladv_startpass')
-  }
-
-  // 7. Wunsch-Disziplinen für LADV-Meldung erforderlich
+  // 5. Wunsch-Disziplinen für LADV-Meldung erforderlich
   if (requiresWishDisciplinesForLadvMeldung(dbEvent.type, input.wishDisciplines)) {
     throw new RegistrationError('no_ladv_disciplines')
   }
 
-  // 8. Status-Validierung (wirft invalid_initial_status)
+  // 6. Status-Validierung (wirft invalid_initial_status)
   const status = validateInitialStatus(dbEvent.type, input.status)
 
-  // 9. Daten ableiten
+  // 7. Daten ableiten
   const wishDisciplines: RegistrationDisciplinePair[]
     = caps.hasWishDisciplines ? input.wishDisciplines! : []
   const setLadv = input.setLadvStandImmediately === true
     && actor.kind === 'admin'
     && caps.hasLadvStandManagement
 
-  // 10. Persistieren — bei Reaktivierung bleibt ladvDisciplines bewusst stehen,
+  // 8. Persistieren — bei Reaktivierung bleibt ladvDisciplines bewusst stehen,
   // sofern setLadv nicht gesetzt ist: der LADV-Stand wird ausschließlich vom Coach
   // gepflegt, nicht durch Self-Cancel/Reaktivierung.
   const now = new Date()
@@ -129,7 +108,7 @@ export async function registerMember(
     reactivated = false
   }
 
-  // 11. Notifications
+  // 9. Notifications
   const decisions = decideRegisterNotifications(
     actor,
     dbEvent.type,

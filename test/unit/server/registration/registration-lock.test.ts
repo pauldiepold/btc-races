@@ -4,7 +4,7 @@ import {
   changeRegistrationStatus,
   changeWishDisciplines,
   registerMember,
-  setLadvStand,
+  saveCoachView,
   updateRegistrationNotes,
   type Actor,
   type AppDb,
@@ -153,16 +153,28 @@ describe('registration lock — changeRegistrationStatus', () => {
       expect((await loadRegistration(id))?.status).toBe(from)
     })
 
-    it.each([
-      ['past', PAST],
-      ['canceled', CANCELED],
-    ])('lets an admin correct the status on a %s event', async (_state, state) => {
-      const id = await seedRegistration(await seedEvent(state), from)
+    it('lets an admin correct the status on a past event', async () => {
+      const id = await seedRegistration(await seedEvent(PAST), from)
 
       await change(id, to, adminActor(adminId))
 
       expect((await loadRegistration(id))?.status).toBe(to)
     })
+  })
+
+  it('lets an admin cancel on a canceled event', async () => {
+    const id = await seedRegistration(await seedEvent(CANCELED))
+
+    await change(id, 'canceled', adminActor(adminId))
+
+    expect((await loadRegistration(id))?.status).toBe('canceled')
+  })
+
+  it('does not let an admin reactivate on a canceled event', async () => {
+    const id = await seedRegistration(await seedEvent(CANCELED), 'canceled')
+
+    await expect(change(id, 'registered', adminActor(adminId))).rejects.toMatchObject({ code: 'event_canceled' })
+    expect((await loadRegistration(id))?.status).toBe('canceled')
   })
 
   it.each(UNLOCKED)('lets a member cancel on an event %s', async (_label, state) => {
@@ -239,9 +251,9 @@ describe('registration lock — changeWishDisciplines', () => {
   })
 })
 
-describe('registration lock — setLadvStand', () => {
+describe('registration lock — saveCoachView', () => {
   const set = (registrationId: number, actor: Actor) =>
-    setLadvStand({ registrationId, disciplines: DISCIPLINES }, actor, { db })
+    saveCoachView({ registrationId, status: 'registered', disciplines: DISCIPLINES }, actor, { db })
 
   it.each([
     ['past', PAST],

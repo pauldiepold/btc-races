@@ -4,7 +4,7 @@ import {
   changeWishDisciplines,
   listCommitments,
   registerMember,
-  setLadvStand,
+  saveCoachView,
   updateRegistrationNotes,
   type AppDb,
 } from '~~/server/registration'
@@ -121,7 +121,7 @@ describe('commitment time', () => {
     vi.setSystemTime(TUESDAY)
     await updateRegistrationNotes({ registrationId, notes: 'Suche Mitfahrgelegenheit' }, selfActor(robin, true), { db })
     await changeWishDisciplines({ registrationId, disciplines: [W1500] }, selfActor(robin, true), { db })
-    await setLadvStand({ registrationId, disciplines: [W1500] }, adminActor(admin), { db })
+    await saveCoachView({ registrationId, status: 'registered', disciplines: [W1500] }, adminActor(admin), { db })
 
     expect(await commitments(eventId)).toEqual([['Robin', MONDAY]])
   })

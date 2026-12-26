@@ -97,6 +97,8 @@ export type RegistrationCoachView = {
   status: RegistrationStatus
   notes: string | null
   userId: number
+  /** Inaktive Mitglieder bekommen keine Mitteilungen. */
+  isActiveMember: boolean
   firstName: string | null
   lastName: string | null
   avatarUrl: string | null

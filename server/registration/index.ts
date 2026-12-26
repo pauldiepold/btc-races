@@ -22,6 +22,7 @@ export {
 export { getInitialStatus, getValidNextStatuses } from './state'
 
 export {
+  assertMayRegister,
   assertRegistrationNotLocked,
   validateInitialStatus,
   requiresWishDisciplinesForLadvMeldung,
@@ -35,7 +36,7 @@ export {
   decideStatusChangeNotifications,
   decideAdminEditNotifications,
   decideWishChangeNotifications,
-  decideLadvStandNotifications,
+  decideCoachSaveNotifications,
   decideLateRegistrationNotification,
   LATE_REGISTRATION_THRESHOLD_DAYS,
 } from './notifications'
@@ -47,7 +48,6 @@ export { changeRegistrationStatus } from './change-status'
 export type {
   ChangeRegistrationStatusInput,
   ChangeRegistrationStatusDeps,
-  ChangeRegistrationStatusOpts,
   ChangeRegistrationStatusResult,
 } from './change-status'
 
@@ -66,12 +66,12 @@ export type {
   ChangeWishDisciplinesResult,
 } from './change-wish-disciplines'
 
-export { setLadvStand } from './set-ladv-stand'
+export { saveCoachView } from './save-coach-view'
 export type {
-  SetLadvStandInput,
-  SetLadvStandDeps,
-  SetLadvStandResult,
-} from './set-ladv-stand'
+  SaveCoachViewInput,
+  SaveCoachViewDeps,
+  SaveCoachViewResult,
+} from './save-coach-view'
 
 export { listCommitments } from './list-commitments'
 export type { ListCommitmentsInput, ListCommitmentsDeps } from './list-commitments'

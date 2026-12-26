@@ -118,23 +118,32 @@ export async function updateRegistrationNotesField(
     .where(eq(schema.registrations.id, id))
 }
 
-export type RegistrationDisciplinesPatch = {
-  wishDisciplines?: RegistrationDisciplinePair[]
-  ladvDisciplines?: RegistrationDisciplinePair[] | null
-}
-
-export async function updateRegistrationDisciplines(
+export async function updateRegistrationWish(
   db: AppDb,
   id: number,
-  patch: RegistrationDisciplinesPatch,
+  wishDisciplines: RegistrationDisciplinePair[],
   now: Date,
 ): Promise<void> {
   await db.update(schema.registrations)
-    .set({
-      ...(patch.wishDisciplines !== undefined ? { wishDisciplines: patch.wishDisciplines } : {}),
-      ...(patch.ladvDisciplines !== undefined ? { ladvDisciplines: patch.ladvDisciplines } : {}),
-      updatedAt: now,
-    })
+    .set({ wishDisciplines, updatedAt: now })
+    .where(eq(schema.registrations.id, id))
+}
+
+export type CoachViewPatch = {
+  ladvDisciplines: RegistrationDisciplinePair[] | null
+  wishDisciplines?: RegistrationDisciplinePair[]
+  status?: RegistrationStatus
+  committedAt?: Date | null
+}
+
+export async function updateRegistrationFromCoachView(
+  db: AppDb,
+  id: number,
+  patch: CoachViewPatch,
+  now: Date,
+): Promise<void> {
+  await db.update(schema.registrations)
+    .set({ ...patch, updatedAt: now })
     .where(eq(schema.registrations.id, id))
 }
 

@@ -171,7 +171,7 @@ async function submit() {
   catch (error) {
     // Vielleicht ist die Person inzwischen angemeldet; die Suche zeigt es dann.
     await props.reload()
-    const message = adminRegisterErrorMessage(error, target.name)
+    const message = adminRegistrationErrorMessage(error, target.name)
     if (stillShown()) problem.value = message
     else toast.add({ title: `${target.name}: Anmeldung fehlgeschlagen`, description: message, color: 'error' })
   }

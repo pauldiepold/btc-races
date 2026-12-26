@@ -71,13 +71,19 @@ export function registrationErrorMessage(err: unknown, fallback: string): string
   return REGISTRATION_ERROR_MESSAGES.get(registrationErrorCode(err) as string) ?? fallback
 }
 
-/** „Person anmelden“: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
-export function adminRegisterErrorMessage(err: unknown, name: string): string {
+/** „Person anmelden“ und Coach-Ansicht: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
+export function adminRegistrationErrorMessage(
+  err: unknown,
+  name: string,
+  fallback: string = 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.',
+): string {
   switch (registrationErrorCode(err)) {
     case 'already_registered': return `${name} ist schon angemeldet.`
     case 'no_ladv_startpass': return `${name} hat keinen LADV-Startpass.`
     case 'inactive_member': return `${name} ist kein aktives Mitglied.`
-    default: return registrationErrorMessage(err, 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.')
+    // Bestehende Anmeldungen dürfen Admins auch hier noch ändern.
+    case REGISTRATION_LOCK_MESSAGES.event_canceled: return 'Das Event wurde abgesagt. Neu anmelden ist nicht mehr möglich.'
+    default: return registrationErrorMessage(err, fallback)
   }
 }
 

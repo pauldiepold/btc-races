@@ -62,7 +62,7 @@ const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
   it('Self canceled→registered bei LADV innerhalb 3 Tage → admin_late_registration', async () => {
     const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
-    const userId = await seedUser(testDb, { firstName: 'Max', lastName: 'Mustermann' })
+    const userId = await seedUser(testDb, { firstName: 'Max', lastName: 'Mustermann', hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
 
@@ -83,7 +83,7 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
 
   it('Self canceled→registered bei LADV außerhalb Schwelle → KEINE admin_late_registration', async () => {
     const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
-    const userId = await seedUser(testDb)
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(10), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
 
@@ -99,7 +99,7 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
 
   it('Self registered→canceled bei LADV innerhalb Schwelle → KEINE admin_late_registration', async () => {
     const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
-    const userId = await seedUser(testDb)
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'registered', wishDisciplines: LADV })
 
@@ -115,7 +115,7 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
 
   it('Admin canceled→registered bei LADV innerhalb Schwelle → KEINE admin_late_registration', async () => {
     const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
-    const targetId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId: targetId, status: 'canceled', wishDisciplines: LADV })
 

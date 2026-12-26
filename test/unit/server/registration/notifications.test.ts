@@ -3,7 +3,6 @@ import {
   decideRegisterNotifications,
   decideStatusChangeNotifications,
   decideWishChangeNotifications,
-  decideLadvStandNotifications,
 } from '../../../../server/registration/notifications'
 import type { RegistrationDisciplinePair } from '../../../../shared/types/db'
 import { adminActor, selfActor } from '../../../helpers/registration-actors'
@@ -91,11 +90,6 @@ describe('decideStatusChangeNotifications', () => {
     ])
   })
 
-  it('admin ändert fremd + silent → []', () => {
-    const reg = { userId: 1, ladvDisciplines: null }
-    expect(decideStatusChangeNotifications(ADMIN, reg, 'registered', 'maybe', { silent: true })).toEqual([])
-  })
-
   it('admin ändert eigene Anmeldung → []', () => {
     const reg = { userId: 99, ladvDisciplines: null }
     expect(decideStatusChangeNotifications(ADMIN, reg, 'registered', 'maybe')).toEqual([])
@@ -119,31 +113,5 @@ describe('decideWishChangeNotifications', () => {
 
   it('Wunsch ändert sich, kein Diff zu LADV → []', () => {
     expect(decideWishChangeNotifications([D1], [D1, D2], [D1, D2])).toEqual([])
-  })
-})
-
-describe('decideLadvStandNotifications', () => {
-  it('null → ladv_canceled mit vorherigem Stand', () => {
-    expect(decideLadvStandNotifications(1, null, [D1])).toEqual([
-      { type: 'ladv_canceled', userId: 1, disciplines: [D1] },
-    ])
-  })
-
-  it('leeres Array → ladv_canceled mit vorherigem Stand', () => {
-    expect(decideLadvStandNotifications(1, [], [D1, D2])).toEqual([
-      { type: 'ladv_canceled', userId: 1, disciplines: [D1, D2] },
-    ])
-  })
-
-  it('null + kein vorheriger Stand → ladv_canceled mit leerer Liste', () => {
-    expect(decideLadvStandNotifications(1, null, null)).toEqual([
-      { type: 'ladv_canceled', userId: 1, disciplines: [] },
-    ])
-  })
-
-  it('mit Disziplinen → ladv_registered', () => {
-    expect(decideLadvStandNotifications(1, [D1], null)).toEqual([
-      { type: 'ladv_registered', userId: 1, disciplines: [D1] },
-    ])
   })
 })

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
+import { CANCEL_REASON_MAX_LENGTH, cancelReasonAction } from '~~/shared/utils/cancel-reason'
 import { editEventPath } from '~~/shared/utils/event-form'
 import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
 import { detectLadvDiff, ladvMeldungLinks } from '~~/shared/utils/ladv'
 
 /**
  * „⋯“ in der Kopfleiste mit dem Verwalten-Menü und allem, was daraus aufgeht:
- * Rückfragen zum Absagen und Löschen, „Person anmelden“.
+ * Rückfragen zum Absagen und Löschen, Absage-Grund, „Person anmelden“.
  */
 const props = defineProps<{
   event: EventDetail
@@ -114,6 +115,13 @@ async function confirmCancel() {
   finally {
     cancelling.value = false
   }
+}
+
+const reasonOpen = ref(false)
+
+function openReason() {
+  menuOpen.value = false
+  reasonOpen.value = true
 }
 
 const uncancelling = ref(false)
@@ -255,6 +263,13 @@ async function confirmDelete() {
         @click="openCancel"
       />
       <AppListRow
+        v-if="has('cancel-reason')"
+        class="min-h-14"
+        icon="i-ph-note-pencil"
+        :title="cancelReasonAction(event.cancelReason)"
+        @click="openReason"
+      />
+      <AppListRow
         v-if="has('uncancel')"
         class="min-h-14"
         icon="i-ph-arrow-u-up-left"
@@ -294,11 +309,19 @@ async function confirmDelete() {
         class="w-full"
         size="xl"
         :rows="3"
-        :maxlength="500"
+        :maxlength="CANCEL_REASON_MAX_LENGTH"
         autoresize
       />
     </label>
   </AppConfirm>
+
+  <!-- Ohne `v-if`: Lädt das Event neu und ist nicht mehr abgesagt, bleibt die Eingabe stehen. -->
+  <EventCancelReasonSheet
+    v-model:open="reasonOpen"
+    :event="event"
+    :reload="reload"
+    :return-focus="triggerElement"
+  />
 
   <AppConfirm
     v-model:open="deleteOpen"

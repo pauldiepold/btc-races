@@ -69,7 +69,7 @@ export const events = sqliteTable('events', {
   registrationDeadline: text(), // YYYY-MM-DD
   announcementLink: text(),
   cancelledAt: integer({ mode: 'timestamp' }),
-  cancelReason: text(), // optionaler Absage-Grund, nur bei Admin/Self-Cancel
+  cancelReason: text(), // optionaler Absage-Grund, von Menschen gesetzt: beim Absagen oder nachträglich
 
   // Wettkampf-Metadaten (competition + ladv)
   raceType: text('race_type').$type<'track' | 'road' | 'trail'>(),

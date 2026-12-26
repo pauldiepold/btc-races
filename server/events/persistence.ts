@@ -47,6 +47,14 @@ export async function updateEvent(
   await db.update(schema.events).set(patch).where(eq(schema.events.id, id))
 }
 
+/** `false`, wenn das Event nicht (mehr) abgesagt ist: Sonst bliebe an einem gerade reaktivierten ein Grund hängen. */
+export async function updateCancelReason(db: AppDb, id: number, cancelReason: string | null, now: Date): Promise<boolean> {
+  const rows = await db.update(schema.events).set({ cancelReason, updatedAt: now })
+    .where(and(eq(schema.events.id, id), isNotNull(schema.events.cancelledAt)))
+    .returning({ id: schema.events.id })
+  return rows.length > 0
+}
+
 export async function deleteEventById(db: AppDb, id: number): Promise<void> {
   await db.delete(schema.events).where(eq(schema.events.id, id))
 }

@@ -1,10 +1,14 @@
+import type { ClubRole } from '../utils/member/permissions'
+
 declare module '#auth-utils' {
   interface User {
     id: number
     firstName: string
     lastName: string
     email: string
-    role: 'member' | 'admin' | 'superuser'
+    /** Wie `Access` in `permissions.ts`. */
+    roles: ClubRole[]
+    isSuperuser: boolean
     sections: string[]
     avatarUrl: string | null
     hasLadvStartpass: boolean

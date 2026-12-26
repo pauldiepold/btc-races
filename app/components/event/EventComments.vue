@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { commentPreview } from '~~/shared/utils/comment-preview'
+import { commentPreview } from '~~/shared/utils/threads/comment-preview'
 import { markdownToLine } from '~~/shared/utils/markdown'
+import { eventCommentsPath } from '~~/shared/utils/threads/thread-reference'
 
 /** Vorschau der Kommentare: angehefteter und neuester, ein Tipp führt in den Chat (ADR 0008). */
 const props = defineProps<{ eventId: string }>()
@@ -69,7 +70,7 @@ usePolledComments(() => thread.value?.id ?? null, comments)
             <span class="sr-only">Angeheftet:</span>
             <span class="block truncate text-sm text-(--surface-text-muted)">
               <span class="font-semibold">{{ preview.pinned.authorName ?? 'Unbekannt' }}</span>
-              <template v-if="preview.pinned.authorIsAdmin"> · Admin</template>
+              <template v-if="preview.pinned.authorRoleLabel"> · {{ preview.pinned.authorRoleLabel }}</template>
             </span>
             <span class="line-clamp-3 wrap-anywhere">{{ markdownToLine(preview.pinned.body) }}</span>
           </span>

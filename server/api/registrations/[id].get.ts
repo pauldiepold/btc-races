@@ -1,14 +1,14 @@
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
-import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
+import { isRunningDiscipline } from '~~/shared/utils/ladv/ladv-labels'
 import type { RegistrationCoachView } from '~~/shared/types/events'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'registrations.manage')
   const id = requireNumericIdParam(event, 'Anmeldungs-ID')
 
   const [row] = await db
@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       wishDisciplines: schema.registrations.wishDisciplines,
       ladvDisciplines: schema.registrations.ladvDisciplines,
       userId: schema.users.id,
+      membershipStatus: schema.users.membershipStatus,
       firstName: schema.users.firstName,
       lastName: schema.users.lastName,
       avatarSmall: schema.users.avatarSmall,
@@ -49,6 +50,7 @@ export default defineEventHandler(async (event) => {
     status: row.status,
     notes: row.notes,
     userId: row.userId,
+    isActiveMember: row.membershipStatus === 'active',
     firstName: row.firstName,
     lastName: row.lastName,
     avatarUrl: row.avatarSmall ? `/api/avatar/${row.userId}` : null,

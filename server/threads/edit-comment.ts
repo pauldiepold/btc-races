@@ -1,10 +1,7 @@
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { findCommentById, findThreadById, updateCommentBody, type AppDb } from './persistence'
-import { canEditComment } from './rules'
-
-/** Maximale Kommentar-Länge (Zeichen, getrimmt) — Spiegel zu `create-comment`. */
-const MAX_COMMENT_LENGTH = 5000
+import { canEditComment, COMMENT_MAX_LENGTH } from '~~/shared/utils/threads/thread-rules'
 
 export type EditCommentInput = {
   commentId: number
@@ -33,11 +30,11 @@ export async function editComment(
   if (!thread) throw new ThreadError('thread_not_found')
   if (thread.deletedAt !== null) throw new ThreadError('thread_deleted')
 
-  if (!canEditComment(actor, comment)) {
+  if (!canEditComment(actor, thread, comment)) {
     throw new ThreadError('forbidden')
   }
 
-  if (input.body.trim().length > MAX_COMMENT_LENGTH) {
+  if (input.body.trim().length > COMMENT_MAX_LENGTH) {
     throw new ThreadError('comment_too_long')
   }
 

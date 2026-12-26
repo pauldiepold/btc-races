@@ -1,11 +1,11 @@
 import type { CommentReaction, CommentWithAuthor } from '~~/shared/types/threads'
-import { authorAvatarUrl, authorName, isAdminAuthor } from './author'
+import { authorAvatarUrl, authorName, authorRoleLabel } from './author'
 import { listComments, type ListCommentsDeps, type ListCommentsInput } from './list-comments'
 import { listCommentAuthors, listReactionRows, type AppDb } from './persistence'
 
 /**
  * Wie `listComments`, aber mit aufgelösten Autor-Daten (Anzeigename, Avatar-URL,
- * Admin-Flag) und Reaktionen. Gilt identisch für das `since`-Delta.
+ * Rolle) und Reaktionen. Gilt identisch für das `since`-Delta.
  */
 export async function listCommentsWithAuthors(
   input: ListCommentsInput,
@@ -23,7 +23,7 @@ export async function listCommentsWithAuthors(
       ...c,
       authorName: author ? authorName(author) : null,
       authorAvatarUrl: author ? authorAvatarUrl(author) : null,
-      authorIsAdmin: author ? isAdminAuthor(author) : false,
+      authorRoleLabel: author ? authorRoleLabel(author) : null,
       reactions: reactions.get(c.id) ?? [],
     }
   })

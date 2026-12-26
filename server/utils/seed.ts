@@ -5,11 +5,12 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
 import { LadvService } from '../external-apis/ladv/ladv.service'
-import { normalizeLadvData } from './ladv'
+import { normalizeLadvData } from '~~/shared/utils/ladv/ladv'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
-import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import type { EventType } from '~~/shared/utils/registration'
+import { isRunningDiscipline } from '~~/shared/utils/ladv/ladv-labels'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import type { ClubRole } from '~~/shared/utils/member/permissions'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 // LADV-Ausschreibungs-IDs — jeden 3. auskommentiert
 const LADV_IDS: Array<{ id: number, label: string }> = [
@@ -107,7 +108,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'paul@diepold.de',
       firstName: 'Paul',
       lastName: 'Diepold',
-      role: 'superuser' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1,
     },
@@ -115,7 +115,7 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testadmin@btc-berlin.de',
       firstName: 'Test',
       lastName: 'Admin',
-      role: 'admin' as const,
+      rolesOverride: ['coach', 'board'] as ClubRole[],
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1,
     },
@@ -123,7 +123,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testmember1@btc-berlin.de',
       firstName: 'Kevin',
       lastName: 'Testmitglied',
-      role: 'member' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1, // hat Startpass → LADV-Anmeldung möglich
     },
@@ -131,7 +130,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testmember2@btc-berlin.de',
       firstName: 'Lisa',
       lastName: 'Testmitglied',
-      role: 'member' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 0, // kein Startpass → F-22-Flow testbar
     },
@@ -411,28 +409,14 @@ export async function runSeed(): Promise<{ result: string }> {
     })
   }
 
-  // competition-Events mit Anmeldung < 3 Tage vor Meldefrist (E-05-Trigger testbar)
-  // competitionConfigs[2] hat deadlineOffset = +5 → Frist in 5 Tagen
-  const nearDeadlineEventId = competitionEventIds[2]
-  if (nearDeadlineEventId) {
-    await db.insert(schema.registrations).values({
-      eventId: nearDeadlineEventId,
-      userId: paulId,
-      status: 'registered',
-    })
-    await seedRandomRegistrations(nearDeadlineEventId, 'competition', [], [paulId])
-  }
-
-  // Training- und Social-Events: zufällige Anmeldungen
+  // Übrige Events: zufällige Anmeldungen
   for (const eventId of trainingEventIds) {
     await seedRandomRegistrations(eventId, 'training')
   }
   for (const eventId of socialEventIds) {
     await seedRandomRegistrations(eventId, 'social')
   }
-
-  // competition-Events (restliche): zufällige Anmeldungen
-  for (const eventId of competitionEventIds.filter(id => id !== nearDeadlineEventId)) {
+  for (const eventId of competitionEventIds) {
     await seedRandomRegistrations(eventId, 'competition')
   }
 

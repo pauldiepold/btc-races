@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
+import type { Access } from '~~/shared/utils/member/permissions'
+import { listEvents, type AppDb, type EventInsert, type EventViewer } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListTimeRange } from '~~/shared/types/events'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -20,16 +22,6 @@ afterEach(async () => {
 /** 2026-06-10 in Berlin (UTC noch der 9.). */
 const NOW = new Date('2026-06-09T22:30:00Z')
 
-let userCounter = 0
-
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user${++userCounter}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user!.id
-}
-
 async function seedEvent(values: Partial<EventInsert> = {}): Promise<number> {
   const [event] = await testDb.db.insert(testDb.schema.events).values({
     type: 'competition',
@@ -43,7 +35,7 @@ async function seedEvent(values: Partial<EventInsert> = {}): Promise<number> {
 type SeedRegistration = Partial<typeof import('~~/server/db/schema').registrations.$inferInsert>
 
 async function seedRegistration(eventId: number, values: SeedRegistration = {}): Promise<number> {
-  const userId = values.userId ?? await seedUser()
+  const userId = values.userId ?? await seedUser(testDb)
   const [registration] = await testDb.db.insert(testDb.schema.registrations).values({
     eventId,
     userId,
@@ -53,11 +45,11 @@ async function seedRegistration(eventId: number, values: SeedRegistration = {}):
   return registration!.id
 }
 
-function member(userId = 999): EventListViewer {
-  return { userId, role: 'member' }
+function member(userId = 999): EventViewer {
+  return { userId, roles: [], isSuperuser: false }
 }
 
-async function names(viewer: EventListViewer, timeRange: EventListTimeRange = 'upcoming') {
+async function names(viewer: EventViewer, timeRange: EventListTimeRange = 'upcoming') {
   const events = await listEvents(db, { viewer, timeRange, now: NOW })
   return events.map(e => e.name)
 }
@@ -144,7 +136,7 @@ describe('listEvents — order within a day', () => {
 
 describe('listEvents — own registration', () => {
   it('returns status and id of the viewer, not of others', async () => {
-    const viewerId = await seedUser()
+    const viewerId = await seedUser(testDb)
     const eventId = await seedEvent()
     await seedRegistration(eventId, { status: 'registered' })
     const registrationId = await seedRegistration(eventId, { userId: viewerId, status: 'maybe' })
@@ -211,14 +203,23 @@ describe('listEvents — LADV todos', () => {
     await seedRegistration(eventId, { wishDisciplines: [pair], ladvDisciplines: [pair] })
   })
 
-  it.each(['admin', 'superuser'] as const)('counts open todos for %s, also on past events', async (role) => {
-    const [event] = await listEvents(db, { viewer: { userId: 999, role }, timeRange: 'past', now: NOW })
+  it.each<[string, Access]>([
+    ['coaches', { roles: ['coach'], isSuperuser: false }],
+    ['superusers', { roles: [], isSuperuser: true }],
+  ])('counts open todos for %s, also on past events', async (_, access) => {
+    const [event] = await listEvents(db, { viewer: { userId: 999, ...access }, timeRange: 'past', now: NOW })
 
     expect(event!.adminTodoCount).toBe(2)
   })
 
+  it('does not show todos to the board', async () => {
+    const [event] = await listEvents(db, { viewer: { userId: 999, roles: ['board'], isSuperuser: false }, timeRange: 'past', now: NOW })
+
+    expect(event).not.toHaveProperty('adminTodoCount')
+  })
+
   it('counts todos within the D1 parameter limit for more than 100 LADV events', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const events = await testDb.db.insert(testDb.schema.events).values(
       Array.from({ length: 205 }, (_, i) => ({ type: 'ladv' as const, name: `LADV ${i}`, date: '2026-07-01' })),
     ).returning({ id: testDb.schema.events.id })
@@ -227,7 +228,7 @@ describe('listEvents — LADV todos', () => {
     )
     testDb.queries.length = 0
 
-    const listed = await listEvents(db, { viewer: { userId: 999, role: 'admin' }, now: NOW })
+    const listed = await listEvents(db, { viewer: { userId: 999, roles: ['coach'], isSuperuser: false }, now: NOW })
 
     const paramCounts = testDb.queries.map(q => q.params.length)
     expect(Math.max(...paramCounts)).toBeLessThanOrEqual(D1_MAX_PARAMS)

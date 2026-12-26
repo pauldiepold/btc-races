@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { EventBasics } from '~~/shared/types/events'
-import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { formatEventDay } from '~~/shared/utils/events'
-import { mapsTarget } from '~~/shared/utils/locations'
-import { reportingInfo } from '~~/shared/utils/registration'
+import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/event/deadlines'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { formatEventDay } from '~~/shared/utils/event/events'
+import { mapsTarget } from '~~/shared/utils/location/locations'
+import { reportingInfo } from '~~/shared/utils/registration/registration'
 
 /** Absage-Hinweis, Ort, Meldeschluss, wer beim Veranstalter meldet, und Beschreibung. */
 const props = defineProps<{

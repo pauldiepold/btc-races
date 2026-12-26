@@ -2,15 +2,15 @@
 import type { AdminMemberListItem } from '~~/shared/types/members'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { EventDetail } from '~~/shared/types/events'
-import { disciplineOptions } from '~~/shared/utils/discipline-selection'
-import { ladvMeldungLinks } from '~~/shared/utils/ladv'
-import { eventTypeCapabilities, getValidInitialStatuses } from '~~/shared/utils/event-types/capabilities'
-import { memberCandidates, type MemberCandidate } from '~~/shared/utils/member-registration'
-import { getInitialStatus, registrationIssue, type RegistrationStatus } from '~~/shared/utils/registration'
-import { REGISTRATION_ACTION_LABELS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
+import { disciplineOptions } from '~~/shared/utils/registration/discipline-selection'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv/ladv'
+import { eventTypeCapabilities, getValidInitialStatuses } from '~~/shared/utils/event/event-types/capabilities'
+import { memberCandidates, type MemberCandidate } from '~~/shared/utils/registration/member-registration'
+import { getInitialStatus, registrationIssue, type RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { REGISTRATION_ACTION_LABELS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration/registration-ui'
 
 /**
- * „Person anmelden“ für Admins: erst das Mitglied suchen, dann das Formular zum Event-Typ.
+ * „Person anmelden“ für Coaches: erst das Mitglied suchen, dann das Formular zum Event-Typ.
  * „Zurück“ führt vom Formular zur Suche und von dort zur Seite. Scheitert das Speichern,
  * bleibt das Sheet mit den Eingaben offen.
  */
@@ -171,7 +171,7 @@ async function submit() {
   catch (error) {
     // Vielleicht ist die Person inzwischen angemeldet; die Suche zeigt es dann.
     await props.reload()
-    const message = adminRegisterErrorMessage(error, target.name)
+    const message = adminRegistrationErrorMessage(error, target.name)
     if (stillShown()) problem.value = message
     else toast.add({ title: `${target.name}: Anmeldung fehlgeschlagen`, description: message, color: 'error' })
   }

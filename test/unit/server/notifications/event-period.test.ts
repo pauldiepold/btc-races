@@ -23,13 +23,14 @@ const event = {
 }
 
 const actor = { userId: 2, name: 'Alex B.' }
-const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], open: [], reported: [], ladvTodosLink: '', changes: [] }
+const extras = { action: 'register', person: { name: 'Kim', lines: ['Anmelden: 100 m, Männer'] }, disciplines: [], changes: [] }
 
-/** Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
-async function pushBody(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
+/** Titel und Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
+async function pushText(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
   const payload = definition.payload.parse({ ...await buildEventPayload({ ...event, endDate }, 'http://test.local', testDb.db), ...extras })
-  return definition.push(payload, { actor }).body
+  const { title, body } = definition.push!(payload, { actor })
+  return `${title}\n${body}`
 }
 
 describe('event notifications', () => {
@@ -38,11 +39,15 @@ describe('event notifications', () => {
     expect((await buildEventPayload({ ...event, endDate: null }, '', testDb.db)).eventDate).toBe('Fr, 1. Mai 2026')
   })
 
-  // Beiträge und Kommentare gehören nicht zu einem Termin.
-  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_')))('%s: the push names the period only for several days', async (type) => {
-    expect(await pushBody(type, event.endDate)).toContain('Trainingslager (1.–5. Mai 2026)')
-    expect(await pushBody(type, null)).toContain('Trainingslager')
-    expect(await pushBody(type, null)).not.toContain('(')
+  // Beiträge und Kommentare gehören nicht zu einem Termin, die Wochenübersicht hat keinen Push. Bei
+  // den täglichen LADV-Todos geht es um den Meldeschluss mehrerer Events.
+  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_') && type !== 'weekly_overview' && type !== 'daily_ladv_todos'))('%s: the push names the period only for several days', async (type) => {
+    const severalDays = await pushText(type, event.endDate)
+    expect(severalDays).toContain('Trainingslager')
+    expect(severalDays).toContain('1.–5. Mai 2026')
+    const oneDay = await pushText(type, null)
+    expect(oneDay).toContain('Trainingslager')
+    expect(oneDay).not.toMatch(/\(|–/)
   })
 })
 
@@ -54,7 +59,7 @@ describe('place in event notifications', () => {
     await createFixedLocation(testDb.db, { name: 'Stadion', address: 'Weg 1', mapsUrl: 'https://maps.app.goo.gl/x' })
     const payload = await payloadFor('training', 'stadion ')
 
-    expect(getNotificationDefinition('new_event').payload.parse(payload))
+    expect(getNotificationDefinition('new_training').payload.parse(payload))
       .toMatchObject({ eventLocation: 'stadion ', eventAddress: 'Weg 1', eventMapsUrl: 'https://maps.app.goo.gl/x' })
   })
 

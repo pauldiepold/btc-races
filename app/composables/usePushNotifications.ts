@@ -1,7 +1,7 @@
 import type { Platform } from '~~/shared/types/platform'
-import { needsAppInstalled } from '~~/shared/utils/push-dialog'
-import { needsPushNotice } from '~~/shared/utils/push-notice'
-import { devicePushState } from '~~/shared/utils/push-state'
+import { needsAppInstalled } from '~~/shared/utils/notification/push-dialog'
+import { needsPushNotice } from '~~/shared/utils/notification/push-notice'
+import { devicePushState } from '~~/shared/utils/notification/push-state'
 import { withTimeout } from '~~/shared/utils/with-timeout'
 
 /** Der Name stammt vom früheren Banner. Er bleibt, sonst käme der Hinweis bei allen wieder, die ihn geschlossen haben. */
@@ -27,6 +27,8 @@ type PushServerSyncStatus = 'idle' | 'pending' | 'synced' | 'failed'
 const serverSyncStatus = ref<PushServerSyncStatus>('idle')
 /** Push wird gerade ein- oder ausgeschaltet. */
 const switching = ref(false)
+/** Letzte gelungene Änderung beim Server, je Mal ein neues Objekt. `connected` meldet auch der Abgleich eines schon bekannten Geräts. */
+const lastServerChange = shallowRef<{ connected: boolean } | null>(null)
 
 /** `dismissed`: Die Frage des Browsers wurde ohne Antwort geschlossen. Das ist kein Fehler. */
 export type PushSubscribeResult = 'subscribed' | 'denied' | 'dismissed' | 'failed'
@@ -91,6 +93,7 @@ async function postSubscriptionWithRetry(sub: PushSubscription) {
     await new Promise(r => setTimeout(r, 400))
     await postSubscriptionToServer(sub)
   }
+  lastServerChange.value = { connected: true }
 }
 
 /** Liest den Zustand vom Browser. Antwortet der Service Worker nicht, gilt Push als aus. */
@@ -250,6 +253,7 @@ export function usePushNotifications() {
       // der nächste Versand.
       if (sub) {
         await $fetch('/api/push/subscribe', { method: 'DELETE', body: { endpoint: sub.endpoint }, timeout: CHANGE_TIMEOUT_MS })
+          .then(() => { lastServerChange.value = { connected: false } })
           .catch(err => console.error('[push] Abmelden beim Server fehlgeschlagen', err))
       }
       await refreshState()
@@ -297,6 +301,7 @@ export function usePushNotifications() {
     needsNotice,
     isStateKnown: readonly(isStateKnown),
     isPushChannelAvailable,
+    lastServerChange: readonly(lastServerChange),
     init,
     subscribe,
     unsubscribe,

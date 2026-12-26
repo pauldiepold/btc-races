@@ -1,12 +1,13 @@
-import { getComingStatus } from '~~/shared/utils/registration-ui'
-import { isEventPast } from '~~/shared/utils/deadlines'
-import type { EventDays } from '~~/shared/utils/event-days'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import { getComingStatus } from '~~/shared/utils/registration/registration-ui'
+import { isDeadlineExpired, isEventPast } from '~~/shared/utils/event/deadlines'
+import type { EventDays } from '~~/shared/utils/event/event-days'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
+import type { EventRow, RegistrationRow, UserRow } from './persistence'
 import { VALID_INITIAL, getInitialStatus } from './state'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
 export type DeadlineAction = 'create' | 'change' | 'cancel' | 'change-wish'
 
@@ -38,7 +39,7 @@ export function requiresWishDisciplinesForLadvMeldung(
 
 // Anmelde-Sperre (Glossar): bei vergangenen und abgesagten Events kann das Mitglied
 // an der eigenen Anmeldung nichts mehr ändern. Wird vor der Meldefrist geprüft.
-// Dass niemand für ein abgesagtes Event neu angemeldet wird, regelt registerMember.
+// Dass niemand für ein abgesagtes Event neu angemeldet wird, regelt assertMayRegister.
 export function assertRegistrationNotLocked(
   actor: Actor,
   event: EventDays & { cancelledAt: Date | null },
@@ -46,6 +47,36 @@ export function assertRegistrationNotLocked(
   if (actor.kind === 'admin') return
   if (event.cancelledAt) throw new RegistrationError('event_canceled')
   if (isEventPast(event)) throw new RegistrationError('event_past')
+}
+
+/**
+ * Darf der Aktor dieses Mitglied anmelden? Gilt für jede neue Anmeldung, auch für das
+ * Reaktivieren einer stornierten (`existing`), egal über welchen Weg.
+ */
+export function assertMayRegister(
+  actor: Actor,
+  event: Pick<EventRow, 'type' | 'date' | 'endDate' | 'cancelledAt' | 'registrationDeadline'>,
+  member: Pick<UserRow, 'membershipStatus' | 'hasLadvStartpass'>,
+  existing: Pick<RegistrationRow, 'status'> | undefined,
+): void {
+  // Abgesagt: auch ein Coach meldet niemanden neu an.
+  if (event.cancelledAt) throw new RegistrationError('event_canceled')
+  assertRegistrationNotLocked(actor, event)
+
+  if (actor.kind === 'admin' && member.membershipStatus !== 'active') {
+    throw new RegistrationError('inactive_member')
+  }
+
+  // Vor der Deadline, damit aktiv Angemeldete den präziseren Fehler bekommen.
+  if (existing && existing.status !== 'canceled') throw new RegistrationError('already_registered')
+
+  if (isDeadlineEnforcedFor(actor, event.type, 'create') && isDeadlineExpired(event.registrationDeadline)) {
+    throw new RegistrationError('deadline_expired')
+  }
+
+  if (eventTypeCapabilities[event.type].hasLadvStandManagement && member.hasLadvStartpass !== 1) {
+    throw new RegistrationError('no_ladv_startpass')
+  }
 }
 
 export function isDeadlineEnforcedFor(

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { connectDevice, disconnectDevice, type AppDb } from '~~/server/push/subscriptions'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -13,14 +14,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user!.id
-}
 
 function device(name: string, keys = 'first') {
   return {
@@ -40,7 +33,7 @@ async function connections() {
 
 describe('connectDevice', () => {
   it('connects a new device to the member', async () => {
-    const anna = await seedUser()
+    const anna = await seedUser(testDb)
 
     await connectDevice(db, anna, device('phone'))
 
@@ -48,7 +41,7 @@ describe('connectDevice', () => {
   })
 
   it('keeps one entry with the latest keys when the same device connects again', async () => {
-    const anna = await seedUser()
+    const anna = await seedUser(testDb)
     await connectDevice(db, anna, device('phone'))
 
     await connectDevice(db, anna, device('phone', 'second'))
@@ -57,8 +50,8 @@ describe('connectDevice', () => {
   })
 
   it('takes the device over from another member', async () => {
-    const anna = await seedUser()
-    const ben = await seedUser()
+    const anna = await seedUser(testDb)
+    const ben = await seedUser(testDb)
     await connectDevice(db, anna, device('shared'))
 
     await connectDevice(db, ben, device('shared', 'second'))
@@ -67,8 +60,8 @@ describe('connectDevice', () => {
   })
 
   it('leaves other devices of both members alone', async () => {
-    const anna = await seedUser()
-    const ben = await seedUser()
+    const anna = await seedUser(testDb)
+    const ben = await seedUser(testDb)
     await connectDevice(db, anna, device('anna-laptop'))
     await connectDevice(db, ben, device('ben-laptop'))
     await connectDevice(db, anna, device('shared'))
@@ -85,8 +78,8 @@ describe('connectDevice', () => {
 
 describe('disconnectDevice', () => {
   it('removes only the own entry for the device', async () => {
-    const anna = await seedUser()
-    const ben = await seedUser()
+    const anna = await seedUser(testDb)
+    const ben = await seedUser(testDb)
     await connectDevice(db, anna, device('anna-laptop'))
     await connectDevice(db, ben, device('shared'))
 

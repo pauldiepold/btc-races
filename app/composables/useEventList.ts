@@ -1,5 +1,5 @@
 import type { EventListEntry, EventListResponse, EventListTimeRange } from '~~/shared/types/events'
-import { isEventPast } from '~~/shared/utils/deadlines'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
 
 /** Feste Schlüssel, damit die Event-Seite die Listen findet. */
 export const EVENT_LIST_KEYS: Record<EventListTimeRange, string> = {

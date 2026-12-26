@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends { id: string | number }">
-import type { EventMonth } from '~~/shared/utils/event-list'
+import type { EventMonth } from '~~/shared/utils/event/event-list'
 
 /**
  * Monatsabschnitte einer Liste (`groupEventsByMonth`), die Zeile kommt in den Slot. Die Monate

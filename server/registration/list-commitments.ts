@@ -1,5 +1,5 @@
 import type { Commitment } from '~~/shared/types/events'
-import { getComingStatus } from '~~/shared/utils/registration-ui'
+import { getComingStatus } from '~~/shared/utils/registration/registration-ui'
 import { RegistrationError } from './errors'
 import { loadCommitments, loadEventById, type AppDb } from './persistence'
 

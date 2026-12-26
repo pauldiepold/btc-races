@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { lastSyncLabel } from '~~/shared/utils/system-status'
+import { can } from '~~/shared/utils/member/permissions'
+import { lastSyncLabel } from '~~/shared/utils/admin/system-status'
 
 definePageMeta({ title: 'System', layout: 'subpage' })
 
@@ -8,6 +9,7 @@ useHead({ title: 'System | Berlin Track Club' })
 const { isLive } = useRuntimeConfig().public
 const back = useBackLink({ to: '/profil', label: 'Profil' })
 const headingId = useId()
+const { user } = useUserSession()
 
 const { loaded, systemStatus, today, status, refresh, reload, change } = useSystemStatus()
 
@@ -56,7 +58,7 @@ await loaded
             <AdminMemberSyncRow
               :description="lastSync(systemStatus.lastMemberSync)"
               :missing-members="systemStatus.missingMembers"
-              :is-superuser="!!systemStatus.superuser"
+              :can-override-brake="can(user, 'members.override-emergency-brake')"
               :change="change"
               :reload="reload"
             />

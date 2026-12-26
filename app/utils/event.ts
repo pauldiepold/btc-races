@@ -1,6 +1,6 @@
-import type { CompetitionFilters } from '~~/shared/utils/event-filter'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import { EVENT_CATEGORIES, eventCategoryLabels, type EventCategory } from '~~/shared/utils/registration'
+import type { CompetitionFilters } from '~~/shared/utils/event/event-filter'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
+import { EVENT_CATEGORIES, eventCategoryLabels, type EventCategory } from '~~/shared/utils/registration/registration'
 
 export const eventTypeIcons: Record<string, string> = {
   ladv: 'i-ph-trophy',

@@ -3,7 +3,7 @@
 const { open, loading, problem, confirm } = useConfirmedAction({
   failedTitle: 'Testdaten wurden nicht angelegt',
   run: async () => {
-    await $fetch('/api/superuser/seed', { method: 'POST' })
+    await $fetch('/api/admin/seed', { method: 'POST' })
     // Auch die Mitglieder sind neu. Bis die App neu lädt, bleibt die Rückfrage samt Ladezustand stehen.
     reloadNuxtApp({ force: true })
     return new Promise<undefined>(() => {})

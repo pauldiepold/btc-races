@@ -1,6 +1,7 @@
 import { sqliteTable, text, integer, unique, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
-import type { EventType } from '~~/shared/utils/registration'
+import type { ClubRole } from '~~/shared/utils/member/permissions'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 // Bookkeeping-Timestamps für mutable Rows. DB-DEFAULT bleibt erhalten (kein
 // Schema-Recreate auf D1 nötig), Drizzle pflegt updatedAt zusätzlich via
@@ -21,7 +22,13 @@ export const users = sqliteTable('users', {
   email: text().notNull().unique(),
   firstName: text(),
   lastName: text(),
+  /**
+   * @deprecated Wird nicht mehr gelesen oder geschrieben, Rollen ergibt `memberAccess`. Die Spalte
+   * entfällt in einem Folge-Release (ADR 0006).
+   */
   role: text().$type<'member' | 'admin' | 'superuser'>().default('member'),
+  /** Von Hand festgelegte Rollen, sie gelten statt der aus `sections`. `null`: Campai entscheidet. */
+  rolesOverride: text({ mode: 'json' }).$type<ClubRole[]>(),
 
   // Campai-Sync-Felder
   campaiId: text().unique(),
@@ -69,7 +76,7 @@ export const events = sqliteTable('events', {
   registrationDeadline: text(), // YYYY-MM-DD
   announcementLink: text(),
   cancelledAt: integer({ mode: 'timestamp' }),
-  cancelReason: text(), // optionaler Absage-Grund, nur bei Admin/Self-Cancel
+  cancelReason: text(), // optionaler Absage-Grund, von Menschen gesetzt: beim Absagen oder nachträglich
 
   // Wettkampf-Metadaten (competition + ladv)
   raceType: text('race_type').$type<'track' | 'road' | 'trail'>(),
@@ -171,7 +178,7 @@ export const commentReactions = sqliteTable('comment_reactions', {
 // Notification-Jobs (Queue + Log)
 export const notificationJobs = sqliteTable('notification_jobs', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
-  type: text().notNull().$type<import('~~/shared/types/notifications').NotificationType>(),
+  type: text().notNull().$type<import('~~/shared/types/notifications').StoredNotificationType>(),
   status: text().notNull().$type<'pending' | 'processing' | 'done' | 'failed'>().default('pending'),
   payload: text().notNull(), // JSON
   actorUserId: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
@@ -206,7 +213,7 @@ export const notificationDeliveries = sqliteTable('notification_deliveries', {
 export const notificationPreferences = sqliteTable('notification_preferences', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
   userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
-  notificationType: text().notNull().$type<import('~~/shared/types/notifications').NotificationType>(),
+  notificationType: text().notNull().$type<import('~~/shared/types/notifications').StoredNotificationType>(),
   channel: text().notNull().$type<import('~~/shared/types/notifications').NotificationChannel>(),
   enabled: integer().notNull(),
 }, t => [
@@ -229,13 +236,13 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 ])
 
 // Kalender-Abo: höchstens eine Zeile je Mitglied, angelegt beim ersten Öffnen der Seite.
-// Die Voreinstellungen stehen in `shared/utils/calendar-settings.ts`.
+// Die Voreinstellungen stehen in `shared/utils/calendar/calendar-settings.ts`.
 export const calendarSubscriptions = sqliteTable('calendar_subscriptions', {
   userId: integer({ mode: 'number' }).primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   token: text().notNull().unique(), // im Klartext, weil die Seite den Link wieder braucht
-  competition: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
-  training: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
-  social: text().notNull().$type<import('~~/shared/utils/calendar-settings').CalendarLevel>(),
+  competition: text().notNull().$type<import('~~/shared/utils/calendar/calendar-settings').CalendarLevel>(),
+  training: text().notNull().$type<import('~~/shared/utils/calendar/calendar-settings').CalendarLevel>(),
+  social: text().notNull().$type<import('~~/shared/utils/calendar/calendar-settings').CalendarLevel>(),
   blocksTime: integer({ mode: 'boolean' }).notNull().default(true), // Zusagen als „beschäftigt“, sonst alles „frei“
   ...timestamps(),
 })

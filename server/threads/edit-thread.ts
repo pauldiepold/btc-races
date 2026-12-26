@@ -1,8 +1,8 @@
-import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/thread-form'
+import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/threads/thread-form'
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { findThreadById, updateThreadContent, type AppDb } from './persistence'
-import { canEditThread } from './rules'
+import { canEditThread } from '~~/shared/utils/threads/thread-rules'
 
 export type EditThreadInput = {
   threadId: number

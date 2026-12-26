@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isCompleteEmail, loginButton, loginFieldMessage, type BotCheck } from '~~/shared/utils/login-form'
+import { isCompleteEmail, loginButton, loginFieldMessage, type BotCheck } from '~~/shared/utils/auth/login-form'
 
 /**
  * Login per E-Mail: ein Feld, der Button kommt erst mit einer vollständigen Adresse. Er steht dort,

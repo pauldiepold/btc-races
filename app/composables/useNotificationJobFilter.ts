@@ -4,7 +4,7 @@ import {
   notificationJobFilterQuery,
   parseNotificationJobFilter,
   type NotificationJobFilter,
-} from '~~/shared/utils/notification-job-filter'
+} from '~~/shared/utils/notification/notification-job-filter'
 
 /** Filter der Seite „Versand“, siehe `useListFilter`. */
 export function useNotificationJobFilter(list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { activeMemberFilters, filterMembers, hiddenInactiveCount, noMemberFilters } from '~~/shared/utils/member-filter'
-import { sortMembers } from '~~/shared/utils/member-sort'
+import { activeMemberFilters, filterMembers, hiddenInactiveCount, noMemberFilters } from '~~/shared/utils/member/member-filter'
+import { sortMembers } from '~~/shared/utils/member/member-sort'
 
 definePageMeta({ title: 'Mitglieder', layout: 'subpage' })
 
@@ -9,7 +9,7 @@ useHead({ title: 'Mitglieder | Berlin Track Club' })
 
 const back = useBackLink({ to: '/profil', label: 'Profil' })
 
-const { loaded, members, today, status, refresh } = useMemberList()
+const { loaded, members, today, status, refresh, update } = useMemberList()
 const { filter, change: changeFilter, search, sheetOpen } = useMemberFilter(useTemplateRef('list'))
 
 const filterBar = useTemplateRef('filterBar')
@@ -31,14 +31,15 @@ const hiddenInactive = computed(() => hiddenInactiveCount(members.value ?? [], f
 // ─── Sheets ───────────────────────────────────────────────────────────────────
 const filterOpen = ref(false)
 const sortOpen = ref(false)
-const selected = shallowRef<MemberAdminOverviewItem | null>(null)
+const selectedId = ref<number | null>(null)
+const selected = computed(() => members.value?.find(member => member.id === selectedId.value) ?? null)
 const memberOpen = ref(false)
 
 // Auch bei Sortierung und Person muss die Adresse warten: Die Suche kann noch auf ihre Verzögerung warten.
 watch(() => filterOpen.value || sortOpen.value || memberOpen.value, open => sheetOpen.value = open)
 
 async function openMember(member: MemberAdminOverviewItem) {
-  selected.value = member
+  selectedId.value = member.id
   // Das Sheet erst für diese Person einhängen, dann öffnen.
   await nextTick()
   memberOpen.value = true
@@ -121,6 +122,7 @@ await loaded
       :key="selected.id"
       v-model:open="memberOpen"
       :member="selected"
+      @roles-changed="update()"
     />
   </div>
 </template>

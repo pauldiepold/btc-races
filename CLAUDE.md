@@ -45,6 +45,7 @@ pnpm db:migrate       # Migrationen lokal anwenden
   - `layouts/` — nur `subpage` („Unterseite“): `AppTopBar` statt Header und Footer auf dem Handy. Jede Seite setzt es selbst
 - `server/` — Backend (api-routes, db-schema, tasks, email-service, external APIs)
 - `shared/` — server- und clientseitig geteilt: Typen (`types/`), reine Funktionen (`utils/`), feste Daten (`data/`)
+  - `utils/` — nach Domäne in Ordnern, Domänenfreies direkt darin; Nuxt importiert nur die oberste Ebene automatisch, deshalb immer ausdrücklich über `~~/shared/utils/…` importieren
 - `btc-races-v1/` — Altes Vorgänger-Projekt (eingefroren, nicht anfassen)
 
 ### Datenbank (Drizzle + NuxtHub)

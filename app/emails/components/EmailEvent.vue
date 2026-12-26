@@ -1,21 +1,25 @@
 <script setup lang="ts">
-import { eventDateTile } from '~~/shared/utils/event-date-block'
-import { mapsTarget } from '~~/shared/utils/locations'
+import { eventDateTile } from '~~/shared/utils/event/event-date-block'
+import { mapsTarget } from '~~/shared/utils/location/locations'
 import { COLOR, FONT, FONT_DISPLAY } from './styles'
 
 /** Event mit Datumsblatt. Ohne `eventStart` (älterer Auftrag oder kein Datum) entfällt das Blatt. */
-const { eventLocation, eventAddress, eventMapsUrl, eventStart, canceled = false } = defineProps<{
-  eventName?: string
+const { eventLocation, eventAddress, eventMapsUrl, eventStart, canceled = false, href } = defineProps<{
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
   canceled?: boolean
+  /** Für Listen: Ein Tipp auf die Angaben öffnet das Event, der Ort führt dann nicht zur Karte. */
+  href?: string
+  /** Letzte Zeile, etwa der Meldeschluss */
+  note?: string
 }>()
 
 const tile = eventStart ? eventDateTile({ date: eventStart, endDate: null, cancelled: canceled }) : null
-const mapsUrl = mapsTarget({ name: eventLocation, address: eventAddress, mapsUrl: eventMapsUrl })
+const mapsUrl = href ? undefined : mapsTarget({ name: eventLocation, address: eventAddress, mapsUrl: eventMapsUrl })
 
 const line = { fontFamily: FONT, fontSize: '15px', lineHeight: '22px' }
 const styles = {
@@ -38,11 +42,12 @@ const styles = {
     fontSize: '20px',
     lineHeight: '25px',
     fontWeight: '700' as const,
-    textDecoration: canceled ? 'line-through' : 'none',
+    textDecoration: canceled ? 'line-through' : href ? 'underline' : 'none',
   },
   date: { ...line, marginTop: '4px', color: COLOR.text, fontWeight: '600' as const },
   location: { ...line, color: COLOR.muted, textDecoration: 'none' },
   address: { fontSize: '13px', lineHeight: '18px' },
+  link: { display: 'block', color: COLOR.text, textDecoration: 'none' },
 }
 </script>
 
@@ -70,20 +75,38 @@ const styles = {
           </div>
         </td>
         <td :style="styles.details">
-          <div :style="styles.name">
-            {{ eventName }}
-          </div>
-          <div
-            v-if="eventDate"
-            :style="styles.date"
+          <component
+            :is="href ? 'a' : 'div'"
+            :href="href"
+            :style="href && styles.link"
           >
-            {{ eventDate }}
-          </div>
-          <a
-            v-if="mapsUrl"
-            :href="mapsUrl"
-            :style="styles.location"
-          >{{ eventLocation }}<template v-if="eventAddress"><br><span :style="styles.address">{{ eventAddress }}</span></template></a>
+            <div :style="styles.name">
+              {{ eventName }}
+            </div>
+            <div
+              v-if="eventDate"
+              :style="styles.date"
+            >
+              {{ eventDate }}
+            </div>
+            <a
+              v-if="mapsUrl"
+              :href="mapsUrl"
+              :style="styles.location"
+            >{{ eventLocation }}<template v-if="eventAddress"><br><span :style="styles.address">{{ eventAddress }}</span></template></a>
+            <div
+              v-else-if="eventLocation"
+              :style="styles.location"
+            >
+              {{ eventLocation }}
+            </div>
+            <div
+              v-if="note"
+              :style="styles.location"
+            >
+              {{ note }}
+            </div>
+          </component>
         </td>
       </tr>
     </tbody>

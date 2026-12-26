@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { ensureEventThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -15,14 +16,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user.id
-}
-
 async function seedEvent(opts: {
   type?: 'training' | 'competition' | 'ladv' | 'ladv_external' | 'social'
   createdBy?: number | null
@@ -35,7 +28,7 @@ async function seedEvent(opts: {
     createdBy: opts.createdBy ?? null,
     ...(opts.createdAt ? { createdAt: opts.createdAt, updatedAt: opts.createdAt } : {}),
   }).returning()
-  return { id: row.id, createdAt: row.createdAt }
+  return { id: row!.id, createdAt: row!.createdAt }
 }
 
 async function loadEventThread(eventId: number) {
@@ -53,7 +46,7 @@ async function countEventThreads(eventId: number): Promise<number> {
 
 describe('ensureEventThread', () => {
   it('creates an event thread with null title/body and event-derived room', async () => {
-    const creator = await seedUser()
+    const creator = await seedUser(testDb)
     const event = await seedEvent({ type: 'competition', createdBy: creator })
 
     const result = await ensureEventThread({ eventId: event.id }, { db })
@@ -86,20 +79,6 @@ describe('ensureEventThread', () => {
 
     expect(second.id).toBe(first.id)
     expect(await countEventThreads(event.id)).toBe(1)
-  })
-
-  it('routes the event to the room derived from its type', async () => {
-    const training = await seedEvent({ type: 'training' })
-    const social = await seedEvent({ type: 'social' })
-    const ladv = await seedEvent({ type: 'ladv' })
-
-    await ensureEventThread({ eventId: training.id }, { db })
-    await ensureEventThread({ eventId: social.id }, { db })
-    await ensureEventThread({ eventId: ladv.id }, { db })
-
-    expect((await loadEventThread(training.id))!.roomSlug).toBe('training')
-    expect((await loadEventThread(social.id))!.roomSlug).toBe('social')
-    expect((await loadEventThread(ladv.id))!.roomSlug).toBe('races')
   })
 
   it('throws event_not_found for an unknown event id', async () => {

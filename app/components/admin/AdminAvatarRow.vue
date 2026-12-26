@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SystemStatus } from '~~/shared/types/system'
-import { avatarActionLabel, avatarCounts, openAvatars } from '~~/shared/utils/avatar-run'
-import { avatarCountsLabel, avatarRunLines } from '~~/shared/utils/system-status'
+import { avatarActionLabel, avatarCounts, openAvatars } from '~~/shared/utils/member/avatar-run'
+import { avatarCountsLabel, avatarRunLines } from '~~/shared/utils/admin/system-status'
 
 /** Fehlende und veraltete Profilbilder aus Campai laden, mit Fortschritt und Anhalten. */
 const props = defineProps<{

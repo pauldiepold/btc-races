@@ -1,10 +1,10 @@
 import { db, schema } from 'hub:db'
 import { asc, eq } from 'drizzle-orm'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import type { AdminMemberListItem } from '~~/shared/types/members'
 
 export default defineEventHandler(async (event): Promise<AdminMemberListItem[]> => {
-  await requireAdmin(event)
+  await requirePermission(event, 'registrations.manage')
 
   const rows = await db
     .select({

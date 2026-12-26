@@ -1,16 +1,15 @@
 import { z } from 'zod'
-import { defineNotificationType } from './_define'
+import { pushExcerpt } from '~~/shared/utils/notification/push-excerpt'
+import { actorAfterVon, defineNotificationType } from './_define'
 
 export const threadAnnouncement = defineNotificationType({
   type: 'thread_announcement',
   actor: 'required',
+  missingActor: 'member',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: true },
-  },
+  level: 'important',
   payload: z.object({
     threadTitle: z.string(),
     bodyMarkdown: z.string(),
@@ -19,11 +18,17 @@ export const threadAnnouncement = defineNotificationType({
   }),
   email: {
     component: 'ThreadAnnouncementEmail',
-    subject: (p, ctx) => `Ankündigung von ${ctx.actor.name}: ${p.threadTitle}`,
+    subject: p => `Ankündigung: ${p.threadTitle}`,
+    props: (p, { actor }) => ({
+      byline: `Ankündigung ${actorAfterVon(actor)}`,
+      threadTitle: p.threadTitle,
+      bodyHtml: p.bodyHtml,
+      threadLink: p.threadLink,
+    }),
   },
   push: (p, ctx) => ({
     title: `Ankündigung: ${p.threadTitle}`,
-    body: `${ctx.actor.name} hat eine neue Ankündigung veröffentlicht.`,
+    body: pushExcerpt(p.bodyMarkdown) || `${ctx.actor.name} hat eine neue Ankündigung veröffentlicht.`,
     url: p.threadLink,
   }),
 })

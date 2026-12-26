@@ -1,9 +1,8 @@
-import { isDeadlineExpired } from '~~/shared/utils/deadlines'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { isDeadlineExpired } from '~~/shared/utils/event/deadlines'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { assertSelfOwnsRegistration, type Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideLateRegistrationNotification, decideStatusChangeNotifications } from './notifications'
+import { decideStatusChangeNotifications, decideUrgentLadvTodo } from './notifications'
 import {
   loadEventById,
   loadRegistrationById,
@@ -11,7 +10,7 @@ import {
   updateRegistrationStatusField,
   type AppDb,
 } from './persistence'
-import { assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor } from './rules'
+import { assertMayRegister, assertRegistrationNotLocked, committedAtFor, isDeadlineEnforcedFor } from './rules'
 import { getValidNextStatuses } from './state'
 import { dispatchNotifications } from './notifier'
 
@@ -24,10 +23,6 @@ export type ChangeRegistrationStatusDeps = {
   db: AppDb
 }
 
-export type ChangeRegistrationStatusOpts = {
-  silent?: boolean
-}
-
 export type ChangeRegistrationStatusResult = {
   id: number
 }
@@ -36,7 +31,6 @@ export async function changeRegistrationStatus(
   input: ChangeRegistrationStatusInput,
   actor: Actor,
   deps: ChangeRegistrationStatusDeps,
-  opts: ChangeRegistrationStatusOpts = {},
 ): Promise<ChangeRegistrationStatusResult> {
   const { db } = deps
 
@@ -57,9 +51,16 @@ export async function changeRegistrationStatus(
     )
   }
 
+  const targetUser = await loadUserById(db, registration.userId)
+  if (!targetUser) throw new RegistrationError('member_not_found')
+
+  const isReactivation = registration.status === 'canceled'
   const isCancelAction = input.newStatus === 'canceled' || input.newStatus === 'no'
 
-  if (
+  if (isReactivation) {
+    assertMayRegister(actor, dbEvent, targetUser, registration)
+  }
+  else if (
     isDeadlineEnforcedFor(actor, dbEvent.type, isCancelAction ? 'cancel' : 'change')
     && isDeadlineExpired(dbEvent.registrationDeadline)
   ) {
@@ -72,38 +73,18 @@ export async function changeRegistrationStatus(
     committedAt: committedAtFor(dbEvent.type, input.newStatus, now),
   }, now)
 
-  const decisions = decideStatusChangeNotifications(
-    actor,
-    registration,
-    registration.status,
-    input.newStatus,
-    { silent: opts.silent },
-  )
-
-  const isLadvReactivation = eventTypeCapabilities[dbEvent.type].hasLadvStandManagement
-    && registration.status === 'canceled'
-    && input.newStatus === 'registered'
-
-  const targetUser = (decisions.length > 0 || isLadvReactivation)
-    ? await loadUserById(db, registration.userId)
-    : undefined
-
-  if (isLadvReactivation && targetUser) {
-    const athleteName = `${targetUser.firstName ?? ''} ${targetUser.lastName ?? ''}`.trim() || targetUser.email
-    const lateDecision = decideLateRegistrationNotification(
+  const decisions = [
+    ...decideStatusChangeNotifications(actor, registration, input.newStatus),
+    ...decideUrgentLadvTodo({
+      operation: 'change-status',
       actor,
-      dbEvent,
-      athleteName,
-      'reactivated',
-      registration.wishDisciplines,
-      now,
-    )
-    if (lateDecision) decisions.push(lateDecision)
-  }
+      userId: registration.userId,
+      before: registration,
+      after: { ...registration, status: input.newStatus },
+    }, dbEvent, now),
+  ]
 
-  if (decisions.length > 0 && targetUser) {
-    await dispatchNotifications(decisions, { dbEvent, targetUser, actor, db })
-  }
+  await dispatchNotifications(decisions, { dbEvent, targetUser, actor, db })
 
   return { id: registration.id }
 }

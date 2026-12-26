@@ -1,15 +1,14 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
-import { quoteComment } from '~~/shared/utils/comment-quote'
-import { canReact, withReactionChanges } from '~~/shared/utils/comment-reactions'
-import { formatActorName } from '~~/shared/utils/format-actor-name'
-import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
+import { buildCommentActions, type CommentAction } from '~~/shared/utils/threads/comment-actions'
+import { quoteComment } from '~~/shared/utils/threads/comment-quote'
+import { canReact, withReactionChanges } from '~~/shared/utils/threads/comment-reactions'
+import { formatActorName } from '~~/shared/utils/member/format-actor-name'
+import { createReactionSender, type ReactionChange } from '~~/shared/utils/threads/reaction-sender'
 
 /**
  * Gemeinsame Kommentar-Logik für Event-Thread und Beitrag-Detailseite:
- * Rechte-Helfer (Client-Mirror zu server/threads/rules.ts — der Server bleibt
- * die Autorität), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh, dazu Reagieren.
+ * Rechte-Helfer (Regeln aus `thread-rules.ts`), Posten/Editieren/Löschen/Pinnen inkl. Toasts und Refresh, dazu Reagieren.
  * Sortierung, Eingabe-Position und Scroll-Verhalten bleiben beim Aufrufer.
  */
 export function useThreadComments(options: {
@@ -23,16 +22,12 @@ export function useThreadComments(options: {
   const toast = useToast()
   const { user } = useUserSession()
 
-  const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
-
   function errorToast(e: unknown) {
     const msg = fetchErrorMessage(e)
     toast.add({ title: 'Fehler', description: msg, color: 'error' })
   }
 
   // ─── Rechte ─────────────────────────────────────────────────────────────────
-  // Die Regeln stecken in `buildCommentActions` (shared, Client-Mirror zu
-  // server/threads/rules.ts — der Server bleibt die Autorität).
   function isOwn(c: CommentWithAuthor): boolean {
     return c.userId === user.value?.id
   }
@@ -43,13 +38,12 @@ export function useThreadComments(options: {
 
   /** Geordnete Aktionsliste für den Kommentar (leer bei gelöschten). */
   function actionsFor(c: CommentWithAuthor): CommentAction[] {
-    const t = thread.value
+    const u = user.value
+    if (!u) return []
     return buildCommentActions({
+      actor: { userId: u.id, roles: u.roles, isSuperuser: u.isSuperuser },
+      thread: thread.value ?? null,
       comment: c,
-      isOwn: isOwn(c),
-      isAdmin: isAdmin.value,
-      isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
-      threadDeleted: !t || t.deletedAt !== null,
       hasPinned: pinnedComments.value.length > 0,
       hasReactions: c.reactions.length > 0,
     })

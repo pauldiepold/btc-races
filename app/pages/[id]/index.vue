@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/events'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/link-preview'
-import { linkOrigin } from '~~/shared/utils/link-origin'
-import { loginPath } from '~~/shared/utils/login-redirect'
-import { isRegistrationLocked } from '~~/shared/utils/registration'
+import { can } from '~~/shared/utils/member/permissions'
+import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/event/events'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/event/link-preview'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
+import { loginPath } from '~~/shared/utils/auth/login-redirect'
+import { isRegistrationLocked } from '~~/shared/utils/registration/registration'
+import { legacyEventCommentsPath } from '~~/shared/utils/threads/thread-reference'
 
 definePageMeta({ public: true, layout: 'subpage' })
 
@@ -84,7 +86,7 @@ onMounted(() => {
     if (leave) navigateTo(loginPath(route), { replace: true })
   }, { immediate: true })
 })
-const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
+const managesRegistrations = computed(() => can(session.value?.user, 'registrations.manage'))
 
 // Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
 onMounted(() => {
@@ -110,7 +112,7 @@ const ladvTodosOnly = ref(false)
  */
 const BAR_COVERED_MS = 250
 
-const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
+const ladvTodoCount = computed(() => managesRegistrations.value && hasLadvAdminFeatures.value
   ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
   : 0,
 )

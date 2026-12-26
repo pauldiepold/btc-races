@@ -1,38 +1,35 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import type { Client, InStatement } from '@libsql/client'
+import type { InStatement } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { notify, type NotifyDb } from '~~/server/notifications/service'
 import { processQueue, retryJob, type OutgoingDelivery } from '~~/server/notifications/process'
 import type { NotificationRecipient } from '~~/server/notifications/recipients'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadJobStatus, loadNotificationDeliveries } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: NotifyDb
 
 beforeEach(async () => {
   testDb = await createTestDb()
-  db = testDb.db as unknown as NotifyDb
+  db = testDb.db
 })
 
 afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(opts: { suffix?: string, membershipStatus?: 'active' | 'inactive' } = {}): Promise<NotificationRecipient> {
+async function seedRecipient(opts: { suffix?: string, membershipStatus?: 'active' | 'inactive' } = {}): Promise<NotificationRecipient> {
   const email = `${opts.suffix ?? 'u'}-${Math.random()}@example.com`
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email,
-    firstName: opts.suffix ?? 'User',
-    role: 'member',
-    membershipStatus: opts.membershipStatus ?? 'active',
-  }).returning()
-  return { userId: user.id, email, firstName: user.firstName ?? undefined }
+  const firstName = opts.suffix ?? 'User'
+  const userId = await seedUser(testDb, { email, firstName, membershipStatus: opts.membershipStatus ?? 'active' })
+  return { userId, email, firstName }
 }
 
-async function seedUsers(count: number): Promise<NotificationRecipient[]> {
+async function seedRecipients(count: number): Promise<NotificationRecipient[]> {
   const users: NotificationRecipient[] = []
-  for (let i = 0; i < count; i++) users.push(await seedUser({ suffix: `m${i}` }))
+  for (let i = 0; i < count; i++) users.push(await seedRecipient({ suffix: `m${i}` }))
   return users
 }
 
@@ -43,7 +40,7 @@ async function announce(recipients: NotificationRecipient[], actorUserId: number
     actorUserId,
     payload: { threadTitle: 'Wichtig', bodyMarkdown: 'Body', bodyHtml: '<p>Body</p>', threadLink: '/beitraege/1' },
   }, db)
-  return jobId
+  return jobId!
 }
 
 /** Fake-Transport: protokolliert jede Zustellung als `<kanal>:<userId>`. */
@@ -63,8 +60,8 @@ const minutesLater = (m: number) => new Date(T0.getTime() + m * 60_000)
 
 describe('processQueue — Massenversand in Chunks', () => {
   it('spreads a large announcement over several runs and sends every recipient exactly once', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const members = await seedUsers(5)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const members = await seedRecipients(5)
     const jobId = await announce(members, admin.userId)
     const sender = recordingSender()
 
@@ -82,8 +79,8 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('retries only the failed recipients and never resends to those already served', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [ok, flaky] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [ok, flaky] = await seedRecipients(2)
     const jobId = await announce([ok!, flaky!], admin.userId)
 
     let flakyDown = true
@@ -104,8 +101,8 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('gives up on a recipient after three attempts and still completes the job', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [ok, broken] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [ok, broken] = await seedRecipients(2)
     const jobId = await announce([ok!, broken!], admin.userId)
     const sender = recordingSender({ failFor: d => d.recipient.userId === broken!.userId })
 
@@ -120,8 +117,8 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('marks the job failed when no delivery could be sent at all', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const members = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const members = await seedRecipients(2)
     const jobId = await announce(members, admin.userId)
     const sender = recordingSender({ failFor: () => true })
 
@@ -133,8 +130,8 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('skips members who became inactive while a mass mailing is still running', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [first, second] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [first, second] = await seedRecipients(2)
     const jobId = await announce([first!, second!], admin.userId)
     const sender = recordingSender()
 
@@ -155,14 +152,14 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('lets a small notification overtake a running mass mailing', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const members = await seedUsers(6)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const members = await seedRecipients(6)
     await announce(members, admin.userId)
     const sender = recordingSender()
 
     await processQueue(db, { sendDelivery: sender.sendDelivery, batchSize: 2, now: () => T0 })
 
-    const latecomer = await seedUser({ suffix: 'late' })
+    const latecomer = await seedRecipient({ suffix: 'late' })
     const smallJob = await announce([latecomer], admin.userId)
     sender.sent.length = 0
 
@@ -173,8 +170,8 @@ describe('processQueue — Massenversand in Chunks', () => {
   })
 
   it('never sends the same delivery twice when two runs overlap', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const members = await seedUsers(6)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const members = await seedRecipients(6)
     await announce(members, admin.userId)
     const sender = recordingSender()
 
@@ -191,9 +188,9 @@ describe('processQueue — Massenversand in Chunks', () => {
 })
 
 describe('processQueue — Robustheit', () => {
-  it('counts a job without recipients as completed', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const jobId = await announce([], admin.userId)
+  it('counts a job that nobody receives as completed', async () => {
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const jobId = await announce([await seedRecipient({ membershipStatus: 'inactive' })], admin.userId)
 
     const result = await processQueue(db, { sendDelivery: recordingSender().sendDelivery, now: () => T0 })
 
@@ -202,8 +199,8 @@ describe('processQueue — Robustheit', () => {
   })
 
   it('gives up on a job whose preparation crashed on the last attempt', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const jobId = await announce(await seedUsers(1), admin.userId)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const jobId = await announce(await seedRecipients(1), admin.userId)
     // Lauf starb nach dem Beanspruchen des 3. Anlegeversuchs
     await testDb.db.update(testDb.schema.notificationJobs)
       .set({ attempts: 3, processedAt: T0 })
@@ -215,8 +212,8 @@ describe('processQueue — Robustheit', () => {
   })
 
   it('finishes jobs left over from the previous queue implementation', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [served, missed] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [served, missed] = await seedRecipients(2)
     const withDeliveries = await announce([served!, missed!], admin.userId)
     const withoutDeliveries = await announce([missed!], admin.userId)
     // Altbestand: Job hing in `processing`, Zustellungen ohne Versuchszähler
@@ -240,8 +237,8 @@ describe('processQueue — Robustheit', () => {
 
 describe('retryJob — Admin-Retry', () => {
   it('resends only the failed deliveries of a finished job', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [ok, broken] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [ok, broken] = await seedRecipients(2)
     const jobId = await announce([ok!, broken!], admin.userId)
 
     let brokenDown = true
@@ -260,8 +257,8 @@ describe('retryJob — Admin-Retry', () => {
   })
 
   it('leaves deliveries alone that the queue still retries on its own', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [broken, recent] = await seedUsers(2)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [broken, recent] = await seedRecipients(2)
     const jobId = await announce([broken!, recent!], admin.userId)
     const sender = recordingSender({ failFor: () => true })
     // Je Lauf eine Zustellung: die erste scheitert endgültig, die zweite erst einmal.
@@ -289,8 +286,8 @@ describe('retryJob — Admin-Retry', () => {
   }
 
   it('reaches every recipient exactly once when creating the deliveries broke off halfway', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const members = await seedUsers(20)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const members = await seedRecipients(20)
     const jobId = await announce(members, admin.userId)
     await failWhilePreparing(jobId)
     const sender = recordingSender()
@@ -305,14 +302,14 @@ describe('retryJob — Admin-Retry', () => {
   })
 
   it('still sends what is retried while a run is closing the job', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const [broken] = await seedUsers(1)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const [broken] = await seedRecipients(1)
     const jobId = await announce([broken!], admin.userId)
     const down = recordingSender({ failFor: () => true })
     for (const minute of [0, 5]) await processQueue(db, { sendDelivery: down.sendDelivery, now: () => minutesLater(minute) })
 
     // Nach dem dritten Fehlschlag liest der Lauf den Job als fertig. Bevor er ihn abschließt, kommt der Retry.
-    const client = (testDb.db as unknown as { $client: Client }).$client
+    const client = testDb.db.$client
     const execute = client.execute.bind(client)
     let lastAttemptFailed = false
     vi.spyOn(client, 'execute').mockImplementation(async (statement: InStatement) => {
@@ -341,8 +338,8 @@ describe('retryJob — Admin-Retry', () => {
   })
 
   it('does not restart a job whose deliveries are just being created', async () => {
-    const admin = await seedUser({ suffix: 'admin' })
-    const jobId = await announce(await seedUsers(1), admin.userId)
+    const admin = await seedRecipient({ suffix: 'admin' })
+    const jobId = await announce(await seedRecipients(1), admin.userId)
     // Ein Lauf hat den Job beansprucht und ist noch nicht fertig.
     await testDb.db.update(testDb.schema.notificationJobs).set({ attempts: 1, processedAt: T0 })
 

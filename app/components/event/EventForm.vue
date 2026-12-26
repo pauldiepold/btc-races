@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
 import { atNoon, shortDateLabel, weekdayLabel } from '~~/shared/utils/calendar-day'
-import { berlinDay } from '~~/shared/utils/deadlines'
-import { earliestLastDay, moveFirstDay, type EventDayInputs } from '~~/shared/utils/event-days'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
+import { earliestLastDay, moveFirstDay, type EventDayInputs } from '~~/shared/utils/event/event-days'
 import {
   completeLink,
   emptyEventForm,
@@ -14,11 +14,11 @@ import {
   switchMultiDay,
   type EventFormValues,
   type HiddenInput,
-} from '~~/shared/utils/event-form'
-import { moveStart, type EventTimes } from '~~/shared/utils/event-times'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { detectLadvDiff } from '~~/shared/utils/ladv'
-import type { EventType } from '~~/shared/utils/registration'
+} from '~~/shared/utils/event/event-form'
+import { moveStart, type EventTimes } from '~~/shared/utils/event/event-times'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { detectLadvDiff } from '~~/shared/utils/ladv/ladv'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 /** Felder eines Events mit festem Hauptbutton. Laden, Senden und Weiterleiten macht die Seite. */
 const props = defineProps<{

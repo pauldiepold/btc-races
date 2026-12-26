@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { isAnnouncementRoom, ROOMS } from '~~/shared/utils/rooms'
-import { toggleThreadRoom, type ThreadFilter } from '~~/shared/utils/thread-filter'
+import { isAnnouncementRoom, ROOMS } from '~~/shared/utils/threads/rooms'
+import { toggleThreadRoom, type ThreadFilter } from '~~/shared/utils/threads/thread-filter'
 
 /** Filter der Beiträge-Liste nach Raum und am Desktop die Suche, siehe `AppFilterBar`. */
 const props = defineProps<{ filter: ThreadFilter }>()

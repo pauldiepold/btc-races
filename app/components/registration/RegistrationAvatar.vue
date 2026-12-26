@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration/registration-ui'
 
 /** Profilbild, sonst Initialen; die eigenen in der Farbe des Status. Größe per `class`. */
 defineProps<{

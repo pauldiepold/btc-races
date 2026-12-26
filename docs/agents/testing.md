@@ -6,6 +6,9 @@ What to test and how — binding for any test work in this repo, whether test-fi
 Setup: `vitest`. Run `pnpm test` (once) or `pnpm test:watch`. Tests live in
 `test/unit/`.
 
+`pnpm typecheck` covers everything under `test/`, browser checks included, with the compiler
+settings of the server code (`test/tsconfig.json`). `vitest` does not check types, so run both.
+
 ## What to test
 
 Test **behaviour through the public interface** — not private functions, not the
@@ -25,8 +28,8 @@ Two patterns:
 
 ## What not to test
 
-Nitro event handlers / API routes, Vue components, Nuxt composables, static display
-details (badge colours, fixed labels). Text that depends on state or data is logic: it
+Nitro event handlers / API routes, Vue components (except email templates), Nuxt composables,
+static display details (badge colours, fixed labels). Text that depends on state or data is logic: it
 lives as a pure function in `shared/utils/` and is tested, exact wording included.
 
 This is **architectural, not a shortcut**: logic lives deliberately in modules and
@@ -67,10 +70,21 @@ expect(await buildOverview(db)).toEqual(/* … */)
 - Layout mirrors the source tree: `test/unit/server/registration/…`,
   `test/unit/server/utils/…`, `test/unit/shared/utils/…`, `test/unit/infra/…`
 - Import modules via the `~~` alias (`~~/server/registration`,
-  `~~/shared/utils/registration`); defined in `vitest.config.ts`.
+  `~~/shared/utils/registration/registration`); defined in `vitest.config.ts`.
 - Import test helpers relatively (`../../../helpers/test-db`,
   `../../../helpers/notification-jobs`).
+- Members come from `seedUser(testDb, values?)` (`test/helpers/seed-user`): active, no role,
+  unique email, returns the ID. `values` overrides any column; a role goes into
+  `rolesOverride`, never into the dead column `role`. Pass every value the test relies on.
+- Actors are one file per module: `test/helpers/event-actors` (`selfActor`, `adminActor`),
+  `registration-actors` (`selfActor`, `adminActor`), `thread-actors` (`selfActor`,
+  `boardActor`, `coachActor`).
 - `test/setup.ts` stubs Nuxt auto-imports globally — no per-test stubbing needed.
+- Notification emails are rendered in `vitest` with the real templates: `renderEmailComponent` is
+  stubbed by `test/helpers/render-email.ts` and rejects props a template does not declare. A new
+  notification type needs an entry in `EXAMPLES` and `WORDINGS` (subject and push) in
+  `test/unit/server/notifications/render-email.test.ts`, and a row and a trigger in
+  `delivery-matrix.test.ts` (who gets it on which channel); the typecheck asks for all but the row.
 - `describe`/`it` names in English, phrased as behaviour ("user can …"), not as
   implementation.
 

@@ -8,7 +8,7 @@ import {
   replacePinnedComment,
   type AppDb,
 } from './persistence'
-import { canPinComment } from './rules'
+import { canPinComment } from '~~/shared/utils/threads/thread-rules'
 
 export type PinCommentInput = {
   commentId: number
@@ -47,7 +47,7 @@ export async function pinComment(
 }
 
 /**
- * Hebt das Anheften wieder auf. Nur Admin oder Thread-Autor. Löst alle Pins des
+ * Hebt das Anheften wieder auf. Nur Coach, Vorstand oder Thread-Autor. Löst alle Pins des
  * Threads, damit kein alter nachrückt. Über die ID eines Kommentars aus dem
  * Altbestand, der nicht mehr gilt, werden nur die nicht geltenden gelöst.
  * Bei nicht angeheftetem Kommentar passiert nichts.

@@ -2,15 +2,14 @@ import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import type { NotificationRecipient } from '~~/server/notifications/recipients'
-import { eventCommentsPath, NEWEST_COMMENT_HASH, postPath } from '~~/shared/utils/thread-reference'
-import { roomTitle } from './rooms'
+import { eventCommentsPath, NEWEST_COMMENT_HASH, postPath } from '~~/shared/utils/threads/thread-reference'
+import { roomTitle } from '~~/shared/utils/threads/rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
 
 /**
- * Stellt einen `thread_new_comment`-Job in die Queue, wenn es jenseits des
- * Trigger-Autors Empfänger gibt. Fehler werden geloggt, blockieren die
- * Operation aber nicht (analog `dispatchEventNotifications`).
+ * Stellt einen `thread_new_comment`-Job in die Queue. Fehler werden geloggt, blockieren die
+ * Operation aber nicht (analog `dispatchEventNotification`).
  *
  * Bei einer Antwort bekommt die zitierte Person statt des allgemeinen einen eigenen Job mit
  * `isReply`. Sie steht dann in genau einem der beiden, also zählt auch jede Wiederholung nur einmal.
@@ -28,7 +27,6 @@ export async function dispatchNewCommentNotification(
     const inputs = await loadRecipientInputs(db, {
       threadId: thread.id,
       eventId: thread.eventId,
-      triggerAuthorId: actorUserId,
     })
     const recipientIds = resolveRecipients(inputs)
     if (recipientIds.length === 0) return
@@ -45,7 +43,6 @@ export async function dispatchNewCommentNotification(
         .where(inArray(schema.users.id, ids))
       recipients.push(...userRows.map(r => ({ ...r, firstName: r.firstName ?? undefined })))
     }
-    if (recipients.length === 0) return
 
     const threadTitle = await deriveThreadTitle(db, thread)
     const roomLabel = roomTitle(thread.roomSlug)
@@ -59,9 +56,10 @@ export async function dispatchNewCommentNotification(
       commentBodyMarkdown: comment.body,
       commentBodyHtml: renderMarkdown(comment.body),
       threadLink,
+      threadId: thread.id,
+      commentId: comment.id,
     }
     const enqueue = async (recipients: NotificationRecipient[], extra: { isReply?: true } = {}) => {
-      if (recipients.length === 0) return
       try {
         await notify({ type: 'thread_new_comment', recipients, actorUserId, payload: { ...payload, ...extra } }, db)
       }

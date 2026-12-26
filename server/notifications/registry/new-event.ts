@@ -1,25 +1,27 @@
+import type { NewEventNotificationType } from '~~/shared/types/notifications'
+import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getNewEventLabel } from '~~/shared/utils/registration'
+import { eventDateAndPlace, eventPayload } from './_event-payload'
 
-export const newEvent = defineNotificationType({
-  type: 'new_event',
+/** Nur als Push: Einzelmails zu neuen Events gibt es nicht, per E-Mail kommen sie in der Wochenübersicht. */
+const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNotificationType({
+  type,
   actor: 'required',
+  missingActor: 'coach',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
-  defaults: {
-    email: { default: false, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'casual',
+  previousType: 'new_event',
+  weeklyEmail: true,
   payload: eventPayload,
-  email: {
-    component: 'NewEventEmail',
-    subject: p => `${getNewEventLabel(p.eventType)}: ${p.eventName}`,
-  },
   push: p => ({
-    title: getNewEventLabel(p.eventType),
-    body: `${eventNameWithPeriod(p)} wurde veröffentlicht.`,
+    title: `${getNewEventLabel(p.eventType)}: ${p.eventName}`,
+    body: [eventDateAndPlace(p), p.registrationDeadline && `Meldeschluss: ${p.registrationDeadline}`].filter(Boolean).join('\n') || 'Noch ohne Termin.',
     url: p.eventLink,
   }),
 })
+
+export const newCompetition = defineNewEvent('new_competition')
+export const newTraining = defineNewEvent('new_training')
+export const newSocial = defineNewEvent('new_social')

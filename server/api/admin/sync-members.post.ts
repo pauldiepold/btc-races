@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { CampaiContactsService } from '~~/server/external-apis/campai-contacts/contacts.service'
-import { requireAdmin, requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { parseBody } from '~~/server/utils/parse-body'
 import { runSyncMembers, type ActiveMemberSource } from '~~/server/utils/sync-members'
 
@@ -22,11 +22,10 @@ const campai: ActiveMemberSource = {
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'system.sync')
 
   const { confirmedDeactivations } = await parseBody(event, bodySchema)
-  // Die Notbremse übergehen dürfen nur Superuser.
-  if (confirmedDeactivations !== undefined) await requireSuperuser(event)
+  if (confirmedDeactivations !== undefined) await requirePermission(event, 'members.override-emergency-brake')
 
   return await runSyncMembers(db, campai, { confirmedDeactivations })
 })

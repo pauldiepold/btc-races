@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { EventListTimeRange } from '~~/shared/types/events'
-import { toggleCategory } from '~~/shared/utils/event-filter'
-import { filterMyRegistrations, showsCategoryFilter } from '~~/shared/utils/my-registrations'
-import type { EventCategory } from '~~/shared/utils/registration'
+import { toggleCategory } from '~~/shared/utils/event/event-filter'
+import { filterMyRegistrations, showsCategoryFilter } from '~~/shared/utils/registration/my-registrations'
+import type { EventCategory } from '~~/shared/utils/registration/registration'
 import { PAST_REGISTRATIONS_PATH } from '~~/shared/utils/route-class'
 
 /** Ganze Seite der eigenen Anmeldungen: Kopfleiste, Art-Filter und Liste. „Meine“ und „Vergangene Anmeldungen“ teilen sie sich. */

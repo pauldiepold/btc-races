@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ActionLine } from '~~/shared/utils/system-status'
+import type { ActionLine } from '~~/shared/utils/admin/system-status'
 
 /** Zeile mit Button rechts. Ergebnis oder Fehler stehen darunter (`useRowAction`), Weiteres im Slot. */
 defineProps<{

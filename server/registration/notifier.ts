@@ -1,12 +1,13 @@
 import type { Actor } from './actor'
 import type { NotificationDecision } from './notifications'
 import type { AppDb, EventRow, UserRow } from './persistence'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { buildDisciplineStatusList } from '~~/shared/utils/ladv-diff'
+import { atNoon, dayMonthLabel } from '~~/shared/utils/calendar-day'
+import { buildDisciplineList } from '~~/shared/utils/ladv/ladv-diff'
+import { personName } from '~~/shared/utils/member/person-name'
 
 export type DispatchContext = {
   dbEvent: EventRow
-  targetUser: Pick<UserRow, 'id' | 'email' | 'firstName'>
+  targetUser: Pick<UserRow, 'id' | 'email' | 'firstName' | 'lastName'>
   actor: Actor
   db: AppDb
 }
@@ -25,7 +26,7 @@ export async function dispatchNotifications(
   if (decisions.length === 0) return
 
   const { notify } = await import('~~/server/notifications/service')
-  const { buildEventPayload, formatDisciplineLabels } = await import('~~/server/notifications/payload-helpers')
+  const { buildEventPayload } = await import('~~/server/notifications/payload-helpers')
   const { recipients } = await import('~~/server/notifications/recipients')
 
   const siteUrl = useRuntimeConfig().public.siteUrl
@@ -39,24 +40,12 @@ export async function dispatchNotifications(
     try {
       const basePayload = await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db)
       switch (decision.type) {
-        case 'registration_confirmation':
-          await notify({
-            type: 'registration_confirmation',
-            recipients: [targetRecipient],
-            payload: {
-              ...basePayload,
-              disciplines: buildDisciplineStatusList(decision.wishDisciplines, decision.ladvDisciplines),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
         case 'ladv_registered':
           await notify({
             type: 'ladv_registered',
             recipients: [targetRecipient],
             actorUserId: ctx.actor.userId,
-            payload: { ...basePayload, disciplines: formatDisciplineLabels(decision.disciplines) },
+            payload: { ...basePayload, coachAction: decision.coachAction, disciplines: buildDisciplineList(decision.disciplines) },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
@@ -68,41 +57,24 @@ export async function dispatchNotifications(
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
+              coachAction: decision.coachAction,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
 
-        case 'athlete_canceled_after_ladv':
-          await notify({
-            type: 'athlete_canceled_after_ladv',
-            recipients: await recipients.allAdmins(ctx.db),
-            actorUserId: ctx.actor.userId,
-            payload: {
-              ...basePayload,
-              ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
-                : {}),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
-        case 'admin_changed_member_registration': {
-          const memberRecipients = await recipients.user(decision.userId, ctx.db)
-          if (memberRecipients.length === 0) break
+        case 'admin_changed_member_registration':
           await notify({
             type: 'admin_changed_member_registration',
-            recipients: memberRecipients,
+            recipients: await recipients.user(decision.userId, ctx.db),
             actorUserId: ctx.actor.userId,
-            payload: basePayload,
+            payload: { ...basePayload, coachAction: decision.coachAction },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
-        }
 
         case 'ladv_canceled':
           await notify({
@@ -111,47 +83,29 @@ export async function dispatchNotifications(
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
+              coachAction: decision.coachAction,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
 
-        case 'athlete_changed_after_ladv':
+        case 'urgent_ladv_todo':
           await notify({
-            type: 'athlete_changed_after_ladv',
-            recipients: await recipients.allAdmins(ctx.db),
+            type: 'urgent_ladv_todo',
+            recipients: await recipients.coaches(ctx.db),
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
-              wishDisciplines: formatDisciplineLabels(decision.wishDisciplines),
-              ladvDisciplines: formatDisciplineLabels(decision.ladvDisciplines),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
-        case 'admin_late_registration': {
-          if (!eventTypeCapabilities[ctx.dbEvent.type].hasLadvStandManagement) break
-          await notify({
-            type: 'admin_late_registration',
-            recipients: await recipients.allAdmins(ctx.db),
-            actorUserId: ctx.actor.userId,
-            payload: {
-              ...basePayload,
-              eventType: 'ladv',
-              athleteName: decision.athleteName,
+              registrationDeadline: dayMonthLabel(atNoon(decision.registrationDeadline)),
               action: decision.action,
-              ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
-                : {}),
+              person: { name: personName(ctx.targetUser), lines: decision.lines },
             },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
-        }
       }
     }
     catch (err) {

@@ -3,6 +3,7 @@ import type { CampaiContact } from '~~/server/external-apis/campai-contacts/cont
 import type { AppDb } from '~~/server/events'
 import { runSyncMembers } from '~~/server/utils/sync-members'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -82,19 +83,19 @@ describe('runSyncMembers', () => {
     expect(stats).toMatchObject({ updated: 1, skipped: 1, deactivated: 0 })
   })
 
-  it('still updates role, sections and sync time of a member without email in Campai', async () => {
-    await seedMembers(['coach'], { role: 'admin', sections: ['Coaches'] })
+  it('still updates sections and sync time of a member without email in Campai', async () => {
+    await seedMembers(['coach'], { sections: ['Coaches'] })
 
     await runSyncMembers(db, campai([{ ...contact('coach', null), membership: { sections: ['Lauf'] } }]))
 
     const [coach] = await testDb.db.query.users.findMany()
-    expect(coach).toMatchObject({ email: 'coach@example.com', membershipStatus: 'active', role: 'member', sections: ['Lauf'] })
+    expect(coach).toMatchObject({ email: 'coach@example.com', membershipStatus: 'active', sections: ['Lauf'] })
     expect(coach!.lastSyncedAt).not.toBeNull()
   })
 
   it('leaves members without campaiId untouched', async () => {
     await seedMembers(['stays', 'left'])
-    await testDb.db.insert(testDb.schema.users).values({ email: 'local@example.com', membershipStatus: 'active' })
+    await seedUser(testDb, { email: 'local@example.com' })
 
     await runSyncMembers(db, campai([contact('stays')]), { confirmedDeactivations: 1 })
 

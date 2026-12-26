@@ -1,6 +1,6 @@
 import type { LadvPreview } from '~~/shared/types/ladv'
-import { parseLadvLink } from '~~/shared/utils/ladv'
-import type { LadvLookup } from '~~/shared/utils/ladv-import'
+import { parseLadvLink } from '~~/shared/utils/ladv/ladv'
+import type { LadvLookup } from '~~/shared/utils/ladv/ladv-import'
 
 /** Beim Tippen ist schon der Anfang einer Nummer gültig. */
 const TYPING_DELAY = 300

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { toggleMemberSort, type MemberFilter } from '~~/shared/utils/member-filter'
-import { MEMBER_SORTS } from '~~/shared/utils/member-sort'
+import { toggleMemberSort, type MemberFilter } from '~~/shared/utils/member/member-filter'
+import { MEMBER_SORTS } from '~~/shared/utils/member/member-sort'
 
 /** Sortierung der Mitglieder. Wirkt sofort und bleibt offen: Ein zweiter Tipp dreht die Richtung um. */
 defineProps<{ filter: MemberFilter }>()

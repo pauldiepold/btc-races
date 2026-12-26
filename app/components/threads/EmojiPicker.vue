@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { OWN_EMOJI_CLASS } from '~~/shared/utils/comment-reactions'
-import { searchEmojis, type CatalogEmoji } from '~~/shared/utils/emoji-catalog'
-import { emojiGridTarget } from '~~/shared/utils/emoji-grid'
-import { addRecentEmoji, readRecentEmojis } from '~~/shared/utils/recent-emojis'
+import { OWN_EMOJI_CLASS } from '~~/shared/utils/threads/comment-reactions'
+import { searchEmojis, type CatalogEmoji } from '~~/shared/utils/threads/emoji-catalog'
+import { emojiGridTarget } from '~~/shared/utils/threads/emoji-grid'
+import { addRecentEmoji, readRecentEmojis } from '~~/shared/utils/threads/recent-emojis'
 
 // Alle Emojis mit Suche, zuletzt benutzten und Gruppen. Füllt die Höhe, die der Aufrufer vorgibt:
 // das Sheet am Handy (`ThreadsCommentActions`), am Desktop das Popover (`ThreadsCommentActionsMenu`).

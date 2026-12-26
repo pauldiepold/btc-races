@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { allowPushSteps, pushDialogCase } from '~~/shared/utils/push-dialog'
+import { allowPushSteps, pushDialogCase } from '~~/shared/utils/notification/push-dialog'
 
 /**
  * Erklärt, was kommt, bevor der Browser nach Push fragt. Ist Push blockiert oder fehlt auf
@@ -108,7 +108,8 @@ async function openGuide() {
           </li>
         </ul>
         <p class="pt-3 text-sm text-muted">
-          Was davon du willst, stellst du im Profil unter „Benachrichtigungen“ ein.
+          Solange du ein Gerät mit Push hast, kommen persönliche Nachrichten, etwa zur LADV-Meldung, als Push statt als E-Mail.
+          Was du wie bekommst, stellst du im Profil unter „Benachrichtigungen“ ein.
         </p>
       </template>
     </template>

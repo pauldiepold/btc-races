@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { atNoon, shortMonthLabel } from '~~/shared/utils/calendar-day'
-import { eventDayColumn } from '~~/shared/utils/event-list'
+import { eventDayColumn } from '~~/shared/utils/event/event-list'
 
 /** Datumsspalte links neben einem Event: Wochentag und Tag, „Heute“ in Gelb. Breite und Abstand oben per `class`. */
 const props = defineProps<{

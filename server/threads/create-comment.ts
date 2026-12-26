@@ -2,9 +2,7 @@ import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { dispatchNewCommentNotification } from './notifier'
 import { findCommentById, findThreadById, insertComment, touchThreadActivity, type AppDb } from './persistence'
-
-/** Maximale Kommentar-Länge (Zeichen, getrimmt) — serverseitiger Schutz. */
-const MAX_COMMENT_LENGTH = 5000
+import { COMMENT_MAX_LENGTH } from '~~/shared/utils/threads/thread-rules'
 
 export type CreateCommentInput = {
   threadId: number
@@ -30,7 +28,7 @@ export async function createComment(
   actor: ThreadActor,
   deps: CreateCommentDeps,
 ): Promise<CreateCommentResult> {
-  if (input.body.trim().length > MAX_COMMENT_LENGTH) {
+  if (input.body.trim().length > COMMENT_MAX_LENGTH) {
     throw new ThreadError('comment_too_long')
   }
 

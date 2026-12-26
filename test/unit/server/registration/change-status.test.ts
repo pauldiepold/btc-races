@@ -5,10 +5,12 @@ import {
   type Actor,
   type AppDb,
 } from '~~/server/registration'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -27,19 +29,6 @@ function todayPlus(days: number): string {
   return berlinDate.format(new Date(Date.now() + days * 86_400_000))
 }
 
-async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user.id
-}
-
 type SeedEventOpts = {
   type?: EventType
   registrationDeadline?: string | null
@@ -55,7 +44,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
     registrationDeadline: opts.registrationDeadline ?? todayPlus(20),
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 type SeedRegOpts = {
@@ -76,7 +65,7 @@ async function seedRegistration(opts: SeedRegOpts): Promise<number> {
     wishDisciplines: opts.wishDisciplines ?? [],
     ladvDisciplines: opts.ladvDisciplines ?? null,
   }).returning()
-  return reg.id
+  return reg!.id
 }
 
 async function loadReg(id: number) {
@@ -86,19 +75,12 @@ async function loadReg(id: number) {
   })
 }
 
-function selfActor(userId: number): Actor {
-  return { kind: 'self', userId, hasLadvStartpass: false }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
-}
-
 const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('changeRegistrationStatus — Self', () => {
-  it('LADV registered → canceled mit ladvDisciplines löst athlete_canceled_after_ladv aus', async () => {
-    const userId = await seedUser()
+  it('keeps the LADV report when a member cancels, and tells nobody long before the deadline', async () => {
+    await seedUser(testDb, { rolesOverride: ['coach'] })
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const regId = await seedRegistration({
       eventId, userId, status: 'registered',
@@ -111,14 +93,12 @@ describe('changeRegistrationStatus — Self', () => {
       { db },
     )
 
-    expect((await loadReg(regId))?.status).toBe('canceled')
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'athlete_canceled_after_ladv', actorUserId: userId })
+    expect(await loadReg(regId)).toMatchObject({ status: 'canceled', ladvDisciplines: LADV })
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
   it('LADV registered → canceled ohne ladvDisciplines: keine Decision', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const regId = await seedRegistration({
       eventId, userId, status: 'registered',
@@ -134,28 +114,8 @@ describe('changeRegistrationStatus — Self', () => {
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
-  it('Self + silent + LADV-Cancel: athlete_canceled_after_ladv kommt trotzdem', async () => {
-    const userId = await seedUser()
-    const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
-    const regId = await seedRegistration({
-      eventId, userId, status: 'registered',
-      wishDisciplines: LADV, ladvDisciplines: LADV,
-    })
-
-    await changeRegistrationStatus(
-      { registrationId: regId, newStatus: 'canceled' },
-      selfActor(userId),
-      { db },
-      { silent: true },
-    )
-
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'athlete_canceled_after_ladv', actorUserId: userId })
-  })
-
   it('Competition registered → maybe bei aktiver Frist: OK, keine Decision', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({
       type: 'competition', createdBy: userId, registrationDeadline: '2099-01-01',
     })
@@ -172,7 +132,7 @@ describe('changeRegistrationStatus — Self', () => {
   })
 
   it('Competition non-cancel bei abgelaufener Frist: OK (Frist nur informativ)', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({
       type: 'competition', createdBy: userId, registrationDeadline: '2000-01-01',
     })
@@ -188,7 +148,7 @@ describe('changeRegistrationStatus — Self', () => {
   })
 
   it('Competition cancel-Action bei abgelaufener Frist: bypass, OK', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({
       type: 'competition', createdBy: userId, registrationDeadline: '2000-01-01',
     })
@@ -204,7 +164,7 @@ describe('changeRegistrationStatus — Self', () => {
   })
 
   it('Invalider Übergang: invalid_status_transition', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const regId = await seedRegistration({
       eventId, userId, status: 'registered', wishDisciplines: LADV,
@@ -218,8 +178,8 @@ describe('changeRegistrationStatus — Self', () => {
   })
 
   it('Self auf fremde Reg: forbidden', async () => {
-    const ownerId = await seedUser({ emailSuffix: 'owner' })
-    const otherId = await seedUser({ emailSuffix: 'other' })
+    const ownerId = await seedUser(testDb)
+    const otherId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: ownerId })
     const regId = await seedRegistration({ eventId, userId: ownerId, status: 'registered' })
 
@@ -241,8 +201,8 @@ describe('changeRegistrationStatus — Self', () => {
 
 describe('changeRegistrationStatus — Admin', () => {
   it('Admin auf fremde Reg: admin_changed_member_registration', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId: memberId, status: 'registered' })
 
@@ -254,28 +214,12 @@ describe('changeRegistrationStatus — Admin', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId })
+    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId, payload: { coachAction: 'canceled' } })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
   })
 
-  it('Admin auf fremde Reg + silent: keine Decision', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
-    const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
-    const regId = await seedRegistration({ eventId, userId: memberId, status: 'registered' })
-
-    await changeRegistrationStatus(
-      { registrationId: regId, newStatus: 'no' },
-      adminActor(adminId),
-      { db },
-      { silent: true },
-    )
-
-    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
-  })
-
   it('Admin auf eigene Reg: keine Decision', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId: adminId, status: 'registered' })
 
@@ -289,8 +233,8 @@ describe('changeRegistrationStatus — Admin', () => {
   })
 
   it('Admin: kein Deadline-Check bei abgelaufener Frist', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({
       type: 'competition', createdBy: adminId, registrationDeadline: '2000-01-01',
     })
@@ -306,12 +250,48 @@ describe('changeRegistrationStatus — Admin', () => {
   })
 })
 
+describe('changeRegistrationStatus — reactivation', () => {
+  async function seedCanceled(member: Parameters<typeof seedUser>[1], registrationDeadline?: string) {
+    const userId = await seedUser(testDb, member)
+    const eventId = await seedEvent({ type: 'ladv', createdBy: userId, registrationDeadline })
+    const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
+    return { userId, regId }
+  }
+  const reactivate = (registrationId: number, actor: Actor) =>
+    changeRegistrationStatus({ registrationId, newStatus: 'registered' }, actor, { db })
+
+  it('needs a Startpass, for the member and for an admin', async () => {
+    const adminId = await seedUser(testDb)
+    const { userId, regId } = await seedCanceled({ hasLadvStartpass: 0 })
+
+    await expect(reactivate(regId, selfActor(userId))).rejects.toMatchObject({ code: 'no_ladv_startpass' })
+    await expect(reactivate(regId, adminActor(adminId))).rejects.toMatchObject({ code: 'no_ladv_startpass' })
+    expect((await loadReg(regId))?.status).toBe('canceled')
+  })
+
+  it('is not possible for an inactive member', async () => {
+    const adminId = await seedUser(testDb)
+    const { regId } = await seedCanceled({ hasLadvStartpass: 1, membershipStatus: 'inactive' })
+
+    await expect(reactivate(regId, adminActor(adminId))).rejects.toMatchObject({ code: 'inactive_member' })
+  })
+
+  it('respects the deadline for the member only', async () => {
+    const adminId = await seedUser(testDb)
+    const { userId, regId } = await seedCanceled({ hasLadvStartpass: 1 }, '2000-01-01')
+
+    await expect(reactivate(regId, selfActor(userId))).rejects.toMatchObject({ code: 'deadline_expired' })
+    await reactivate(regId, adminActor(adminId))
+    expect((await loadReg(regId))?.status).toBe('registered')
+  })
+})
+
 describe('changeRegistrationStatus — Mixed-Patch-Sequenz', () => {
-  it('Status-Edit (non-silent) + Notes-Edit (silent) → genau eine admin_changed_member_registration', async () => {
+  it('tells the member once when an admin changes status and note together', async () => {
     const { updateRegistrationNotes } = await import('~~/server/registration')
 
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId: memberId, status: 'registered' })
 

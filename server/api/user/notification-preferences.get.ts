@@ -1,10 +1,8 @@
-import { buildPreferencesResponse } from '~~/server/notifications/preferences'
+import { db } from 'hub:db'
+import { loadPreferences } from '~~/server/notifications/preferences'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const userId = session.user.id
-  const role = session.user.role
-  const isAdmin = role === 'admin' || role === 'superuser'
+  const { user } = await requireUserSession(event)
 
-  return buildPreferencesResponse(userId, isAdmin)
+  return loadPreferences(db, { userId: user.id, isCoach: user.roles.includes('coach') })
 })

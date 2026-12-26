@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ladvDisciplineLabel, ladvAgeClassLabel } from '~~/shared/utils/ladv-labels'
+import { ladvDisciplineLabel, ladvAgeClassLabel } from '~~/shared/utils/ladv/ladv-labels'
 
 const props = defineProps<{
   discipline?: string

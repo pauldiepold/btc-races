@@ -1,5 +1,5 @@
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
-import { normalizeLadvData } from '../../utils/ladv'
+import { normalizeLadvData } from '~~/shared/utils/ladv/ladv'
 
 const BASE_URL = 'https://ladv.de/api'
 

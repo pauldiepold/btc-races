@@ -2,20 +2,13 @@ import { describe, it, expect } from 'vitest'
 import {
   canDeleteEvent,
   canModifyEvent,
-  type EventActor,
-  type EventRow,
-} from '~~/server/events'
+  canSetPriority,
+} from '~~/server/events/rules'
+import type { EventRow } from '~~/server/events'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 function makeEvent(createdBy: number | null): EventRow {
   return { id: 1, createdBy } as unknown as EventRow
-}
-
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId }
 }
 
 describe('canModifyEvent', () => {
@@ -37,6 +30,14 @@ describe('canModifyEvent', () => {
 
   it('Self mit Event ohne createdBy darf nicht modifizieren', () => {
     expect(canModifyEvent(selfActor(5), makeEvent(null))).toBe(false)
+  })
+})
+
+describe('canSetPriority', () => {
+  it('needs the right to do so, not only access to every event', () => {
+    expect(canSetPriority(adminActor(1), 'competition')).toBe(true)
+    expect(canSetPriority(adminActor(1, false), 'competition')).toBe(false)
+    expect(canSetPriority(selfActor(1), 'competition')).toBe(false)
   })
 })
 

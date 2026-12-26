@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MyRegistration } from '~~/shared/types/events'
-import { myRegistrationDetails } from '~~/shared/utils/my-registrations'
-import { isAttending } from '~~/shared/utils/registration'
+import { myRegistrationDetails } from '~~/shared/utils/registration/my-registrations'
+import { isAttending } from '~~/shared/utils/registration/registration'
 
 /** Eigene Anmeldung in der Liste, mit Disziplinen, LADV-Meldestatus und Meldeschluss. */
 const props = defineProps<{

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { can } from '~~/shared/utils/member/permissions'
 import type { EventDetail } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
-import { eventMenuItems } from '~~/shared/utils/event-menu'
-import { isEventDetail } from '~~/shared/utils/events'
-import { isEventLinkPreview } from '~~/shared/utils/link-preview'
+import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event/event-form'
+import { eventMenuItems } from '~~/shared/utils/event/event-menu'
+import { isEventDetail } from '~~/shared/utils/event/events'
+import { isEventLinkPreview } from '~~/shared/utils/event/link-preview'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event bearbeiten', layout: 'subpage', mobileNav: false })
@@ -67,7 +68,7 @@ onMounted(() => {
   // Kommt nur die Link-Vorschau, fehlt die Session, und `lost-session.client.ts` führt zum Login.
   watch(() => !!loadedEvent.value && !isEventLinkPreview(loadedEvent.value) && !event.value, (blocked) => {
     if (!blocked) return
-    toast.add({ title: 'Nur Admins oder wer das Event erstellt hat, können es bearbeiten.', color: 'error' })
+    toast.add({ title: 'Bearbeiten können es nur Coaches, der Vorstand und wer es erstellt hat.', color: 'error' })
     leaveForEvent()
   }, { immediate: true })
 
@@ -77,10 +78,10 @@ onMounted(() => {
   }, { immediate: true })
 })
 
-const canSetPriority = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
-const canSuppress = computed(() => user.value?.role === 'superuser')
+const canSetPriority = computed(() => can(user.value, 'events.set-priority'))
+const canSuppress = computed(() => can(user.value, 'events.edit-silently'))
 
-const count = computed(() => event.value ? notifiedCount(values, event.value, today.value) : 0)
+const count = computed(() => event.value ? notifiedCount(values, event.value, user.value?.id, today.value) : 0)
 const notify = ref(true)
 const notifyLabel = computed(() => notify.value ? notifiedLabel(count.value) : 'Niemand wird benachrichtigt.')
 

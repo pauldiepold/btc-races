@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { createFixedLocation, fixedLocationSchema, withLocationErrorMapping } from '~~/server/locations'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { parseBody } from '~~/server/utils/parse-body'
 
 const bodySchema = fixedLocationSchema.extend({
@@ -10,7 +10,7 @@ const bodySchema = fixedLocationSchema.extend({
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'locations.manage')
   const body = await parseBody(event, bodySchema)
   return withLocationErrorMapping(async () => {
     const created = await createFixedLocation(db, body)

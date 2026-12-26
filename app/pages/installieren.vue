@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Platform } from '~~/shared/types/platform'
-import { pushAfterInstall } from '~~/shared/utils/push-state'
+import { pushAfterInstall } from '~~/shared/utils/notification/push-state'
 
 definePageMeta({ title: 'App installieren', layout: 'subpage' })
 

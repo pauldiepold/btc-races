@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NotificationChannel } from '~~/shared/types/notifications'
-import { activeChannelsLabel, type NotificationTopic } from '~~/shared/utils/notification-topics'
+import { activeChannelsLabel, type NotificationTopic } from '~~/shared/utils/notification/notification-topics'
 
 definePageMeta({ title: 'Benachrichtigungen', layout: 'subpage' })
 
@@ -11,7 +11,7 @@ const toast = useToast()
 const back = useBackLink({ to: '/profil', label: 'Profil' })
 const groupId = useId()
 
-const { loaded, groups, status, refresh, setChannel } = useNotificationPreferences({ onError: showFailure })
+const { loaded, groups, hasPushDevice, movedToPush, status, refresh, setChannel } = useNotificationPreferences({ onError: showFailure })
 
 const sheetOpen = ref(false)
 const openTitle = ref<string>()
@@ -59,6 +59,18 @@ await loaded
     <!-- Den Leerraum für Navigation und sicheren Rand bringt app.vue mit. -->
     <div class="mx-auto w-full max-w-(--app-column-width) lg:pb-14">
       <PushDeviceRow />
+      <div role="status">
+        <p
+          v-if="movedToPush"
+          class="mx-4 mt-4 flex gap-2.5 rounded-sm bg-accented px-3 py-2.5 text-sm"
+        >
+          <UIcon
+            name="i-ph-info"
+            class="size-5 shrink-0 text-(--surface-text-muted)"
+          />
+          Persönliche Nachrichten, etwa zur LADV-Meldung, kommen jetzt als Push statt als E-Mail.
+        </p>
+      </div>
 
       <template v-if="groups">
         <section
@@ -83,7 +95,7 @@ await loaded
               @click="openSheet(topic)"
             >
               <template #trailing>
-                <span class="shrink-0 text-[15px] text-muted">{{ activeChannelsLabel(topic) }}</span>
+                <span class="shrink-0 text-[15px] text-muted">{{ activeChannelsLabel(topic, hasPushDevice) }}</span>
               </template>
             </AppListRow>
           </div>
@@ -114,6 +126,7 @@ await loaded
       v-if="openTopic"
       v-model:open="sheetOpen"
       :topic="openTopic"
+      :has-push-device="hasPushDevice"
       :failed="failed"
       @change="(channel, enabled) => change(openTopic!, channel, enabled)"
     />

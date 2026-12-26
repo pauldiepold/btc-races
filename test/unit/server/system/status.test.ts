@@ -4,6 +4,7 @@ import { getSystemStatus } from '~~/server/system/status'
 import { backfillEventThreads, type AppDb } from '~~/server/threads'
 import { runSyncMembers } from '~~/server/utils/sync-members'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 const EARLIER = new Date('2026-12-20T05:12:00Z')
 const LAST_NIGHT = new Date('2026-12-23T05:12:00Z')
@@ -131,7 +132,7 @@ describe('getSystemStatus', () => {
 
     it('ignores members without a Campai id', async () => {
       await seedMembers(['a'], { lastSyncedAt: LAST_NIGHT })
-      await testDb.db.insert(testDb.schema.users).values({ email: 'local@example.com', membershipStatus: 'active' })
+      await seedUser(testDb, { email: 'local@example.com' })
 
       expect((await status()).missingMembers).toBe(0)
     })

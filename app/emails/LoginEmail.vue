@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import { emailGreeting } from '~~/shared/utils/email-texts'
+import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 import { COLOR, FONT } from './components/styles'
 
 const { firstName } = defineProps<{
@@ -9,7 +9,7 @@ const { firstName } = defineProps<{
   expiryMinutes: number
 }>()
 
-const intro = `${emailGreeting(firstName)} hier ist dein Link zum Einloggen.`
+const intro = `${emailGreeting(firstName)} damit loggst du dich in der App ein.`
 
 const styles = {
   text: { color: COLOR.muted, fontFamily: FONT, fontSize: '14px', lineHeight: '21px', textAlign: 'center' as const },
@@ -20,7 +20,7 @@ const styles = {
 <template>
   <EmailLayout
     image="login"
-    title="Einloggen"
+    title="Dein Login-Link"
     :intro="intro"
     button-text="Jetzt einloggen"
     :button-href="magicLink"

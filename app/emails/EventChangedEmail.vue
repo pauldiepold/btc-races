@@ -2,62 +2,34 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
-import { changedFieldsText, emailGreeting } from '~~/shared/utils/email-texts'
-import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
+import { emailGreeting, eventChangedText } from '~~/shared/utils/notification/email-texts'
+import { eventChangesTitle, eventChangeValue, eventFieldLabel, type EventChange } from '~~/shared/utils/notification/event-changes'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 import { COLOR } from './components/styles'
 
-type EventChangedField = 'date' | 'startTime' | 'location'
-
-interface EventChange {
-  field: EventChangedField
-  before: string | null
-  after: string | null
-  label: string
-}
-
-const { firstName, adminName, changes = [] } = defineProps<{
+const { firstName, adminName, eventType, changes } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
-  changes?: EventChange[]
-  eventName?: string
+  eventType: EventType
+  changes: EventChange[]
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
-const what = adminName
-  ? `${adminName} hat ${changedFieldsText(changes.map(change => change.field))} geändert.`
-  : 'laut LADV gibt es Änderungen.'
-const intro = `${emailGreeting(firstName)} ${what}`
+const intro = `${emailGreeting(firstName)} ${eventChangedText(eventType, adminName, changes)}`
 
-const EMPTY_PLACEHOLDER = '—'
-
-function formatStartTime(value: string): string {
-  // Akzeptiert HH:MM oder HH:MM:SS und kürzt auf HH:MM.
-  const match = value.match(/^(\d{2}:\d{2})/)
-  return match ? match[1]! : value
-}
-
-function displayValue(field: EventChangedField, value: string | null): string {
-  if (value === null || value === '') return EMPTY_PLACEHOLDER
-  if (field === 'date') {
-    // Kommt fertig formatiert an. Nur Aufträge von vor #386 enthalten noch das Kalenderdatum.
-    if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return value
-    const parsed = new Date(value)
-    if (Number.isNaN(parsed.getTime())) return value
-    return parsed.toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-  }
-  if (field === 'startTime') return formatStartTime(value)
-  return value
-}
+const title = eventChangesTitle(changes) ?? `${getEventTypeLabel(eventType)} geändert`
+const rows = changes.map(({ field, before, after }) => ({
+  field,
+  label: eventFieldLabel(field),
+  before: eventChangeValue(field, before) ?? '—',
+  after: eventChangeValue(field, after) ?? '—',
+}))
 
 const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration: 'line-through' }
 </script>
@@ -65,7 +37,7 @@ const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration:
 <template>
   <EmailLayout
     image="aenderung"
-    :title="`${getEventTypeLabel(eventType ?? 'competition')} geändert`"
+    :title="title"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"
@@ -79,12 +51,12 @@ const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration:
       :event-maps-url="eventMapsUrl"
     />
     <EmailRow
-      v-for="change in changes"
+      v-for="change in rows"
       :key="change.field"
       :label="change.label"
     >
-      <span :style="before">{{ displayValue(change.field, change.before) }}</span>
-      → {{ displayValue(change.field, change.after) }}
+      <span :style="before">{{ change.before }}</span>
+      → {{ change.after }}
     </EmailRow>
   </EmailLayout>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { filterThreads } from '~~/shared/utils/thread-filter'
-import { preselectedRoom, writeThreadPath } from '~~/shared/utils/thread-form'
+import { filterThreads } from '~~/shared/utils/threads/thread-filter'
+import { preselectedRoom, writeThreadPath } from '~~/shared/utils/threads/thread-form'
 
 definePageMeta({ title: 'Beiträge', layout: 'subpage' })
 
@@ -13,7 +13,7 @@ const { filter, change: changeFilter, reset: resetFilter, search } = useThreadFi
 const visibleThreads = computed(() => threads.value ? filterThreads(threads.value, filter.value) : null)
 
 // ─── Schreiben ────────────────────────────────────────────────────────────────
-const writableRoom = computed(() => preselectedRoom(filter.value.room, user.value?.role))
+const writableRoom = computed(() => preselectedRoom(filter.value.room, user.value))
 const writePath = computed(() => writeThreadPath(writableRoom.value))
 /** Im gewählten Raum darf man nicht schreiben (Ankündigungen). */
 const readOnlyRoom = computed(() => filter.value.room !== null && !writableRoom.value)

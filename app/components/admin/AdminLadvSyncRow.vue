@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SyncLadvEventsResult } from '~~/shared/types/system'
-import { ladvSyncLines } from '~~/shared/utils/system-status'
+import { ladvSyncLines } from '~~/shared/utils/admin/system-status'
 
 /** LADV-Sync aller kommenden Wettkämpfe. */
 const props = defineProps<{

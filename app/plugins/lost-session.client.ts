@@ -1,5 +1,5 @@
-import { loginPath } from '~~/shared/utils/login-redirect'
-import { GUEST_VIEW_HEADER, hintsAtLostSession } from '~~/shared/utils/lost-session'
+import { loginPath } from '~~/shared/utils/auth/login-redirect'
+import { GUEST_VIEW_HEADER, hintsAtLostSession } from '~~/shared/utils/auth/lost-session'
 
 const NOTICE_ID = 'lost-session'
 

@@ -10,5 +10,5 @@ Folgen und Stummschalten wirken auf **jedem** Thread gleich — auch auf Ankünd
 ## Consequences
 
 - US #36 aus Epic #234 („Ankündigungs-Beitrag nicht stummschalten können, Mute-Toggle deaktiviert") ist hierdurch revidiert.
-- `thread_announcement` bleibt in der Notification-Registry mandatory (kein Opt-out in `/profil/benachrichtigungen`, US #35/#40). Nur der per-Thread-Override und der per-Kanal-Toggle für `thread_new_comment` sind frei.
+- `thread_announcement` bleibt Pflicht (US #35/#40). Seit [ADR-0010](0010-drei-stufen-fuer-benachrichtigungen.md) gilt das nur noch für die E-Mail, Push lässt sich in `/profil/benachrichtigungen` abschalten. Nur der per-Thread-Override und der per-Kanal-Toggle für `thread_new_comment` sind frei.
 - **Falle für künftige Leser:** Eine `muted`-Zeile auf einem Ankündigungs-Thread sieht nach einem Loch im „Ankündigungen erreichen jeden"-Versprechen aus, ist aber keins — der Broadcast-Pfad wertet Overrides nie aus. Ausgelöst wurde diese Entscheidung durch Review-Finding #263.

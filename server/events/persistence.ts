@@ -1,7 +1,7 @@
 import { and, eq, gte, isNotNull, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import { berlinDay } from '~~/shared/utils/deadlines'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
 
 export type AppDb = typeof hubDb
 
@@ -45,6 +45,14 @@ export async function updateEvent(
   patch: Partial<EventInsert>,
 ): Promise<void> {
   await db.update(schema.events).set(patch).where(eq(schema.events.id, id))
+}
+
+/** `false`, wenn das Event nicht (mehr) abgesagt ist: Sonst bliebe an einem gerade reaktivierten ein Grund hängen. */
+export async function updateCancelReason(db: AppDb, id: number, cancelReason: string | null, now: Date): Promise<boolean> {
+  const rows = await db.update(schema.events).set({ cancelReason, updatedAt: now })
+    .where(and(eq(schema.events.id, id), isNotNull(schema.events.cancelledAt)))
+    .returning({ id: schema.events.id })
+  return rows.length > 0
 }
 
 export async function deleteEventById(db: AppDb, id: number): Promise<void> {

@@ -1,27 +1,35 @@
 import { z } from 'zod'
+import { COACH_ACTIONS, coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { disciplinesPayload, emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
 export const ladvRegistered = defineNotificationType({
   type: 'ladv_registered',
   actor: 'required',
+  missingActor: 'coach',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: false },
-  },
+  level: 'personal',
   payload: eventPayload.extend({
-    disciplines: z.array(z.string()),
+    /** Hat der Coach in einem Zug auch angemeldet? Fehlt in Aufträgen von vor #512. */
+    coachAction: z.enum(COACH_ACTIONS.ladv_registered).default('reported'),
+    disciplines: disciplinesPayload,
   }),
   email: {
     component: 'LadvRegisteredEmail',
-    subject: p => `LADV-Meldung: ${p.eventName}`,
+    subject: p => `${coachActionTitle(p.coachAction)}: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor.name,
+      coachAction: p.coachAction,
+      disciplines: p.disciplines,
+    }),
   },
   push: (p, ctx) => ({
-    title: 'LADV-Meldung',
-    body: `${ctx.actor.name} hat dich für ${eventNameWithPeriod(p)} gemeldet.`,
+    title: coachActionTitle(p.coachAction),
+    body: coachActionPushBody(p.coachAction, ctx.actor.name, quotedEventName(p), p.disciplines),
     url: p.eventLink,
   }),
 })

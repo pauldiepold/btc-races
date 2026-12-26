@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
-import { setAgeClass, toggleDiscipline, type DisciplineOption } from '~~/shared/utils/discipline-selection'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
+import { setAgeClass, toggleDiscipline, type DisciplineOption } from '~~/shared/utils/registration/discipline-selection'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
 
 /**
  * Disziplinauswahl: eine Checkbox-Zeile je Disziplin, rechts die Altersklasse. Die Zeilen

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LadvPreview } from '~~/shared/types/ladv'
-import { eventRowDetails } from '~~/shared/utils/event-list'
+import { eventRowDetails } from '~~/shared/utils/event/event-list'
 
 /** Wettkampf aus LADV vor dem Import, wie eine Zeile der Event-Liste. */
 const props = defineProps<{

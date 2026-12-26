@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm'
 import {
   uncancelEvent,
   type AppDb,
-  type EventActor,
 } from '~~/server/events'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -22,35 +23,23 @@ afterEach(async () => {
 
 const FUTURE_DATE = '2099-06-01'
 
-async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.suffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user.id
-}
-
-async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null, cancelReason?: string | null }): Promise<number> {
+async function seedEvent(opts: { createdBy: number, date?: string, endDate?: string, cancelledAt?: Date | null, cancelReason?: string | null }): Promise<number> {
   const { schema } = testDb
   const [event] = await testDb.db.insert(schema.events).values({
     type: 'competition',
     name: 'Test-Event',
-    date: FUTURE_DATE,
+    date: opts.date ?? FUTURE_DATE,
+    endDate: opts.endDate ?? null,
     cancelledAt: opts.cancelledAt ?? null,
     cancelReason: opts.cancelReason ?? null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedAttendee(eventId: number, status: 'registered' | 'yes' | 'maybe' | 'no' | 'canceled' = 'registered'): Promise<number> {
   const { schema } = testDb
-  const userId = await seedUser({ suffix: `attendee-${Math.random()}` })
+  const userId = await seedUser(testDb)
   await testDb.db.insert(schema.registrations).values({
     eventId,
     userId,
@@ -67,17 +56,9 @@ async function loadEvent(id: number) {
   return testDb.db.query.events.findFirst({ where: eq(schema.events.id, id) })
 }
 
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId }
-}
-
 describe('uncancelEvent', () => {
   it('Owner reaktiviert abgesagtes Event → event_uncanceled-Job an registered/yes/maybe Angemeldete', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date() })
     const a1 = await seedAttendee(eventId, 'registered')
     const a2 = await seedAttendee(eventId, 'yes')
@@ -93,12 +74,12 @@ describe('uncancelEvent', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'event_uncanceled', actorUserId: ownerId })
-    const recipientIds = jobs[0].payload._recipients.map((r: { userId: number }) => r.userId).sort()
+    const recipientIds = jobs[0]!.payload._recipients.map((r: { userId: number }) => r.userId).sort()
     expect(recipientIds).toEqual([a1, a2, a3].sort())
   })
 
   it('Idempotent: Uncancel auf nicht-gecanceltes Event → No-Op', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: null })
 
     const result = await uncancelEvent(eventId, selfActor(ownerId), { db })
@@ -109,8 +90,8 @@ describe('uncancelEvent', () => {
   })
 
   it('Owner darf fremdes Event NICHT uncanceln → forbidden', async () => {
-    const ownerId = await seedUser({ suffix: 'owner' })
-    const strangerId = await seedUser({ suffix: 'stranger' })
+    const ownerId = await seedUser(testDb)
+    const strangerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date() })
 
     await expect(
@@ -121,8 +102,8 @@ describe('uncancelEvent', () => {
   })
 
   it('Admin darf fremdes Event uncanceln → actorUserId des Admins im Job', async () => {
-    const ownerId = await seedUser({ suffix: 'owner' })
-    const adminId = await seedUser({ role: 'admin', suffix: 'admin' })
+    const ownerId = await seedUser(testDb)
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date() })
     await seedAttendee(eventId, 'registered')
 
@@ -137,7 +118,7 @@ describe('uncancelEvent', () => {
   })
 
   it('Recipients mit Status no/canceled werden ausgespart', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date() })
     await seedAttendee(eventId, 'no')
     await seedAttendee(eventId, 'canceled')
@@ -148,7 +129,7 @@ describe('uncancelEvent', () => {
   })
 
   it('Leere Recipient-Liste → kein Job, Uncancel läuft trotzdem', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date() })
 
     const result = await uncancelEvent(eventId, selfActor(ownerId), { db })
@@ -159,7 +140,7 @@ describe('uncancelEvent', () => {
   })
 
   it('Unbekanntes Event → event_not_found', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     await expect(
       uncancelEvent(99999, adminActor(adminId), { db }),
@@ -167,7 +148,7 @@ describe('uncancelEvent', () => {
   })
 
   it('Uncancel löscht den Absage-Grund → cancelReason := null', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({
       createdBy: ownerId,
       cancelledAt: new Date(),
@@ -177,5 +158,19 @@ describe('uncancelEvent', () => {
     await uncancelEvent(eventId, selfActor(ownerId), { db })
 
     expect((await loadEvent(eventId))?.cancelReason).toBeNull()
+  })
+
+  it.each([
+    ['a past event', { date: '2020-06-01' }, 0],
+    ['an event whose last day is over', { date: '2020-06-01', endDate: '2020-06-03' }, 0],
+    ['an event that is still running', { date: '2020-06-01', endDate: '2099-06-03' }, 1],
+  ])('%s: works, but notifies only until its last day', async (_, days, jobCount) => {
+    const ownerId = await seedUser(testDb)
+    const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date(), ...days })
+    await seedAttendee(eventId)
+
+    expect((await uncancelEvent(eventId, selfActor(ownerId), { db })).uncancelled).toBe(true)
+
+    expect(await loadNotificationJobs(testDb)).toHaveLength(jobCount)
   })
 })

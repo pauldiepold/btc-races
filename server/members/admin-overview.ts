@@ -1,10 +1,11 @@
 import type { db as hubDb } from 'hub:db'
 import { asc, count, desc, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { campaiRoles, memberAccess } from '~~/server/members/roles'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
-import { memberSyncState } from '~~/shared/utils/member-sync-state'
-import { VALID_REGISTRATION_STATUSES } from '~~/shared/utils/registration'
+import { memberSyncState } from '~~/shared/utils/member/member-sync-state'
+import { VALID_REGISTRATION_STATUSES } from '~~/shared/utils/registration/registration'
 
 type AppDb = typeof hubDb
 
@@ -36,7 +37,9 @@ export async function getMemberAdminOverview(
     lastName: u.lastName,
     email: u.email,
     avatarUrl: u.avatarSmall ? `/api/avatar/${u.id}` : null,
-    role: u.role ?? 'member',
+    ...memberAccess(u),
+    campaiRoles: campaiRoles(u.sections),
+    rolesOverride: u.rolesOverride,
     membershipStatus: u.membershipStatus,
     membershipNumber: u.membershipNumber,
     sections: u.sections,

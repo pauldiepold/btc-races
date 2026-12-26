@@ -1,21 +1,21 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { loadFixedLocationLookup } from '~~/server/locations'
-import { isAdminOrSuperuser } from '~~/server/utils/auth'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListItem, EventListPublicItem, EventListTimeRange } from '~~/shared/types/events'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
-import { berlinDay } from '~~/shared/utils/deadlines'
-import { getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { eventLocationDetails } from '~~/shared/utils/locations'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
+import { getEventTypesWith, getPublicEventTypes } from '~~/shared/utils/event/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { eventLocationDetails } from '~~/shared/utils/location/locations'
+import { can, type Access } from '~~/shared/utils/member/permissions'
 import { lastDayColumn, type AppDb } from './persistence'
 
 /** Wer die Liste sieht; `null` ist ein Gast. */
-export type EventListViewer = { userId: number, role: 'member' | 'admin' | 'superuser' } | null
+export type EventViewer = { userId: number } & Access | null
 
 export interface ListEventsOptions {
-  viewer: EventListViewer
+  viewer: EventViewer
   timeRange?: EventListTimeRange
   now?: Date
 }
@@ -96,7 +96,7 @@ export async function listEvents(
 
   const findLocation = await loadFixedLocationLookup(db)
 
-  const adminTodoCounts = viewer && isAdminOrSuperuser(viewer.role)
+  const adminTodoCounts = can(viewer, 'registrations.manage')
     ? await countLadvTodos(db, and(...conditions))
     : new Map<number, number>()
 

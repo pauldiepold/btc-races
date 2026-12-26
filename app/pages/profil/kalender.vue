@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { hasAppleCalendar, webcalLink } from '~~/shared/utils/calendar-link'
-import { CALENDAR_LEVEL_LABELS, CALENDAR_LEVELS } from '~~/shared/utils/calendar-settings'
-import { EVENT_CATEGORIES } from '~~/shared/utils/registration'
+import { hasAppleCalendar, webcalLink } from '~~/shared/utils/calendar/calendar-link'
+import { CALENDAR_LEVEL_LABELS, CALENDAR_LEVELS } from '~~/shared/utils/calendar/calendar-settings'
+import { EVENT_CATEGORIES } from '~~/shared/utils/registration/registration'
 
 definePageMeta({ title: 'Kalender-Abo', layout: 'subpage' })
 

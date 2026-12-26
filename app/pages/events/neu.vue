@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { createEventBody, emptyEventForm, eventFormTexts, eventFormType } from '~~/shared/utils/event-form'
+import { can } from '~~/shared/utils/member/permissions'
+import { createEventBody, emptyEventForm, eventFormTexts, eventFormType } from '~~/shared/utils/event/event-form'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event erstellen', layout: 'subpage', mobileNav: false })
@@ -13,7 +14,7 @@ const type = eventFormType(route.query.type)
 const texts = eventFormTexts(type)
 useHead({ title: `${texts.createTitle} | Berlin Track Club` })
 
-const canSetPriority = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
+const canSetPriority = computed(() => can(user.value, 'events.set-priority'))
 
 const { values, notice, isSending, discard, send } = useEventDraft(emptyEventForm(), { type })
 

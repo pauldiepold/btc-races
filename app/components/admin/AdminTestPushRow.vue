@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PushBroadcastStats, PushReach } from '~~/shared/types/system'
-import { pushReachLabel, testPushQuestion, testPushResultLabel } from '~~/shared/utils/system-status'
+import { pushReachLabel, testPushQuestion, testPushResultLabel } from '~~/shared/utils/admin/system-status'
 
 /** Test-Push an alle, nach einer Rückfrage mit der Zahl der Mitglieder und Geräte. */
 const props = defineProps<{
@@ -13,7 +13,7 @@ const toast = useToast()
 const { open, loading, problem, confirm } = useConfirmedAction({
   failedTitle: 'Test-Push hat nicht geklappt',
   run: async () => {
-    const { stats } = await $fetch<{ stats: PushBroadcastStats }>('/api/superuser/test-push', { method: 'POST' })
+    const { stats } = await $fetch<{ stats: PushBroadcastStats }>('/api/admin/test-push', { method: 'POST' })
     toast.add({ title: testPushResultLabel(stats), color: stats.failed ? 'warning' : 'success' })
     // Abgelaufene Geräte sind jetzt weg.
     props.reload()

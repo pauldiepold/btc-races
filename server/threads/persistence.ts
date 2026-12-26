@@ -2,7 +2,8 @@ import { and, asc, count, desc, eq, exists, gte, inArray, isNotNull, isNull, ne,
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import type { EventType } from '~~/shared/utils/registration'
+import { accessColumns, type AccessSource } from '~~/server/members/roles'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 export type AppDb = typeof hubDb
 
@@ -89,17 +90,17 @@ export function listCommentRows(db: AppDb, threadId: number, since?: Date): Prom
     .orderBy(asc(comments.createdAt))
 }
 
-/** Spalten, aus denen `author.ts` Name und Avatar ableitet. */
+/** Spalten, aus denen `author.ts` Name, Avatar und Rolle ableitet. */
 const authorColumns = {
   id: schema.users.id,
   firstName: schema.users.firstName,
   lastName: schema.users.lastName,
-  role: schema.users.role,
+  ...accessColumns,
   // Nicht das Bild selbst: Es liegt als Base64 in der Spalte.
   hasAvatar: sql<boolean>`${schema.users.avatarSmall} is not null`.mapWith(Boolean),
 }
 
-export type AuthorRow = Pick<typeof schema.users.$inferSelect, 'id' | 'firstName' | 'lastName' | 'role'> & { hasAvatar: boolean }
+export type AuthorRow = Pick<typeof schema.users.$inferSelect, 'id' | 'firstName' | 'lastName'> & AccessSource & { hasAvatar: boolean }
 
 /** Ein Thread mit dem Mitglied, das ihn angelegt hat, oder `undefined`. */
 export async function findThreadWithAuthor(db: AppDb, id: number): Promise<{ thread: ThreadRow, author: AuthorRow | null } | undefined> {

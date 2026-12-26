@@ -1,4 +1,4 @@
-import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration/registration'
 
 export type RegistrationErrorCode
   = | 'event_not_found'

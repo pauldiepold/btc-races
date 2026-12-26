@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { getThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -22,16 +23,7 @@ async function seedThread(over: { createdBy?: number, eventId?: number, deletedA
     lastActivityAt: new Date('2026-05-01'),
     ...over,
   }).returning()
-  return row.id
-}
-
-async function seedUser(over: { firstName?: string, lastName?: string, role?: 'member' | 'admin' | 'superuser', avatarSmall?: string } = {}): Promise<number> {
-  const [row] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    ...over,
-  }).returning()
-  return row.id
+  return row!.id
 }
 
 describe('getThread', () => {
@@ -55,20 +47,21 @@ describe('getThread', () => {
   })
 
   it('names the author with display name and avatar', async () => {
-    const createdBy = await seedUser({ firstName: 'Robin', lastName: 'Test', avatarSmall: 'base64' })
+    const createdBy = await seedUser(testDb, { firstName: 'Robin', lastName: 'Test', avatarSmall: 'base64' })
     const threadId = await seedThread({ createdBy })
 
     const { author } = await getThread({ threadId }, { db })
 
-    expect(author).toEqual({ name: 'Robin T.', avatarUrl: `/api/avatar/${createdBy}`, isAdmin: false })
+    expect(author).toEqual({ name: 'Robin T.', avatarUrl: `/api/avatar/${createdBy}`, roleLabel: null })
   })
 
-  it('marks admins and superusers as admin', async () => {
-    for (const role of ['admin', 'superuser'] as const) {
-      const threadId = await seedThread({ createdBy: await seedUser({ firstName: 'Kim', role }) })
+  it.each([
+    [{ rolesOverride: ['coach' as const] }, 'Coach'],
+    [{ email: 'paul@diepold.de' }, 'Admin'],
+  ])('labels an author with %o as %s', async (member, roleLabel) => {
+    const threadId = await seedThread({ createdBy: await seedUser(testDb, { firstName: 'Kim', ...member }) })
 
-      expect((await getThread({ threadId }, { db })).author).toEqual({ name: 'Kim', avatarUrl: null, isAdmin: true })
-    }
+    expect((await getThread({ threadId }, { db })).author).toEqual({ name: 'Kim', avatarUrl: null, roleLabel })
   })
 
   it('has no author when the member no longer exists', async () => {
@@ -78,9 +71,9 @@ describe('getThread', () => {
   })
 
   it('does not name the creator of an event as author', async () => {
-    const createdBy = await seedUser({ firstName: 'Robin' })
+    const createdBy = await seedUser(testDb, { firstName: 'Robin' })
     const [event] = await testDb.db.insert(testDb.schema.events).values({ type: 'training', name: 'Bahntraining', createdBy }).returning()
-    const threadId = await seedThread({ createdBy, eventId: event.id })
+    const threadId = await seedThread({ createdBy, eventId: event!.id })
 
     expect((await getThread({ threadId }, { db })).author).toBeNull()
   })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import type { MemberFilter } from '~~/shared/utils/member-filter'
-import { inactiveMatchesLabel, memberCountLabel } from '~~/shared/utils/member-list'
-import { MEMBER_SORTS } from '~~/shared/utils/member-sort'
+import type { MemberFilter } from '~~/shared/utils/member/member-filter'
+import { inactiveMatchesLabel, memberCountLabel } from '~~/shared/utils/member/member-list'
+import { MEMBER_SORTS } from '~~/shared/utils/member/member-sort'
 
 /**
  * Mitglieder als Zeilen, darüber Trefferzahl und Sortierung, samt Platzhaltern, Ladefehler und

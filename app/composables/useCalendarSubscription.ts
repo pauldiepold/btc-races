@@ -1,10 +1,10 @@
 import type { AsyncData } from '#app'
 import type { FetchError } from 'ofetch'
 import type { CalendarSubscription } from '~~/shared/types/calendar'
-import { createAnswerSaver } from '~~/shared/utils/answer-saver'
-import { calendarLink } from '~~/shared/utils/calendar-link'
-import type { CalendarSettings } from '~~/shared/utils/calendar-settings'
-import { linkOrigin } from '~~/shared/utils/link-origin'
+import { createAnswerSaver } from '~~/shared/utils/registration/answer-saver'
+import { calendarLink } from '~~/shared/utils/calendar/calendar-link'
+import type { CalendarSettings } from '~~/shared/utils/calendar/calendar-settings'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
 
 const SUBSCRIPTION_URL = '/api/user/calendar-subscription'
 

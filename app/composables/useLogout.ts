@@ -1,6 +1,6 @@
 import { clearDrafts } from '~~/shared/utils/form-draft'
-import { clearRecentEmojis } from '~~/shared/utils/recent-emojis'
-import { runLogout } from '~~/shared/utils/logout'
+import { clearRecentEmojis } from '~~/shared/utils/threads/recent-emojis'
+import { runLogout } from '~~/shared/utils/auth/logout'
 
 /**
  * Nur über die Rückfrage `LogoutConfirm` aufrufen. Abbrechen geht, bis `onEndSession` kommt.

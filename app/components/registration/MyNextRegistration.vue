@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { MyRegistration } from '~~/shared/types/events'
-import { eventDateBlock } from '~~/shared/utils/event-date-block'
-import { shortEventLocation } from '~~/shared/utils/event-list'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { formatEventSchedule } from '~~/shared/utils/events'
-import { myRegistrationDetails } from '~~/shared/utils/my-registrations'
+import { eventDateBlock } from '~~/shared/utils/event/event-date-block'
+import { shortEventLocation } from '~~/shared/utils/event/event-list'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { formatEventSchedule } from '~~/shared/utils/event/events'
+import { myRegistrationDetails } from '~~/shared/utils/registration/my-registrations'
+import { eventCategoryLabels } from '~~/shared/utils/registration/registration'
 
 /**
  * „Als Nächstes“: die nächste eigene Anmeldung groß über den Monaten (`splitNextRegistration`).

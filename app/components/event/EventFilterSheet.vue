@@ -6,8 +6,8 @@ import {
   setCompetitionFilters,
   type CompetitionFilters,
   type EventFilter,
-} from '~~/shared/utils/event-filter'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
+} from '~~/shared/utils/event/event-filter'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
 
 /** Die weiteren Filter für Wettkämpfe. Jede Änderung wirkt sofort auf die Liste dahinter. */
 const props = defineProps<{

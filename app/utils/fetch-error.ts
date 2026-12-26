@@ -1,5 +1,5 @@
-import { FOREIGN_LINK_MESSAGE } from '~~/shared/utils/locations'
-import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
+import { FOREIGN_LINK_MESSAGE } from '~~/shared/utils/location/locations'
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration/registration'
 
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 
@@ -20,7 +20,8 @@ const DOMAIN_ERROR_MESSAGES: Record<string, string> = {
   emoji_not_allowed: 'Mit diesem Emoji kannst du nicht reagieren.',
   thread_too_long: 'Titel oder Text sind zu lang.',
   event_not_found: 'Dieses Event wurde nicht gefunden.',
-  priority_not_allowed: 'Die Priorität können nur Admins setzen.',
+  event_not_cancelled: 'Das Event ist nicht mehr abgesagt.',
+  priority_not_allowed: 'Die Priorität können nur Coaches setzen.',
   date_required: 'Das Event braucht ein Datum.',
   date_in_past: 'Das Datum liegt in der Vergangenheit.',
   ladv_cancelled: 'Der Wettkampf ist in LADV abgesagt.',
@@ -70,13 +71,19 @@ export function registrationErrorMessage(err: unknown, fallback: string): string
   return REGISTRATION_ERROR_MESSAGES.get(registrationErrorCode(err) as string) ?? fallback
 }
 
-/** „Person anmelden“: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
-export function adminRegisterErrorMessage(err: unknown, name: string): string {
+/** „Person anmelden“ und Coach-Ansicht: Die Fehler betreffen die ausgewählte Person, nicht den Admin selbst. */
+export function adminRegistrationErrorMessage(
+  err: unknown,
+  name: string,
+  fallback: string = 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.',
+): string {
   switch (registrationErrorCode(err)) {
     case 'already_registered': return `${name} ist schon angemeldet.`
     case 'no_ladv_startpass': return `${name} hat keinen LADV-Startpass.`
     case 'inactive_member': return `${name} ist kein aktives Mitglied.`
-    default: return registrationErrorMessage(err, 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.')
+    // Bestehende Anmeldungen dürfen Admins auch hier noch ändern.
+    case REGISTRATION_LOCK_MESSAGES.event_canceled: return 'Das Event wurde abgesagt. Neu anmelden ist nicht mehr möglich.'
+    default: return registrationErrorMessage(err, fallback)
   }
 }
 

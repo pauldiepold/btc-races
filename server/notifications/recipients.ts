@@ -1,8 +1,10 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import { buildDisciplineStatusList } from '~~/shared/utils/ladv-diff'
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
+import { accessColumns, memberAccess } from '~~/server/members/roles'
+import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import type { EventCategory } from '~~/shared/utils/registration/registration'
 import type { NotifyDb } from './service'
 
 async function resolveDb(override?: NotifyDb): Promise<NotifyDb> {
@@ -19,7 +21,9 @@ export interface NotificationRecipient {
    * Recipient-spezifische Disziplinen-Liste inkl. LADV-Meldestatus
    * (z. B. für reminder_deadline_athlete, reminder_event).
    */
-  disciplines?: DisciplineStatusItem[]
+  disciplines?: DisciplineItem[]
+  /** Nur `weekly_overview`: Event-Arten, für die das Mitglied E-Mail an hat. */
+  eventCategories?: EventCategory[]
 }
 
 export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | 'no'
@@ -27,7 +31,7 @@ export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | '
 export interface RegisteredForOptions {
   /** Welche Registration-Status zählen. Default: ['registered','yes']. */
   statuses?: readonly RegistrationStatus[]
-  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete). Default: false. */
+  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete, reminder_event). Default: false. */
   withDisciplines?: boolean
 }
 
@@ -44,19 +48,17 @@ const DEFAULT_REGISTERED_STATUSES: readonly RegistrationStatus[] = ['registered'
  */
 export const recipients = {
   /**
-   * Alle Admins/Superuser.
+   * Alle mit der Rolle Coach. Superuser nur, wenn sie die Rolle haben.
    */
-  async allAdmins(dbOverride?: NotifyDb): Promise<NotificationRecipient[]> {
+  async coaches(dbOverride?: NotifyDb): Promise<NotificationRecipient[]> {
     const db = await resolveDb(dbOverride)
-    const rows = await db.select({
-      userId: schema.users.id,
-      email: schema.users.email,
-      firstName: schema.users.firstName,
-    })
+    // Rollen ergeben sich erst aus Sektionen und Zuweisung, daher in JS filtern.
+    const rows = await db.select({ userId: schema.users.id, firstName: schema.users.firstName, ...accessColumns })
       .from(schema.users)
-      .where(inArray(schema.users.role, ['admin', 'superuser']))
 
-    return rows.map(r => ({ userId: r.userId, email: r.email, firstName: r.firstName ?? undefined }))
+    return rows
+      .filter(row => memberAccess(row).roles.includes('coach'))
+      .map(r => ({ userId: r.userId, email: r.email, firstName: r.firstName ?? undefined }))
   },
 
   /**

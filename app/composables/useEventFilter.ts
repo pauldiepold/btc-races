@@ -1,6 +1,6 @@
 import type { ShallowRef } from 'vue'
-import { keptRedirect } from '~~/shared/utils/login-redirect'
-import { emptyEventFilter, eventFilterQuery, parseEventFilter, type EventFilter } from '~~/shared/utils/event-filter'
+import { keptRedirect } from '~~/shared/utils/auth/login-redirect'
+import { emptyEventFilter, eventFilterQuery, parseEventFilter, type EventFilter } from '~~/shared/utils/event/event-filter'
 
 /** Filter der Eventliste dieser Seite, siehe `useListFilter`. Für Gäste gibt es keine Art. */
 export function useEventFilter(list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>) {

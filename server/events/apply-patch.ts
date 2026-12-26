@@ -1,13 +1,12 @@
 import type { EventActor } from './actor'
 import { EventError } from './errors'
-import { decideChangeNotifications } from './notifications'
-import { dispatchEventNotifications } from './notifier'
+import { dispatchEventNotification } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
 import { canModifyEvent, canSetPriority } from './rules'
-import { isDayPast, isEventPast } from '~~/shared/utils/deadlines'
-import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
-import { isLastDayAfterFirst } from '~~/shared/utils/event-days'
-import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event-times'
+import { isDayPast, isEventPast } from '~~/shared/utils/event/deadlines'
+import { isEventChangeAnnounced } from '~~/shared/utils/event/event-change-announcement'
+import { isLastDayAfterFirst } from '~~/shared/utils/event/event-days'
+import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event/event-times'
 
 export type EventPatch = {
   name?: string
@@ -87,19 +86,9 @@ export async function applyEventPatch(
 
   const eventAfter: EventRow = { ...dbEvent, ...updates }
 
-  const decisions = decideChangeNotifications(
-    toEventCoreSnapshot(dbEvent),
-    toEventCoreSnapshot(eventAfter),
-    { silent: opts.silent },
-  )
-
-  await dispatchEventNotifications(decisions, {
-    dbEvent: eventAfter,
-    eventBefore: dbEvent,
-    actorUserId: actor.userId,
-    db,
-    now,
-  })
+  if (!opts.silent && isEventChangeAnnounced(dbEvent, eventAfter, now)) {
+    await dispatchEventNotification({ type: 'event_changed', eventBefore: dbEvent, actorUserId: actor.userId }, eventAfter, db)
+  }
 
   return { id: eventId }
 }

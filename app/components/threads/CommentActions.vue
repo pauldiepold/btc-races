@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
-import type { CommentAction, CommentActionKind, CommentSelectKind } from '~~/shared/utils/comment-actions'
-import type { QuickReaction } from '~~/shared/utils/comment-reactions'
+import { commentActionMenuItems } from '~~/shared/utils/threads/comment-actions'
+import type { CommentAction, CommentActionKind, CommentSelectKind } from '~~/shared/utils/threads/comment-actions'
+import type { QuickReaction } from '~~/shared/utils/threads/comment-reactions'
 import { anchorScrollPlan } from '~~/shared/utils/anchor-scroll'
-import { sheetTimeLabel } from '~~/shared/utils/comment-stream'
+import { sheetTimeLabel } from '~~/shared/utils/threads/comment-stream'
 
 // Aktionen für genau EINEN geöffneten Kommentar (pro Liste höchstens einer).
 // Hier als Bottom-Sheet (UDrawer); die Regeln kommen fertig als `actions`

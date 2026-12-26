@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { SyncMembersResult, SystemStatus } from '~~/shared/types/system'
-import { memberCountLabel } from '~~/shared/utils/member-list'
-import { memberSyncLines, missingMembersLabel } from '~~/shared/utils/system-status'
+import { memberCountLabel } from '~~/shared/utils/member/member-list'
+import { memberSyncLines, missingMembersLabel } from '~~/shared/utils/admin/system-status'
 
 /** Campai-Sync. Hat die Notbremse gegriffen, können Superuser sie nach einer Rückfrage übergehen. */
 const props = defineProps<{
   description: string
   /** So viele fehlende Mitglieder hat die Notbremse aktiv gelassen, siehe `SystemStatus`. */
   missingMembers: number
-  isSuperuser: boolean
+  canOverrideBrake: boolean
   change: (changes: Partial<SystemStatus>) => void
   reload: () => Promise<unknown>
 }>()
@@ -70,7 +70,7 @@ const returnFocus = () => (overrideButton.value?.$el as HTMLElement | undefined)
     @action="start"
   >
     <UButton
-      v-if="missingMembers && isSuperuser"
+      v-if="missingMembers && canOverrideBrake"
       ref="overrideButton"
       label="Trotzdem deaktivieren"
       aria-haspopup="dialog"

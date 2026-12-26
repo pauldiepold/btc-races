@@ -1,8 +1,9 @@
 import { db } from 'hub:db'
 import { getSystemStatus } from '~~/server/system/status'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
+import { can } from '~~/shared/utils/member/permissions'
 
 export default defineEventHandler(async (event) => {
-  const { user } = await requireAdmin(event)
-  return getSystemStatus(db, { isSuperuser: user.role === 'superuser' })
+  const { user } = await requirePermission(event, 'system.sync')
+  return getSystemStatus(db, { isSuperuser: can(user, 'system.maintain') })
 })

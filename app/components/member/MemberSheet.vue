@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
 import { atNoon, shortDateLabel } from '~~/shared/utils/calendar-day'
-import { memberFacts, memberName } from '~~/shared/utils/member-list'
-import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
+import { memberFacts, memberName } from '~~/shared/utils/member/member-list'
+import { can } from '~~/shared/utils/member/permissions'
+import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration/registration-ui'
 
 /** Alle Angaben und Anmeldungen eines Mitglieds. Je Person mit `:key` einhängen. */
 const props = defineProps<{ member: MemberAdminOverviewItem }>()
 
+defineEmits<{ rolesChanged: [] }>()
+
 const open = defineModel<boolean>('open', { required: true })
+
+const { user } = useUserSession()
 
 const registrations = ref<MemberRegistrationItem[] | null>(null)
 const loadFailed = ref(false)
@@ -18,7 +23,7 @@ async function load() {
   registrations.value = null
   loadFailed.value = false
   try {
-    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/superuser/members/${props.member.id}/registrations`)
+    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/admin/members/${props.member.id}/registrations`)
     if (request === latestLoad) registrations.value = loaded
   }
   catch {
@@ -55,6 +60,12 @@ function registrationDetails({ eventDate, status }: MemberRegistrationItem) {
         </dd>
       </div>
     </dl>
+
+    <MemberRoles
+      v-if="can(user, 'members.assign-roles')"
+      :member="member"
+      @changed="$emit('rolesChanged')"
+    />
 
     <h3 class="mt-4 border-t border-accented pt-4 pb-1 text-lg">
       Anmeldungen <span

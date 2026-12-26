@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminRegisterErrorMessage, answerErrorMessage, fetchErrorMessage, registrationErrorMessage } from '~~/app/utils/fetch-error'
+import { adminRegistrationErrorMessage, answerErrorMessage, fetchErrorMessage, registrationErrorMessage } from '~~/app/utils/fetch-error'
 
 describe('fetchErrorMessage', () => {
   it('nutzt data.message der Server-Antwort statt der rohen $fetch-Message', () => {
@@ -26,7 +26,7 @@ describe('fetchErrorMessage', () => {
     expect(fetchErrorMessage({ data: { message: 'invalid_times' } })).toBe('Das Ende muss am selben Tag nach dem Start liegen.')
     expect(fetchErrorMessage({ data: { message: 'invalid_last_day' } })).toBe('Der letzte Tag muss nach dem ersten liegen.')
     expect(fetchErrorMessage({ data: { message: 'last_day_with_times' } })).toBe('Ein mehrtägiges Event hat keine Uhrzeiten.')
-    expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Admins setzen.')
+    expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Coaches setzen.')
     expect(fetchErrorMessage({ data: { message: 'event_not_found' } })).toBe('Dieses Event wurde nicht gefunden.')
   })
 
@@ -74,23 +74,24 @@ describe('answerErrorMessage', () => {
   })
 })
 
-describe('adminRegisterErrorMessage', () => {
+describe('adminRegistrationErrorMessage', () => {
   const rejected = (message: string) => ({ data: { message } })
 
   it('names the member instead of addressing the admin', () => {
-    expect(adminRegisterErrorMessage(rejected('already_registered'), 'Kim Albers')).toBe('Kim Albers ist schon angemeldet.')
-    expect(adminRegisterErrorMessage(rejected('no_ladv_startpass'), 'Kim Albers')).toBe('Kim Albers hat keinen LADV-Startpass.')
-    expect(adminRegisterErrorMessage(rejected('inactive_member'), 'Kim Albers')).toBe('Kim Albers ist kein aktives Mitglied.')
+    expect(adminRegistrationErrorMessage(rejected('already_registered'), 'Kim Albers')).toBe('Kim Albers ist schon angemeldet.')
+    expect(adminRegistrationErrorMessage(rejected('no_ladv_startpass'), 'Kim Albers')).toBe('Kim Albers hat keinen LADV-Startpass.')
+    expect(adminRegistrationErrorMessage(rejected('inactive_member'), 'Kim Albers')).toBe('Kim Albers ist kein aktives Mitglied.')
   })
 
   it('says that nobody can be registered for a canceled event', () => {
     const lock = 'Das Event wurde abgesagt. Anmelden und Ändern ist nicht mehr möglich.'
-    expect(adminRegisterErrorMessage(rejected(lock), 'Kim')).toBe(lock)
+    expect(adminRegistrationErrorMessage(rejected(lock), 'Kim')).toBe('Das Event wurde abgesagt. Neu anmelden ist nicht mehr möglich.')
   })
 
   it('falls back for technical messages and when there is no response', () => {
     const fallback = 'Die Anmeldung hat nicht geklappt. Versuche es noch einmal.'
-    expect(adminRegisterErrorMessage(rejected('constructor'), 'Kim')).toBe(fallback)
-    expect(adminRegisterErrorMessage(new Error('fetch failed'), 'Kim')).toBe(fallback)
+    expect(adminRegistrationErrorMessage(rejected('constructor'), 'Kim')).toBe(fallback)
+    expect(adminRegistrationErrorMessage(new Error('fetch failed'), 'Kim')).toBe(fallback)
+    expect(adminRegistrationErrorMessage(new Error('fetch failed'), 'Kim', 'Eigener Text')).toBe('Eigener Text')
   })
 })

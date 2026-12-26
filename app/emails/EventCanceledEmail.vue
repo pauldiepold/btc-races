@@ -2,33 +2,30 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
-import { emailGreeting, eventTypeObject } from '~~/shared/utils/email-texts'
-import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
+import { emailGreeting, eventCanceledText } from '~~/shared/utils/notification/email-texts'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 
 const { firstName, adminName, eventType } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
+  eventType: EventType
   reason?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
-const type = eventType ?? 'competition'
-// Ohne Person kommt die Absage aus dem LADV-Abgleich, dort gibt es nur Wettkämpfe.
-const what = adminName ? `${adminName} hat ${eventTypeObject(type, 'definite')} abgesagt.` : 'laut LADV wurde der Wettkampf abgesagt.'
-const intro = `${emailGreeting(firstName)} ${what}`
+const intro = `${emailGreeting(firstName)} ${eventCanceledText(eventType, adminName)}`
 </script>
 
 <template>
   <EmailLayout
     image="absage"
-    :title="`${getEventTypeLabel(type)} abgesagt`"
+    :title="`${getEventTypeLabel(eventType)} abgesagt`"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

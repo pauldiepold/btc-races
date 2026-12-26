@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OWN_EMOJI_CLASS, type QuickReaction } from '~~/shared/utils/comment-reactions'
+import { OWN_EMOJI_CLASS, type QuickReaction } from '~~/shared/utils/threads/comment-reactions'
 
 // Schnelle Emojis über den Aktionen im Sheet. Am Desktop stehen sie als Einträge im Menü
 // (`ThreadsCommentActionsMenu`), damit die Pfeiltasten sie erreichen.

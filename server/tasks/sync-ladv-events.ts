@@ -1,4 +1,6 @@
-import { runSyncLadvEvents } from '../utils/sync-ladv-events'
+import { db } from 'hub:db'
+import { runSyncLadvEvents } from '~~/server/events'
+import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
 
 export default defineTask({
   meta: {
@@ -6,6 +8,6 @@ export default defineTask({
     description: 'Sync upcoming LADV events from LADV API',
   },
   async run() {
-    return await runSyncLadvEvents()
+    return await runSyncLadvEvents(db, new LadvService())
   },
 })

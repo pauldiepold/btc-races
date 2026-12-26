@@ -1,15 +1,15 @@
 import { db, schema } from 'hub:db'
 import { eq, and, or, inArray, isNotNull, sql, asc } from 'drizzle-orm'
-import { requireAdmin } from '~~/server/utils/auth'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { getEventTypesWith } from '~~/shared/utils/event-types/capabilities'
+import { requirePermission } from '~~/server/utils/auth'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
 import type { LadvTodo } from '~~/shared/types/events'
 
 const typeOrder = sql<number>`CASE WHEN ${schema.registrations.status} = 'registered' THEN 0 ELSE 1 END`
 const deadlineNullsLast = sql`CASE WHEN ${schema.events.registrationDeadline} IS NULL THEN 1 ELSE 0 END`
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'registrations.manage')
 
   const rows = await db
     .select({

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MEMBER_FILTERS, noMemberFilters, toggleMemberFilter, type MemberFilter, type MemberFilterKey } from '~~/shared/utils/member-filter'
+import { MEMBER_FILTERS, noMemberFilters, toggleMemberFilter, type MemberFilter, type MemberFilterKey } from '~~/shared/utils/member/member-filter'
 
 /** Alle Filter der Mitglieder. Jede Änderung wirkt sofort auf die Liste dahinter. */
 const props = defineProps<{

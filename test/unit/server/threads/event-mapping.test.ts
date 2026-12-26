@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { eventTypeToRoom } from '~~/server/threads'
+import { eventTypeToRoom } from '~~/server/threads/event-mapping'
 
 describe('eventTypeToRoom', () => {
   it('maps training events to the training room', () => {

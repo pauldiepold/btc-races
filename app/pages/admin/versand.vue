@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NotificationJobListItem } from '~~/shared/types/notifications'
-import { activeNotificationJobFilters } from '~~/shared/utils/notification-job-filter'
+import { activeNotificationJobFilters } from '~~/shared/utils/notification/notification-job-filter'
 
 definePageMeta({ title: 'Versand', layout: 'subpage' })
 

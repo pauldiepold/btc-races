@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { readRefusedLogin, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { readRefusedLogin, safeRedirectPath } from '~~/shared/utils/auth/login-redirect'
 
 definePageMeta({ title: 'Zeit abgelaufen', layout: 'subpage', mobileNav: false })
 

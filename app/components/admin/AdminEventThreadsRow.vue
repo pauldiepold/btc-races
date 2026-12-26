@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createdThreadsLabel, eventsWithoutThreadLabel } from '~~/shared/utils/system-status'
+import { createdThreadsLabel, eventsWithoutThreadLabel } from '~~/shared/utils/admin/system-status'
 
 /** Einmalig nach dem Release: Kommentarbereiche für Events, die es davor schon gab. */
 defineProps<{
@@ -10,7 +10,7 @@ defineProps<{
 const emit = defineEmits<{ done: [] }>()
 
 const { loading, lines, failed, start } = useRowAction(async () => {
-  const { created } = await $fetch<{ created: number }>('/api/superuser/backfill-event-threads', { method: 'POST' })
+  const { created } = await $fetch<{ created: number }>('/api/admin/backfill-event-threads', { method: 'POST' })
   emit('done')
   return [{ kind: 'success', text: createdThreadsLabel(created) }]
 })

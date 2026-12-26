@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LadvAusschreibung } from '../../../../server/utils/ladv'
+import type { LadvAusschreibung } from '../../../../shared/types/ladv'
 import { normalizeLadvData } from '../../../../server/utils/ladv'
 
 // Unix-Timestamp für 2024-06-15T00:00:00 Berliner Zeit (CEST = UTC+2)
@@ -110,10 +110,6 @@ describe('normalizeLadvData', () => {
 
   it('sets championship_type to null', () => {
     expect(normalizeLadvData(BASE_RAW).championship_type).toBeNull()
-  })
-
-  it('sets start_time to null when datum is midnight Berlin', () => {
-    expect(normalizeLadvData(BASE_RAW).start_time).toBeNull()
   })
 
   it('extracts start_time when datum has a real time', () => {

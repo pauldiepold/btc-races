@@ -1,6 +1,6 @@
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import { fixedLocationLookup, type LocatedEvent } from '~~/shared/utils/locations'
+import { fixedLocationLookup, type LocatedEvent } from '~~/shared/utils/location/locations'
 
 export type AppDb = typeof hubDb
 

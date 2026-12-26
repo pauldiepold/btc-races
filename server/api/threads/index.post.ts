@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { ROOM_SLUGS } from '~~/shared/types/threads'
-import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/thread-form'
+import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/threads/thread-form'
 import { parseBody } from '~~/server/utils/parse-body'
 import { actorFromSession, createThread, withThreadErrorMapping } from '~~/server/threads'
 

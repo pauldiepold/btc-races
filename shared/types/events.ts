@@ -1,8 +1,8 @@
 import type { Event, RegistrationDisciplinePair } from './db'
 import type { EventLocationDetails } from './locations'
 import type { EventLadvData, LadvWettbewerb } from './ladv'
-import type { EventType, RegistrationStatus } from '../utils/registration'
-import type { LadvRegistrationDiffEntry } from '../utils/ladv-diff'
+import type { EventType, RegistrationStatus } from '../utils/registration/registration'
+import type { LadvRegistrationDiffEntry } from '../utils/ladv/ladv-diff'
 
 // Event-IDs werden in der API als Sqid-Strings zurückgegeben (enkodierter Integer)
 // cancelReason wird nur in der Detail-Ansicht angezeigt, nicht in der Liste.
@@ -97,6 +97,8 @@ export type RegistrationCoachView = {
   status: RegistrationStatus
   notes: string | null
   userId: number
+  /** Inaktive Mitglieder bekommen keine Mitteilungen. */
+  isActiveMember: boolean
   firstName: string | null
   lastName: string | null
   avatarUrl: string | null

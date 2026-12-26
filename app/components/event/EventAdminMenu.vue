@@ -62,8 +62,12 @@ async function syncLadv() {
   }
   catch (err: unknown) {
     menuOpen.value = false
-    if ((err as { status?: number }).status === 502) {
+    const { status } = err as { status?: number }
+    if (status === 502) {
       toast.add({ title: 'LADV nicht erreichbar', description: 'Bitte später erneut versuchen.', color: 'error' })
+    }
+    else if (status === 404) {
+      toast.add({ title: 'Sync fehlgeschlagen', description: fetchErrorMessage(err), color: 'error' })
     }
     else {
       toast.add({ title: 'Sync fehlgeschlagen', color: 'error' })

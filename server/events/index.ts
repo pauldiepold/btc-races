@@ -57,13 +57,17 @@ export type {
 } from './import-from-ladv'
 
 export { mergeLadvSync } from './merge-ladv-sync'
-export type { LadvFieldMode, LadvFieldRule } from './merge-ladv-sync'
 
 export { applyLadvSync } from './apply-ladv-sync'
 export type {
   ApplyLadvSyncDeps,
   ApplyLadvSyncResult,
 } from './apply-ladv-sync'
+
+export { fetchLadvAnnouncement } from './fetch-ladv'
+export type { LadvSource } from './fetch-ladv'
+
+export { runSyncLadvEvents, syncEventFromLadv } from './sync-ladv'
 
 export { cancelEvent } from './cancel'
 export type { CancelEventDeps, CancelEventResult } from './cancel'

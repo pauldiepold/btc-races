@@ -11,6 +11,8 @@ const STATUS_BY_CODE: Record<EventErrorCode, number> = {
   last_day_with_times: 422,
   ladv_id_already_imported: 409,
   ladv_cancelled: 422,
+  ladv_not_found: 404,
+  ladv_unreachable: 502,
   event_not_cancelled: 409,
 }
 

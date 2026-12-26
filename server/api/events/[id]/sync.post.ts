@@ -3,7 +3,7 @@ import { requirePermission } from '~~/server/utils/auth'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
-import { applyLadvSync, withEventErrorMapping } from '~~/server/events'
+import { syncEventFromLadv, withEventErrorMapping } from '~~/server/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
 export default defineEventHandler(async (event) => {
@@ -15,15 +15,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Dieser Event-Typ wird nicht über LADV gepflegt' })
   }
 
-  let normalized
-  try {
-    normalized = await new LadvService().fetchAusschreibung(dbEvent.ladvId!)
-  }
-  catch {
-    throw createError({ statusCode: 502, statusMessage: 'LADV nicht erreichbar' })
-  }
-
-  const result = await withEventErrorMapping(() => applyLadvSync(id, normalized, { db }))
+  const source = new LadvService()
+  const result = await withEventErrorMapping(() => syncEventFromLadv(dbEvent, source, { db }))
 
   return {
     id: encodeEventId(result.id),

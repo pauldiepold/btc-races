@@ -1,15 +1,10 @@
-import type { EventLadvData, LadvAusschreibung } from '../../types/ladv'
+import type { Event } from '../../types/db'
+import type { EventLadvData, LadvAusschreibung, NormalizedLadvData } from '../../types/ladv'
+import { ladvFieldList, type LadvProtectedColumn, type LadvValues } from './ladv-fields'
 import { isRunningDiscipline } from './ladv-labels'
 
-export type LadvDiff = Partial<{
-  name: string
-  date: string // YYYY-MM-DD (LADV-Wert)
-  startTime: string // HH:MM (LADV-Wert)
-  location: string // LADV-Wert
-  registrationDeadline: string // YYYY-MM-DD (LADV-Wert)
-  raceType: 'track' | 'road' | 'trail' // aus den Disziplinen, siehe `ladvRaceType`
-  // championshipType bewusst nicht im Diff — LADV-Daten enthalten diese Info nicht zuverlässig
-}>
+/** Je abweichendem Feld der Wert aus LADV. */
+export type LadvDiff = Partial<Pick<LadvValues, LadvProtectedColumn>>
 
 const berlinFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin',
@@ -92,51 +87,50 @@ export function toEventLadvData(raw: LadvAusschreibung): EventLadvData {
   }
 }
 
-/** Leerraum am Rand zählt nicht: Das Formular schneidet ihn ab, „Übernehmen“ bliebe sonst ohne Wirkung. */
-function isSameText(a: string, b: string): boolean {
-  return a.trim() === b.trim()
+/** `raceType` angeben, wo `wettbewerbe` nicht mehr vollständig ist (`toEventLadvData`). */
+export function normalizeLadvData(
+  raw: LadvAusschreibung,
+  raceType: NormalizedLadvData['race_type'] = ladvRaceType(raw),
+): NormalizedLadvData {
+  return {
+    name: raw.name,
+    date: timestampToDate(raw.datum),
+    start_time: timestampToTime(raw.datum),
+    location: [raw.ort.name, raw.sportstaette].filter(Boolean).join(' · '),
+    registration_deadline: timestampToDate(raw.meldDatum),
+    race_type: raceType,
+    is_wrc: (raw.wrc ?? false) ? 1 : 0,
+    championship_type: null,
+    ladv_data: raw,
+  }
 }
 
+const trimmed = (value: unknown) => typeof value === 'string' ? value.trim() : value
+
 /**
- * UI-Helper: Vergleicht die gespeicherten normalisierten Felder eines Events mit den rohen LADV-Daten.
- * Gibt ein Objekt zurück, das für jedes abweichende Feld den LADV-Wert enthält.
- * Leeres Objekt = kein Diff.
- *
- * Hinweis: Diese Funktion ist NICHT mehr SSOT für den Sync-Pfad. Sync-Verhalten lebt in
- * `server/events/merge-ladv-sync.ts` (Spalten-Tabelle) und `server/events/apply-ladv-sync.ts`.
- * Hier nur noch verwendet, um in der UI Diffs zwischen Event und LADV-Daten anzuzeigen.
+ * Wo ein Event von LADV abweicht, für die Anzeige. Leer heißt: keine Abweichung. Was der Sync
+ * übernimmt, entscheidet `server/events/merge-ladv-sync.ts` mit derselben Zuordnung (`LADV_FIELDS`).
  */
 export function detectLadvDiff(
-  event: {
-    name: string
-    date: string | null
-    endDate: string | null
-    startTime: string | null
-    location: string | null
-    registrationDeadline: string | null
-    raceType: string | null
-  },
+  event: Pick<Event, LadvProtectedColumn | 'endDate'>,
   ladvData: EventLadvData,
 ): LadvDiff {
-  const diff: LadvDiff = {}
+  const normalized = normalizeLadvData(ladvData, ladvData.raceType)
+  const diff: Partial<Record<string, unknown>> = {}
 
-  const ladvName = ladvData.name
-  if (!isSameText(event.name, ladvName)) diff.name = ladvName
+  for (const field of ladvFieldList) {
+    if (field.mode === 'ladv-always') continue
+    if (field.singleDayOnly && event.endDate) continue
 
-  const ladvDate = timestampToDate(ladvData.datum)
-  if ((event.date?.slice(0, 10) ?? null) !== ladvDate) diff.date = ladvDate
+    const ladvValue = field.fromLadv(normalized)
+    if (field.keepWhenMissing && ladvValue === null) continue
 
-  // Keine Zeit in LADV ist keine Abweichung. Ein mehrtägiges Event hat keine Uhrzeiten.
-  const ladvStartTime = timestampToTime(ladvData.datum)
-  if (ladvStartTime && !event.endDate && event.startTime !== ladvStartTime) diff.startTime = ladvStartTime
+    const eventValue = field.eventValue(event)
+    const isSame = field.ignoreOuterSpace
+      ? trimmed(eventValue) === trimmed(ladvValue)
+      : eventValue === ladvValue
+    if (!isSame) diff[field.column] = ladvValue
+  }
 
-  const ladvLocation = [ladvData.ort.name, ladvData.sportstaette].filter(Boolean).join(' · ')
-  if (!isSameText(event.location ?? '', ladvLocation)) diff.location = ladvLocation
-
-  const ladvDeadline = timestampToDate(ladvData.meldDatum)
-  if ((event.registrationDeadline?.slice(0, 10) ?? null) !== ladvDeadline) diff.registrationDeadline = ladvDeadline
-
-  if (event.raceType !== ladvData.raceType) diff.raceType = ladvData.raceType
-
-  return diff
+  return diff as LadvDiff
 }

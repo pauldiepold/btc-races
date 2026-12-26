@@ -4,7 +4,7 @@ import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import { isSessionUserAllowed } from '~~/server/members/session-access'
 import type { CalendarSubscription } from '~~/shared/types/calendar'
-import { DEFAULT_CALENDAR_SETTINGS, type CalendarSettings } from '~~/shared/utils/calendar-settings'
+import { DEFAULT_CALENDAR_SETTINGS, type CalendarSettings } from '~~/shared/utils/calendar/calendar-settings'
 
 export type AppDb = typeof hubDb
 

@@ -1,8 +1,8 @@
 import { db, schema } from 'hub:db'
 import { eq, and, or, inArray, isNotNull, sql, asc } from 'drizzle-orm'
 import { requirePermission } from '~~/server/utils/auth'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { getEventTypesWith } from '~~/shared/utils/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
 import type { LadvTodo } from '~~/shared/types/events'
 
 const typeOrder = sql<number>`CASE WHEN ${schema.registrations.status} = 'registered' THEN 0 ELSE 1 END`

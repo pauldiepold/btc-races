@@ -1,9 +1,10 @@
 import type { EventDetail, EventResponse } from '~~/shared/types/events'
 import type { FixedLocation } from '~~/shared/types/locations'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { editEventPath, type EventFormPatch } from '~~/shared/utils/event-form'
-import { durationBetween } from '~~/shared/utils/event-times'
-import { eventLocationDetails, fixedLocationLookup } from '~~/shared/utils/locations'
+import { editEventPath, type EventFormPatch } from '~~/shared/utils/event/event-form'
+import { durationBetween } from '~~/shared/utils/event/event-times'
+import { eventLocationDetails, fixedLocationLookup } from '~~/shared/utils/location/locations'
+import { eventCommentsPath } from '~~/shared/utils/threads/thread-reference'
 
 /**
  * Das Event für seine Seiten (Detail, Kommentare, Bearbeiten). Gemeinsamer Cache: Beim Wechsel

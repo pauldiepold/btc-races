@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { createComment, deleteComment, listCommentsWithAuthors, type AppDb, type ThreadActor } from '~~/server/threads'
+import { createComment, deleteComment, listCommentsWithAuthors, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -15,14 +17,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user.id
-}
-
 async function seedThread(lastActivityAt = new Date('2026-01-01')): Promise<number> {
   const [row] = await testDb.db.insert(testDb.schema.threads).values({
     roomSlug: 'training',
@@ -30,11 +24,7 @@ async function seedThread(lastActivityAt = new Date('2026-01-01')): Promise<numb
     body: 'Body',
     lastActivityAt,
   }).returning()
-  return row.id
-}
-
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
+  return row!.id
 }
 
 async function loadComment(id: number) {
@@ -51,7 +41,7 @@ async function loadThread(id: number) {
 
 describe('createComment', () => {
   it('appends a comment to a thread', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     const { id } = await createComment(
@@ -70,7 +60,7 @@ describe('createComment', () => {
   })
 
   it('lifts the thread lastActivityAt to the new comment time', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread(new Date('2026-01-01'))
     const before = Date.now()
 
@@ -87,7 +77,7 @@ describe('createComment', () => {
   })
 
   it('rejects a comment body over 5000 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await expect(
@@ -100,7 +90,7 @@ describe('createComment', () => {
   })
 
   it('throws thread_not_found for an unknown thread', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       createComment(
@@ -112,7 +102,7 @@ describe('createComment', () => {
   })
 
   it('throws thread_deleted for a soft-deleted thread', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const [row] = await testDb.db.insert(testDb.schema.threads).values({
       roomSlug: 'training',
       title: 'Titel',
@@ -123,7 +113,7 @@ describe('createComment', () => {
 
     await expect(
       createComment(
-        { threadId: row.id, body: 'Antwort' },
+        { threadId: row!.id, body: 'Antwort' },
         selfActor(userId),
         { db },
       ),
@@ -132,7 +122,7 @@ describe('createComment', () => {
 
   describe('as a reply', () => {
     it('refers to the quoted comment', async () => {
-      const userId = await seedUser()
+      const userId = await seedUser(testDb)
       const threadId = await seedThread()
       const original = await createComment({ threadId, body: 'Fährt jemand hin?' }, selfActor(userId), { db })
 
@@ -144,7 +134,7 @@ describe('createComment', () => {
     })
 
     it('is still possible when the quoted comment was deleted meanwhile', async () => {
-      const userId = await seedUser()
+      const userId = await seedUser(testDb)
       const threadId = await seedThread()
       const original = await createComment({ threadId, body: 'Weg damit' }, selfActor(userId), { db })
       await deleteComment({ commentId: original.id }, selfActor(userId), { db })
@@ -156,7 +146,7 @@ describe('createComment', () => {
     })
 
     it('cannot quote a comment of another thread', async () => {
-      const userId = await seedUser()
+      const userId = await seedUser(testDb)
       const threadId = await seedThread()
       const elsewhere = await createComment({ threadId: await seedThread(), body: 'Woanders' }, selfActor(userId), { db })
 
@@ -166,7 +156,7 @@ describe('createComment', () => {
     })
 
     it('cannot quote an unknown comment', async () => {
-      const userId = await seedUser()
+      const userId = await seedUser(testDb)
       const threadId = await seedThread()
 
       await expect(createComment({ threadId, body: 'Ja', replyToId: 9999 }, selfActor(userId), { db }))

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { commitmentLine } from '~~/shared/utils/commitment-line'
-import type { StreamCommitments } from '~~/shared/utils/comment-stream'
+import { commitmentLine } from '~~/shared/utils/registration/commitment-line'
+import type { StreamCommitments } from '~~/shared/utils/threads/comment-stream'
 
 /** Zeile „Robin ist dabei“ im Verlauf eines Events. Ein Tipp führt zu den Anmeldungen. */
 const props = defineProps<{

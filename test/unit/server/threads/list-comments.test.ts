@@ -22,7 +22,7 @@ async function seedThread(deletedAt: Date | null = null): Promise<number> {
     lastActivityAt: new Date('2026-01-01'),
     deletedAt,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedComment(opts: {
@@ -106,8 +106,8 @@ describe('listComments', () => {
 
     const [comment] = await listComments({ threadId }, { db })
 
-    expect(comment.body).toBe('')
-    expect(comment.deletedAt).not.toBeNull()
+    expect(comment!.body).toBe('')
+    expect(comment!.deletedAt).not.toBeNull()
   })
 
   it('returns no comments of a deleted post, not even as delta', async () => {

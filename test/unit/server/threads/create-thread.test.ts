@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { createThread, type AppDb, type ThreadActor } from '~~/server/threads'
+import { createThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -15,23 +17,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user.id
-}
-
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
 async function loadThread(id: number) {
   return testDb.db.query.threads.findFirst({
     where: eq(testDb.schema.threads.id, id),
@@ -40,7 +25,7 @@ async function loadThread(id: number) {
 
 describe('createThread', () => {
   it('lets a member create a Beitrag in an open room', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     const { id } = await createThread(
       { roomSlug: 'training', title: 'Schuhempfehlung?', body: 'Welche **Spikes**?' },
@@ -60,7 +45,7 @@ describe('createThread', () => {
   })
 
   it('initialises lastActivityAt at creation time', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const before = Date.now()
 
     const { id } = await createThread(
@@ -75,7 +60,7 @@ describe('createThread', () => {
   })
 
   it('forbids a member from posting in the Ankündigungen room', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       createThread(
@@ -87,11 +72,11 @@ describe('createThread', () => {
   })
 
   it('lets an admin post in the Ankündigungen room', async () => {
-    const adminId = await seedUser('admin')
+    const adminId = await seedUser(testDb)
 
     const { id } = await createThread(
       { roomSlug: 'announcements', title: 'Wichtige Info', body: 'Body' },
-      adminActor(adminId),
+      boardActor(adminId),
       { db },
     )
 
@@ -99,7 +84,7 @@ describe('createThread', () => {
   })
 
   it('rejects a title over 200 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       createThread(
@@ -111,7 +96,7 @@ describe('createThread', () => {
   })
 
   it('rejects a body over 5000 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       createThread(
@@ -123,7 +108,7 @@ describe('createThread', () => {
   })
 
   it('rejects an unknown room slug', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       createThread(

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { commentPreview } from '~~/shared/utils/comment-preview'
+import { commentPreview } from '~~/shared/utils/threads/comment-preview'
 import { markdownToLine } from '~~/shared/utils/markdown'
+import { eventCommentsPath } from '~~/shared/utils/threads/thread-reference'
 
 /** Vorschau der Kommentare: angehefteter und neuester, ein Tipp führt in den Chat (ADR 0008). */
 const props = defineProps<{ eventId: string }>()

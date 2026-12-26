@@ -2,8 +2,8 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
-import { changedFieldsText, emailGreeting } from '~~/shared/utils/email-texts'
-import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
+import { changedFieldsText, emailGreeting } from '~~/shared/utils/notification/email-texts'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 import { COLOR } from './components/styles'
 
 type EventChangedField = 'date' | 'startTime' | 'location'

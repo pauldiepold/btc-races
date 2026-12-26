@@ -1,5 +1,5 @@
-import type { EventType } from '~~/shared/utils/registration'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import type { EventType } from '~~/shared/utils/registration/registration'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import type { EventActor } from './actor'
 import type { EventRow } from './persistence'
 

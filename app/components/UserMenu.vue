@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { adminPagesFor, type ADMIN_PAGES } from '~~/shared/utils/admin-pages'
-import { roleLabel } from '~~/shared/utils/permissions'
+import { adminPagesFor, type ADMIN_PAGES } from '~~/shared/utils/admin/admin-pages'
+import { roleLabel } from '~~/shared/utils/member/permissions'
 
 const { user } = useUserSession()
 const isOpen = ref(false)

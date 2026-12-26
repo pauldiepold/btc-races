@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
 import { eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getEventTypeLabel } from '~~/shared/utils/registration'
+import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 
 const changeSchema = z.object({
   field: z.enum(['date', 'startTime', 'location']),

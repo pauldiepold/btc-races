@@ -1,6 +1,6 @@
 import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-import { countComments } from '~~/shared/utils/comment-preview'
+import { countComments } from '~~/shared/utils/threads/comment-preview'
 
 interface EventThreadData {
   thread: Thread

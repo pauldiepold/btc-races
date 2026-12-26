@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FixedLocation, LocationSuggestion } from '~~/shared/types/locations'
-import { locationChanges, locationInput, locationLinkProblem, type LocationFormValues } from '~~/shared/utils/locations'
+import { locationChanges, locationInput, locationLinkProblem, type LocationFormValues } from '~~/shared/utils/location/locations'
 
 /**
  * Einen festen Ort anlegen, bearbeiten, löschen oder aus einem Vorschlag übernehmen. Je Ort mit

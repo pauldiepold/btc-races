@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { ViewableEvent } from '~~/shared/types/events'
-import { createAnswerSaver } from '~~/shared/utils/answer-saver'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { isEventPublicDetail } from '~~/shared/utils/events'
-import { isCommitment, type RegistrationStatus } from '~~/shared/utils/registration'
-import { registrationBarState, type RegistrationBarAction } from '~~/shared/utils/registration-bar'
-import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
+import { createAnswerSaver } from '~~/shared/utils/registration/answer-saver'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { isEventPublicDetail } from '~~/shared/utils/event/events'
+import { isCommitment, type RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { registrationBarState, type RegistrationBarAction } from '~~/shared/utils/registration/registration-bar'
+import { REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration/registration-ui'
 
 /**
  * Anmelde-Leiste: eigener Status und passende Aktion, mobil schwebend über der

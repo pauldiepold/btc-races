@@ -1,5 +1,5 @@
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
-import { ladvRaceType, timestampToDate, timestampToTime } from '~~/shared/utils/ladv'
+import { ladvRaceType, timestampToDate, timestampToTime } from '~~/shared/utils/ladv/ladv'
 
 export function normalizeLadvData(raw: LadvAusschreibung): NormalizedLadvData {
   return {

@@ -4,7 +4,7 @@ import {
   NOTIFICATION_JOB_FILTERS,
   toggleNotificationJobFilter,
   type NotificationJobFilter,
-} from '~~/shared/utils/notification-job-filter'
+} from '~~/shared/utils/notification/notification-job-filter'
 
 /** Alle Filter der Seite „Versand“. Jede Änderung wirkt sofort auf die Liste dahinter. */
 const props = defineProps<{

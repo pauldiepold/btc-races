@@ -1,11 +1,11 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
-import { quoteComment } from '~~/shared/utils/comment-quote'
-import { canReact, withReactionChanges } from '~~/shared/utils/comment-reactions'
-import { can } from '~~/shared/utils/permissions'
-import { formatActorName } from '~~/shared/utils/format-actor-name'
-import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
+import { buildCommentActions, type CommentAction } from '~~/shared/utils/threads/comment-actions'
+import { quoteComment } from '~~/shared/utils/threads/comment-quote'
+import { canReact, withReactionChanges } from '~~/shared/utils/threads/comment-reactions'
+import { can } from '~~/shared/utils/member/permissions'
+import { formatActorName } from '~~/shared/utils/member/format-actor-name'
+import { createReactionSender, type ReactionChange } from '~~/shared/utils/threads/reaction-sender'
 
 /**
  * Gemeinsame Kommentar-Logik für Event-Thread und Beitrag-Detailseite:

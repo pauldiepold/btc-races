@@ -1,4 +1,4 @@
-import { can, type Permission } from '~~/shared/utils/permissions'
+import { can, type Permission } from '~~/shared/utils/member/permissions'
 
 type SessionEvent = Parameters<typeof requireUserSession>[0]
 

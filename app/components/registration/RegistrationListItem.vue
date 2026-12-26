@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { RegistrationDetail } from '~~/shared/types/events'
-import { getRegistrationLadvIndicator } from '~~/shared/utils/ladv-diff'
-import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import { personName } from '~~/shared/utils/person-name'
+import { getRegistrationLadvIndicator } from '~~/shared/utils/ladv/ladv-diff'
+import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
+import { personName } from '~~/shared/utils/member/person-name'
 
 /** Eine Person im Anmeldungen-Sheet. Antippbar für Coaches und für die eigene Notiz. */
 const props = defineProps<{

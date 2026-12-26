@@ -1,6 +1,6 @@
 import { db } from 'hub:db'
 import { loadSessionUser } from '~~/server/members/session-access'
-import { GUEST_VIEW_HEADER } from '~~/shared/utils/lost-session'
+import { GUEST_VIEW_HEADER } from '~~/shared/utils/auth/lost-session'
 
 export default defineEventHandler(async (event) => {
   const path = getRequestURL(event).pathname

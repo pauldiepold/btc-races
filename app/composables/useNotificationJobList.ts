@@ -1,6 +1,6 @@
 import type { NotificationJobListResponse } from '~~/shared/types/notifications'
 import { compactQuery } from '~~/shared/utils/filter-query'
-import type { NotificationJobFilter } from '~~/shared/utils/notification-job-filter'
+import type { NotificationJobFilter } from '~~/shared/utils/notification/notification-job-filter'
 
 const PAGE_SIZE = 20
 

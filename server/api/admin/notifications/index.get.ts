@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { listNotificationJobs } from '~~/server/notifications/job-overview'
 import { requirePermission } from '~~/server/utils/auth'
 import type { NotificationType } from '~~/shared/types/notifications'
-import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification-job-list'
+import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
 
 const querySchema = z.object({
   state: z.enum(['waiting', 'failed']).nullable().default(null),

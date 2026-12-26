@@ -1,6 +1,6 @@
 import { defineNotificationType } from './_define'
 import { eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getEventTypeLabel } from '~~/shared/utils/registration'
+import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 
 export const eventUncanceled = defineNotificationType({
   type: 'event_uncanceled',

@@ -1,8 +1,8 @@
 import type { AsyncData } from '#app'
 import type { FetchError } from 'ofetch'
 import type { NotificationChannel, NotificationPreferencesResponse } from '~~/shared/types/notifications'
-import { createAnswerSaver } from '~~/shared/utils/answer-saver'
-import { notificationTopicStates, withTopicChannel, withUnsavedSwitches, type NotificationTopic } from '~~/shared/utils/notification-topics'
+import { createAnswerSaver } from '~~/shared/utils/registration/answer-saver'
+import { notificationTopicStates, withTopicChannel, withUnsavedSwitches, type NotificationTopic } from '~~/shared/utils/notification/notification-topics'
 
 const PREFERENCES_URL = '/api/user/notification-preferences'
 

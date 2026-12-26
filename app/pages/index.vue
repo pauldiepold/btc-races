@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isLoginPage } from '~~/shared/utils/login-redirect'
+import { isLoginPage } from '~~/shared/utils/auth/login-redirect'
 
 definePageMeta({ layout: 'subpage' })
 

@@ -2,7 +2,7 @@ import { db } from 'hub:db'
 import { z } from 'zod'
 import { saveCalendarSettings } from '~~/server/calendar'
 import { parseBody } from '~~/server/utils/parse-body'
-import { CALENDAR_LEVELS } from '~~/shared/utils/calendar-settings'
+import { CALENDAR_LEVELS } from '~~/shared/utils/calendar/calendar-settings'
 
 const level = z.enum(CALENDAR_LEVELS)
 

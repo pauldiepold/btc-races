@@ -3,13 +3,14 @@ import { eq } from 'drizzle-orm'
 import {
   RegistrationError,
   registerMember,
-  type Actor,
   type AppDb,
   type RegisterMemberInput,
 } from '~~/server/registration'
-import type { EventType } from '~~/shared/utils/registration'
+import type { EventType } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -22,25 +23,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-type SeedUserOpts = {
-  hasLadvStartpass?: 0 | 1
-  membershipStatus?: 'active' | 'inactive'
-  emailSuffix?: string
-}
-
-async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: opts.membershipStatus ?? 'active',
-    hasLadvStartpass: opts.hasLadvStartpass ?? 0,
-  }).returning()
-  return user.id
-}
 
 type SeedEventOpts = {
   type?: EventType
@@ -59,7 +41,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
     cancelledAt: opts.cancelled ? new Date() : null,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function loadRegistration(id: number) {
@@ -67,14 +49,6 @@ async function loadRegistration(id: number) {
   return testDb.db.query.registrations.findFirst({
     where: eq(schema.registrations.id, id),
   })
-}
-
-function selfActor(userId: number, hasLadvStartpass = false): Actor {
-  return { kind: 'self', userId, hasLadvStartpass }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
 }
 
 const LADV_DISCIPLINES = [{ discipline: '100m', ageClass: 'M30' }]
@@ -90,7 +64,7 @@ function input(partial: Partial<RegisterMemberInput> & { eventId: number, userId
 
 describe('registerMember — Self-Anmeldung', () => {
   it('LADV: legt Anmeldung an + sendet registration_confirmation', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 1 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
 
     const result = await registerMember(
@@ -113,7 +87,7 @@ describe('registerMember — Self-Anmeldung', () => {
   })
 
   it('Competition: Initialstatus registered, keine Notification', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: userId })
 
     const result = await registerMember(input({ eventId, userId }), selfActor(userId), { db })
@@ -125,7 +99,7 @@ describe('registerMember — Self-Anmeldung', () => {
   })
 
   it('Training: Initialstatus yes, keine Notification', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'training', createdBy: userId })
 
     const result = await registerMember(input({ eventId, userId }), selfActor(userId), { db })
@@ -138,8 +112,8 @@ describe('registerMember — Self-Anmeldung', () => {
 
 describe('registerMember — Admin-Anmeldung', () => {
   it('LADV ohne setLadv: admin_registered_member mit Disziplinen', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target', hasLadvStartpass: 1 })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: adminId })
 
     const result = await registerMember(
@@ -161,8 +135,8 @@ describe('registerMember — Admin-Anmeldung', () => {
   })
 
   it('LADV mit setLadv: ladv_registered, ladvDisciplines gesetzt', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target', hasLadvStartpass: 1 })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: adminId })
 
     const result = await registerMember(
@@ -187,8 +161,8 @@ describe('registerMember — Admin-Anmeldung', () => {
   })
 
   it('Competition: admin_registered_member ohne disciplines', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target' })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
 
     await registerMember(input({ eventId, userId: targetId }), adminActor(adminId), { db })
@@ -203,7 +177,7 @@ describe('registerMember — Admin-Anmeldung', () => {
 
 describe('registerMember — Reaktivierung', () => {
   it('Self reaktiviert eigene canceled-Anmeldung (Bug-Fix)', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 1 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const { schema } = testDb
 
@@ -220,7 +194,7 @@ describe('registerMember — Reaktivierung', () => {
       { db },
     )
 
-    expect(result.id).toBe(pre.id)
+    expect(result.id).toBe(pre!.id)
     expect(result.reactivated).toBe(true)
 
     const reg = await loadRegistration(result.id)
@@ -233,8 +207,8 @@ describe('registerMember — Reaktivierung', () => {
   })
 
   it('Admin reaktiviert canceled-Anmeldung', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target', hasLadvStartpass: 1 })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: adminId })
     const { schema } = testDb
 
@@ -251,7 +225,7 @@ describe('registerMember — Reaktivierung', () => {
       { db },
     )
 
-    expect(result.id).toBe(pre.id)
+    expect(result.id).toBe(pre!.id)
     expect(result.reactivated).toBe(true)
     const reg = await loadRegistration(result.id)
     expect(reg?.status).toBe('registered')
@@ -260,7 +234,7 @@ describe('registerMember — Reaktivierung', () => {
 
 describe('registerMember — Bug-Fix: strikte Status-Validierung', () => {
   it('LADV mit status=maybe → invalid_initial_status', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 1 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
 
     await expect(
@@ -275,8 +249,8 @@ describe('registerMember — Bug-Fix: strikte Status-Validierung', () => {
 
 describe('registerMember — LADV-Startpass-Pflicht', () => {
   it('Bug-Fix: Admin-LADV-Anmeldung ohne Target-Startpass → no_ladv_startpass', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin', hasLadvStartpass: 1 })
-    const targetId = await seedUser({ emailSuffix: 'target', hasLadvStartpass: 0 })
+    const adminId = await seedUser(testDb, { hasLadvStartpass: 1 })
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 0 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: adminId })
 
     await expect(
@@ -289,7 +263,7 @@ describe('registerMember — LADV-Startpass-Pflicht', () => {
   })
 
   it('Self-LADV-Anmeldung ohne Startpass → no_ladv_startpass', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 0 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 0 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
 
     await expect(
@@ -304,7 +278,7 @@ describe('registerMember — LADV-Startpass-Pflicht', () => {
 
 describe('registerMember — Deadline', () => {
   it('Self LADV nach abgelaufener Deadline → deadline_expired', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 1 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({
       type: 'ladv',
       registrationDeadline: '2020-01-01',
@@ -321,8 +295,8 @@ describe('registerMember — Deadline', () => {
   })
 
   it('Admin LADV nach abgelaufener Deadline → erfolgreich (Bypass)', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target', hasLadvStartpass: 1 })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({
       type: 'ladv',
       registrationDeadline: '2020-01-01',
@@ -340,8 +314,8 @@ describe('registerMember — Deadline', () => {
 
 describe('registerMember — Mitgliedschaft & Duplikate', () => {
   it('Admin: inaktives Target → inactive_member', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target', membershipStatus: 'inactive' })
+    const adminId = await seedUser(testDb)
+    const targetId = await seedUser(testDb, { membershipStatus: 'inactive' })
     const eventId = await seedEvent({ type: 'training', createdBy: adminId })
 
     await expect(
@@ -350,7 +324,7 @@ describe('registerMember — Mitgliedschaft & Duplikate', () => {
   })
 
   it('aktiv angemeldet → already_registered', async () => {
-    const userId = await seedUser({ hasLadvStartpass: 1 })
+    const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const { schema } = testDb
     await testDb.db.insert(schema.registrations).values({
@@ -370,8 +344,8 @@ describe('registerMember — Mitgliedschaft & Duplikate', () => {
   })
 
   it('Self mit fremdem userId → forbidden', async () => {
-    const userId = await seedUser({ emailSuffix: 'me' })
-    const otherId = await seedUser({ emailSuffix: 'other' })
+    const userId = await seedUser(testDb)
+    const otherId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'training', createdBy: userId })
 
     await expect(

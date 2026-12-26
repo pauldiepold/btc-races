@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { refusedLoginPath, safeRedirectPath } from '~~/shared/utils/auth/login-redirect'
 
 definePageMeta({ title: 'Link gesendet', layout: 'subpage', mobileNav: false })
 

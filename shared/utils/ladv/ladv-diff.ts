@@ -1,0 +1,163 @@
+import type { RegistrationDisciplinePair } from '../../types/db'
+import type { RegistrationStatus } from '../registration/registration'
+import { sameDisciplines } from '../registration/discipline-selection'
+import { compareDisciplines, ladvAgeClassLabel, ladvDisciplineLabel } from './ladv-labels'
+
+export type LadvRegistrationDiffEntry
+  = | { type: 'add', discipline: string, ageClass: string }
+    | { type: 'remove', discipline: string, ageClass: string }
+    | { type: 'update', discipline: string, ageClass: string, previousAgeClass: string }
+
+export function diffLadvRegistration(
+  wish: RegistrationDisciplinePair[],
+  ladv: RegistrationDisciplinePair[] | null,
+): LadvRegistrationDiffEntry[] {
+  const wishByDiscipline = new Map(wish.map(item => [item.discipline, item]))
+  const ladvByDiscipline = new Map((ladv ?? []).map(item => [item.discipline, item]))
+
+  const disciplines = Array.from(new Set([
+    ...wishByDiscipline.keys(),
+    ...ladvByDiscipline.keys(),
+  ])).sort((a, b) => compareDisciplines({ discipline: a }, { discipline: b }))
+
+  const diffs: LadvRegistrationDiffEntry[] = []
+
+  for (const discipline of disciplines) {
+    const wishEntry = wishByDiscipline.get(discipline)
+    const ladvEntry = ladvByDiscipline.get(discipline)
+
+    if (wishEntry && !ladvEntry) {
+      diffs.push({
+        type: 'add',
+        discipline,
+        ageClass: wishEntry.ageClass,
+      })
+      continue
+    }
+
+    if (!wishEntry && ladvEntry) {
+      diffs.push({
+        type: 'remove',
+        discipline,
+        ageClass: ladvEntry.ageClass,
+      })
+      continue
+    }
+
+    if (wishEntry && ladvEntry && wishEntry.ageClass !== ladvEntry.ageClass) {
+      diffs.push({
+        type: 'update',
+        discipline,
+        ageClass: wishEntry.ageClass,
+        previousAgeClass: ladvEntry.ageClass,
+      })
+    }
+  }
+
+  return diffs
+}
+
+export type LadvRegistration = {
+  status: RegistrationStatus | null
+  wishDisciplines: RegistrationDisciplinePair[]
+  ladvDisciplines: RegistrationDisciplinePair[] | null
+}
+
+/**
+ * LADV-Todo (Glossar): was der Coach für diese Anmeldung bei LADV noch melden oder
+ * abmelden muss; `null`, wenn nichts offen ist. Nur für Typen mit LADV-Stand gedacht.
+ */
+export function ladvTodo(
+  { status, wishDisciplines, ladvDisciplines }: LadvRegistration,
+): { type: 'register' | 'cancel', diff: LadvRegistrationDiffEntry[] } | null {
+  if (status === 'registered') {
+    const diff = diffLadvRegistration(wishDisciplines, ladvDisciplines)
+    return diff.length ? { type: 'register', diff } : null
+  }
+  if (status === 'canceled' && ladvDisciplines?.length) {
+    return {
+      type: 'cancel',
+      diff: ladvDisciplines.map(({ discipline, ageClass }) => ({ type: 'remove', discipline, ageClass })),
+    }
+  }
+  return null
+}
+
+/** LADV-Stand einer Anmeldung für Coaches. Was bei `todo` zu tun ist, zeigt erst die Coach-Ansicht. */
+export type LadvIndicator = 'none' | 'ok' | 'todo'
+
+export function getRegistrationLadvIndicator(reg: LadvRegistration): LadvIndicator {
+  if (ladvTodo(reg)) return 'todo'
+
+  if (reg.ladvDisciplines !== null
+    && diffLadvRegistration(reg.wishDisciplines, reg.ladvDisciplines).length === 0) {
+    return 'ok'
+  }
+
+  return 'none'
+}
+
+export type LadvLineState
+  = | { type: 'ok' }
+    | { type: 'add' }
+    | { type: 'initial' }
+    | { type: 'update', previousAgeClass: string }
+
+export function getLadvLineState(
+  line: RegistrationDisciplinePair,
+  ladv: RegistrationDisciplinePair[] | null,
+): LadvLineState {
+  if (ladv === null) return { type: 'initial' }
+  const match = ladv.find(d => d.discipline === line.discipline)
+  if (!match) return { type: 'add' }
+  if (match.ageClass !== line.ageClass) return { type: 'update', previousAgeClass: match.ageClass }
+  return { type: 'ok' }
+}
+
+export function getLadvRemovals(
+  editor: RegistrationDisciplinePair[],
+  ladv: RegistrationDisciplinePair[] | null,
+): RegistrationDisciplinePair[] {
+  if (!ladv || ladv.length === 0) return []
+  const editorCodes = new Set(editor.map(d => d.discipline))
+  return ladv.filter(d => !editorCodes.has(d.discipline))
+}
+
+/** Eine Disziplinen-Zeile fürs E-Mail-Rendering inkl. LADV-Meldestatus. */
+export interface DisciplineStatusItem {
+  label: string
+  /** true, solange die Zeile nicht 1:1 bei LADV gemeldet ist (add/initial/update). */
+  ladvPending: boolean
+}
+
+/** Formatiert ein Disziplinen-Paar als Anzeige-Label, z. B. `100 m (U18)`. */
+export function formatDisciplinePair(pair: RegistrationDisciplinePair): string {
+  return `${ladvDisciplineLabel(pair.discipline)} (${ladvAgeClassLabel(pair.ageClass)})`
+}
+
+/**
+ * Annotiert den Wunschstand mit dem LADV-Meldestatus pro Disziplin.
+ * Basis ist der Wunschstand; `ladvPending` ist true, solange die Zeile
+ * (noch) nicht deckungsgleich bei LADV gemeldet ist.
+ */
+export function buildDisciplineStatusList(
+  wish: RegistrationDisciplinePair[],
+  ladv: RegistrationDisciplinePair[] | null,
+): DisciplineStatusItem[] {
+  return wish.map(line => ({
+    label: formatDisciplinePair(line),
+    ladvPending: getLadvLineState(line, ladv).type !== 'ok',
+  }))
+}
+
+export function shouldNotifyAdminsOnWishChange(
+  prevWish: RegistrationDisciplinePair[],
+  newWish: RegistrationDisciplinePair[],
+  ladv: RegistrationDisciplinePair[] | null,
+): boolean {
+  if (ladv === null) return false
+  if (diffLadvRegistration(newWish, ladv).length === 0) return false
+
+  // Nur notifizieren wenn sich der Wunschstand tatsächlich geändert hat
+  return !sameDisciplines(prevWish, newWish)
+}

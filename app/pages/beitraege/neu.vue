@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { parseThreadFilter } from '~~/shared/utils/thread-filter'
-import { preselectedRoom, writableRooms } from '~~/shared/utils/thread-form'
-import { postPath } from '~~/shared/utils/thread-reference'
+import { parseThreadFilter } from '~~/shared/utils/threads/thread-filter'
+import { preselectedRoom, writableRooms } from '~~/shared/utils/threads/thread-form'
+import { postPath } from '~~/shared/utils/threads/thread-reference'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Neuer Beitrag', layout: 'subpage', mobileNav: false })

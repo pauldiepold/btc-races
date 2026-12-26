@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { LadvTodo } from '~~/shared/types/events'
-import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/deadlines'
-import { ladvMeldungLinks } from '~~/shared/utils/ladv'
-import { groupLadvTodos, ladvTodoSteps, nextLadvTodo, type LadvTodoGroup } from '~~/shared/utils/ladv-todos'
-import { personName } from '~~/shared/utils/person-name'
+import { deadlineCountdown, deadlineUrgency, type DeadlineUrgency } from '~~/shared/utils/event/deadlines'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv/ladv'
+import { groupLadvTodos, ladvTodoSteps, nextLadvTodo, type LadvTodoGroup } from '~~/shared/utils/ladv/ladv-todos'
+import { personName } from '~~/shared/utils/member/person-name'
 
 definePageMeta({ title: 'LADV-Todos', layout: 'subpage' })
 

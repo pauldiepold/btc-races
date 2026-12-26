@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { EventListTimeRange, MyRegistration } from '~~/shared/types/events'
-import { categoryFilterQuery } from '~~/shared/utils/event-filter'
-import { groupEventsByMonth } from '~~/shared/utils/event-list'
-import { splitNextRegistration } from '~~/shared/utils/my-registrations'
-import type { EventCategory } from '~~/shared/utils/registration'
+import { categoryFilterQuery } from '~~/shared/utils/event/event-filter'
+import { groupEventsByMonth } from '~~/shared/utils/event/event-list'
+import { splitNextRegistration } from '~~/shared/utils/registration/my-registrations'
+import type { EventCategory } from '~~/shared/utils/registration/registration'
 
 /**
  * Eigene Anmeldungen nach Monaten, kommend mit „Als Nächstes“ darüber, samt Platzhaltern, Ladefehler und leerer Liste. Die Seite

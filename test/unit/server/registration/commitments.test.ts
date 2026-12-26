@@ -6,11 +6,12 @@ import {
   registerMember,
   setLadvStand,
   updateRegistrationNotes,
-  type Actor,
   type AppDb,
 } from '~~/server/registration'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 const FRIDAY_BEFORE = new Date('2026-05-01T08:00:00Z')
 const MONDAY = new Date('2026-05-04T08:00:00Z')
@@ -34,16 +35,8 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(firstName: string): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `${firstName}@example.invalid`,
-    firstName,
-    lastName: 'Beispiel',
-    membershipStatus: 'active',
-    hasLadvStartpass: 1,
-  }).returning()
-  return user!.id
+async function seedAthlete(firstName: string): Promise<number> {
+  return seedUser(testDb, { email: `${firstName}@example.invalid`, firstName, lastName: 'Beispiel', hasLadvStartpass: 1 })
 }
 
 async function seedEvent(type: EventType): Promise<number> {
@@ -63,9 +56,6 @@ async function seedOldRegistration(eventId: number, userId: number, status: Regi
   return reg!.id
 }
 
-const self = (userId: number): Actor => ({ kind: 'self', userId, hasLadvStartpass: true })
-const byAdmin = (userId: number): Actor => ({ kind: 'admin', userId })
-
 /** Wer zugesagt hat und seit wann, in der gelieferten Reihenfolge. */
 async function commitments(eventId: number) {
   const list = await listCommitments({ eventId }, { db })
@@ -74,23 +64,23 @@ async function commitments(eventId: number) {
 
 describe('commitment time', () => {
   it('is the moment of registering, by the member or by an admin', async () => {
-    const [robin, noa, admin] = [await seedUser('Robin'), await seedUser('Noa'), await seedUser('Admin')]
+    const [robin, noa, admin] = [await seedAthlete('Robin'), await seedAthlete('Noa'), await seedAthlete('Admin')]
     const eventId = await seedEvent('training')
-    await registerMember({ eventId, userId: robin }, self(robin), { db })
+    await registerMember({ eventId, userId: robin }, selfActor(robin, true), { db })
     vi.setSystemTime(TUESDAY)
-    await registerMember({ eventId, userId: noa }, byAdmin(admin), { db })
+    await registerMember({ eventId, userId: noa }, adminActor(admin), { db })
 
     expect(await commitments(eventId)).toEqual([['Robin', MONDAY], ['Noa', TUESDAY]])
   })
 
   it('starts with the change from maybe to yes, not with the registration', async () => {
-    const robin = await seedUser('Robin')
+    const robin = await seedAthlete('Robin')
     const eventId = await seedEvent('training')
-    const { id } = await registerMember({ eventId, userId: robin, status: 'maybe' }, self(robin), { db })
+    const { id } = await registerMember({ eventId, userId: robin, status: 'maybe' }, selfActor(robin, true), { db })
     expect(await commitments(eventId)).toEqual([])
 
     vi.setSystemTime(TUESDAY)
-    await changeRegistrationStatus({ registrationId: id, newStatus: 'yes' }, self(robin), { db })
+    await changeRegistrationStatus({ registrationId: id, newStatus: 'yes' }, selfActor(robin, true), { db })
     expect(await commitments(eventId)).toEqual([['Robin', TUESDAY]])
   })
 
@@ -99,39 +89,39 @@ describe('commitment time', () => {
     ['competition', 'registered', 'maybe'],
     ['ladv', 'registered', 'canceled'],
   ] as const)('ends with the withdrawal and starts anew when committing again (%s)', async (type, committed, withdrawn) => {
-    const robin = await seedUser('Robin')
+    const robin = await seedAthlete('Robin')
     const eventId = await seedEvent(type)
-    const { id } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, self(robin), { db })
+    const { id } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, selfActor(robin, true), { db })
 
     vi.setSystemTime(TUESDAY)
-    await changeRegistrationStatus({ registrationId: id, newStatus: withdrawn }, self(robin), { db })
+    await changeRegistrationStatus({ registrationId: id, newStatus: withdrawn }, selfActor(robin, true), { db })
     expect(await commitments(eventId)).toEqual([])
 
     vi.setSystemTime(WEDNESDAY)
-    await changeRegistrationStatus({ registrationId: id, newStatus: committed }, self(robin), { db })
+    await changeRegistrationStatus({ registrationId: id, newStatus: committed }, selfActor(robin, true), { db })
     expect(await commitments(eventId)).toEqual([['Robin', WEDNESDAY]])
   })
 
   it('starts anew when a cancelled member registers again', async () => {
-    const robin = await seedUser('Robin')
+    const robin = await seedAthlete('Robin')
     const eventId = await seedEvent('ladv')
-    const { id } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, self(robin), { db })
-    await changeRegistrationStatus({ registrationId: id, newStatus: 'canceled' }, self(robin), { db })
+    const { id } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, selfActor(robin, true), { db })
+    await changeRegistrationStatus({ registrationId: id, newStatus: 'canceled' }, selfActor(robin, true), { db })
 
     vi.setSystemTime(TUESDAY)
-    await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, self(robin), { db })
+    await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, selfActor(robin, true), { db })
     expect(await commitments(eventId)).toEqual([['Robin', TUESDAY]])
   })
 
   it('stays when notes, wish disciplines or the LADV entry change', async () => {
-    const [robin, admin] = [await seedUser('Robin'), await seedUser('Admin')]
+    const [robin, admin] = [await seedAthlete('Robin'), await seedAthlete('Admin')]
     const eventId = await seedEvent('ladv')
-    const { id: registrationId } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, self(robin), { db })
+    const { id: registrationId } = await registerMember({ eventId, userId: robin, wishDisciplines: [W800] }, selfActor(robin, true), { db })
 
     vi.setSystemTime(TUESDAY)
-    await updateRegistrationNotes({ registrationId, notes: 'Suche Mitfahrgelegenheit' }, self(robin), { db })
-    await changeWishDisciplines({ registrationId, disciplines: [W1500] }, self(robin), { db })
-    await setLadvStand({ registrationId, disciplines: [W1500] }, byAdmin(admin), { db })
+    await updateRegistrationNotes({ registrationId, notes: 'Suche Mitfahrgelegenheit' }, selfActor(robin, true), { db })
+    await changeWishDisciplines({ registrationId, disciplines: [W1500] }, selfActor(robin, true), { db })
+    await setLadvStand({ registrationId, disciplines: [W1500] }, adminActor(admin), { db })
 
     expect(await commitments(eventId)).toEqual([['Robin', MONDAY]])
   })
@@ -139,31 +129,31 @@ describe('commitment time', () => {
 
 describe('listCommitments', () => {
   it('falls back to the registration date for older commitments', async () => {
-    const [robin, noa] = [await seedUser('Robin'), await seedUser('Noa')]
+    const [robin, noa] = [await seedAthlete('Robin'), await seedAthlete('Noa')]
     const eventId = await seedEvent('training')
-    await registerMember({ eventId, userId: robin }, self(robin), { db })
+    await registerMember({ eventId, userId: robin }, selfActor(robin, true), { db })
     await seedOldRegistration(eventId, noa, 'yes')
 
     expect(await commitments(eventId)).toEqual([['Noa', FRIDAY_BEFORE], ['Robin', MONDAY]])
   })
 
   it('moves an older commitment only when it is withdrawn and given again', async () => {
-    const noa = await seedUser('Noa')
+    const noa = await seedAthlete('Noa')
     const eventId = await seedEvent('training')
     const registrationId = await seedOldRegistration(eventId, noa, 'yes')
-    await updateRegistrationNotes({ registrationId, notes: 'Komme später' }, self(noa), { db })
+    await updateRegistrationNotes({ registrationId, notes: 'Komme später' }, selfActor(noa, true), { db })
     expect(await commitments(eventId)).toEqual([['Noa', FRIDAY_BEFORE]])
 
-    await changeRegistrationStatus({ registrationId, newStatus: 'no' }, self(noa), { db })
+    await changeRegistrationStatus({ registrationId, newStatus: 'no' }, selfActor(noa, true), { db })
     vi.setSystemTime(TUESDAY)
-    await changeRegistrationStatus({ registrationId, newStatus: 'yes' }, self(noa), { db })
+    await changeRegistrationStatus({ registrationId, newStatus: 'yes' }, selfActor(noa, true), { db })
     expect(await commitments(eventId)).toEqual([['Noa', TUESDAY]])
   })
 
   it('returns only the member, the name and the time, and only for this event', async () => {
-    const robin = await seedUser('Robin')
+    const robin = await seedAthlete('Robin')
     const [eventId, otherId] = [await seedEvent('training'), await seedEvent('training')]
-    await registerMember({ eventId, userId: robin, notes: 'privat' }, self(robin), { db })
+    await registerMember({ eventId, userId: robin, notes: 'privat' }, selfActor(robin, true), { db })
 
     expect(await listCommitments({ eventId }, { db }))
       .toEqual([{ userId: robin, firstName: 'Robin', lastName: 'Beispiel', committedAt: MONDAY }])

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NotificationChannel } from '~~/shared/types/notifications'
-import { activeChannelsLabel, type NotificationTopic } from '~~/shared/utils/notification-topics'
+import { activeChannelsLabel, type NotificationTopic } from '~~/shared/utils/notification/notification-topics'
 
 definePageMeta({ title: 'Benachrichtigungen', layout: 'subpage' })
 

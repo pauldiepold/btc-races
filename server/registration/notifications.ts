@@ -1,9 +1,9 @@
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
-import { shouldNotifyAdminsOnWishChange } from '~~/shared/utils/ladv-diff'
-import { isWithinDeadlineWindow } from '~~/shared/utils/deadlines'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { shouldNotifyAdminsOnWishChange } from '~~/shared/utils/ladv/ladv-diff'
+import { isWithinDeadlineWindow } from '~~/shared/utils/event/deadlines'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
 export const LATE_REGISTRATION_THRESHOLD_DAYS = 3
 

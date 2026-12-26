@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { renderCalendar } from '~~/server/calendar'
-import { calendarTokenFromFile } from '~~/shared/utils/calendar-link'
-import { linkOrigin } from '~~/shared/utils/link-origin'
+import { calendarTokenFromFile } from '~~/shared/utils/calendar/calendar-link'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
 
 /**
  * Feed des Kalender-Abos. Kalender-Apps haben keine Session, hier zählt allein der geheime Link.

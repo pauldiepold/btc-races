@@ -4,11 +4,12 @@ import {
   importEventFromLadv,
   previewLadvImport,
   type AppDb,
-  type EventActor,
 } from '~~/server/events'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 // Zwei Tage vor dem Wettkampf aus `makeLadvData`
 const NOW = new Date('2025-06-01T12:00:00+02:00')
@@ -25,26 +26,9 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.suffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user.id
-}
-
 async function loadEvent(id: number) {
   const { schema } = testDb
   return testDb.db.query.events.findFirst({ where: eq(schema.events.id, id) })
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId, canSetPriority: true }
 }
 
 function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLadvData {
@@ -89,9 +73,9 @@ function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLa
 
 describe('importEventFromLadv — Insert + Notification', () => {
   it('Insert + new_event-Notification an alle aktiven Mitglieder', async () => {
-    const adminId = await seedUser({ role: 'admin' })
-    await seedUser({ suffix: 'member-a' })
-    await seedUser({ suffix: 'member-b' })
+    const adminId = await seedUser(testDb)
+    await seedUser(testDb)
+    await seedUser(testDb)
 
     const { id } = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 42008, ladvData: makeLadvData() },
@@ -116,15 +100,15 @@ describe('importEventFromLadv — Insert + Notification', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: adminId })
-    expect(jobs[0].payload.eventName).toBe('Abendsportfest Berlin-Zehlendorf')
-    const recipientIds = jobs[0].payload._recipients.map(r => r.userId).sort()
+    expect(jobs[0]!.payload.eventName).toBe('Abendsportfest Berlin-Zehlendorf')
+    const recipientIds = jobs[0]!.payload._recipients.map(r => r.userId).sort()
     expect(recipientIds).toEqual([adminId, adminId + 1, adminId + 2].sort())
   })
 })
 
 describe('importEventFromLadv — LADV-Felder', () => {
   it('setzt ladvId, ladvData (raw) und ladvLastSync', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const normalized = makeLadvData()
 
     const { id } = await importEventFromLadv(
@@ -140,7 +124,7 @@ describe('importEventFromLadv — LADV-Felder', () => {
   })
 
   it('startTime kann null sein (LADV liefert keine echte Uhrzeit)', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     const { id } = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 77, ladvData: makeLadvData({ start_time: null }) },
@@ -154,7 +138,7 @@ describe('importEventFromLadv — LADV-Felder', () => {
 
 describe('importEventFromLadv — Event-Typ-Wahl', () => {
   it('eventType "ladv" wird durchgereicht', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     const { id } = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 1, ladvData: makeLadvData() },
@@ -166,7 +150,7 @@ describe('importEventFromLadv — Event-Typ-Wahl', () => {
   })
 
   it('eventType "ladv_external" wird durchgereicht', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     const { id } = await importEventFromLadv(
       { eventType: 'ladv_external', ladvId: 2, ladvData: makeLadvData() },
@@ -180,7 +164,7 @@ describe('importEventFromLadv — Event-Typ-Wahl', () => {
 
 describe('importEventFromLadv — Dedup', () => {
   it('Doppelter Import (gleiche ladvId) wirft ladv_id_already_imported mit existingEventId', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     const first = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 555, ladvData: makeLadvData() },
@@ -204,7 +188,7 @@ describe('importEventFromLadv — Dedup', () => {
   })
 
   it('creates one event when two people import the same competition at once, the other one learns its id', async () => {
-    const actors = [adminActor(await seedUser()), adminActor(await seedUser())]
+    const actors = [adminActor(await seedUser(testDb)), adminActor(await seedUser(testDb))]
 
     const results = await Promise.allSettled(actors.map(actor =>
       importEventFromLadv({ eventType: 'ladv', ladvId: 555, ladvData: makeLadvData() }, actor, { db, now: NOW })))
@@ -226,8 +210,8 @@ describe('importEventFromLadv — rejected competitions', () => {
   }
 
   async function importWith(ladvData: NormalizedLadvData, now = NOW) {
-    const userId = await seedUser()
-    return importEventFromLadv({ eventType: 'ladv', ladvId: 42008, ladvData }, { kind: 'self', userId }, { db, now })
+    const userId = await seedUser(testDb)
+    return importEventFromLadv({ eventType: 'ladv', ladvId: 42008, ladvData }, selfActor(userId), { db, now })
   }
 
   it('rejects a competition cancelled in LADV and notifies nobody', async () => {
@@ -273,9 +257,9 @@ describe('previewLadvImport', () => {
   })
 
   it('names the event that was already imported', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const input = { ladvId: 42008, ladvData: makeLadvData() }
-    const { id } = await importEventFromLadv({ ...input, eventType: 'ladv' }, { kind: 'self', userId }, { db, now: NOW })
+    const { id } = await importEventFromLadv({ ...input, eventType: 'ladv' }, selfActor(userId), { db, now: NOW })
 
     expect((await previewLadvImport(input, { db })).existingEventId).toBe(id)
   })

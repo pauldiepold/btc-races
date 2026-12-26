@@ -2,8 +2,8 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
-import { emailGreeting, eventTypeObject } from '~~/shared/utils/email-texts'
-import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration'
+import { emailGreeting, eventTypeObject } from '~~/shared/utils/notification/email-texts'
+import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 
 const { firstName, adminName, eventType } = defineProps<{
   firstName?: string

@@ -1,4 +1,4 @@
-import { actionErrorMessage, type ActionLine } from '~~/shared/utils/system-status'
+import { actionErrorMessage, type ActionLine } from '~~/shared/utils/admin/system-status'
 
 /** Aktion einer Zeile: Ergebnis oder Fehler stehen danach unter ihr (`AdminActionRow`), nicht im Toast. */
 export function useRowAction(run: () => Promise<ActionLine[]>) {

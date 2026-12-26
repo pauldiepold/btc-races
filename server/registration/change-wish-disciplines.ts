@@ -1,6 +1,6 @@
-import { isDeadlineExpired } from '~~/shared/utils/deadlines'
+import { isDeadlineExpired } from '~~/shared/utils/event/deadlines'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
 import { decideWishChangeNotifications } from './notifications'

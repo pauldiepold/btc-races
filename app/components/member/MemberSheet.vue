@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
 import { atNoon, shortDateLabel } from '~~/shared/utils/calendar-day'
-import { memberFacts, memberName } from '~~/shared/utils/member-list'
-import { can } from '~~/shared/utils/permissions'
-import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
+import { memberFacts, memberName } from '~~/shared/utils/member/member-list'
+import { can } from '~~/shared/utils/member/permissions'
+import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration/registration-ui'
 
 /** Alle Angaben und Anmeldungen eines Mitglieds. Je Person mit `:key` einhängen. */
 const props = defineProps<{ member: MemberAdminOverviewItem }>()
@@ -23,7 +23,7 @@ async function load() {
   registrations.value = null
   loadFailed.value = false
   try {
-    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/superuser/members/${props.member.id}/registrations`)
+    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/admin/members/${props.member.id}/registrations`)
     if (request === latestLoad) registrations.value = loaded
   }
   catch {

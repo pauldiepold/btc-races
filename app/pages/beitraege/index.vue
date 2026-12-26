@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { filterThreads } from '~~/shared/utils/thread-filter'
-import { preselectedRoom, writeThreadPath } from '~~/shared/utils/thread-form'
+import { filterThreads } from '~~/shared/utils/threads/thread-filter'
+import { preselectedRoom, writeThreadPath } from '~~/shared/utils/threads/thread-form'
 
 definePageMeta({ title: 'Beiträge', layout: 'subpage' })
 

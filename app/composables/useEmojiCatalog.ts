@@ -1,4 +1,4 @@
-import { readEmojiCatalog, type EmojiData, type EmojiGroup } from '~~/shared/utils/emoji-catalog'
+import { readEmojiCatalog, type EmojiData, type EmojiGroup } from '~~/shared/utils/threads/emoji-catalog'
 
 // Vite macht daraus die Adresse einer eigenen Datei, die nicht im Bundle steckt. Ein Import mit
 // `?url` ginge nicht: Der Server-Build von Nuxt lässt `shared/` aus und fände ihn nicht.

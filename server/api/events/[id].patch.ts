@@ -5,7 +5,7 @@ import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { actorFromSession, applyEventPatch, withEventErrorMapping } from '~~/server/events'
-import { can } from '~~/shared/utils/permissions'
+import { can } from '~~/shared/utils/member/permissions'
 
 const patchEventSchema = z.object({
   name: z.string().min(1, 'Name ist erforderlich').optional(),

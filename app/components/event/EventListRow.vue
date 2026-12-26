@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EventListEntry } from '~~/shared/types/events'
-import { eventRowDetails } from '~~/shared/utils/event-list'
+import { eventRowDetails } from '~~/shared/utils/event/event-list'
 
 /** Event in der Liste, mit Priorität, Einordnung und Zahl der Zusagen. */
 const props = defineProps<{

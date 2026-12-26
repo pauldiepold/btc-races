@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NotificationChannel } from '~~/shared/types/notifications'
-import type { NotificationTopicState } from '~~/shared/utils/notification-topics'
+import type { NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
 
 /** Erklärt ein Thema und schaltet seine Kanäle. Änderungen gelten sofort. */
 const { topic } = defineProps<{

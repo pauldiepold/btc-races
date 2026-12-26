@@ -1,8 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { accessColumns, memberAccess } from '~~/server/members/roles'
-import { buildDisciplineStatusList } from '~~/shared/utils/ladv-diff'
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
+import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { NotifyDb } from './service'
 

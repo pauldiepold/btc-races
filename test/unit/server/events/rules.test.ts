@@ -3,20 +3,12 @@ import {
   canDeleteEvent,
   canModifyEvent,
   canSetPriority,
-  type EventActor,
   type EventRow,
 } from '~~/server/events'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 function makeEvent(createdBy: number | null): EventRow {
   return { id: 1, createdBy } as unknown as EventRow
-}
-
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId, canSetPriority: true }
 }
 
 describe('canModifyEvent', () => {
@@ -44,7 +36,7 @@ describe('canModifyEvent', () => {
 describe('canSetPriority', () => {
   it('needs the right to do so, not only access to every event', () => {
     expect(canSetPriority(adminActor(1), 'competition')).toBe(true)
-    expect(canSetPriority({ kind: 'admin', userId: 1, canSetPriority: false }, 'competition')).toBe(false)
+    expect(canSetPriority(adminActor(1, false), 'competition')).toBe(false)
     expect(canSetPriority(selfActor(1), 'competition')).toBe(false)
   })
 })

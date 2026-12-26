@@ -2,12 +2,13 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
 import {
   updateRegistrationNotes,
-  type Actor,
   type AppDb,
 } from '~~/server/registration'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -26,19 +27,6 @@ function todayPlus(days: number): string {
   return berlinDate.format(new Date(Date.now() + days * 86_400_000))
 }
 
-async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user.id
-}
-
 async function seedEvent(createdBy: number, type: EventType = 'competition'): Promise<number> {
   const { schema } = testDb
   const [event] = await testDb.db.insert(schema.events).values({
@@ -48,7 +36,7 @@ async function seedEvent(createdBy: number, type: EventType = 'competition'): Pr
     registrationDeadline: todayPlus(20),
     createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedRegistration(
@@ -63,7 +51,7 @@ async function seedRegistration(
     wishDisciplines: [],
     ladvDisciplines: null,
   }).returning()
-  return reg.id
+  return reg!.id
 }
 
 async function loadReg(id: number) {
@@ -73,17 +61,9 @@ async function loadReg(id: number) {
   })
 }
 
-function selfActor(userId: number): Actor {
-  return { kind: 'self', userId, hasLadvStartpass: false }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
-}
-
 describe('updateRegistrationNotes', () => {
   it('Self ändert eigene Notes: persistiert, keine Decision', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent(userId)
     const regId = await seedRegistration(eventId, userId)
 
@@ -98,8 +78,8 @@ describe('updateRegistrationNotes', () => {
   })
 
   it('Admin ändert fremde Notes: admin_changed_member_registration', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent(adminId)
     const regId = await seedRegistration(eventId, memberId)
 
@@ -117,8 +97,8 @@ describe('updateRegistrationNotes', () => {
   })
 
   it('Admin ändert fremde Notes + silent: keine Decision', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent(adminId)
     const regId = await seedRegistration(eventId, memberId)
 
@@ -133,7 +113,7 @@ describe('updateRegistrationNotes', () => {
   })
 
   it('Admin ändert eigene Notes: keine Decision', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent(adminId)
     const regId = await seedRegistration(eventId, adminId)
 
@@ -147,8 +127,8 @@ describe('updateRegistrationNotes', () => {
   })
 
   it('Self auf fremde Reg: forbidden', async () => {
-    const ownerId = await seedUser({ emailSuffix: 'owner' })
-    const otherId = await seedUser({ emailSuffix: 'other' })
+    const ownerId = await seedUser(testDb)
+    const otherId = await seedUser(testDb)
     const eventId = await seedEvent(ownerId)
     const regId = await seedRegistration(eventId, ownerId)
 
@@ -160,7 +140,7 @@ describe('updateRegistrationNotes', () => {
   })
 
   it('notes: null löscht bestehende Notes', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent(userId)
     const regId = await seedRegistration(eventId, userId, 'registered', 'alte notiz')
 

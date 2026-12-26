@@ -3,7 +3,7 @@ import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
-import { emailGreeting } from '~~/shared/utils/email-texts'
+import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 
 const { firstName, adminName } = defineProps<{
   firstName?: string

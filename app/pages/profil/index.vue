@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { adminPagesFor } from '~~/shared/utils/admin-pages'
-import { ladvTodosSummary } from '~~/shared/utils/ladv-todos'
-import { notificationFailuresLabel } from '~~/shared/utils/notification-job-list'
-import { can, roleLabel } from '~~/shared/utils/permissions'
+import { adminPagesFor } from '~~/shared/utils/admin/admin-pages'
+import { ladvTodosSummary } from '~~/shared/utils/ladv/ladv-todos'
+import { notificationFailuresLabel } from '~~/shared/utils/notification/notification-job-list'
+import { can, roleLabel } from '~~/shared/utils/member/permissions'
 
 definePageMeta({ title: 'Profil', layout: 'subpage' })
 

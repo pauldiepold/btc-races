@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 import type { EventListEntry } from '~~/shared/types/events'
-import { groupEventsByMonth } from '~~/shared/utils/event-list'
+import { groupEventsByMonth } from '~~/shared/utils/event/event-list'
 
 /**
  * Events nach Monaten, samt Platzhaltern, Ladefehler und leerer Liste. Die Monate kleben

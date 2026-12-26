@@ -1,4 +1,4 @@
-import { linkOrigin } from '~~/shared/utils/link-origin'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
 
 /**
  * Adressen der Vorschaubilder auf Branch-Previews: Ohne das zeigten sie auf `develop` (`siteUrl`), und

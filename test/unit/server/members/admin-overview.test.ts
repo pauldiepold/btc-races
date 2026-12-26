@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import type { ClubRole } from '~~/shared/utils/permissions'
 import { getMemberAdminOverview, getMemberRegistrations } from '~~/server/members/admin-overview'
 import { encodeEventId } from '~~/server/utils/sqids'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 const NOW = new Date('2026-05-30T12:00:00Z')
 
@@ -19,33 +19,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-type SeedUserOpts = {
-  firstName?: string
-  lastName?: string
-  sections?: string[]
-  rolesOverride?: ClubRole[]
-  campaiId?: string | null
-  lastSyncedAt?: Date | null
-  membershipStatus?: 'active' | 'inactive'
-}
-
-let emailSeq = 0
-
-async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await db.insert(schema.users).values({
-    email: `user${emailSeq++}@example.com`,
-    firstName: opts.firstName ?? 'Test',
-    lastName: opts.lastName ?? 'User',
-    sections: opts.sections,
-    rolesOverride: opts.rolesOverride,
-    campaiId: opts.campaiId ?? null,
-    lastSyncedAt: opts.lastSyncedAt ?? null,
-    membershipStatus: opts.membershipStatus ?? 'active',
-  }).returning()
-  return user.id
-}
-
 async function seedEvent(createdBy: number, opts: { name?: string, date?: string | null } = {}): Promise<number> {
   const { schema } = testDb
   const [event] = await db.insert(schema.events).values({
@@ -55,7 +28,7 @@ async function seedEvent(createdBy: number, opts: { name?: string, date?: string
     registrationDeadline: '2026-06-20',
     createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedPushDevice(userId: number, endpoint: string): Promise<void> {
@@ -75,7 +48,7 @@ async function seedRegistration(eventId: number, userId: number, status: Registr
 
 describe('getMemberAdminOverview', () => {
   it('tells the roles that apply apart from those in Campai', async () => {
-    await seedUser({ sections: ['Coaches'], rolesOverride: ['board'] })
+    await seedUser(testDb, { sections: ['Coaches'], rolesOverride: ['board'] })
 
     expect((await getMemberAdminOverview(db, new Date()))[0]).toMatchObject({
       roles: ['board'], campaiRoles: ['coach'], rolesOverride: ['board'], isSuperuser: false,
@@ -83,7 +56,7 @@ describe('getMemberAdminOverview', () => {
   })
 
   it('returns one item per user with derived sync state and zero counts', async () => {
-    const userId = await seedUser({
+    const userId = await seedUser(testDb, {
       campaiId: 'c1',
       lastSyncedAt: new Date(NOW.getTime() - 60 * 60 * 1000), // 1h ago
     })
@@ -100,23 +73,23 @@ describe('getMemberAdminOverview', () => {
   })
 
   it('reports never for a member that was never synced from Campai', async () => {
-    await seedUser({ campaiId: null })
+    await seedUser(testDb, { campaiId: null })
     const [item] = await getMemberAdminOverview(db, NOW)
-    expect(item.syncState).toBe('never')
+    expect(item!.syncState).toBe('never')
   })
 
   it('counts active push devices per member', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     await seedPushDevice(userId, 'https://push/1')
     await seedPushDevice(userId, 'https://push/2')
 
     const [item] = await getMemberAdminOverview(db, NOW)
-    expect(item.pushDeviceCount).toBe(2)
+    expect(item!.pushDeviceCount).toBe(2)
   })
 
   it('counts only valid registrations, past events included', async () => {
-    const userId = await seedUser()
-    const otherId = await seedUser()
+    const userId = await seedUser(testDb)
+    const otherId = await seedUser(testDb)
     const statuses: RegistrationStatus[] = ['registered', 'yes', 'maybe', 'canceled', 'no']
     for (const status of statuses) await seedRegistration(await seedEvent(userId), userId, status)
     await seedRegistration(await seedEvent(userId, { date: '2024-03-01' }), userId, 'yes')
@@ -129,9 +102,9 @@ describe('getMemberAdminOverview', () => {
   })
 
   it('orders members by last name, then first name', async () => {
-    await seedUser({ firstName: 'Anna', lastName: 'Zimmer' })
-    await seedUser({ firstName: 'Bea', lastName: 'Albers' })
-    await seedUser({ firstName: 'Carl', lastName: 'Albers' })
+    await seedUser(testDb, { firstName: 'Anna', lastName: 'Zimmer' })
+    await seedUser(testDb, { firstName: 'Bea', lastName: 'Albers' })
+    await seedUser(testDb, { firstName: 'Carl', lastName: 'Albers' })
 
     const names = (await getMemberAdminOverview(db, NOW)).map(m => `${m.lastName} ${m.firstName}`)
     expect(names).toEqual(['Albers Bea', 'Albers Carl', 'Zimmer Anna'])
@@ -140,7 +113,7 @@ describe('getMemberAdminOverview', () => {
 
 describe('getMemberRegistrations', () => {
   it('lists every registration with its status, newest event first and undated ones last', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const sooner = await seedEvent(userId, { name: 'Frühes Event', date: '2026-07-01' })
     const undated = await seedEvent(userId, { name: 'Ohne Datum', date: null })
     const later = await seedEvent(userId, { name: 'Spätes Event', date: '2026-08-15' })
@@ -161,16 +134,16 @@ describe('getMemberRegistrations', () => {
   })
 
   it('exposes the encoded event id for linking to the event detail page', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent(userId)
     await seedRegistration(eventId, userId)
 
     const [reg] = await getMemberRegistrations(db, userId)
-    expect(reg.eventSlug).toBe(encodeEventId(eventId))
+    expect(reg!.eventSlug).toBe(encodeEventId(eventId))
   })
 
   it('returns an empty list for a member without registrations', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     expect(await getMemberRegistrations(db, userId)).toEqual([])
   })
 })

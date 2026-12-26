@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReactionTag } from '~~/shared/utils/comment-reactions'
+import type { ReactionTag } from '~~/shared/utils/threads/comment-reactions'
 
 const props = defineProps<{
   tags: ReactionTag[]

@@ -3,6 +3,7 @@ import { listThreads, type AppDb } from '~~/server/threads'
 import type { RoomSlug } from '~~/shared/types/threads'
 import { encodeEventId } from '~~/server/utils/sqids'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -18,16 +19,6 @@ afterEach(async () => {
 
 /** Die gespeicherte Spalte zählt in der Liste nicht mehr und darf sie nicht beeinflussen. */
 const STORED_ACTIVITY = new Date('2030-01-01')
-
-async function seedUser(opts: { firstName?: string | null, lastName?: string | null, avatarSmall?: string } = {}): Promise<number> {
-  const [row] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    firstName: opts.firstName === undefined ? 'Robin' : opts.firstName,
-    lastName: opts.lastName === undefined ? 'Tal' : opts.lastName,
-    avatarSmall: opts.avatarSmall,
-  }).returning()
-  return row!.id
-}
 
 async function seedThread(opts: {
   roomSlug?: RoomSlug
@@ -221,7 +212,7 @@ describe('listThreads', () => {
   })
 
   it('returns the newest comment with its author', async () => {
-    const userId = await seedUser({ firstName: 'Sascha', lastName: 'Berg' })
+    const userId = await seedUser(testDb, { firstName: 'Sascha', lastName: 'Berg' })
     const thread = await seedThread()
     await seedComment(thread, { body: 'erster', createdAt: new Date('2026-01-02') })
     await seedComment(thread, { body: 'zweiter', userId, createdAt: new Date('2026-01-03') })
@@ -257,14 +248,14 @@ describe('listThreads', () => {
   })
 
   it('returns the author of a post with display name and avatar', async () => {
-    const createdBy = await seedUser({ firstName: 'Kim', lastName: 'Moor', avatarSmall: 'base64' })
+    const createdBy = await seedUser(testDb, { firstName: 'Kim', lastName: 'Moor', avatarSmall: 'base64' })
     await seedThread({ createdBy })
 
     expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Kim M.', avatarUrl: `/api/avatar/${createdBy}`, roleLabel: null })
   })
 
   it('has no avatar url for an author without a picture', async () => {
-    await seedThread({ createdBy: await seedUser() })
+    await seedThread({ createdBy: await seedUser(testDb, { firstName: 'Robin', lastName: 'Tal' }) })
 
     expect((await listThreads({ db }))[0]!.author).toEqual({ name: 'Robin T.', avatarUrl: null, roleLabel: null })
   })
@@ -276,7 +267,7 @@ describe('listThreads', () => {
   })
 
   it('does not name the creator of an event as author', async () => {
-    const createdBy = await seedUser()
+    const createdBy = await seedUser(testDb, { firstName: 'Robin', lastName: 'Tal' })
     await seedComment(await seedEventThread({ eventId: await seedEvent(), createdBy }))
 
     expect((await listThreads({ db }))[0]!.author).toBeNull()
@@ -299,7 +290,7 @@ describe('listThreads', () => {
 
   it('returns more than 100 threads, each with its own author, count and newest comment', async () => {
     for (let i = 0; i < 101; i++) {
-      const createdBy = await seedUser({ firstName: `Mitglied${i}`, lastName: null })
+      const createdBy = await seedUser(testDb, { firstName: `Mitglied${i}`, lastName: null })
       const thread = await seedThread({ title: `${i}`, createdBy })
       await seedComment(thread, { body: `Kommentar ${i}` })
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
-import { CANCEL_REASON_MAX_LENGTH, cancelReasonAction } from '~~/shared/utils/cancel-reason'
+import { CANCEL_REASON_MAX_LENGTH, cancelReasonAction } from '~~/shared/utils/event/cancel-reason'
 
 /**
  * Grund eines abgesagten Events ergänzen, ändern oder durch Leeren entfernen. Scheitert das

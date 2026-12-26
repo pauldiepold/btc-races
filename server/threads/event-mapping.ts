@@ -1,4 +1,4 @@
-import type { EventType } from '~~/shared/utils/registration'
+import type { EventType } from '~~/shared/utils/registration/registration'
 import type { RoomSlug } from '~~/shared/types/threads'
 
 /**

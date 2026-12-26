@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { can } from '~~/shared/utils/permissions'
+import { can } from '~~/shared/utils/member/permissions'
 import type { EventDetail } from '~~/shared/types/events'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event-form'
-import { eventMenuItems } from '~~/shared/utils/event-menu'
-import { isEventDetail } from '~~/shared/utils/events'
-import { isEventLinkPreview } from '~~/shared/utils/link-preview'
+import { eventFormTexts, eventFormValues, eventPatch, notifiedCount, notifiedLabel } from '~~/shared/utils/event/event-form'
+import { eventMenuItems } from '~~/shared/utils/event/event-menu'
+import { isEventDetail } from '~~/shared/utils/event/events'
+import { isEventLinkPreview } from '~~/shared/utils/event/link-preview'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event bearbeiten', layout: 'subpage', mobileNav: false })

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ownEmojis, quickReactions, reactionTags } from '~~/shared/utils/comment-reactions'
-import { buildCommentStream } from '~~/shared/utils/comment-stream'
+import { ownEmojis, quickReactions, reactionTags } from '~~/shared/utils/threads/comment-reactions'
+import { buildCommentStream } from '~~/shared/utils/threads/comment-stream'
 import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import type { CommentSelectKind } from '~~/shared/utils/comment-actions'
+import type { CommentSelectKind } from '~~/shared/utils/threads/comment-actions'
 import type { ThreadCommentsController } from '~/composables/useThreadComments'
 
 // Chat-Strom: `comments` aufsteigend (älteste oben), dazwischen die Zusagen eines

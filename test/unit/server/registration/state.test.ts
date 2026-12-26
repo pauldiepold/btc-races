@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   getInitialStatus,
   getValidNextStatuses,
-  VALID_INITIAL,
 } from '../../../../server/registration/state'
-import type { RegistrationStatus } from '../../../../shared/utils/registration'
+import type { RegistrationStatus } from '../../../../shared/utils/registration/registration'
 
 describe('getInitialStatus', () => {
   it.each([
@@ -14,18 +13,6 @@ describe('getInitialStatus', () => {
     ['social', 'yes'],
   ] as const)('%s → %s', (type, expected) => {
     expect(getInitialStatus(type)).toBe(expected)
-  })
-})
-
-describe('VALID_INITIAL', () => {
-  it('listet pro Typ die strict erlaubten Initial-Status', () => {
-    expect(VALID_INITIAL).toEqual({
-      ladv: ['registered'],
-      ladv_external: ['registered', 'maybe', 'no'],
-      competition: ['registered', 'maybe', 'no'],
-      training: ['yes', 'maybe', 'no'],
-      social: ['yes', 'maybe', 'no'],
-    })
   })
 })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
-import { emailGreeting } from '~~/shared/utils/email-texts'
+import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 import { COLOR, FONT } from './components/styles'
 
 const { firstName } = defineProps<{

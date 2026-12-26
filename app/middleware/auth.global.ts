@@ -1,5 +1,5 @@
-import { canOpenPath } from '~~/shared/utils/admin-pages'
-import { isLoginPage, loginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { canOpenPath } from '~~/shared/utils/admin/admin-pages'
+import { isLoginPage, loginPath, safeRedirectPath } from '~~/shared/utils/auth/login-redirect'
 
 export default defineNuxtRouteMiddleware((to) => {
   // Unbekannte Adressen: 404 statt Login, auch für Gäste

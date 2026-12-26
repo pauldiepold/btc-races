@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { EventBasics } from '~~/shared/types/events'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { eventDateBlock } from '~~/shared/utils/event-date-block'
-import { formatEventSchedule } from '~~/shared/utils/events'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { eventDateBlock } from '~~/shared/utils/event/event-date-block'
+import { formatEventSchedule } from '~~/shared/utils/event/events'
+import { eventCategoryLabels } from '~~/shared/utils/registration/registration'
 
 const props = defineProps<{
   event: EventBasics

@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import { commentCursor, mergeComments } from '~~/shared/utils/comment-polling'
+import { commentCursor, mergeComments } from '~~/shared/utils/threads/comment-polling'
 
 /**
  * Live-Aktualisierung der Kommentare per Polling (`usePolling`). Holt nur die seit

@@ -1,5 +1,5 @@
-import { ADMIN_PAGES } from './admin-pages'
-import { isLoginPage } from './login-redirect'
+import { ADMIN_PAGES } from './admin/admin-pages'
+import { isLoginPage } from './auth/login-redirect'
 import { classifyPath, EDIT_THREAD_SEGMENT, PAST_EVENTS_PATH, PAST_REGISTRATIONS_PATH, WRITE_THREAD_PATH } from './route-class'
 
 export interface BackLinkTarget {

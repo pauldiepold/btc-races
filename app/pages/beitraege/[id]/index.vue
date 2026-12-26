@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NEWEST_COMMENT_HASH } from '~~/shared/utils/thread-reference'
+import { NEWEST_COMMENT_HASH } from '~~/shared/utils/threads/thread-reference'
 import { readPostStart, useSavedPost } from '~/composables/usePostStart'
 
 // Am Ende setzt der Chat den Scroll-Stand selbst, nach dem Speichern diese Seite.

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, no
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
-import { formatActorName } from '~~/shared/utils/format-actor-name'
+import { formatActorName } from '~~/shared/utils/member/format-actor-name'
 import { withTimeout } from '~~/shared/utils/with-timeout'
 import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'

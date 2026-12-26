@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LadvEventType } from '~~/shared/utils/ladv-import'
+import type { LadvEventType } from '~~/shared/utils/ladv/ladv-import'
 
 /** „Wie wird gemeldet?“ beim Import aus LADV. */
 defineProps<{ disabled?: boolean }>()

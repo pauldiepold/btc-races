@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { kv } from 'hub:kv'
 import { redeemLoginLink } from '~~/server/members/login-link'
-import { refusedLoginPath, safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { refusedLoginPath, safeRedirectPath } from '~~/shared/utils/auth/login-redirect'
 
 const CLAIM_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { parseBody } from '~~/server/utils/parse-body'
-import { MANUAL_EVENT_TYPES } from '~~/shared/utils/registration'
+import { MANUAL_EVENT_TYPES } from '~~/shared/utils/registration/registration'
 import { actorFromSession, createManualEvent, withEventErrorMapping } from '~~/server/events'
 
 const createEventSchema = z.object({

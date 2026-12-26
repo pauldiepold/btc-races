@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ThreadWithAuthor } from '~~/shared/types/threads'
-import { postTimeLabel } from '~~/shared/utils/comment-stream'
-import { isAnnouncementRoom, roomTitle } from '~~/shared/utils/rooms'
+import { postTimeLabel } from '~~/shared/utils/threads/comment-stream'
+import { isAnnouncementRoom, roomTitle } from '~~/shared/utils/threads/rooms'
 
 /**
  * Alles über dem Chat eines Beitrags: Raum, Titel, Autor, Text und die Überschrift der

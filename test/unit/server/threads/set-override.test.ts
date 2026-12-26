@@ -4,9 +4,10 @@ import {
   createComment,
   setOverride,
   type AppDb,
-  type ThreadActor,
 } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -20,14 +21,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user.id
-}
-
 async function seedThread(): Promise<number> {
   const [row] = await testDb.db.insert(testDb.schema.threads).values({
     roomSlug: 'training',
@@ -35,11 +28,7 @@ async function seedThread(): Promise<number> {
     body: 'Body',
     lastActivityAt: new Date('2026-01-01'),
   }).returning()
-  return row.id
-}
-
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
+  return row!.id
 }
 
 async function loadOverride(userId: number, threadId: number) {
@@ -63,7 +52,7 @@ async function countOverrides(userId: number, threadId: number): Promise<number>
 
 describe('setOverride', () => {
   it('mutes a thread for a user', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'muted' }, selfActor(userId), { db })
@@ -73,7 +62,7 @@ describe('setOverride', () => {
   })
 
   it('follows a thread for a user', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'following' }, selfActor(userId), { db })
@@ -83,7 +72,7 @@ describe('setOverride', () => {
   })
 
   it('switches between muted and following without creating a second row', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'muted' }, selfActor(userId), { db })
@@ -95,7 +84,7 @@ describe('setOverride', () => {
   })
 
   it('is idempotent when called twice with the same state', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'muted' }, selfActor(userId), { db })
@@ -105,7 +94,7 @@ describe('setOverride', () => {
   })
 
   it('clears the override when state is null', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'muted' }, selfActor(userId), { db })
@@ -115,7 +104,7 @@ describe('setOverride', () => {
   })
 
   it('clearing a non-existing override is a no-op', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: null }, selfActor(userId), { db })
@@ -124,7 +113,7 @@ describe('setOverride', () => {
   })
 
   it('throws thread_not_found for an unknown thread', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       setOverride({ threadId: 9999, state: 'muted' }, selfActor(userId), { db }),
@@ -132,7 +121,7 @@ describe('setOverride', () => {
   })
 
   it('does not lift a mute when the user later comments on the thread', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
 
     await setOverride({ threadId, state: 'muted' }, selfActor(userId), { db })

@@ -20,40 +20,39 @@ describe('test-db smoke', () => {
       email: 'test@example.com',
       firstName: 'Test',
       lastName: 'User',
-      role: 'member',
       membershipStatus: 'active',
       hasLadvStartpass: 1,
     }).returning()
 
-    expect(user.id).toBeGreaterThan(0)
-    expect(user.email).toBe('test@example.com')
+    expect(user!.id).toBeGreaterThan(0)
+    expect(user!.email).toBe('test@example.com')
 
     const [event] = await db.insert(schema.events).values({
       type: 'ladv',
       name: 'Test-Wettkampf',
       date: '2026-06-01',
       registrationDeadline: '2026-05-25',
-      createdBy: user.id,
+      createdBy: user!.id,
     }).returning()
 
-    expect(event.id).toBeGreaterThan(0)
-    expect(event.type).toBe('ladv')
+    expect(event!.id).toBeGreaterThan(0)
+    expect(event!.type).toBe('ladv')
 
     const [registration] = await db.insert(schema.registrations).values({
-      eventId: event.id,
-      userId: user.id,
+      eventId: event!.id,
+      userId: user!.id,
       status: 'registered',
       wishDisciplines: [{ discipline: '100m', ageClass: 'M30' }],
     }).returning()
 
-    expect(registration.status).toBe('registered')
-    expect(registration.wishDisciplines).toEqual([{ discipline: '100m', ageClass: 'M30' }])
+    expect(registration!.status).toBe('registered')
+    expect(registration!.wishDisciplines).toEqual([{ discipline: '100m', ageClass: 'M30' }])
 
     const loaded = await db.query.registrations.findFirst({
-      where: eq(schema.registrations.id, registration.id),
+      where: eq(schema.registrations.id, registration!.id),
     })
-    expect(loaded?.eventId).toBe(event.id)
-    expect(loaded?.userId).toBe(user.id)
+    expect(loaded?.eventId).toBe(event!.id)
+    expect(loaded?.userId).toBe(user!.id)
   })
 
   it('isoliert DBs zwischen Tests (vorheriger User existiert nicht mehr)', async () => {
@@ -77,15 +76,15 @@ describe('test-db smoke', () => {
     }).returning()
 
     await db.insert(schema.registrations).values({
-      eventId: event.id,
-      userId: user.id,
+      eventId: event!.id,
+      userId: user!.id,
       status: 'yes',
     })
 
     await expect(
       db.insert(schema.registrations).values({
-        eventId: event.id,
-        userId: user.id,
+        eventId: event!.id,
+        userId: user!.id,
         status: 'maybe',
       }),
     ).rejects.toThrow()

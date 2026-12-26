@@ -1,4 +1,4 @@
-import type { ClubRole } from '../utils/permissions'
+import type { ClubRole } from '../utils/member/permissions'
 
 declare module '#auth-utils' {
   interface User {

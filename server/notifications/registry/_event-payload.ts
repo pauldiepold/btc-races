@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { eventPeriodSuffix } from '~~/shared/utils/events'
-import { EVENT_TYPES } from '~~/shared/utils/registration'
+import { eventPeriodSuffix } from '~~/shared/utils/event/events'
+import { EVENT_TYPES } from '~~/shared/utils/registration/registration'
 
 /** Angaben zum Event in jeder Event-Nachricht, meist gefüllt von `buildEventPayload`. */
 export const eventPayload = z.object({

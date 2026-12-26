@@ -7,10 +7,10 @@ import { CampaiContactsService } from '../external-apis/campai-contacts/contacts
 import { LadvService } from '../external-apis/ladv/ladv.service'
 import { normalizeLadvData } from './ladv'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
-import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import type { ClubRole } from '~~/shared/utils/permissions'
-import type { EventType } from '~~/shared/utils/registration'
+import { isRunningDiscipline } from '~~/shared/utils/ladv/ladv-labels'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import type { ClubRole } from '~~/shared/utils/member/permissions'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 // LADV-Ausschreibungs-IDs — jeden 3. auskommentiert
 const LADV_IDS: Array<{ id: number, label: string }> = [

@@ -3,9 +3,10 @@ import { eq } from 'drizzle-orm'
 import {
   deleteEvent,
   type AppDb,
-  type EventActor,
 } from '~~/server/events'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -21,19 +22,6 @@ afterEach(async () => {
 
 const FUTURE_DATE = '2099-06-01'
 
-async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.suffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user.id
-}
-
 async function seedEvent(opts: { createdBy: number }): Promise<number> {
   const { schema } = testDb
   const [event] = await testDb.db.insert(schema.events).values({
@@ -42,7 +30,7 @@ async function seedEvent(opts: { createdBy: number }): Promise<number> {
     date: FUTURE_DATE,
     createdBy: opts.createdBy,
   }).returning()
-  return event.id
+  return event!.id
 }
 
 async function seedRegistration(eventId: number, userId: number): Promise<number> {
@@ -55,7 +43,7 @@ async function seedRegistration(eventId: number, userId: number): Promise<number
     wishDisciplines: [],
     ladvDisciplines: null,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function loadEvent(id: number) {
@@ -68,18 +56,10 @@ async function loadRegistration(id: number) {
   return testDb.db.query.registrations.findFirst({ where: eq(schema.registrations.id, id) })
 }
 
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId, canSetPriority: true }
-}
-
 describe('deleteEvent', () => {
   it('Admin löscht Event inkl. kaskadierender Anmeldungen', async () => {
-    const adminId = await seedUser({ role: 'admin' })
-    const memberId = await seedUser({ suffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId })
     const regId = await seedRegistration(eventId, memberId)
 
@@ -90,7 +70,7 @@ describe('deleteEvent', () => {
   })
 
   it('Self → forbidden', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId })
 
     await expect(
@@ -101,7 +81,7 @@ describe('deleteEvent', () => {
   })
 
   it('Unbekanntes Event → event_not_found (nicht idempotent)', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     await expect(
       deleteEvent(99999, adminActor(adminId), { db }),

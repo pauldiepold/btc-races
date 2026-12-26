@@ -54,7 +54,7 @@ _Avoid_: „privates Event“, „geschütztes Event“ (die Adresse ist erratba
 **Link-Vorschau** — was ein Messenger wie WhatsApp zu einem geteilten Link zeigt: Bild, Titel und Beschreibung. Bei internen Events verrät sie nur Event-Art, Name, Datum, Absage und Ort, bei Socials auch den Ort nicht: Er kann eine Privatadresse sein.
 _Avoid_: „OG-Image“ in Texten für Mitglieder.
 
-**Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
+**Event-Typ-Capabilities** — der SSOT für *was ein Event-Typ kann/braucht*. Lebt in `shared/utils/event/event-types/capabilities.ts` als `Record<EventType, EventTypeCapabilities>`. Felder:
 
 - `source` — Stammdaten kommen `'manual'` (vom Mitglied angelegt) oder `'ladv'` (per LADV-Sync gepflegt).
 - `category` — die **Event-Art**.
@@ -80,15 +80,15 @@ Neuer Event-Typ = **ein Eintrag** in der Tabelle. UI- und Server-Branches lesen 
 
 **Disziplin** *(`discipline`, LADV: `disziplinNew`)* — eine leichtathletische Wettkampf-Disziplin (z. B. 100m, Weitsprung), identifiziert über einen LADV-Disziplin-Code.
 
-**LADV-Altersklasse** *(`ageClass`, LADV: `klasseNew`)* — die Wettkampf-Altersklasse eines Athleten (z. B. `M40`, `WJU20`), bestimmt aus Geburtsjahr, Geschlecht und Wettkampfjahr. Stichtag ist der 31.12. des Wettkampfjahres — *nicht* das aktuelle Alter. Berechnung: `shared/utils/ladv-age-class.ts:getLadvAgeClass`.
+**LADV-Altersklasse** *(`ageClass`, LADV: `klasseNew`)* — die Wettkampf-Altersklasse eines Athleten (z. B. `M40`, `WJU20`), bestimmt aus Geburtsjahr, Geschlecht und Wettkampfjahr. Stichtag ist der 31.12. des Wettkampfjahres — *nicht* das aktuelle Alter. Berechnung: `shared/utils/ladv/ladv-age-class.ts:getLadvAgeClass`.
 
-Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin, Altersklasse)`. Eine LADV-Ausschreibung bietet pro Disziplin nur eine Teilmenge aller Altersklassen an — die berechnete AK ist daher nicht immer wählbar. Masters-Athleten (35+) dürfen ersatzweise in der offenen Hauptklasse (`M`/`W`) starten, wenn ihre Masters-Klasse nicht angeboten wird (`shared/utils/ladv-age-class.ts:pickAgeClass`).
+Ein **Wunschstand**- bzw. **LADV-Stand**-Eintrag ist genau ein Paar `(Disziplin, Altersklasse)`. Eine LADV-Ausschreibung bietet pro Disziplin nur eine Teilmenge aller Altersklassen an — die berechnete AK ist daher nicht immer wählbar. Masters-Athleten (35+) dürfen ersatzweise in der offenen Hauptklasse (`M`/`W`) starten, wenn ihre Masters-Klasse nicht angeboten wird (`shared/utils/ladv/ladv-age-class.ts:pickAgeClass`).
 
 ## Anmeldung
 
 **Anmeldung** *(`registration`)* — die Bindung eines Mitglieds an ein Event. Genau eine Anmeldung pro `(eventId, userId)`. Eine stornierte Anmeldung wird bei Wieder-Anmeldung **reaktiviert**, nicht neu angelegt.
 
-**Lifecycle-Status** — abhängig vom Event-Typ (`shared/utils/registration.ts:getValidNextStatuses`):
+**Lifecycle-Status** — abhängig vom Event-Typ (`shared/utils/registration/registration.ts:getValidNextStatuses`):
 - `ladv`: `registered ↔ canceled`
 - `competition`: `registered ↔ maybe ↔ no`
 - `training` / `social`: `yes ↔ maybe ↔ no`
@@ -105,7 +105,7 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand). Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
 
-**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (LADV-Todos in der Verwaltung, Profil, Coach-Ansicht, Event-Detailseite, Eventliste).
+**Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (LADV-Todos in der Verwaltung, Profil, Coach-Ansicht, Event-Detailseite, Eventliste).
 
 **LADV-Meldestatus** — was ein Mitglied über seine eigene Anmeldung bei LADV wissen muss: gemeldet, noch nicht gemeldet, Änderung offen oder Abmeldung offen. Ergibt sich aus dem Vergleich von **Wunschstand** und **LADV-Stand**.
 _Avoid_: „LADV-Stand“, wenn der Vergleich gemeint ist.

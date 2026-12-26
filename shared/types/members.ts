@@ -1,6 +1,6 @@
-import type { ClubRole } from '../utils/permissions'
-import type { MemberSyncState } from '../utils/member-sync-state'
-import type { RegistrationStatus } from '../utils/registration'
+import type { ClubRole } from '../utils/member/permissions'
+import type { MemberSyncState } from '../utils/member/member-sync-state'
+import type { RegistrationStatus } from '../utils/registration/registration'
 
 /** Aktives Mitglied in der Auswahl „Person anmelden“ (`/api/admin/members`). */
 export type AdminMemberListItem = {
@@ -14,7 +14,7 @@ export type AdminMemberListItem = {
   hasLadvStartpass: boolean
 }
 
-/** Mitglied in der Verwaltung (`/api/superuser/members`). */
+/** Mitglied in der Verwaltung (`/api/admin/members/overview`). */
 export type MemberAdminOverviewItem = {
   id: number
   firstName: string | null
@@ -41,7 +41,7 @@ export type MemberAdminOverviewItem = {
   registrationCount: number
 }
 
-/** Anmeldung eines Mitglieds in der Verwaltung (`/api/superuser/members/:id/registrations`). */
+/** Anmeldung eines Mitglieds in der Verwaltung (`/api/admin/members/:id/registrations`). */
 export type MemberRegistrationItem = {
   eventId: number
   eventSlug: string

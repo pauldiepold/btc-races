@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { can } from '~~/shared/utils/permissions'
-import { createEventBody, emptyEventForm, eventFormTexts, eventFormType } from '~~/shared/utils/event-form'
+import { can } from '~~/shared/utils/member/permissions'
+import { createEventBody, emptyEventForm, eventFormTexts, eventFormType } from '~~/shared/utils/event/event-form'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Event erstellen', layout: 'subpage', mobileNav: false })

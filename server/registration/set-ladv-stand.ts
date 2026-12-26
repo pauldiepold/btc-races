@@ -1,5 +1,5 @@
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import { assertAdmin, type Actor } from './actor'
 import { RegistrationError } from './errors'
 import { decideLadvStandNotifications } from './notifications'

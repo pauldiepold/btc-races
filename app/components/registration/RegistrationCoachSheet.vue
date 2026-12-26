@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationCoachView } from '~~/shared/types/events'
-import { disciplineOptions, sameDisciplines, selectionIssue } from '~~/shared/utils/discipline-selection'
-import { ladvMeldungLinks } from '~~/shared/utils/ladv'
-import { personName } from '~~/shared/utils/person-name'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { ladvLineHint, REGISTRATION_STATUS_CLASSES, REGISTRATION_STATUS_LABELS } from '~~/shared/utils/registration-ui'
+import { disciplineOptions, sameDisciplines, selectionIssue } from '~~/shared/utils/registration/discipline-selection'
+import { ladvMeldungLinks } from '~~/shared/utils/ladv/ladv'
+import { personName } from '~~/shared/utils/member/person-name'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { ladvLineHint, REGISTRATION_STATUS_CLASSES, REGISTRATION_STATUS_LABELS } from '~~/shared/utils/registration/registration-ui'
 
 /**
  * Coach-Ansicht: LADV-Stand und Status einer Anmeldung pflegen. Scheitert das Speichern,

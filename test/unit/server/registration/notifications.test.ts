@@ -5,11 +5,11 @@ import {
   decideWishChangeNotifications,
   decideLadvStandNotifications,
 } from '../../../../server/registration/notifications'
-import type { Actor } from '../../../../server/registration/actor'
 import type { RegistrationDisciplinePair } from '../../../../shared/types/db'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
-const SELF: Actor = { kind: 'self', userId: 1, hasLadvStartpass: true }
-const ADMIN: Actor = { kind: 'admin', userId: 99 }
+const SELF = selfActor(1, true)
+const ADMIN = adminActor(99)
 const D1: RegistrationDisciplinePair = { discipline: '100', ageClass: 'M' }
 const D2: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M' }
 

@@ -1,5 +1,5 @@
-import type { EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
-import { diffEventCoreFields } from '~~/shared/utils/diff-event-core-fields'
+import type { EventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
+import { diffEventCoreFields } from '~~/shared/utils/event/diff-event-core-fields'
 
 export type EventNotificationDecision
   = | { type: 'event_changed' }

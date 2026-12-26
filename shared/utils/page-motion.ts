@@ -1,4 +1,4 @@
-import { isLoginPage } from './login-redirect'
+import { isLoginPage } from './auth/login-redirect'
 import { pathSegments } from './path-segments'
 
 /** Eine Unterseite gleitet herein (`in`) oder hinaus (`out`). `null`: harter Wechsel. */

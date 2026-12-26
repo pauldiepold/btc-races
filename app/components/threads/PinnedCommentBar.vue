@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import { sheetTimeLabel } from '~~/shared/utils/comment-stream'
+import { sheetTimeLabel } from '~~/shared/utils/threads/comment-stream'
 import { markdownToLine } from '~~/shared/utils/markdown'
 
 /** Angehefteter Kommentar in einer Zeile; ein Tipp zeigt ihn ganz. */

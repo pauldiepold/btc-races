@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ThreadListItem } from '~~/shared/types/threads'
-import { isAnnouncementRoom } from '~~/shared/utils/rooms'
-import { eventDateTile } from '~~/shared/utils/event-date-block'
-import { threadRowLabel, threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/thread-list'
-import { threadPath } from '~~/shared/utils/thread-reference'
+import { isAnnouncementRoom } from '~~/shared/utils/threads/rooms'
+import { eventDateTile } from '~~/shared/utils/event/event-date-block'
+import { threadRowLabel, threadRowOrigin, threadRowPreview, threadRowTime } from '~~/shared/utils/threads/thread-list'
+import { threadPath } from '~~/shared/utils/threads/thread-reference'
 
 /**
  * Beitrag oder Event-Thread in der Liste. Die ganze Zeile ist ein Link, daher nur

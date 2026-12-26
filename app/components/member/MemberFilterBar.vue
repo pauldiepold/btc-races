@@ -6,7 +6,7 @@ import {
   toggleMemberFilter,
   type MemberFilter,
   type MemberQuickFilterKey,
-} from '~~/shared/utils/member-filter'
+} from '~~/shared/utils/member/member-filter'
 
 /** Schnellfilter der Mitglieder, der Weg zu allen Filtern und am Desktop die Suche, siehe `AppFilterBar`. */
 const props = defineProps<{ filter: MemberFilter }>()

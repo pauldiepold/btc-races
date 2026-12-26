@@ -1,4 +1,4 @@
-import { berlinDay } from './deadlines'
+import { berlinDay } from './event/deadlines'
 
 const TIME_ZONE = 'Europe/Berlin'
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: TIME_ZONE })

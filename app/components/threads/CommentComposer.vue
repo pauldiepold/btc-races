@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CommentQuote } from '~~/shared/utils/comment-quote'
+import type { CommentQuote } from '~~/shared/utils/threads/comment-quote'
 
 // Ein mitwachsendes Feld; der Senden-Button darin erscheint erst mit Text.
 // Enter macht einen Umbruch, gesendet wird per Button oder Cmd/Ctrl+Enter.

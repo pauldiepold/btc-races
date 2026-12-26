@@ -5,7 +5,7 @@ import {
   setCompetitionFilters,
   type CompetitionFilters,
   type EventFilter,
-} from '~~/shared/utils/event-filter'
+} from '~~/shared/utils/event/event-filter'
 
 /** Gesetzte weitere Filter der Eventliste, siehe `AppActiveFilters`. Klebt bei `--event-filters-top`. */
 const props = defineProps<{

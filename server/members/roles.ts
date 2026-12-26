@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import { CLUB_ROLES, type Access, type ClubRole } from '~~/shared/utils/permissions'
+import { CLUB_ROLES, type Access, type ClubRole } from '~~/shared/utils/member/permissions'
 
 type AppDb = typeof hubDb
 

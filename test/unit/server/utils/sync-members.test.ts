@@ -3,6 +3,7 @@ import type { CampaiContact } from '~~/server/external-apis/campai-contacts/cont
 import type { AppDb } from '~~/server/events'
 import { runSyncMembers } from '~~/server/utils/sync-members'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -94,7 +95,7 @@ describe('runSyncMembers', () => {
 
   it('leaves members without campaiId untouched', async () => {
     await seedMembers(['stays', 'left'])
-    await testDb.db.insert(testDb.schema.users).values({ email: 'local@example.com', membershipStatus: 'active' })
+    await seedUser(testDb, { email: 'local@example.com' })
 
     await runSyncMembers(db, campai([contact('stays')]), { confirmedDeactivations: 1 })
 

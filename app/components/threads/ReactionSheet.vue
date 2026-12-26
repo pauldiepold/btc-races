@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReactionTag } from '~~/shared/utils/comment-reactions'
+import type { ReactionTag } from '~~/shared/utils/threads/comment-reactions'
 
 // Wer hat reagiert: je Emoji die Namen. Bleibt offen auf dem neuesten Stand.
 const props = defineProps<{

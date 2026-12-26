@@ -3,7 +3,7 @@ import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Commitment } from '~~/shared/types/events'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 
 export type AppDb = typeof hubDb
 

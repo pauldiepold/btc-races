@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isSamePath } from '~~/shared/utils/back-link'
-import { isEventDetail } from '~~/shared/utils/events'
-import { getComingStatus } from '~~/shared/utils/registration-ui'
+import { isEventDetail } from '~~/shared/utils/event/events'
+import { getComingStatus } from '~~/shared/utils/registration/registration-ui'
 
 // Login-pflichtig (kein `public`). Den Scroll-Stand setzt der Chat selbst: Er beginnt am Ende.
 definePageMeta({ layout: 'subpage', mobileNav: false, scrollToTop: false })

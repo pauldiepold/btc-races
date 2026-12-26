@@ -1,5 +1,5 @@
 import { normalizeLadvData } from '~~/server/utils/ladv'
-import { moveFirstDay } from '~~/shared/utils/event-days'
+import { moveFirstDay } from '~~/shared/utils/event/event-days'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import type { EventInsert, EventRow } from './persistence'
 
@@ -16,7 +16,7 @@ export type LadvFieldRule = {
   singleDayOnly?: boolean
 }
 
-export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
+const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   {
     column: 'name',
     mode: 'ladv-protected',

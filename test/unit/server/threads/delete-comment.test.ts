@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { deleteComment, type AppDb, type ThreadActor } from '~~/server/threads'
+import { deleteComment, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -15,15 +17,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user.id
-}
-
 const PAST_ACTIVITY = new Date('2026-01-01')
 
 async function seedThread(): Promise<number> {
@@ -33,7 +26,7 @@ async function seedThread(): Promise<number> {
     body: 'Body',
     lastActivityAt: PAST_ACTIVITY,
   }).returning()
-  return row.id
+  return row!.id
 }
 
 async function seedComment(opts: {
@@ -46,15 +39,7 @@ async function seedComment(opts: {
     userId: opts.userId,
     body: opts.body ?? 'Inhalt',
   }).returning()
-  return row.id
-}
-
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
+  return row!.id
 }
 
 async function loadComment(id: number) {
@@ -71,7 +56,7 @@ async function loadThread(id: number) {
 
 describe('deleteComment', () => {
   it('soft-deletes the authors own comment — body stays for forensics', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId, body: 'Geheim' })
     const before = Date.now()
@@ -86,7 +71,7 @@ describe('deleteComment', () => {
   })
 
   it('does not touch the threads lastActivityAt', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
 
@@ -96,19 +81,19 @@ describe('deleteComment', () => {
   })
 
   it('lets an admin delete a foreign comment', async () => {
-    const author = await seedUser()
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
-    await deleteComment({ commentId }, adminActor(admin), { db })
+    await deleteComment({ commentId }, boardActor(admin), { db })
 
     expect((await loadComment(commentId))!.deletedAt).toBeInstanceOf(Date)
   })
 
   it('forbids a different member from deleting the comment', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
@@ -118,7 +103,7 @@ describe('deleteComment', () => {
   })
 
   it('forbids deleting an already-deleted comment', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
     await deleteComment({ commentId }, selfActor(userId), { db })
@@ -129,7 +114,7 @@ describe('deleteComment', () => {
   })
 
   it('throws comment_not_found for an unknown id', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       deleteComment({ commentId: 9999 }, selfActor(userId), { db }),

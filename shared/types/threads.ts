@@ -1,10 +1,10 @@
 import type { schema } from 'hub:db'
-import type { EventType } from '../utils/registration'
+import type { EventType } from '../utils/registration/registration'
 
 /**
  * Kanonische Raum-Slugs — SSOT für den `roomSlug`-Typ. Reihenfolge wie im
  * Raum-Filter. Die vollständige Raum-Konfiguration (Titel, Anlage-Rechte, mandatory)
- * liegt in `shared/utils/rooms.ts`.
+ * liegt in `shared/utils/threads/rooms.ts`.
  */
 export const ROOM_SLUGS = ['announcements', 'races', 'training', 'social', 'team'] as const
 

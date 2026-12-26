@@ -166,13 +166,10 @@ describe('new events', () => {
     return TYPES.map(wanted => preferences.find(({ type }) => type === wanted)!.push?.enabled)
   }
 
-  it('arrive by push only, and the settings offer no email', async () => {
+  it('arrive one by one by push only', async () => {
     expect(await received()).toEqual([[], [], []])
     await connect()
     expect(await received()).toEqual([['push'], ['push'], ['push']])
-
-    const { preferences } = await loadPreferences(db, { userId: member, isCoach: false })
-    expect(preferences.filter(({ type }) => type.startsWith('new_')).map(entry => Object.keys(entry).sort())).toEqual(TYPES.map(() => ['push', 'type']))
   })
 
   it('can be switched off separately', async () => {
@@ -203,6 +200,7 @@ describe('new events', () => {
   it('send no single emails to members who had chosen email', async () => {
     await connect()
     await seedOldChoice('email', 1)
+    for (const type of TYPES) await choose(type, 'email', true)
 
     expect(await received()).toEqual([['push'], ['push'], ['push']])
   })
@@ -245,7 +243,7 @@ describe('savePreferences', () => {
 
   it('ignores mandatory channels, channels a type does not have and types the member cannot see', async () => {
     await choose('thread_announcement', 'email', false)
-    await choose('new_competition', 'email', true)
+    await choose('weekly_overview', 'email', false)
     await choose('admin_late_registration', 'push', false)
 
     expect(await testDb.db.select().from(testDb.schema.notificationPreferences)).toEqual([])

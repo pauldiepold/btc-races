@@ -30,6 +30,12 @@ describe('cron worker', () => {
     expect(pathOf('15 7 * * *')).toBe('/api/cron/send-reminders')
   })
 
+  it('sends the weekly overview on Sunday evening', () => {
+    // Cloudflare zählt ab Sonntag: 1 = Sonntag.
+    expect(production).toContain('0 17 * * 1')
+    expect(pathOf('0 17 * * 1')).toBe('/api/cron/send-weekly-overview')
+  })
+
   it('only processes the queue on preview', () => {
     expect(preview.map(pathOf)).toEqual(['/api/cron/process-notifications'])
   })

@@ -198,24 +198,27 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 **Neues Event** *(`new_competition`, `new_training`, `new_social`)* — geht sofort an alle Mitglieder, wenn jemand ein Event anlegt oder aus LADV importiert, nur als Push. Je **Event-Art** eine eigene Art mit eigenem **Thema**. Bis Dezember 2026 war es eine einzige (`new_event`): Was ein Mitglied dort eingestellt hat, gilt für alle drei weiter, je Kanal, bis es dort selbst wählt.
 
+**Wochenübersicht** *(`weekly_overview`)* — sonntags eine E-Mail mit den Events, die seit der letzten Übersicht angelegt wurden, beim ersten Mal in den letzten 7 Tagen. Abgesagte, vergangene und selbst angelegte fehlen. Der E-Mail-Schalter bei „Neue Wettkämpfe“, „Neue Trainings“ und „Neue Socials“ bestimmt, welche **Event-Arten** darin stehen. Ohne **eigene Wahl** ist er an für Mitglieder ohne Push-Gerät, die schon einmal eingeloggt waren. Bleibt für jemanden kein Event übrig, bekommt er keine E-Mail. Höchstens ein **Versand** je Kalendertag.
+_Avoid_: „Newsletter“, „Digest“.
+
 **Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
 
 **Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist, kein Push-Gerät mehr erreichbar war oder die Art **entfallen** ist. Das ist kein Fehler.
 
 ## Benachrichtigungs-Einstellungen
 
-**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen und Terminänderungen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
+**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen und Terminänderungen“. Jede Art gehört zu genau einem Thema, nur die **Wochenübersicht** richtet sich nach den dreien für neue Events. Die Einstellung gilt für das Mitglied, auf allen Geräten.
 _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
 
-**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe. Eine Art kann einen Kanal auch ganz weglassen, dann fehlt er in den Einstellungen: Neue Events gibt es nur als Push.
+**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe. Eine Art kann einen Kanal auch ganz weglassen, dann fehlt er in den Einstellungen. Neue Events gibt es einzeln nur als Push, E-Mail meint dort die **Wochenübersicht**.
 - **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss.
 - **Persönlich** *(`personal`)* — Push, ohne Push-Gerät stattdessen E-Mail. Etwa die LADV-Meldung oder die Start-Erinnerung.
-- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare.
+- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare. Ausnahme: die **Wochenübersicht**.
 _Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönliche Nachrichten“ beim Verbinden eines Geräts, mit Beispiel.
 
 **Eigene Wahl** — ein Kanal eines Themas, den das Mitglied selbst umgelegt hat. Nur sie wird gespeichert, und sie gilt unabhängig davon, welche Geräte verbunden sind. Alles andere folgt der Stufe.
 
-**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist. Stellt sich erst beim Senden heraus, dass keines mehr erreichbar ist, kommt die E-Mail im selben **Versand** nach.
+**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich oder als **Wochenübersicht**, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist. Stellt sich erst beim Senden heraus, dass keines mehr erreichbar ist, kommt bei Stufe Persönlich die E-Mail im selben **Versand** nach.
 
 **Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt: E-Mail bei Stufe Wichtig. Push ist nie Pflicht.
 

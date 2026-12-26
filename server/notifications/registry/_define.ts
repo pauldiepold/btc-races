@@ -41,7 +41,7 @@ export type NotificationContext<A extends ActorRequirement>
 
 /** Woraus eine Art neben dem Payload die Eingabe ihrer E-Mail-Vorlage bildet. */
 export type EmailContext<A extends ActorRequirement> = NotificationContext<A> & {
-  recipient: Pick<NotificationRecipient, 'firstName' | 'disciplines'>
+  recipient: Pick<NotificationRecipient, 'userId' | 'firstName' | 'disciplines' | 'eventCategories'>
 }
 
 /** Bei `actor: 'required'` Pflicht: wen die Nachricht nennt, wenn es die Person nicht mehr gibt. */
@@ -72,11 +72,18 @@ export interface NotificationDefinition<
   level: NotificationLevel
   /** Vorgänger, dessen Einstellungen weiter gelten, bis das Mitglied hier selbst wählt (`channelChoices`). */
   previousType?: RetiredNotificationType
+  /** In den Einstellungen steht E-Mail für die Wochenübersicht (`weeklyEmailState`). Einzeln kommt keine. */
+  weeklyEmail?: true
+  /**
+   * Der Auslöser hat die Empfänger schon nach ihren Einstellungen ausgewählt, die Queue fragt nicht
+   * noch einmal. Eigene Einstellungen und ein Thema hat die Art nicht.
+   */
+  preselected?: true
   payload: z.ZodType<TPayload>
   /** Fehlt `email` oder `push`, gibt es die Art auf diesem Kanal nicht: weder im Versand noch in den Einstellungen. */
   email?: {
     component: TTemplate
-    subject: (payload: TPayload, ctx: NotificationContext<TActor>) => string
+    subject: (payload: TPayload, ctx: EmailContext<TActor>) => string
     props: (payload: TPayload, ctx: EmailContext<TActor>) => EmailTemplateProps<TTemplate>
   }
   push?: (payload: TPayload, ctx: NotificationContext<TActor>) => PushNotificationPayload
@@ -102,6 +109,8 @@ export interface AnyNotificationDefinition {
   meta: NotificationMeta
   level: NotificationLevel
   previousType?: RetiredNotificationType
+  weeklyEmail?: true
+  preselected?: true
   payload: AnyZodType
   email?: {
     component: EmailTemplateName

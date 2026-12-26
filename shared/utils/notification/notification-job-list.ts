@@ -10,6 +10,7 @@ const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
   new_competition: 'Neuer Wettkampf',
   new_training: 'Neues Training',
   new_social: 'Neues Social',
+  weekly_overview: 'Wochenübersicht',
   event_changed: 'Event geändert',
   event_canceled: 'Event abgesagt',
   event_uncanceled: 'Event findet doch statt',

@@ -6,8 +6,8 @@ import { activeChannelsLabel, channelDescriptions, emailsMovedToPush, NOTIFICATI
 const topics = NOTIFICATION_TOPIC_GROUPS.flatMap(group => group.topics)
 
 describe('notification topics and the registry', () => {
-  it('puts every notification type into exactly one topic', () => {
-    expect(topics.flatMap(topic => topic.types).sort()).toEqual([...NOTIFICATION_TYPES].sort())
+  it('puts every notification type into exactly one topic, except the weekly overview, which follows the three topics for new events', () => {
+    expect([...topics.flatMap(topic => topic.types), 'weekly_overview'].sort()).toEqual([...NOTIFICATION_TYPES].sort())
   })
 
   // Schalter und Fehler merken sich ihr Thema am Titel.
@@ -168,6 +168,16 @@ describe('channelDescriptions', () => {
     expect(email('reminder_event', true, true)).toBeUndefined()
     expect(email('reminder_event', true, false)).toBeUndefined()
   })
+
+  it('says that email means the weekly overview, on or off', () => {
+    const email = (enabled: boolean, replacesPush: boolean) => {
+      const [group] = notificationTopicStates([{ type: 'new_competition', email: { enabled, mandatory: false, replacesPush, weekly: true } }])
+      return channelDescriptions(group!.topics[0]!, { hasPushDevice: false, thisDevice: false }).email
+    }
+    expect(email(true, true)).toBe('Als Wochenübersicht am Sonntag, solange du kein Gerät mit Push verbunden hast')
+    expect(email(true, false)).toBe('Als Wochenübersicht am Sonntag')
+    expect(email(false, false)).toBe('Als Wochenübersicht am Sonntag')
+  })
 })
 
 describe('emailsMovedToPush', () => {
@@ -176,6 +186,14 @@ describe('emailsMovedToPush', () => {
 
   it('is true once the first device takes over from email', () => {
     expect(emailsMovedToPush(withoutDevice, settings(true, entry('reminder_event', true, false)))).toBe(true)
+  })
+
+  it('does not count the weekly overview, it is no personal message', () => {
+    const weekly = (enabled: boolean): NotificationPreferenceEntry => ({
+      ...entry('new_competition', true, false),
+      email: { enabled, mandatory: false, replacesPush: enabled, weekly: true },
+    })
+    expect(emailsMovedToPush(settings(false, weekly(true)), settings(true, weekly(false)))).toBe(false)
   })
 
   it('is false when nothing changed or a device was disconnected', () => {

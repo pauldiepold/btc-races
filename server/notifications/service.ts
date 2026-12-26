@@ -1,3 +1,4 @@
+import { and, eq, notExists, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import * as schema from '~~/server/db/schema'
 import { emailService } from '~~/server/email/service'
@@ -33,12 +34,17 @@ export type NotifyOptions<T extends NotificationType> = {
   recipients: NotificationRecipient[]
   payload: PayloadOf<T>
   eventId?: number
+  /**
+   * Höchstens ein Versand dieser Art je Schlüssel, etwa dem Kalendertag. Gilt auch, wenn der erste
+   * gescheitert ist: Er lässt sich erneut senden, und dann kämen zwei.
+   */
+  onceKey?: string
 } & (ActorRequirementOf<T> extends 'required'
   ? { actorUserId: number }
   : { actorUserId?: number })
 
 interface NotifyResult {
-  /** `null`, wenn es niemanden zu benachrichtigen gibt. */
+  /** `null`, wenn es niemanden zu benachrichtigen gibt oder den Versand zum `onceKey` schon. */
   jobId: number | null
 }
 
@@ -61,7 +67,7 @@ export async function notify<T extends NotificationType>(
   dbOverride?: NotifyDb,
 ): Promise<NotifyResult> {
   const db = dbOverride ?? await getDefaultDb()
-  const { type, payload, eventId } = options
+  const { type, payload, eventId, onceKey } = options
   const actorUserId = (options as { actorUserId?: number }).actorUserId
 
   const definition = getNotificationDefinition(type)
@@ -77,7 +83,9 @@ export async function notify<T extends NotificationType>(
   const recipients = options.recipients.filter(({ userId }) => userId !== actorUserId)
   if (recipients.length === 0) return { jobId: null }
 
-  const storedPayload = JSON.stringify({ ...(payload as object), eventId, _recipients: recipients })
+  const storedPayload = JSON.stringify({ ...(payload as object), eventId, _onceKey: onceKey, _recipients: recipients })
+
+  if (onceKey !== undefined) return { jobId: await insertJobOnce(db, type, storedPayload, actorUserId ?? null, onceKey) }
 
   const rows = await db.insert(schema.notificationJobs).values({
     type,
@@ -88,6 +96,31 @@ export async function notify<T extends NotificationType>(
   }).returning({ id: schema.notificationJobs.id })
 
   return { jobId: rows[0]!.id }
+}
+
+/** Prüfen und Anlegen in einer Anweisung: Zwei gleichzeitige Läufe legen so nur einen Job an. */
+async function insertJobOnce(db: NotifyDb, type: NotificationType, payload: string, actorUserId: number | null, onceKey: string): Promise<number | null> {
+  const jobs = schema.notificationJobs
+  const existing = db.select({ id: jobs.id })
+    .from(jobs)
+    .where(and(eq(jobs.type, type), sql`json_extract(${jobs.payload}, '$._onceKey') = ${onceKey}`))
+
+  const rows = await db.insert(jobs).select(
+    db.select({
+      id: sql`null`.as('id'),
+      type: sql`${type}`.as('type'),
+      status: sql`'pending'`.as('status'),
+      payload: sql`${payload}`.as('payload'),
+      actorUserId: sql`${actorUserId}`.as('actor_user_id'),
+      attempts: sql`0`.as('attempts'),
+      error: sql`null`.as('error'),
+      createdAt: sql`unixepoch()`.as('created_at'),
+      processedAt: sql`null`.as('processed_at'),
+    })
+      .from(sql`(select 1)`)
+      .where(notExists(existing)),
+  ).returning({ id: jobs.id })
+  return rows[0]?.id ?? null
 }
 
 // ---------------------------------------------------------------------------
@@ -116,7 +149,7 @@ async function sendEmailDelivery({ type, recipient, payload: stored, actor: trig
   if (!email) throw new Error(`${type} has no email`)
   const payload = definition.payload.parse(stored)
   const actor = actorNames(definition, triggeredBy)
-  const subject = email.subject(payload, { actor })
+  const subject = email.subject(payload, { recipient, actor })
   const props = email.props(payload, { recipient, actor })
 
   const { html } = await renderEmailComponent(email.component, props, { pretty: true })

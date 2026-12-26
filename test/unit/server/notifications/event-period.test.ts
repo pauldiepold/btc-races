@@ -39,8 +39,8 @@ describe('event notifications', () => {
     expect((await buildEventPayload({ ...event, endDate: null }, '', testDb.db)).eventDate).toBe('Fr, 1. Mai 2026')
   })
 
-  // Beiträge und Kommentare gehören nicht zu einem Termin.
-  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_')))('%s: the push names the period only for several days', async (type) => {
+  // Beiträge und Kommentare gehören nicht zu einem Termin, die Wochenübersicht hat keinen Push.
+  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_') && type !== 'weekly_overview'))('%s: the push names the period only for several days', async (type) => {
     const severalDays = await pushText(type, event.endDate)
     expect(severalDays).toContain('Trainingslager')
     expect(severalDays).toContain('1.–5. Mai 2026')

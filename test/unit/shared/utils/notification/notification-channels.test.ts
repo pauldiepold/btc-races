@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { NotificationChannel, NotificationLevel } from '~~/shared/types/notifications'
-import { channelStates, deliveringChannels, emailReplacesLostPush, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
+import { channelStates, deliveringChannels, emailReplacesLostPush, weeklyEmailState, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
 
 const DEVICE = true
 const NO_DEVICE = false
@@ -56,6 +56,22 @@ describe('channelStates', () => {
     const emailOnly = channelStates({ level, channels: ['email'] }, choices, DEVICE)
     expect(Object.keys(emailOnly)).toEqual(['email'])
     expect(deliveringChannels(emailOnly, DEVICE)).toEqual(['email'])
+  })
+})
+
+describe('weeklyEmailState', () => {
+  it.each<[ChannelChoices, boolean, boolean, boolean, boolean]>([
+    // eigene Wahl, Gerät, schon eingeloggt → an, nur als Ersatz für Push
+    [{}, NO_DEVICE, true, true, true],
+    [{}, NO_DEVICE, false, false, false],
+    [{}, DEVICE, true, false, false],
+    [{}, DEVICE, false, false, false],
+    [{ push: false }, DEVICE, true, false, false],
+    [{ email: true }, DEVICE, true, true, false],
+    [{ email: true }, NO_DEVICE, false, true, false],
+    [{ email: false }, NO_DEVICE, true, false, false],
+  ])('choice %o, device %s, logged in %s: on %s, replaces push %s', (choices, hasPushDevice, hasLoggedIn, enabled, replacesPush) => {
+    expect(weeklyEmailState(choices, { hasPushDevice, hasLoggedIn })).toEqual({ enabled, mandatory: false, replacesPush, weekly: true })
   })
 })
 

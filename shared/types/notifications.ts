@@ -12,6 +12,7 @@ export type NotificationType
     | 'event_uncanceled'
     | 'event_changed'
     | NewEventNotificationType
+    | 'weekly_overview'
     | 'reminder_deadline_athlete'
     | 'reminder_deadline_admin'
     | 'reminder_event'
@@ -102,6 +103,8 @@ export interface NotificationPreferenceChannelState {
   mandatory: boolean
   /** E-Mail ist nur an, weil kein Gerät mit Push verbunden ist, nicht durch eigene Wahl. */
   replacesPush: boolean
+  /** Kommt nicht einzeln, sondern gesammelt in der Wochenübersicht. */
+  weekly?: true
 }
 
 /** Ein Kanal, den es für die Art nicht gibt, fehlt. */

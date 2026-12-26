@@ -1,8 +1,8 @@
 import { eq, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import type { NotificationChannel, NotificationPreferencesResponse, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
-import { channelStates, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
-import { channelRules, NOTIFICATION_TYPES, getNotificationDefinition } from './registry'
+import type { NotificationChannel, NotificationChannelStates, NotificationPreferencesResponse, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
+import { channelStates, weeklyEmailState, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
+import { channelRules, NOTIFICATION_TYPES, getNotificationDefinition, type AnyNotificationDefinition } from './registry'
 import type { NotifyDb } from './service'
 
 interface PreferencesMember {
@@ -20,7 +20,7 @@ export interface StoredChoice {
 
 /** Unter welchen Arten die Einstellungen zu `type` stehen können: beim Vorgänger und bei ihr selbst, in dieser Reihenfolge. */
 export function choiceTypes(type: NotificationType): StoredNotificationType[] {
-  const { previousType } = getNotificationDefinition(type)
+  const { previousType }: AnyNotificationDefinition = getNotificationDefinition(type)
   return previousType ? [previousType, type] : [type]
 }
 
@@ -38,11 +38,23 @@ export function channelChoices(type: NotificationType, rows: readonly StoredChoi
   return choices
 }
 
-const isVisible = (type: NotificationType, { isCoach }: PreferencesMember) => isCoach || !getNotificationDefinition(type).meta.coachOnly
+function isVisible(type: NotificationType, { isCoach }: PreferencesMember): boolean {
+  const { meta, preselected }: AnyNotificationDefinition = getNotificationDefinition(type)
+  return !preselected && (isCoach || !meta.coachOnly)
+}
+
+/** Kanäle einer Art in den Einstellungen: was die Queue einzeln zustellt, dazu die E-Mail in der Wochenübersicht. */
+function settingsStates(type: NotificationType, choices: ChannelChoices, member: { hasPushDevice: boolean, hasLoggedIn: boolean }): NotificationChannelStates {
+  const { weeklyEmail }: AnyNotificationDefinition = getNotificationDefinition(type)
+  return {
+    ...channelStates(channelRules(type), choices, member.hasPushDevice),
+    ...(weeklyEmail && { email: weeklyEmailState(choices, member) }),
+  }
+}
 
 /** Stand der Kanäle je Art, nach derselben Regel wie beim Versand. */
 export async function loadPreferences(db: NotifyDb, member: PreferencesMember): Promise<NotificationPreferencesResponse> {
-  const [rows, devices] = await Promise.all([
+  const [rows, devices, [user]] = await Promise.all([
     db.select()
       .from(schema.notificationPreferences)
       .where(eq(schema.notificationPreferences.userId, member.userId)),
@@ -50,8 +62,12 @@ export async function loadPreferences(db: NotifyDb, member: PreferencesMember): 
       .from(schema.pushSubscriptions)
       .where(eq(schema.pushSubscriptions.userId, member.userId))
       .limit(1),
+    db.select({ lastLoginAt: schema.users.lastLoginAt })
+      .from(schema.users)
+      .where(eq(schema.users.id, member.userId)),
   ])
   const hasPushDevice = devices.length > 0
+  const hasLoggedIn = !!user?.lastLoginAt
 
   return {
     hasPushDevice,
@@ -59,7 +75,7 @@ export async function loadPreferences(db: NotifyDb, member: PreferencesMember): 
       .filter(type => isVisible(type, member))
       .map(type => ({
         type,
-        ...channelStates(channelRules(type), channelChoices(type, rows), hasPushDevice),
+        ...settingsStates(type, channelChoices(type, rows), { hasPushDevice, hasLoggedIn }),
       })),
   }
 }
@@ -67,8 +83,8 @@ export async function loadPreferences(db: NotifyDb, member: PreferencesMember): 
 /**
  * Speichert, was das Mitglied umgelegt hat, und nennt den neuen Stand. Nur die genannten Kanäle:
  * Stünde ein automatischer Stand mit in der Datenbank, gälte er fortan als eigene Wahl.
- * Unbeachtet bleiben Pflicht-Kanäle, Kanäle, die es für die Art nicht gibt, und Arten, die das
- * Mitglied nicht sieht.
+ * Unbeachtet bleiben Pflicht-Kanäle, Kanäle, die es für die Art nicht gibt, und Arten, die nicht
+ * in den Einstellungen des Mitglieds stehen.
  */
 export async function savePreferences(
   db: NotifyDb,

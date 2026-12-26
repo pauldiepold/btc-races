@@ -18,6 +18,7 @@ import { reminderDeadlineAthlete } from './reminder-deadline-athlete'
 import { reminderEvent } from './reminder-event'
 import { threadAnnouncement } from './thread-announcement'
 import { threadNewComment } from './thread-new-comment'
+import { weeklyOverview } from './weekly-overview'
 
 export type { ActorNames, ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta, PushNotificationPayload } from './_define'
 export { actorNames, defineNotificationType } from './_define'
@@ -39,6 +40,7 @@ export const notificationRegistry = {
   new_competition: newCompetition,
   new_training: newTraining,
   new_social: newSocial,
+  weekly_overview: weeklyOverview,
   reminder_deadline_athlete: reminderDeadlineAthlete,
   reminder_deadline_admin: reminderDeadlineAdmin,
   reminder_event: reminderEvent,

@@ -72,6 +72,19 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
   new_competition: { payload: event },
   new_training: { payload: { ...event, eventType: 'training' } },
   new_social: { payload: { ...event, eventType: 'social' } },
+  weekly_overview: {
+    payload: {
+      period: { from: '2027-01-03T17:00:00.000Z', to: '2027-01-10T17:00:00.000Z' },
+      events: [
+        { eventName: 'Sportfest', eventType: 'ladv', eventDate: '1.–3. Feb. 2027', eventStart: '2027-02-01', eventLocation: 'Stadion', registrationDeadline: 'Mi, 20. Jan. 2027', eventLink: 'http://test.local/abc', createdBy: 2 },
+        // Nur, was jedes Event hat
+        { eventName: 'Spieleabend', eventType: 'social', eventLink: 'http://test.local/def', createdBy: null },
+      ],
+      eventsLink: 'http://test.local/',
+    },
+    recipient: { eventCategories: ['competition', 'social'] },
+    facts: ['Hallo Kim, diese Events sind neu dabei.', 'Sportfest', '1.–3. Feb. 2027', 'Stadion', 'Meldeschluss: Mi, 20. Jan. 2027', 'http://test.local/abc', 'Spieleabend', 'http://test.local/def'],
+  },
   reminder_deadline_athlete: {
     payload: { ...event, registrationDeadline: '20. Januar' },
     recipient: { disciplines: [{ ...sprint, ladvPending: true }] },

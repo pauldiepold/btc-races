@@ -38,7 +38,8 @@ describe('notification job filter', () => {
 
   it('offers every type of notification once, retired ones last, each with its own name in the address', () => {
     const { options } = NOTIFICATION_JOB_FILTERS.find(({ key }) => key === 'type')!
-    const active = NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types))
+    // Die Wochenübersicht hat kein eigenes Thema.
+    const active = [...NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types)), 'weekly_overview']
     const values = options.map(({ value }) => value)
     expect(values.slice(0, active.length).sort()).toEqual([...active].sort())
     expect(values.slice(active.length)).toEqual(['registration_confirmation', 'new_event'])

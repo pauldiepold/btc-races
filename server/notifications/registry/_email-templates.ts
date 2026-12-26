@@ -14,6 +14,7 @@ import type ReminderDeadlineAthleteEmail from '~~/app/emails/ReminderDeadlineAth
 import type ReminderEventEmail from '~~/app/emails/ReminderEventEmail.vue'
 import type ThreadAnnouncementEmail from '~~/app/emails/ThreadAnnouncementEmail.vue'
 import type ThreadNewCommentEmail from '~~/app/emails/ThreadNewCommentEmail.vue'
+import type WeeklyOverviewEmail from '~~/app/emails/WeeklyOverviewEmail.vue'
 
 /** Vorlagen für Benachrichtigungen. Nur Typen: Zur Laufzeit findet `renderEmailComponent` sie über den Namen. */
 interface EmailTemplates {
@@ -32,6 +33,7 @@ interface EmailTemplates {
   ReminderEventEmail: typeof ReminderEventEmail
   ThreadAnnouncementEmail: typeof ThreadAnnouncementEmail
   ThreadNewCommentEmail: typeof ThreadNewCommentEmail
+  WeeklyOverviewEmail: typeof WeeklyOverviewEmail
 }
 
 export type EmailTemplateName = keyof EmailTemplates

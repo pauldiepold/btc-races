@@ -109,7 +109,7 @@ export async function getNotificationJob(db: NotifyDb, id: number): Promise<Noti
     .orderBy(asc(deliveries.id))
 
   // Bei einer Nachricht an alle stehen in `_recipients` sehr viele Personen.
-  const { _recipients, ...payload } = JSON.parse(job.payload) as Record<string, unknown>
+  const { _recipients, _onceKey, ...payload } = JSON.parse(job.payload) as Record<string, unknown>
 
   return {
     id: job.id,

@@ -1,4 +1,4 @@
-import type { NotificationChannel, NotificationChannelStates, NotificationLevel } from '~~/shared/types/notifications'
+import type { NotificationChannel, NotificationChannelStates, NotificationLevel, NotificationPreferenceChannelState } from '~~/shared/types/notifications'
 
 /** Was ein Mitglied selbst umgelegt hat. Ein fehlender Kanal folgt der Stufe. */
 export type ChannelChoices = Partial<Record<NotificationChannel, boolean>>
@@ -23,6 +23,16 @@ export function channelStates({ level, channels }: ChannelRules, choices: Channe
     push: { enabled: choices.push ?? true, mandatory: false, replacesPush: false },
   }
   return Object.fromEntries(channels.map(channel => [channel, states[channel]]))
+}
+
+/**
+ * Stand der E-Mail bei „Neues Event“: Sie kommt nur gesammelt, als Wochenübersicht. Für Einstellungen
+ * und Versand. Es gilt die eigene Wahl, sonst ist sie an für alle ohne Gerät mit Push, die schon
+ * einmal eingeloggt waren.
+ */
+export function weeklyEmailState(choices: ChannelChoices, { hasPushDevice, hasLoggedIn }: { hasPushDevice: boolean, hasLoggedIn: boolean }): NotificationPreferenceChannelState {
+  const replacesPush = choices.email === undefined && !hasPushDevice && hasLoggedIn
+  return { enabled: choices.email ?? replacesPush, mandatory: false, replacesPush, weekly: true }
 }
 
 /**

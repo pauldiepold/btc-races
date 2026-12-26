@@ -29,6 +29,7 @@ const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
   new_competition: 'neuer-wettkampf',
   new_training: 'neues-training',
   new_social: 'neues-social',
+  weekly_overview: 'wochenuebersicht',
   event_changed: 'event-geaendert',
   event_canceled: 'event-abgesagt',
   event_uncanceled: 'event-findet-statt',

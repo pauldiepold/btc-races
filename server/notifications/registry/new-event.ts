@@ -3,7 +3,7 @@ import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 import { defineNotificationType } from './_define'
 import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
-/** Nur als Push: Einzelmails zu neuen Events gibt es nicht. */
+/** Nur als Push: Einzelmails zu neuen Events gibt es nicht, per E-Mail kommen sie in der Wochenübersicht. */
 const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNotificationType({
   type,
   actor: 'required',
@@ -13,6 +13,7 @@ const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNo
   },
   level: 'casual',
   previousType: 'new_event',
+  weeklyEmail: true,
   payload: eventPayload,
   push: p => ({
     title: getNewEventLabel(p.eventType),

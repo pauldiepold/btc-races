@@ -122,6 +122,7 @@ function sharedChannelState(entries: readonly NotificationPreferenceEntry[], cha
     enabled: enabled.length > 0,
     mandatory: states.some(state => state.mandatory),
     replacesPush: enabled.length > 0 && enabled.every(state => state.replacesPush),
+    ...(states.some(state => state.weekly) && { weekly: true }),
   }
 }
 
@@ -190,12 +191,17 @@ export function channelDescriptions({ email }: NotificationChannelStates, { hasP
     push: !hasPushDevice
       ? 'Du hast noch kein Gerät mit Push verbunden'
       : thisDevice === false ? 'Auf diesem Gerät ist Push aus' : undefined,
-    email: email?.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+    email: email?.weekly
+      ? `Als Wochenübersicht am Sonntag${email.replacesPush ? ', solange du kein Gerät mit Push verbunden hast' : ''}`
+      : email?.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
   }
 }
 
-/** Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam. */
+/**
+ * Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam.
+ * Die Wochenübersicht zählt nicht: Der Hinweis dazu spricht von persönlichen Nachrichten.
+ */
 export function emailsMovedToPush(before: NotificationPreferencesResponse, after: NotificationPreferencesResponse): boolean {
   return !before.hasPushDevice && after.hasPushDevice && after.preferences.some(({ type, push, email }) =>
-    push?.enabled && !email?.enabled && before.preferences.some(entry => entry.type === type && entry.email?.replacesPush))
+    push?.enabled && !email?.enabled && before.preferences.some(entry => entry.type === type && entry.email?.replacesPush && !entry.email.weekly))
 }

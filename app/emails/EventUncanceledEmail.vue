@@ -6,7 +6,7 @@ import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/
 
 const { firstName, adminName } = defineProps<{
   firstName?: string
-  adminName?: string
+  adminName: string
   eventType: EventType
   eventName: string
   eventDate?: string
@@ -17,7 +17,7 @@ const { firstName, adminName } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat die Absage zurückgenommen.`
+const intro = `${emailGreeting(firstName)} ${adminName} hat die Absage zurückgenommen.`
 </script>
 
 <template>

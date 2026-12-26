@@ -4,14 +4,14 @@ import { COLOR, FONT } from './components/styles'
 
 const { actorName, actorFirstName, threadTitle, isReply } = defineProps<{
   actorName: string
-  actorFirstName?: string
+  actorFirstName: string
   threadTitle: string
   commentBodyHtml: string
   threadLink: string
   isReply?: boolean
 }>()
 
-const title = isReply ? `${actorFirstName ?? actorName} hat dir geantwortet` : 'Neuer Kommentar'
+const title = isReply ? `${actorFirstName} hat dir geantwortet` : 'Neuer Kommentar'
 const intro = isReply
   ? `Es geht um deinen Kommentar in „${threadTitle}“.`
   : `${actorName} hat in „${threadTitle}“ geschrieben.`

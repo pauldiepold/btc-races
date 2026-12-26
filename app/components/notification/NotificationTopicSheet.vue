@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NotificationChannel } from '~~/shared/types/notifications'
-import type { NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
+import { channelDescriptions, type NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
 
 /** Erklärt ein Thema und schaltet seine Kanäle. Änderungen gelten sofort. */
 const { topic, hasPushDevice } = defineProps<{
@@ -16,23 +16,23 @@ const emit = defineEmits<{ change: [channel: NotificationChannel, enabled: boole
 const open = defineModel<boolean>('open', { default: false })
 
 const { isStateKnown, isPushOn } = usePushNotifications()
-const pushDescription = computed(() => {
-  if (!hasPushDevice) return 'Du hast noch kein Gerät mit Push verbunden'
-  return isStateKnown.value && !isPushOn.value ? 'Auf diesem Gerät ist Push aus' : undefined
-})
+const descriptions = computed(() => channelDescriptions(topic, {
+  hasPushDevice,
+  thisDevice: isStateKnown.value ? isPushOn.value : undefined,
+}))
 
 const channels = computed(() => [
   {
     key: 'push' as const,
     label: 'Push',
     icon: 'i-ph-bell',
-    description: pushDescription.value,
+    description: descriptions.value.push,
   },
   {
     key: 'email' as const,
     label: 'E-Mail',
     icon: 'i-ph-envelope-simple',
-    description: topic.email.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+    description: descriptions.value.email,
   },
 ])
 </script>

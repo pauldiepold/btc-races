@@ -4,6 +4,7 @@ import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload 
 export const athleteChangedAfterLadv = defineNotificationType({
   type: 'athlete_changed_after_ladv',
   actor: 'required',
+  missingActor: 'member',
   meta: {
     coachOnly: true,
   },
@@ -18,7 +19,7 @@ export const athleteChangedAfterLadv = defineNotificationType({
     subject: p => `Wunschstand geändert: ${p.eventName}`,
     props: (p, { actor }) => ({
       ...emailEventProps(p),
-      actorName: actor?.name ?? 'Ein Mitglied',
+      actorName: actor.name,
       wishDisciplines: p.wishDisciplines,
       ladvDisciplines: p.ladvDisciplines,
     }),

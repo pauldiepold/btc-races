@@ -18,8 +18,8 @@ import { reminderEvent } from './reminder-event'
 import { threadAnnouncement } from './thread-announcement'
 import { threadNewComment } from './thread-new-comment'
 
-export type { ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta, PushNotificationPayload } from './_define'
-export { defineNotificationType } from './_define'
+export type { ActorNames, ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta, PushNotificationPayload } from './_define'
+export { actorNames, defineNotificationType } from './_define'
 
 /**
  * Per-Typ-Registry. Jeder Eintrag enthält alle Informationen, um eine Notification dieses Typs

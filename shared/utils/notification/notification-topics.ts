@@ -166,6 +166,20 @@ export function activeChannelsLabel(states: NotificationChannelStates, hasPushDe
     .join(', ') || 'Aus'
 }
 
+/** Was unter den Schaltern eines Themas steht, wenn ihr Stand allein nicht reicht. */
+export function channelDescriptions({ email }: NotificationChannelStates, { hasPushDevice, thisDevice }: {
+  hasPushDevice: boolean
+  /** Push ist auf diesem Gerät an. `undefined`, solange der Browser nicht geantwortet hat. */
+  thisDevice: boolean | undefined
+}): Partial<Record<NotificationChannel, string>> {
+  return {
+    push: !hasPushDevice
+      ? 'Du hast noch kein Gerät mit Push verbunden'
+      : thisDevice === false ? 'Auf diesem Gerät ist Push aus' : undefined,
+    email: email.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+  }
+}
+
 /** Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam. */
 export function emailsMovedToPush(before: NotificationPreferencesResponse, after: NotificationPreferencesResponse): boolean {
   return !before.hasPushDevice && after.hasPushDevice && after.preferences.some(({ type, push, email }) =>

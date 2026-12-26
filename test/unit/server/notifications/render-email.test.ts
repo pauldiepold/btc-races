@@ -146,6 +146,51 @@ describe('email of every notification type', () => {
   })
 })
 
+describe('messages whose triggering person no longer exists', () => {
+  async function pushFor(type: NotificationType, payload: Record<string, unknown>) {
+    await sendDelivery({ type, channel: 'push', recipient, actor: undefined, payload })
+    const push = sendPush.mock.lastCall![1]
+    return { title: push.title, body: push.body }
+  }
+
+  it.each(NOTIFICATION_TYPES)('%s: is sent by email and push', async (type) => {
+    const { payload } = EXAMPLES[type]
+    const { subject, html, text } = await emailFor({ type, payload, actor: undefined })
+    const { title, body } = await pushFor(type, payload)
+    for (const content of [subject, html, text, title, body]) {
+      expect(content).not.toMatch(/undefined|\bnull\b|Lena|von Ein /)
+    }
+  })
+
+  it.each([
+    ['admin_registered_member', 'Ein Coach hat dich angemeldet.', 'Ein Coach hat dich für Sportfest (1.–3. Feb. 2027) angemeldet.'],
+    ['admin_changed_member_registration', 'Ein Coach hat deine Anmeldung geändert.', 'Ein Coach hat deine Anmeldung für Sportfest (1.–3. Feb. 2027) geändert.'],
+    ['ladv_registered', 'Ein Coach hat dich gemeldet.', 'Ein Coach hat dich für Sportfest (1.–3. Feb. 2027) gemeldet.'],
+    ['ladv_canceled', 'Ein Coach hat deine Meldung zurückgezogen.', 'Ein Coach hat deine Meldung für Sportfest (1.–3. Feb. 2027) zurückgezogen.'],
+    ['athlete_changed_after_ladv', 'Ein Mitglied hat die Disziplinen', 'Ein Mitglied hat seinen Wunschstand für Sportfest (1.–3. Feb. 2027) geändert.'],
+    ['athlete_canceled_after_ladv', 'Ein Mitglied hat sich abgemeldet', 'Ein Mitglied hat die Anmeldung für Sportfest (1.–3. Feb. 2027) storniert.'],
+    ['event_uncanceled', 'Ein Coach hat die Absage zurückgenommen.', 'Sportfest (1.–3. Feb. 2027) findet doch statt.'],
+    ['new_event', 'Ein Coach hat einen Wettkampf eingestellt.', 'Sportfest (1.–3. Feb. 2027) wurde veröffentlicht.'],
+    ['thread_announcement', 'Ankündigung von einem Mitglied', 'Ein Mitglied hat eine neue Ankündigung veröffentlicht.'],
+  ] as const)('%s: names a neutral person instead', async (type, email, push) => {
+    const { payload } = EXAMPLES[type]
+    expect((await emailFor({ type, payload, actor: undefined })).text).toContain(email)
+    expect((await pushFor(type, payload)).body).toBe(push)
+  })
+
+  it('name a neutral person in subjects and push titles, too', async () => {
+    const reply = EXAMPLES.thread_new_comment.payload
+    const comment = { ...reply, isReply: undefined }
+    const subject = async (type: NotificationType, payload: Record<string, unknown>) => (await emailFor({ type, payload, actor: undefined })).subject
+
+    expect(await subject('thread_announcement', EXAMPLES.thread_announcement.payload)).toBe('Ankündigung von einem Mitglied: Neue Halle')
+    expect(await subject('thread_new_comment', comment)).toBe('Neuer Kommentar von einem Mitglied: Neue Halle')
+    expect(await subject('thread_new_comment', reply)).toBe('Ein Mitglied hat dir geantwortet: Neue Halle')
+    expect((await pushFor('thread_new_comment', comment)).title).toBe('Ein Mitglied in „Neue Halle"')
+    expect((await pushFor('thread_new_comment', reply)).title).toBe('Ein Mitglied hat dir geantwortet: Neue Halle')
+  })
+})
+
 describe('jobs stored by older versions', () => {
   const oldEvent = { eventName: 'Sportfest', eventLink: 'http://test.local/abc' }
 
@@ -179,10 +224,5 @@ describe('jobs stored by older versions', () => {
     const { text } = await emailFor({ type: 'reminder_deadline_admin', payload: { ...oldEvent, registrationDeadline: '20.01.2027', participants: [{ name: 'Kim B.', disciplines: ['100 m'] }] } })
     expect(text).toContain('die Meldefrist endet am 20.01.2027.')
     expect(text).not.toContain('niemand angemeldet')
-  })
-
-  it('are sent when the person who triggered them no longer exists', async () => {
-    expect((await emailFor({ type: 'ladv_canceled', payload: oldEvent, actor: undefined })).text).toContain('Ein Coach hat deine Meldung zurückgezogen.')
-    expect((await emailFor({ type: 'athlete_canceled_after_ladv', payload: oldEvent, actor: undefined })).text).toContain('Ein Mitglied hat sich abgemeldet')
   })
 })

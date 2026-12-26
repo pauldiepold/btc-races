@@ -5,6 +5,7 @@ import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 export const eventUncanceled = defineNotificationType({
   type: 'event_uncanceled',
   actor: 'required',
+  missingActor: 'coach',
   meta: {
     coachOnly: false,
   },
@@ -16,7 +17,7 @@ export const eventUncanceled = defineNotificationType({
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
-      adminName: actor?.name,
+      adminName: actor.name,
       eventType: p.eventType,
     }),
   },

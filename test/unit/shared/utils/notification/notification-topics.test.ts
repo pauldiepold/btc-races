@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getNotificationDefinition, NOTIFICATION_TYPES } from '~~/server/notifications/registry'
 import type { NotificationPreferenceEntry, NotificationType } from '~~/shared/types/notifications'
-import { activeChannelsLabel, emailsMovedToPush, NOTIFICATION_TOPIC_GROUPS, notificationTopicStates, withTopicChannel, withUnsavedSwitches } from '~~/shared/utils/notification/notification-topics'
+import { activeChannelsLabel, channelDescriptions, emailsMovedToPush, NOTIFICATION_TOPIC_GROUPS, notificationTopicStates, withTopicChannel, withUnsavedSwitches } from '~~/shared/utils/notification/notification-topics'
 
 const topics = NOTIFICATION_TOPIC_GROUPS.flatMap(group => group.topics)
 
@@ -129,6 +129,32 @@ describe('activeChannelsLabel', () => {
     [true, false, false, 'Aus'],
   ])('push %s, email %s, device %s: %s', (push, email, hasPushDevice, label) => {
     expect(activeChannelsLabel(entry('new_event', push, email), hasPushDevice)).toBe(label)
+  })
+})
+
+describe('channelDescriptions', () => {
+  const push = (hasPushDevice: boolean, thisDevice: boolean | undefined) =>
+    channelDescriptions(entry('reminder_event', true, false), { hasPushDevice, thisDevice }).push
+
+  it('says that push needs a device first', () => {
+    expect(push(false, undefined)).toBe('Du hast noch kein Gerät mit Push verbunden')
+    expect(push(false, false)).toBe('Du hast noch kein Gerät mit Push verbunden')
+  })
+
+  it('says that push reaches another device, but not this one', () => {
+    expect(push(true, false)).toBe('Auf diesem Gerät ist Push aus')
+  })
+
+  it('says nothing about push when it arrives here or the browser has not answered yet', () => {
+    expect(push(true, true)).toBeUndefined()
+    expect(push(true, undefined)).toBeUndefined()
+  })
+
+  it('explains email only while it replaces push', () => {
+    const email = (...states: Parameters<typeof entry>) => channelDescriptions(entry(...states), { hasPushDevice: false, thisDevice: false }).email
+    expect(email('reminder_event', true, true, 'replacesPush')).toBe('An, solange du kein Gerät mit Push verbunden hast')
+    expect(email('reminder_event', true, true)).toBeUndefined()
+    expect(email('reminder_event', true, false)).toBeUndefined()
   })
 })
 

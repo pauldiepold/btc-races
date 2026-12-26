@@ -4,6 +4,7 @@ import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload 
 export const ladvCanceled = defineNotificationType({
   type: 'ladv_canceled',
   actor: 'required',
+  missingActor: 'coach',
   meta: {
     coachOnly: false,
   },
@@ -17,7 +18,7 @@ export const ladvCanceled = defineNotificationType({
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
-      adminName: actor?.name,
+      adminName: actor.name,
       disciplines: p.disciplines,
     }),
   },

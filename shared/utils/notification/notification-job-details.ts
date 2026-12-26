@@ -11,18 +11,23 @@ export const SKIP_REASONS = {
   retiredType: 'retired notification type',
 } as const
 
+const SKIP_REASON_LABELS: Readonly<Record<string, string>> = {
+  [SKIP_REASONS.inactive]: 'weil inaktiv',
+  [SKIP_REASONS.noPushDevice]: 'weil kein Gerät mehr erreichbar war',
+  [SKIP_REASONS.retiredType]: 'weil es diese Nachricht nicht mehr gibt',
+}
+
 const STATUS_LABELS: Readonly<Record<NotificationDeliveryStatus, string>> = {
   pending: 'wartet',
   sent: 'verschickt',
   failed: 'fehlgeschlagen',
-  skipped: 'übersprungen, weil inaktiv',
+  skipped: 'übersprungen',
 }
 
 /** „verschickt“, „übersprungen, weil inaktiv“ */
 export function deliveryStatusLabel({ status, error }: Pick<NotificationDeliveryItem, 'status' | 'error'>): string {
-  if (status === 'skipped' && error === SKIP_REASONS.noPushDevice) return 'übersprungen, weil kein Gerät mehr erreichbar war'
-  if (status === 'skipped' && error === SKIP_REASONS.retiredType) return 'übersprungen, weil es diese Nachricht nicht mehr gibt'
-  return STATUS_LABELS[status]
+  const reason = status === 'skipped' && error && SKIP_REASON_LABELS[error]
+  return reason ? `${STATUS_LABELS[status]}, ${reason}` : STATUS_LABELS[status]
 }
 
 export interface ChannelResult {

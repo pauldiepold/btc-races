@@ -4,6 +4,7 @@ import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-pay
 export const adminChangedMemberRegistration = defineNotificationType({
   type: 'admin_changed_member_registration',
   actor: 'required',
+  missingActor: 'coach',
   meta: {
     coachOnly: false,
   },
@@ -15,7 +16,7 @@ export const adminChangedMemberRegistration = defineNotificationType({
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
-      adminName: actor?.name,
+      adminName: actor.name,
     }),
   },
   push: (p, ctx) => ({

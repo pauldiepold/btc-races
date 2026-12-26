@@ -8,7 +8,7 @@ import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
 const { firstName, adminName } = defineProps<{
   firstName?: string
-  adminName?: string
+  adminName: string
   disciplines?: DisciplineItem[]
   registrationDeadline?: string
   eventName: string
@@ -20,7 +20,7 @@ const { firstName, adminName } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat dich angemeldet.`
+const intro = `${emailGreeting(firstName)} ${adminName} hat dich angemeldet.`
 </script>
 
 <template>

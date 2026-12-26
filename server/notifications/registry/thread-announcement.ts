@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { defineNotificationType } from './_define'
+import { actorAfterVon, defineNotificationType } from './_define'
 
 export const threadAnnouncement = defineNotificationType({
   type: 'thread_announcement',
   actor: 'required',
+  missingActor: 'member',
   meta: {
     coachOnly: false,
   },
@@ -16,9 +17,9 @@ export const threadAnnouncement = defineNotificationType({
   }),
   email: {
     component: 'ThreadAnnouncementEmail',
-    subject: (p, ctx) => `Ankündigung von ${ctx.actor.name}: ${p.threadTitle}`,
+    subject: (p, ctx) => `Ankündigung ${actorAfterVon(ctx.actor)}: ${p.threadTitle}`,
     props: (p, { actor }) => ({
-      actorName: actor?.name ?? 'Ein Mitglied',
+      byline: `Ankündigung ${actorAfterVon(actor)}`,
       threadTitle: p.threadTitle,
       bodyHtml: p.bodyHtml,
       threadLink: p.threadLink,

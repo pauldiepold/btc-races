@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { defineNotificationType } from './_define'
+import { actorAfterVon, defineNotificationType } from './_define'
 
 export const threadNewComment = defineNotificationType({
   type: 'thread_new_comment',
   actor: 'required',
+  missingActor: 'member',
   meta: {
     coachOnly: false,
   },
@@ -19,10 +20,10 @@ export const threadNewComment = defineNotificationType({
   }),
   email: {
     component: 'ThreadNewCommentEmail',
-    subject: (p, ctx) => p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `Neuer Kommentar von ${ctx.actor.name}: ${p.threadTitle}`,
+    subject: (p, ctx) => p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `Neuer Kommentar ${actorAfterVon(ctx.actor)}: ${p.threadTitle}`,
     props: (p, { actor }) => ({
-      actorName: actor?.name ?? 'Ein Mitglied',
-      actorFirstName: actor?.firstName,
+      actorName: actor.name,
+      actorFirstName: actor.firstName,
       threadTitle: p.threadTitle,
       commentBodyHtml: p.commentBodyHtml,
       threadLink: p.threadLink,

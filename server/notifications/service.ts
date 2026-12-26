@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import * as schema from '~~/server/db/schema'
 import { emailService } from '~~/server/email/service'
 import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
-import { getNotificationDefinition } from './registry'
+import { actorNames, getNotificationDefinition } from './registry'
 import type { AnyNotificationDefinition, NotificationActor, notificationRegistry } from './registry'
 import { pushService } from './push'
 import type { NotificationRecipient } from './recipients'
@@ -104,14 +104,17 @@ export interface OutgoingDelivery {
   recipient: NotificationRecipient
   /** Wie im Auftrag gespeichert, also womöglich in einer älteren Form. Erst das Schema der Art ergänzt sie. */
   payload: Record<string, unknown>
+  /** Fehlt auch bei `actor: 'required'`, wenn es die Person nicht mehr gibt. */
   actor: NotificationActor | undefined
 }
 
-async function sendEmailDelivery({ type, recipient, payload: stored, actor }: OutgoingDelivery): Promise<void> {
+async function sendEmailDelivery({ type, recipient, payload: stored, actor: triggeredBy }: OutgoingDelivery): Promise<void> {
   if (!recipient.email) throw new Error('No email address')
 
-  const { payload: schema, email }: AnyNotificationDefinition = getNotificationDefinition(type)
-  const payload = schema.parse(stored)
+  const definition: AnyNotificationDefinition = getNotificationDefinition(type)
+  const { email } = definition
+  const payload = definition.payload.parse(stored)
+  const actor = actorNames(definition, triggeredBy)
   const subject = email.subject(payload, { actor })
   const props = email.props(payload, { recipient, actor })
 
@@ -128,7 +131,7 @@ async function sendEmailDelivery({ type, recipient, payload: stored, actor }: Ou
 
 async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery, db?: NotifyDb): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor }), db)
+  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor: actorNames(definition, actor) }), db)
 }
 
 /**

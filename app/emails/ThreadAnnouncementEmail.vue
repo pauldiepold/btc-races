@@ -2,14 +2,13 @@
 import EmailLayout from './components/EmailLayout.vue'
 import { COLOR, FONT } from './components/styles'
 
-const { actorName } = defineProps<{
-  actorName: string
+defineProps<{
+  /** „Ankündigung von Lena C.“ */
+  byline: string
   threadTitle: string
   bodyHtml: string
   threadLink: string
 }>()
-
-const intro = `Ankündigung von ${actorName}`
 
 const body = { color: COLOR.text, fontFamily: FONT, fontSize: '16px', lineHeight: '24px', wordBreak: 'break-word' as const }
 </script>
@@ -18,7 +17,7 @@ const body = { color: COLOR.text, fontFamily: FONT, fontSize: '16px', lineHeight
   <EmailLayout
     image="ankuendigung"
     :title="threadTitle"
-    :intro="intro"
+    :intro="byline"
     button-text="Ankündigung öffnen"
     :button-href="threadLink"
     footnote="Ankündigungen des Vereins bekommen alle Mitglieder."

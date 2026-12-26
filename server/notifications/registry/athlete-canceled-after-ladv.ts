@@ -4,6 +4,7 @@ import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload 
 export const athleteCanceledAfterLadv = defineNotificationType({
   type: 'athlete_canceled_after_ladv',
   actor: 'required',
+  missingActor: 'member',
   meta: {
     coachOnly: true,
   },
@@ -16,7 +17,7 @@ export const athleteCanceledAfterLadv = defineNotificationType({
     subject: p => `Stornierung nach LADV-Meldung: ${p.eventName}`,
     props: (p, { actor }) => ({
       ...emailEventProps(p),
-      actorName: actor?.name ?? 'Ein Mitglied',
+      actorName: actor.name,
       disciplines: p.disciplines,
     }),
   },

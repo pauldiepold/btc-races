@@ -6,29 +6,47 @@ import type { EmailTemplateName, EmailTemplateProps } from './_email-templates'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyZodType = z.ZodType<any>
 
-/**
- * Public-Sicht des Actors für Subject-/Push-/Template-Builder.
- * Wird beim Send aus `notificationJobs.actorUserId` aufgelöst.
- */
-export interface NotificationActor {
-  userId: number
+/** Wie Betreff, Push und Vorlage die auslösende Person nennen. */
+export interface ActorNames {
   name: string
   firstName: string
+  /** Nur beim Ersatz: Form nach „von“, siehe `actorAfterVon`. */
+  nameAfterVon?: string
+}
+
+/** Wird beim Senden aus `notificationJobs.actorUserId` aufgelöst. */
+export interface NotificationActor extends ActorNames {
+  userId: number
+}
+
+/** Ersatz für eine auslösende Person, die inzwischen gelöscht ist. */
+const MISSING_ACTORS = {
+  coach: { name: 'Ein Coach', firstName: 'Ein Coach', nameAfterVon: 'einem Coach' },
+  member: { name: 'Ein Mitglied', firstName: 'Ein Mitglied', nameAfterVon: 'einem Mitglied' },
+} as const satisfies Record<string, ActorNames>
+
+export type MissingActor = keyof typeof MISSING_ACTORS
+
+/** „von Lena C.“, „von einem Mitglied“ */
+export function actorAfterVon({ name, nameAfterVon }: ActorNames): string {
+  return `von ${nameAfterVon ?? name}`
 }
 
 export type ActorRequirement = 'required' | 'optional' | 'none'
 
 export type NotificationContext<A extends ActorRequirement>
-  = A extends 'required' ? { actor: NotificationActor }
-    : A extends 'optional' ? { actor?: NotificationActor }
+  = A extends 'required' ? { actor: ActorNames }
+    : A extends 'optional' ? { actor?: ActorNames }
       : { actor?: undefined }
 
 /** Woraus eine Art neben dem Payload die Eingabe ihrer E-Mail-Vorlage bildet. */
-export interface EmailContext {
+export type EmailContext<A extends ActorRequirement> = NotificationContext<A> & {
   recipient: Pick<NotificationRecipient, 'firstName' | 'disciplines'>
-  /** Fehlt auch bei `actor: 'required'`, wenn es die Person nicht mehr gibt. */
-  actor: NotificationActor | undefined
 }
+
+/** Bei `actor: 'required'` Pflicht: wen die Nachricht nennt, wenn es die Person nicht mehr gibt. */
+type MissingActorOf<A extends ActorRequirement>
+  = A extends 'required' ? { missingActor: MissingActor } : { missingActor?: undefined }
 
 /** Namen und Erklärungen stehen bei den Themen (`shared/utils/notification/notification-topics.ts`). */
 export interface NotificationMeta {
@@ -56,7 +74,7 @@ export interface NotificationDefinition<
   email: {
     component: TTemplate
     subject: (payload: TPayload, ctx: NotificationContext<TActor>) => string
-    props: (payload: TPayload, ctx: EmailContext) => EmailTemplateProps<TTemplate>
+    props: (payload: TPayload, ctx: EmailContext<TActor>) => EmailTemplateProps<TTemplate>
   }
   push: (payload: TPayload, ctx: NotificationContext<TActor>) => PushNotificationPayload
 }
@@ -66,7 +84,7 @@ export function defineNotificationType<
   TPayload,
   TActor extends ActorRequirement,
   TTemplate extends EmailTemplateName,
->(def: NotificationDefinition<TType, TPayload, TActor, TTemplate>): NotificationDefinition<TType, TPayload, TActor, TTemplate> {
+>(def: NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor>): NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor> {
   return def
 }
 
@@ -77,6 +95,7 @@ export function defineNotificationType<
 export interface AnyNotificationDefinition {
   type: NotificationType
   actor: ActorRequirement
+  missingActor?: MissingActor
   meta: NotificationMeta
   level: NotificationLevel
   payload: AnyZodType
@@ -85,8 +104,17 @@ export interface AnyNotificationDefinition {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     subject: (payload: any, ctx: any) => string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    props: (payload: any, ctx: EmailContext) => object
+    props: (payload: any, ctx: any) => object
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   push: (payload: any, ctx: any) => PushNotificationPayload
+}
+
+/**
+ * Wen eine Nachricht als auslösende Person nennt. Wird ein Mitglied gelöscht, bleibt sein Auftrag
+ * ohne Aktor zurück (`onDelete: 'set null'`). Einzige Stelle für den Ersatz: Betreff, Push und
+ * Vorlage bekommen bei `actor: 'required'` immer einen Namen.
+ */
+export function actorNames({ missingActor }: Pick<AnyNotificationDefinition, 'missingActor'>, actor: NotificationActor | undefined): ActorNames | undefined {
+  return actor ?? (missingActor && MISSING_ACTORS[missingActor])
 }

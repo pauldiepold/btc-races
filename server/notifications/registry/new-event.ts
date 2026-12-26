@@ -5,6 +5,7 @@ import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 export const newEvent = defineNotificationType({
   type: 'new_event',
   actor: 'required',
+  missingActor: 'coach',
   meta: {
     coachOnly: false,
   },
@@ -16,7 +17,7 @@ export const newEvent = defineNotificationType({
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
-      adminName: actor?.name,
+      adminName: actor.name,
       eventType: p.eventType,
       registrationDeadline: p.registrationDeadline,
     }),

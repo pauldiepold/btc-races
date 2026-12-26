@@ -7,7 +7,7 @@ import { getNewEventLabel, type EventType } from '~~/shared/utils/registration/r
 
 const { firstName, adminName, eventType } = defineProps<{
   firstName?: string
-  adminName?: string
+  adminName: string
   eventType: EventType
   registrationDeadline?: string
   eventName: string
@@ -19,7 +19,7 @@ const { firstName, adminName, eventType } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat ${eventTypeObject(eventType, 'indefinite')} eingestellt. Bist du dabei?`
+const intro = `${emailGreeting(firstName)} ${adminName} hat ${eventTypeObject(eventType, 'indefinite')} eingestellt. Bist du dabei?`
 </script>
 
 <template>

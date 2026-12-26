@@ -81,6 +81,12 @@ describe('deliveryStatusLabel', () => {
   it('says why a delivery was skipped', () => {
     expect(deliveryStatusLabel({ status: 'skipped', error: 'inactive member' })).toBe('übersprungen, weil inaktiv')
     expect(deliveryStatusLabel({ status: 'skipped', error: 'no push device left' })).toBe('übersprungen, weil kein Gerät mehr erreichbar war')
+    expect(deliveryStatusLabel({ status: 'skipped', error: 'retired notification type' })).toBe('übersprungen, weil es diese Nachricht nicht mehr gibt')
+  })
+
+  it('does not guess a reason it does not know', () => {
+    expect(deliveryStatusLabel({ status: 'skipped', error: null })).toBe('übersprungen')
+    expect(deliveryStatusLabel({ status: 'skipped', error: 'some new reason' })).toBe('übersprungen')
   })
 
   it('names the other states', () => {

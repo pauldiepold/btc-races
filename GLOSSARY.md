@@ -151,7 +151,7 @@ _Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
 - **Delete** — Domain-seitig nur Admin (`canDeleteEvent`); dass nur Superuser löschen, enforced der HTTP-Layer (Recht `events.delete`).
 - **Priority setzen** — nur Coaches und Superuser, nicht der Vorstand, und nur bei Event-Typen mit `hasCompetitionMetadata`. Regel: `canSetPriority(actor, eventType)`.
 
-**System-Aktor in Notifications:** Wird die Notification durch einen System-Pfad ausgelöst, ist `actorUserId === null` im Notification-Job. Die Konvention gilt für Notification-Typen mit `actor: 'optional'` (heute: `event_changed`, `event_canceled`). Email-Templates müssen den null-Fall explizit behandeln (z. B. *„Laut LADV wurde X abgesagt."*) — kein generischer Admin-Fallback. `event_uncanceled` ist hingegen `actor: 'required'` — kein System-Pfad kann uncancel auslösen. Reminder-Notifications (`actor: 'none'`) sind eine andere Kategorie: für sie existiert das Aktor-Konzept überhaupt nicht.
+**System-Aktor in Notifications:** Wird die Notification durch einen System-Pfad ausgelöst, ist `actorUserId === null` im Notification-Job. Die Konvention gilt für Notification-Typen mit `actor: 'optional'` und einem System-Pfad: `event_changed` und `event_canceled`. Email-Templates müssen den null-Fall explizit behandeln (z. B. *„Laut LADV wurde X abgesagt."*) — kein generischer Admin-Fallback. `event_uncanceled` ist hingegen `actor: 'required'` — kein System-Pfad kann uncancel auslösen. `urgent_ladv_todo` ist `optional`, weil die Person schon im Payload steht, auch wenn ihr Konto gelöscht ist. Reminder-Notifications (`actor: 'none'`) sind eine andere Kategorie: für sie existiert das Aktor-Konzept überhaupt nicht.
 
 ## Aktor (Anmeldung)
 
@@ -183,7 +183,7 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus. Meldet sich ein Mit
 
 Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Ändert sich beides, nennt die eine Mitteilung beides, etwa „abgemeldet und LADV-Meldung zurückgezogen“. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
 
-Jede dieser Mitteilungen sagt, wer was getan hat (`coachAction`). Aufträge von vor #512 kennen das nicht, dort steht nur „Anmeldung geändert“.
+Jede Mitteilung an das Mitglied sagt, welcher Coach was getan hat (`coachAction`).
 
 Liegt im Anmelde-Modul, nicht in den Handlern.
 

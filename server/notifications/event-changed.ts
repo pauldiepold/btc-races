@@ -15,10 +15,10 @@ function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
   const location = changes.get('location')
   return [
     ...(changes.has('date') || changes.has('endDate')
-      ? [{ field: 'date' as const, label: 'Datum', before: eventDateFields(before).eventDate ?? null, after: eventDateFields(after).eventDate ?? null }]
+      ? [{ field: 'date' as const, before: eventDateFields(before).eventDate ?? null, after: eventDateFields(after).eventDate ?? null }]
       : []),
-    ...(startTime ? [{ ...startTime, field: 'startTime' as const, label: 'Uhrzeit' }] : []),
-    ...(location ? [{ ...location, field: 'location' as const, label: 'Ort' }] : []),
+    ...(startTime ? [{ ...startTime, field: 'startTime' as const }] : []),
+    ...(location ? [{ ...location, field: 'location' as const }] : []),
   ]
 }
 

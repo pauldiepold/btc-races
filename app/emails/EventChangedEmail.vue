@@ -3,7 +3,7 @@ import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
 import { emailGreeting, eventChangedText } from '~~/shared/utils/notification/email-texts'
-import { eventChangesTitle, eventChangeValue, type EventChange } from '~~/shared/utils/notification/event-changes'
+import { eventChangesTitle, eventChangeValue, eventFieldLabel, type EventChange } from '~~/shared/utils/notification/event-changes'
 import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 import { COLOR } from './components/styles'
 
@@ -11,7 +11,7 @@ const { firstName, adminName, eventType, changes } = defineProps<{
   firstName?: string
   adminName?: string
   eventType: EventType
-  changes: (EventChange & { label: string })[]
+  changes: EventChange[]
   eventName: string
   eventDate?: string
   eventStart?: string
@@ -21,12 +21,12 @@ const { firstName, adminName, eventType, changes } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${eventChangedText(eventType, adminName, changes.map(({ field }) => field))}`
+const intro = `${emailGreeting(firstName)} ${eventChangedText(eventType, adminName, changes)}`
 
 const title = eventChangesTitle(changes) ?? `${getEventTypeLabel(eventType)} geändert`
-const rows = changes.map(({ field, label, before, after }) => ({
+const rows = changes.map(({ field, before, after }) => ({
   field,
-  label,
+  label: eventFieldLabel(field),
   before: eventChangeValue(field, before) ?? '—',
   after: eventChangeValue(field, after) ?? '—',
 }))

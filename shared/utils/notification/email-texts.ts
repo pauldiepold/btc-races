@@ -1,5 +1,6 @@
 import { eventTypeCapabilities } from '../event/event-types/capabilities'
 import type { EventType } from '../registration/registration'
+import { changedFieldsText, type EventChange } from './event-changes'
 
 /** „Hallo Mara,“ zu Beginn des ersten Satzes, ohne Namen „Hallo,“. */
 export function emailGreeting(firstName: string | undefined): string {
@@ -34,18 +35,10 @@ export function eventCanceledText(type: EventType, personName: string | undefine
 }
 
 /** Wer was am Event geändert hat, ohne Person wie bei der Absage. */
-export function eventChangedText(type: EventType, personName: string | undefined, fields: (keyof typeof CHANGED_FIELDS)[]): string {
-  if (personName) return `${personName} hat ${changedFieldsText(fields)} geändert.`
+export function eventChangedText(type: EventType, personName: string | undefined, changes: readonly EventChange[]): string {
+  if (personName) return `${personName} hat ${changedFieldsText(changes)} geändert.`
   return isFromLadv(type) ? 'laut LADV gibt es Änderungen.' : `${lowerFirst(eventTypeSubject(type))} wurde geändert.`
 }
 
 const isFromLadv = (type: EventType) => eventTypeCapabilities[type].source === 'ladv'
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
-
-const CHANGED_FIELDS = { date: 'das Datum', startTime: 'die Uhrzeit', location: 'den Ort' }
-
-/** „die Uhrzeit und den Ort“ */
-export function changedFieldsText(fields: (keyof typeof CHANGED_FIELDS)[]): string {
-  const names = fields.map(field => CHANGED_FIELDS[field])
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0] ?? 'das Event'
-}

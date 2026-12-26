@@ -9,10 +9,15 @@ export interface EventChange {
   after: string | null
 }
 
-const FIELDS: Record<EventChangedField, { label: string, changed: string }> = {
-  date: { label: 'Datum', changed: 'Neues Datum' },
-  startTime: { label: 'Uhrzeit', changed: 'Neue Uhrzeit' },
-  location: { label: 'Ort', changed: 'Neuer Ort' },
+const FIELDS: Record<EventChangedField, { label: string, changed: string, object: string }> = {
+  date: { label: 'Datum', changed: 'Neues Datum', object: 'das Datum' },
+  startTime: { label: 'Uhrzeit', changed: 'Neue Uhrzeit', object: 'die Uhrzeit' },
+  location: { label: 'Ort', changed: 'Neuer Ort', object: 'den Ort' },
+}
+
+/** „Datum“, „Uhrzeit“, „Ort“ */
+export function eventFieldLabel(field: EventChangedField): string {
+  return FIELDS[field].label
 }
 
 /** Wert zum Anzeigen, `null` ohne Angabe. */
@@ -30,7 +35,16 @@ export function eventChangesTitle(changes: readonly EventChange[]): string | nul
   const [first, ...others] = namedChanges(changes).map(({ field, after }) => after ? FIELDS[field].changed : `${FIELDS[field].label} entfällt`)
   if (!first) return null
   const names = [first, ...others.map(name => name.replace(/^Neu/, 'neu'))]
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : first
+  return joinWithAnd(names)
+}
+
+/** Was geändert wurde, als Objekt eines Satzes: „die Uhrzeit und den Ort“ */
+export function changedFieldsText(changes: readonly Pick<EventChange, 'field'>[]): string {
+  return changes.length ? joinWithAnd(changes.map(({ field }) => FIELDS[field].object)) : 'das Event'
+}
+
+function joinWithAnd(names: readonly string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names.join()
 }
 
 /** Anfang des Betreffs: wie die Überschrift, bei einer einzigen neuen Angabe mit ihr: „Neue Uhrzeit 18:30“. */

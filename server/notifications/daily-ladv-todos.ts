@@ -8,6 +8,7 @@ import { formatEventDay } from '~~/shared/utils/event/events'
 import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
 import { ladvTodoLines } from '~~/shared/utils/ladv/ladv-todos'
 import { personName } from '~~/shared/utils/member/person-name'
+import { countLadvTodos } from '~~/shared/utils/notification/daily-ladv-todos'
 import { atNoon, dayMonthLabel } from '~~/shared/utils/calendar-day'
 import { eventDateFields } from './payload-helpers'
 import { recipients } from './recipients'
@@ -53,17 +54,15 @@ export async function sendDailyLadvTodos(
       nextDeadline: dayMonthLabel(atNoon(near[0]!.event.registrationDeadline!)),
       near: near.map(toPayload),
       expired: expired.map(toPayload),
-      laterCount: countTodos(events) - countTodos(near) - countTodos(expired),
+      laterCount: countLadvTodos(events) - countLadvTodos(near) - countLadvTodos(expired),
       ladvTodosLink: `${siteUrl}/admin/ladv-todos`,
     },
     onceKey: berlinDay(now),
   }, db)
-  return { jobId, todos: countTodos(near) }
+  return { jobId, todos: countLadvTodos(near) }
 }
 
 type EventWithTodos = Awaited<ReturnType<typeof loadEventsWithTodos>>[number]
-
-const countTodos = (events: readonly EventWithTodos[]) => events.reduce((count, { people }) => count + people.length, 0)
 
 /** Weder abgesagte noch vergangene Events mit ihren LADV-Todos, nächster Meldeschluss zuerst. */
 async function loadEventsWithTodos(db: NotifyDb, now: Date) {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
+import { COACH_ACTIONS, coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
 import { disciplinesPayload, emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
@@ -13,7 +13,7 @@ export const ladvCanceled = defineNotificationType({
   level: 'personal',
   payload: eventPayload.extend({
     /** Hat der Coach in einem Zug auch abgemeldet? Fehlt in Aufträgen von vor #512. */
-    coachAction: z.enum(['withdrawn', 'canceled_and_withdrawn']).default('withdrawn'),
+    coachAction: z.enum(COACH_ACTIONS.ladv_canceled).default('withdrawn'),
     disciplines: disciplinesPayload.optional(),
   }),
   email: {

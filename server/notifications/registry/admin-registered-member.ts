@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
+import { COACH_ACTIONS, coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
 import { disciplinesPayload, emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
@@ -13,7 +13,7 @@ export const adminRegisteredMember = defineNotificationType({
   level: 'personal',
   payload: eventPayload.extend({
     /** Fehlt in Aufträgen von vor #512. */
-    coachAction: z.enum(['registered', 'maybe', 'no']).default('registered'),
+    coachAction: z.enum(COACH_ACTIONS.admin_registered_member).default('registered'),
     disciplines: disciplinesPayload.optional(),
   }),
   email: {

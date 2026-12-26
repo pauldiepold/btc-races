@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { URGENT_LADV_ACTIONS, urgentLadvTodoHeadline, urgentLadvTodoPushBody } from '~~/shared/utils/notification/urgent-ladv-todo'
 import { defineNotificationType } from './_define'
-import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload, ladvPersonPayload } from './_event-payload'
 
 export const urgentLadvTodo = defineNotificationType({
   type: 'urgent_ladv_todo',
@@ -15,8 +15,7 @@ export const urgentLadvTodo = defineNotificationType({
     /** Steht mitten im Satz: „12. März“ */
     registrationDeadline: z.string(),
     action: z.enum(URGENT_LADV_ACTIONS),
-    /** `lines`: was in LADV zu tun ist, „Anmelden: 100 m, Männer“ */
-    person: z.object({ name: z.string(), lines: z.array(z.string()) }),
+    person: ladvPersonPayload,
   }),
   email: {
     component: 'UrgentLadvTodoEmail',

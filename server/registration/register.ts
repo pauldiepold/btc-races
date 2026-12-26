@@ -109,23 +109,16 @@ export async function registerMember(
   }
 
   // 9. Notifications
-  const decisions = decideRegisterNotifications(
-    actor,
-    targetUser.id,
-    setLadv,
-    wishDisciplines,
-    status,
-  )
-
-  // Wer als Coach jemanden anmeldet, auch sich selbst, löst nichts aus.
-  if (actor.kind === 'self') {
-    decisions.push(...decideUrgentLadvTodo(
-      dbEvent,
-      existing ?? null,
-      { status, wishDisciplines, ladvDisciplines: existing?.ladvDisciplines ?? null },
-      now,
-    ))
-  }
+  const decisions = [
+    ...decideRegisterNotifications(actor, targetUser.id, setLadv, wishDisciplines, status),
+    ...decideUrgentLadvTodo({
+      operation: 'register',
+      actor,
+      userId: targetUser.id,
+      before: existing ?? null,
+      after: { status, wishDisciplines, ladvDisciplines: setLadv ? wishDisciplines : existing?.ladvDisciplines ?? null },
+    }, dbEvent, now),
+  ]
 
   await dispatchNotifications(decisions, {
     dbEvent,

@@ -5,6 +5,7 @@ import type { EventRow } from './persistence'
 import { newLadvTodo, type LadvRegistration } from '~~/shared/utils/ladv/ladv-diff'
 import { ladvTodoLines } from '~~/shared/utils/ladv/ladv-todos'
 import { daysUntilDeadline, isEventPast } from '~~/shared/utils/event/deadlines'
+import type { CoachNotice } from '~~/shared/utils/notification/coach-action'
 import type { UrgentLadvAction } from '~~/shared/utils/notification/urgent-ladv-todo'
 import { coachSaveNotice, type CoachSave } from '~~/shared/utils/registration/coach-save'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
@@ -13,10 +14,8 @@ import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabil
 const URGENT_DAYS_BEFORE_DEADLINE = 3
 
 export type NotificationDecision
-  = | { type: 'admin_registered_member', coachAction: 'registered' | 'maybe' | 'no', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'ladv_registered', coachAction: 'reported' | 'registered_and_reported', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'ladv_canceled', coachAction: 'withdrawn' | 'canceled_and_withdrawn', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'admin_changed_member_registration', coachAction: 'registered' | 'canceled' | 'maybe' | 'note', userId: number }
+  = | CoachNotice<'admin_registered_member' | 'ladv_registered' | 'ladv_canceled'> & { userId: number, disciplines: RegistrationDisciplinePair[] }
+    | CoachNotice<'admin_changed_member_registration'> & { userId: number }
     | { type: 'urgent_ladv_todo', action: UrgentLadvAction, lines: string[], registrationDeadline: string }
 
 export function decideRegisterNotifications(
@@ -35,21 +34,31 @@ export function decideRegisterNotifications(
   return [{ type: 'admin_registered_member', coachAction, userId: targetUserId, disciplines: wishDisciplines }]
 }
 
-export function decideStatusChangeNotifications(actor: Actor, registration: { userId: number }, newStatus: RegistrationStatus): NotificationDecision[] {
+export function decideStatusChangeNotifications(
+  actor: Actor,
+  registration: { userId: number, status: RegistrationStatus },
+  newStatus: RegistrationStatus,
+): NotificationDecision[] {
   if (actor.kind !== 'admin') return []
-  const coachAction = isAttending(newStatus) ? 'registered' : newStatus === 'maybe' ? 'maybe' : 'canceled'
-  return [{ type: 'admin_changed_member_registration', coachAction, userId: registration.userId }]
+  return [{ type: 'admin_changed_member_registration', coachAction: statusAction(registration.status, newStatus), userId: registration.userId }]
+}
+
+function statusAction(before: RegistrationStatus, after: RegistrationStatus) {
+  if (isAttending(after)) return 'registered'
+  if (after === 'maybe') return 'maybe'
+  // „Abgemeldet“ nur, wer angemeldet war: Aus „Vielleicht“ wird „Nein“.
+  return after === 'no' && !isAttending(before) ? 'no' : 'canceled'
 }
 
 export function decideNotesNotifications(
   actor: Actor,
-  registration: { userId: number },
+  registration: { userId: number, notes: string | null },
+  newNotes: string | null,
   opts: { silent?: boolean } = {},
 ): NotificationDecision[] {
-  if (actor.kind === 'admin' && !opts.silent) {
-    return [{ type: 'admin_changed_member_registration', coachAction: 'note', userId: registration.userId }]
-  }
-  return []
+  const unchanged = (newNotes || null) === (registration.notes || null)
+  if (actor.kind !== 'admin' || unchanged || opts.silent) return []
+  return [{ type: 'admin_changed_member_registration', coachAction: 'note', userId: registration.userId }]
 }
 
 export function decideCoachSaveNotifications(
@@ -64,22 +73,38 @@ export function decideCoachSaveNotifications(
   return [{ ...notice, userId, disciplines }]
 }
 
+export interface RegistrationChange {
+  operation: 'register' | 'change-status' | 'change-wish'
+  actor: Actor
+  /** Wessen Anmeldung */
+  userId: number
+  before: LadvRegistration | null
+  after: LadvRegistration
+}
+
 /**
- * Eiliges LADV-Todo (Glossar), wenn durch eine Änderung etwas Neues in LADV zu tun ist. Nur für das,
- * was ein Mitglied an der eigenen Anmeldung tut: Bei Aktionen als Coach nicht aufrufen.
+ * Tut das jemand für sich selbst, nicht als Coach? Beim Anmelden heißt `admin`: im Coach-Formular,
+ * auch für sich selbst. Beim Status ist ein Coach auch an der eigenen Anmeldung `admin`
+ * (`actorFromSession`), dort zählt nur, wem sie gehört.
  */
+function isOwnChange({ operation, actor, userId }: RegistrationChange): boolean {
+  return userId === actor.userId && (operation !== 'register' || actor.kind === 'self')
+}
+
+/** Eiliges LADV-Todo (Glossar), wenn ein Mitglied die eigene Anmeldung ändert und dadurch etwas Neues in LADV zu tun ist. */
 export function decideUrgentLadvTodo(
+  change: RegistrationChange,
   event: Pick<EventRow, 'type' | 'date' | 'endDate' | 'cancelledAt' | 'registrationDeadline'>,
-  before: LadvRegistration | null,
-  after: LadvRegistration,
   now: Date,
 ): NotificationDecision[] {
+  if (!isOwnChange(change)) return []
   const { registrationDeadline } = event
   const daysLeft = daysUntilDeadline(registrationDeadline, now)
   if (registrationDeadline === null || daysLeft === null || daysLeft > URGENT_DAYS_BEFORE_DEADLINE) return []
   if (!eventTypeCapabilities[event.type].hasLadvStandManagement) return []
   if (event.cancelledAt || isEventPast(event, now)) return []
 
+  const { before, after } = change
   const todo = newLadvTodo(before, after)
   if (!todo) return []
   const isReported = !!after.ladvDisciplines?.length

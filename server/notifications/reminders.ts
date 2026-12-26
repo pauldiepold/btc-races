@@ -60,6 +60,7 @@ export async function sendDueReminders(
         results.push({ ...result, status: created ? 'created' : 'skipped' })
       }
       catch (err) {
+        console.error(`[Morgenlauf] ${type} zu Event ${event.id}:`, err)
         results.push({ ...result, status: 'error', error: err instanceof Error ? err.message : String(err) })
       }
     }

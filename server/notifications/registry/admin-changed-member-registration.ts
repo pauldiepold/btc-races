@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
+import { COACH_ACTIONS, coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
 import { emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
@@ -13,7 +13,7 @@ export const adminChangedMemberRegistration = defineNotificationType({
   level: 'personal',
   payload: eventPayload.extend({
     /** Fehlt in Aufträgen von vor #512, dann sagt die Nachricht nur, dass sich etwas geändert hat. */
-    coachAction: z.enum(['registered', 'canceled', 'maybe', 'note', 'changed']).default('changed'),
+    coachAction: z.enum([...COACH_ACTIONS.admin_changed_member_registration, 'changed']).default('changed'),
   }),
   email: {
     component: 'AdminChangedMemberRegistrationEmail',

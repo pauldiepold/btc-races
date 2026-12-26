@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventChangeLines, eventChangesSubject, eventChangesTitle, type EventChange } from '~~/shared/utils/notification/event-changes'
+import { changedFieldsText, eventChangeLines, eventChangesSubject, eventChangesTitle, type EventChange } from '~~/shared/utils/notification/event-changes'
 
 const time: EventChange = { field: 'startTime', before: '18:00', after: '18:30' }
 const date: EventChange = { field: 'date', before: 'Sa, 16. Mai 2026', after: 'So, 17. Mai 2026' }
@@ -36,6 +36,12 @@ describe('what changed about an event', () => {
 
   it('keeps dates as older jobs stored them', () => {
     expect(eventChangeLines([{ ...date, before: '16.05.2026', after: '17.05.2026' }])).toEqual(['Neues Datum: 17.05.2026 statt 16.05.2026'])
+  })
+
+  it('lists only the changed fields in a sentence', () => {
+    expect(changedFieldsText([date])).toBe('das Datum')
+    expect(changedFieldsText([time, place])).toBe('die Uhrzeit und den Ort')
+    expect(changedFieldsText([date, time, place])).toBe('das Datum, die Uhrzeit und den Ort')
   })
 
   it('has no title without changes', () => {

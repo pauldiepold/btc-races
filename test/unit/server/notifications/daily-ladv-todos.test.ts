@@ -239,19 +239,26 @@ describe('the run in the morning', () => {
     expect(await createdTypes()).toEqual(['daily_ladv_todos', 'reminder_event'])
   })
 
-  it('still sends the reminders when the LADV todos fail, and reports the error', async () => {
+  it('still sends the reminders when the LADV todos fail, and logs what failed and why', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     await breakRegistration(await seedEvent('Kaputt', '2026-05-16'))
     await seedEvent('Straßenlauf', null, { type: 'competition', date: '2026-05-17' })
 
     await expect(morning()).rejects.toThrow(/LADV-Todos/)
+    expect(log.mock.calls).toEqual([['[Morgenlauf] Tägliche LADV-Todos:', expect.any(Error)]])
+    log.mockRestore()
     expect(await createdTypes()).toEqual(['reminder_event'])
   })
 
-  it('still sends the LADV todos when a reminder fails', async () => {
-    await breakRegistration(await seedEvent('Kaputt', null, { type: 'competition', date: '2026-05-17' }))
+  it('still sends the LADV todos when a reminder fails, and logs which one and why', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = await seedEvent('Kaputt', null, { type: 'competition', date: '2026-05-17' })
+    await breakRegistration(broken)
     await seedEvent('Sportfest', '2026-05-16')
 
     expect(await morning()).toMatchObject({ reminders: [{ status: 'error' }] })
+    expect(log.mock.calls).toEqual([[`[Morgenlauf] reminder_event zu Event ${broken}:`, expect.any(Error)]])
+    log.mockRestore()
     expect(await createdTypes()).toEqual(['daily_ladv_todos'])
   })
 })

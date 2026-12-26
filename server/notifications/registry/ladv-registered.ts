@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
+import { COACH_ACTIONS, coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
 import { disciplinesPayload, emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
@@ -13,7 +13,7 @@ export const ladvRegistered = defineNotificationType({
   level: 'personal',
   payload: eventPayload.extend({
     /** Hat der Coach in einem Zug auch angemeldet? Fehlt in Aufträgen von vor #512. */
-    coachAction: z.enum(['reported', 'registered_and_reported']).default('reported'),
+    coachAction: z.enum(COACH_ACTIONS.ladv_registered).default('reported'),
     disciplines: disciplinesPayload,
   }),
   email: {

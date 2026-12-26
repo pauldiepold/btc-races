@@ -48,7 +48,7 @@ export async function updateRegistrationNotes(
   const now = new Date()
   await updateRegistrationNotesField(db, registration.id, input.notes, now)
 
-  const decisions = decideNotesNotifications(actor, registration, { silent: opts.silent || (input.notes || null) === (registration.notes || null) })
+  const decisions = decideNotesNotifications(actor, registration, input.notes, opts)
 
   if (decisions.length > 0) {
     const targetUser = await loadUserById(db, registration.userId)

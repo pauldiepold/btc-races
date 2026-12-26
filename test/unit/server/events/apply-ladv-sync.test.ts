@@ -235,7 +235,7 @@ describe('applyLadvSync — several days', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs.map(({ type, payload }) => [type, payload.changes])).toEqual([
-      ['event_changed', [{ field: 'date', label: 'Datum', before: '3.–5. Juni 2099', after: '29. Juni – 1. Juli 2099' }]],
+      ['event_changed', [{ field: 'date', before: '3.–5. Juni 2099', after: '29. Juni – 1. Juli 2099' }]],
     ])
   })
 

@@ -63,7 +63,13 @@ export async function changeWishDisciplines(
   const now = new Date()
   await updateRegistrationWish(db, registration.id, input.disciplines, now)
 
-  const decisions = decideUrgentLadvTodo(dbEvent, registration, { ...registration, wishDisciplines: input.disciplines }, now)
+  const decisions = decideUrgentLadvTodo({
+    operation: 'change-wish',
+    actor,
+    userId: registration.userId,
+    before: registration,
+    after: { ...registration, wishDisciplines: input.disciplines },
+  }, dbEvent, now)
   if (decisions.length > 0) {
     const targetUser = await loadUserById(db, registration.userId)
     if (targetUser) {

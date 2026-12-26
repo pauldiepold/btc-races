@@ -4,11 +4,11 @@ import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-pay
 import { eventTypeSubject } from '~~/shared/utils/notification/email-texts'
 import { eventChangeLines, eventChangesSubject } from '~~/shared/utils/notification/event-changes'
 
+/** Aufträge von vor #512 enthalten zusätzlich ein `label`. */
 const changeSchema = z.object({
   field: z.enum(['date', 'startTime', 'location']),
   before: z.string().nullable(),
   after: z.string().nullable(),
-  label: z.string(),
 })
 
 export const eventChanged = defineNotificationType({

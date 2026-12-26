@@ -58,7 +58,7 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat die Absage zurückgenommen.'],
   },
   event_changed: {
-    payload: { ...event, changes: [{ field: 'startTime', label: 'Uhrzeit', before: '18:00:00', after: '18:30' }] },
+    payload: { ...event, changes: [{ field: 'startTime', before: '18:00:00', after: '18:30' }] },
     facts: [...EVENT_FACTS, 'Lena C. hat die Uhrzeit geändert.', '18:00', '18:30'],
   },
   new_competition: { payload: event },
@@ -210,7 +210,7 @@ describe('subject and push', () => {
     ['a cancellation without a reason', 'event_canceled', { eventType: 'training', reason: undefined }, ['Abgesagt: Sportfest', 'Abgesagt: Sportfest (1.–3. Feb. 2027)', 'Das Training findet nicht statt.']],
     [
       'several changes', 'event_changed',
-      { eventPeriod: undefined, changes: [{ field: 'date', label: 'Datum', before: 'Mo, 1. Feb. 2027', after: 'Di, 2. Feb. 2027' }, { field: 'location', label: 'Ort', before: 'Stadion', after: 'Halle' }] },
+      { eventPeriod: undefined, changes: [{ field: 'date', before: 'Mo, 1. Feb. 2027', after: 'Di, 2. Feb. 2027' }, { field: 'location', before: 'Stadion', after: 'Halle' }] },
       ['Neues Datum und neuer Ort: Sportfest', 'Geändert: Sportfest', 'Neues Datum: Di, 2. Feb. 2027 statt Mo, 1. Feb. 2027\nNeuer Ort: Halle statt Stadion'],
     ],
     ['a changed note', 'admin_changed_member_registration', { coachAction: 'note', eventPeriod: undefined }, ['Notiz geändert: Sportfest', 'Notiz geändert', 'Lena C. hat die Notiz zu deiner Anmeldung für „Sportfest“ geändert.']],

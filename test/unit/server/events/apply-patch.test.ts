@@ -371,7 +371,7 @@ describe('applyEventPatch — notifications for several days', () => {
       type: 'event_changed',
       payload: expect.objectContaining({
         eventPeriod: '1.–7. Mai 2026',
-        changes: [{ field: 'date', label: 'Datum', before: '1.–5. Mai 2026', after: '1.–7. Mai 2026' }],
+        changes: [{ field: 'date', before: '1.–5. Mai 2026', after: '1.–7. Mai 2026' }],
       }),
     }])
   })
@@ -379,7 +379,7 @@ describe('applyEventPatch — notifications for several days', () => {
   it('sends a single message with a single change when both days move', async () => {
     const jobs = await notified({ date: '2026-05-20', endDate: '2026-05-24' }, { date: '2026-05-30', endDate: '2026-06-03' })
     expect(jobs.map(j => j.payload.changes)).toEqual([
-      [{ field: 'date', label: 'Datum', before: '20.–24. Mai 2026', after: '30. Mai – 3. Juni 2026' }],
+      [{ field: 'date', before: '20.–24. Mai 2026', after: '30. Mai – 3. Juni 2026' }],
     ])
   })
 
@@ -387,8 +387,8 @@ describe('applyEventPatch — notifications for several days', () => {
     const single = { date: '2026-05-20', startTime: '18:30' }
     const [job] = await notified(single, { endDate: '2026-05-24', startTime: null })
     expect(job!.payload.changes).toEqual([
-      { field: 'date', label: 'Datum', before: 'Mi, 20. Mai 2026', after: '20.–24. Mai 2026' },
-      { field: 'startTime', label: 'Uhrzeit', before: '18:30', after: null },
+      { field: 'date', before: 'Mi, 20. Mai 2026', after: '20.–24. Mai 2026' },
+      { field: 'startTime', before: '18:30', after: null },
     ])
   })
 

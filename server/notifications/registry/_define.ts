@@ -48,6 +48,10 @@ export type EmailContext<A extends ActorRequirement> = NotificationContext<A> & 
 type MissingActorOf<A extends ActorRequirement>
   = A extends 'required' ? { missingActor: MissingActor } : { missingActor?: undefined }
 
+/** Ein anderer Standardkanal wirkt nur bei Stufe „Nebenbei“ (`channelStates`). */
+type DefaultChannelByLevel
+  = { level: 'casual' } | { level: Exclude<NotificationLevel, 'casual'>, defaultChannel?: undefined }
+
 /** Namen und Erklärungen stehen bei den Themen (`shared/utils/notification/notification-topics.ts`). */
 export interface NotificationMeta {
   coachOnly: boolean
@@ -64,7 +68,7 @@ export interface NotificationDefinition<
   meta: NotificationMeta
   /** Bestimmt die Kanäle (`channelStates`). Alle Arten eines Themas haben dieselbe Stufe. */
   level: NotificationLevel
-  /** Nur bei Stufe „Nebenbei“: Ohne eigene Wahl kommt E-Mail statt Push (`channelStates`). */
+  /** Ohne eigene Wahl kommt E-Mail statt Push. Nur bei Stufe „Nebenbei“, siehe `DefaultChannelByLevel`. */
   defaultChannel?: 'email'
   /** Vorgänger, dessen Einstellungen weiter gelten, bis das Mitglied hier selbst wählt (`channelChoices`). */
   previousType?: RetiredNotificationType
@@ -90,7 +94,7 @@ export function defineNotificationType<
   TPayload,
   TActor extends ActorRequirement,
   TTemplate extends EmailTemplateName,
->(def: NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor>): NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor> {
+>(def: NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor> & DefaultChannelByLevel): NotificationDefinition<TType, TPayload, TActor, TTemplate> & MissingActorOf<TActor> {
   return def
 }
 

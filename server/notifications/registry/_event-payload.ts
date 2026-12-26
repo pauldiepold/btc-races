@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { eventPeriodSuffix } from '~~/shared/utils/event/events'
 import { EVENT_TYPES } from '~~/shared/utils/registration/registration'
 import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
+import type { LadvPerson } from '~~/shared/utils/ladv/ladv-todos'
 
 // Gescheiterte Aufträge bleiben liegen und lassen sich jederzeit erneut senden. Eine Angabe, die
 // ältere nicht kennen, ist deshalb freiwillig oder hat einen Standard: Den verlangt der Typecheck
@@ -12,6 +13,9 @@ export const disciplinesPayload: z.ZodType<DisciplineItem[]> = z.array(z.union([
   z.string().transform(label => ({ label })),
   z.object({ label: z.string(), ladvPending: z.boolean().optional() }),
 ]))
+
+/** Eine Person mit dem, was für sie in LADV zu tun ist: „Anmelden: 100 m, Männer“ */
+export const ladvPersonPayload: z.ZodType<LadvPerson> = z.object({ name: z.string(), lines: z.array(z.string()) })
 
 /** Angaben zum Event in jeder Event-Nachricht, meist gefüllt von `buildEventPayload`. */
 export const eventPayload = z.object({

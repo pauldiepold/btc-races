@@ -83,7 +83,8 @@ expect(await buildOverview(db)).toEqual(/* … */)
 - Notification emails are rendered in `vitest` with the real templates: `renderEmailComponent` is
   stubbed by `test/helpers/render-email.ts` and rejects props a template does not declare. A new
   notification type needs an entry in `EXAMPLES` and `WORDINGS` (subject and push) in
-  `test/unit/server/notifications/render-email.test.ts`; the typecheck asks for it.
+  `test/unit/server/notifications/render-email.test.ts`, and a row and a trigger in
+  `delivery-matrix.test.ts` (who gets it on which channel); the typecheck asks for all but the row.
 - `describe`/`it` names in English, phrased as behaviour ("user can …"), not as
   implementation.
 

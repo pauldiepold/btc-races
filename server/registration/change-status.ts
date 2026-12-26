@@ -73,11 +73,16 @@ export async function changeRegistrationStatus(
     committedAt: committedAtFor(dbEvent.type, input.newStatus, now),
   }, now)
 
-  const decisions = decideStatusChangeNotifications(actor, registration, input.newStatus)
-  // Nicht `actor.kind`: Auch an der eigenen Anmeldung handelt ein Coach hier als `admin`.
-  if (registration.userId === actor.userId) {
-    decisions.push(...decideUrgentLadvTodo(dbEvent, registration, { ...registration, status: input.newStatus }, now))
-  }
+  const decisions = [
+    ...decideStatusChangeNotifications(actor, registration, input.newStatus),
+    ...decideUrgentLadvTodo({
+      operation: 'change-status',
+      actor,
+      userId: registration.userId,
+      before: registration,
+      after: { ...registration, status: input.newStatus },
+    }, dbEvent, now),
+  ]
 
   await dispatchNotifications(decisions, { dbEvent, targetUser, actor, db })
 

@@ -10,8 +10,12 @@ export interface DailyLadvTodos {
   near: { eventName: string, people: LadvPerson[] }[]
 }
 
-const countTodos = ({ near }: DailyLadvTodos) => near.reduce((count, { people }) => count + people.length, 0)
-const countedTodos = (todos: DailyLadvTodos) => counted(countTodos(todos), 'LADV-Todo', 'LADV-Todos')
+/** Ein Todo je Person und Event. */
+export function countLadvTodos(events: readonly { people: readonly LadvPerson[] }[]): number {
+  return events.reduce((count, { people }) => count + people.length, 0)
+}
+
+const countedTodos = ({ near }: DailyLadvTodos) => counted(countLadvTodos(near), 'LADV-Todo', 'LADV-Todos')
 
 /** „3 LADV-Todos, nächster Meldeschluss 12. März“. Mit Datum statt „heute“: Der Versand lässt sich später erneut senden. */
 export function dailyLadvTodosSubject(todos: DailyLadvTodos): string {
@@ -21,7 +25,7 @@ export function dailyLadvTodosSubject(todos: DailyLadvTodos): string {
 /** Überschrift und Einleitung der E-Mail. */
 export function dailyLadvTodosTexts(todos: DailyLadvTodos, firstName: string | undefined): { title: string, intro: string } {
   return {
-    title: `${countedTodos(todos)} ${countTodos(todos) === 1 ? 'steht' : 'stehen'} an`,
+    title: `${countedTodos(todos)} ${countLadvTodos(todos.near) === 1 ? 'steht' : 'stehen'} an`,
     intro: `${emailGreeting(firstName)} in LADV ist noch etwas zu tun. Der nächste Meldeschluss ist am ${todos.nextDeadline}.`,
   }
 }

@@ -46,17 +46,19 @@ describe('decideRegisterNotifications', () => {
 
 describe('decideStatusChangeNotifications', () => {
   it('self → []', () => {
-    expect(decideStatusChangeNotifications(SELF, { userId: 1 }, 'canceled')).toEqual([])
+    expect(decideStatusChangeNotifications(SELF, { userId: 1, status: 'registered' }, 'canceled')).toEqual([])
   })
 
   it.each([
-    ['registered', 'registered'],
-    ['yes', 'registered'],
-    ['maybe', 'maybe'],
-    ['no', 'canceled'],
-    ['canceled', 'canceled'],
-  ] as const)('admin sets %s → the message says %s', (status, coachAction) => {
-    expect(decideStatusChangeNotifications(ADMIN, { userId: 1 }, status)).toEqual([
+    ['canceled', 'registered', 'registered'],
+    ['maybe', 'yes', 'registered'],
+    ['yes', 'maybe', 'maybe'],
+    ['registered', 'canceled', 'canceled'],
+    ['yes', 'no', 'canceled'],
+    // War nie angemeldet, also auch nicht abgemeldet
+    ['maybe', 'no', 'no'],
+  ] as const)('admin changes %s to %s → the message says %s', (before, status, coachAction) => {
+    expect(decideStatusChangeNotifications(ADMIN, { userId: 1, status: before }, status)).toEqual([
       { type: 'admin_changed_member_registration', coachAction, userId: 1 },
     ])
   })

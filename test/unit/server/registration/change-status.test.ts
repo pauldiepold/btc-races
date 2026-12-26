@@ -78,7 +78,7 @@ async function loadReg(id: number) {
 const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('changeRegistrationStatus — Self', () => {
-  it('LADV registered → canceled mit ladvDisciplines: LADV-Stand bleibt, lange vor der Frist keine Nachricht', async () => {
+  it('keeps the LADV report when a member cancels, and tells nobody long before the deadline', async () => {
     await seedUser(testDb, { rolesOverride: ['coach'] })
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })

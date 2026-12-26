@@ -1,14 +1,13 @@
 import { z } from 'zod'
 import { dailyLadvTodosPush, dailyLadvTodosSubject } from '~~/shared/utils/notification/daily-ladv-todos'
 import { defineNotificationType } from './_define'
-import { eventPayload } from './_event-payload'
+import { eventPayload, ladvPersonPayload } from './_event-payload'
 
 const eventWithTodos = eventPayload
   .pick({ eventName: true, eventDate: true, eventStart: true, eventLocation: true, eventLink: true })
   .extend({
     registrationDeadline: z.string(),
-    /** Je Person, was in LADV zu tun ist: „Anmelden: 100 m, Männer“ */
-    people: z.array(z.object({ name: z.string(), lines: z.array(z.string()) })),
+    people: z.array(ladvPersonPayload),
   })
 
 /** Alle Events in einem Versand, für alle Coaches gleich. */

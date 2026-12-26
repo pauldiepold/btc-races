@@ -78,7 +78,7 @@ const D100: RegistrationDisciplinePair = { discipline: '100', ageClass: 'M30' }
 const D200: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M30' }
 
 describe('changeWishDisciplines', () => {
-  it('Self ändert Wunsch ohne LADV-Stand: persistiert, ladvDisciplines unverändert, keine Decision', async () => {
+  it('Self ändert Wunsch ohne LADV-Stand: persistiert, ladvDisciplines unverändert, lange vor der Frist keine Nachricht', async () => {
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId, wishDisciplines: [D100] })
@@ -92,46 +92,6 @@ describe('changeWishDisciplines', () => {
     const reg = await loadReg(regId)
     expect(reg?.wishDisciplines).toEqual([D100, D200])
     expect(reg?.ladvDisciplines).toBeNull()
-    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
-  })
-
-  it('Self ändert Wunsch + ladvDisciplines weicht ab → athlete_changed_after_ladv', async () => {
-    const userId = await seedUser(testDb)
-    const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
-    const regId = await seedRegistration({
-      eventId,
-      userId,
-      wishDisciplines: [D100],
-      ladvDisciplines: [D100],
-    })
-
-    await changeWishDisciplines(
-      { registrationId: regId, disciplines: [D100, D200] },
-      selfActor(userId),
-      { db },
-    )
-
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'athlete_changed_after_ladv', actorUserId: userId })
-  })
-
-  it('Self ändert Wunsch identisch zum LADV-Stand → keine Decision', async () => {
-    const userId = await seedUser(testDb)
-    const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
-    const regId = await seedRegistration({
-      eventId,
-      userId,
-      wishDisciplines: [D100],
-      ladvDisciplines: [D100, D200],
-    })
-
-    await changeWishDisciplines(
-      { registrationId: regId, disciplines: [D100, D200] },
-      selfActor(userId),
-      { db },
-    )
-
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 

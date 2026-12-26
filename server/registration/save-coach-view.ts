@@ -68,7 +68,7 @@ export async function saveCoachView(
   }, now)
 
   await dispatchNotifications(
-    decideCoachSaveNotifications(actor, registration, input),
+    decideCoachSaveNotifications(registration, input),
     { dbEvent, targetUser, actor, db },
   )
 

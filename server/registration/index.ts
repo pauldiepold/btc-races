@@ -34,11 +34,9 @@ export type { NotificationDecision } from './notifications'
 export {
   decideRegisterNotifications,
   decideStatusChangeNotifications,
-  decideAdminEditNotifications,
-  decideWishChangeNotifications,
+  decideNotesNotifications,
   decideCoachSaveNotifications,
-  decideLateRegistrationNotification,
-  LATE_REGISTRATION_THRESHOLD_DAYS,
+  decideUrgentLadvTodo,
 } from './notifications'
 
 export { registerMember } from './register'

@@ -99,6 +99,7 @@ describe('saveCoachView', () => {
     saveCoachView({ registrationId, status: 'canceled' }, actor, { db })
 
   const sent = async () => (await loadNotificationJobs(testDb)).map(job => job.type)
+  const coachActions = async () => (await loadNotificationJobs(testDb)).map(job => job.payload.coachAction)
 
   it('stores the LADV entry, adopts it as the wish and tells the member', async () => {
     const id = await seed({ wishDisciplines: [D100] })
@@ -110,9 +111,9 @@ describe('saveCoachView', () => {
     })
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'ladv_registered', actorUserId: coachId })
+    expect(jobs[0]).toMatchObject({ type: 'ladv_registered', actorUserId: coachId, payload: { coachAction: 'reported' } })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
-    expect(jobs[0]!.payload.disciplines).toEqual(['100 (M30)', '200 (M30)'])
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100 (M30)' }, { label: '200 (M30)' }])
   })
 
   it('cancels status and LADV entry together, keeps the wish and sends one message', async () => {
@@ -125,8 +126,8 @@ describe('saveCoachView', () => {
     })
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'ladv_canceled', actorUserId: coachId })
-    expect(jobs[0]!.payload.disciplines).toEqual(['100 (M30)', '200 (M30)'])
+    expect(jobs[0]).toMatchObject({ type: 'ladv_canceled', actorUserId: coachId, payload: { coachAction: 'canceled_and_withdrawn' } })
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100 (M30)' }, { label: '200 (M30)' }])
   })
 
   it('withdraws the LADV entry of a member who canceled before', async () => {
@@ -136,6 +137,7 @@ describe('saveCoachView', () => {
 
     expect(await loadReg(id)).toMatchObject({ status: 'canceled', ladvDisciplines: null })
     expect(await sent()).toEqual(['ladv_canceled'])
+    expect(await coachActions()).toEqual(['withdrawn'])
   })
 
   it('sends nothing for an unchanged LADV entry, but still adopts it as the wish', async () => {
@@ -162,6 +164,7 @@ describe('saveCoachView', () => {
 
     expect((await loadReg(id))?.status).toBe('canceled')
     expect(await sent()).toEqual(['admin_changed_member_registration'])
+    expect(await coachActions()).toEqual(['canceled'])
   })
 
   it('sends one message when a retry repeats a save that had worked', async () => {
@@ -182,6 +185,7 @@ describe('saveCoachView', () => {
     expect(reg).toMatchObject({ status: 'registered', ladvDisciplines: [D200], wishDisciplines: [D200] })
     expect(reg?.committedAt).toBeInstanceOf(Date)
     expect(await sent()).toEqual(['ladv_registered'])
+    expect(await coachActions()).toEqual(['registered_and_reported'])
   })
 
   describe('rejected reactivation', () => {

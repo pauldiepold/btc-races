@@ -1,6 +1,6 @@
 import { assertSelfOwnsRegistration, type Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideAdminEditNotifications } from './notifications'
+import { decideNotesNotifications } from './notifications'
 import {
   loadEventById,
   loadRegistrationById,
@@ -48,7 +48,7 @@ export async function updateRegistrationNotes(
   const now = new Date()
   await updateRegistrationNotesField(db, registration.id, input.notes, now)
 
-  const decisions = decideAdminEditNotifications(actor, registration, { silent: opts.silent })
+  const decisions = decideNotesNotifications(actor, registration, input.notes, opts)
 
   if (decisions.length > 0) {
     const targetUser = await loadUserById(db, registration.userId)

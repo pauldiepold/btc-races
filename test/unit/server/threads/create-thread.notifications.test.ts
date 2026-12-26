@@ -3,6 +3,7 @@ import {
   createThread,
   type AppDb,
 } from '~~/server/threads'
+import { processQueue } from '~~/server/notifications/process'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs, type NotificationJobRow } from '../../../helpers/notification-jobs'
 import { seedUser } from '../../../helpers/seed-user'
@@ -44,7 +45,7 @@ describe('createThread — thread_announcement notification', () => {
     expect(recipientIds).toEqual([memberA, memberB].sort((a, b) => a - b))
   })
 
-  it('excludes inactive members from the announcement recipients', async () => {
+  it('reaches active members only', async () => {
     const adminId = await seedUser(testDb)
     const activeMember = await seedUser(testDb)
     await seedUser(testDb, { membershipStatus: 'inactive' })
@@ -55,10 +56,9 @@ describe('createThread — thread_announcement notification', () => {
       { db },
     )
 
-    const job = await announcementJob()
-    expect(job).toBeDefined()
-    const recipientIds = job!.payload._recipients.map(r => r.userId)
-    expect(recipientIds).toEqual([activeMember])
+    const reached: number[] = []
+    await processQueue(db, { sendDelivery: async ({ recipient }) => void reached.push(recipient.userId) })
+    expect(reached).toEqual([activeMember])
   })
 
   it('ignores a muted override on the announcement thread (mandatory)', async () => {

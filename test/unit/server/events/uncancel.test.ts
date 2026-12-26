@@ -23,12 +23,13 @@ afterEach(async () => {
 
 const FUTURE_DATE = '2099-06-01'
 
-async function seedEvent(opts: { createdBy: number, cancelledAt?: Date | null, cancelReason?: string | null }): Promise<number> {
+async function seedEvent(opts: { createdBy: number, date?: string, endDate?: string, cancelledAt?: Date | null, cancelReason?: string | null }): Promise<number> {
   const { schema } = testDb
   const [event] = await testDb.db.insert(schema.events).values({
     type: 'competition',
     name: 'Test-Event',
-    date: FUTURE_DATE,
+    date: opts.date ?? FUTURE_DATE,
+    endDate: opts.endDate ?? null,
     cancelledAt: opts.cancelledAt ?? null,
     cancelReason: opts.cancelReason ?? null,
     createdBy: opts.createdBy,
@@ -157,5 +158,19 @@ describe('uncancelEvent', () => {
     await uncancelEvent(eventId, selfActor(ownerId), { db })
 
     expect((await loadEvent(eventId))?.cancelReason).toBeNull()
+  })
+
+  it.each([
+    ['a past event', { date: '2020-06-01' }, 0],
+    ['an event whose last day is over', { date: '2020-06-01', endDate: '2020-06-03' }, 0],
+    ['an event that is still running', { date: '2020-06-01', endDate: '2099-06-03' }, 1],
+  ])('%s: works, but notifies only until its last day', async (_, days, jobCount) => {
+    const ownerId = await seedUser(testDb)
+    const eventId = await seedEvent({ createdBy: ownerId, cancelledAt: new Date(), ...days })
+    await seedAttendee(eventId)
+
+    expect((await uncancelEvent(eventId, selfActor(ownerId), { db })).uncancelled).toBe(true)
+
+    expect(await loadNotificationJobs(testDb)).toHaveLength(jobCount)
   })
 })

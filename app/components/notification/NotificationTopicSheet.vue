@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { NotificationChannel } from '~~/shared/types/notifications'
-import type { NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
+import { channelDescriptions, type NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
 
 /** Erklärt ein Thema und schaltet seine Kanäle. Änderungen gelten sofort. */
-const { topic } = defineProps<{
+const { topic, hasPushDevice } = defineProps<{
   topic: NotificationTopicState
+  /** Das Mitglied hat mindestens ein Gerät mit Push, nicht unbedingt dieses. */
+  hasPushDevice: boolean
   /** Die letzte Änderung wurde nicht gespeichert. */
   failed: boolean
 }>()
@@ -14,17 +16,21 @@ const emit = defineEmits<{ change: [channel: NotificationChannel, enabled: boole
 const open = defineModel<boolean>('open', { default: false })
 
 const { isStateKnown, isPushOn } = usePushNotifications()
-const pushOffHere = computed(() => isStateKnown.value && !isPushOn.value)
+const descriptions = computed(() => channelDescriptions(topic, {
+  hasPushDevice,
+  thisDevice: isStateKnown.value ? isPushOn.value : undefined,
+}))
 
-const channels = computed(() => [
-  {
-    key: 'push' as const,
-    label: 'Push',
-    icon: 'i-ph-bell',
-    description: pushOffHere.value ? 'Auf diesem Gerät ist Push aus' : undefined,
-  },
-  { key: 'email' as const, label: 'E-Mail', icon: 'i-ph-envelope-simple', description: undefined },
-])
+const CHANNELS = [
+  { key: 'push', label: 'Push', icon: 'i-ph-bell' },
+  { key: 'email', label: 'E-Mail', icon: 'i-ph-envelope-simple' },
+] as const
+
+/** Nur die Kanäle, die es für das Thema gibt. */
+const channels = computed(() => CHANNELS.flatMap((channel) => {
+  const state = topic[channel.key]
+  return state ? [{ ...channel, state, description: descriptions.value[channel.key] }] : []
+}))
 </script>
 
 <template>
@@ -50,7 +56,7 @@ const channels = computed(() => [
         :key="channel.key"
       >
         <AppListRow
-          v-if="topic[channel.key].mandatory"
+          v-if="channel.state.mandatory"
           :icon="channel.icon"
           :title="channel.label"
           :description="channel.description"
@@ -68,7 +74,7 @@ const channels = computed(() => [
         </AppListRow>
         <AppSwitchRow
           v-else
-          :model-value="topic[channel.key].enabled"
+          :model-value="channel.state.enabled"
           :icon="channel.icon"
           :label="channel.label"
           :description="channel.description"

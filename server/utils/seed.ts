@@ -409,28 +409,14 @@ export async function runSeed(): Promise<{ result: string }> {
     })
   }
 
-  // competition-Events mit Anmeldung < 3 Tage vor Meldefrist (E-05-Trigger testbar)
-  // competitionConfigs[2] hat deadlineOffset = +5 → Frist in 5 Tagen
-  const nearDeadlineEventId = competitionEventIds[2]
-  if (nearDeadlineEventId) {
-    await db.insert(schema.registrations).values({
-      eventId: nearDeadlineEventId,
-      userId: paulId,
-      status: 'registered',
-    })
-    await seedRandomRegistrations(nearDeadlineEventId, 'competition', [], [paulId])
-  }
-
-  // Training- und Social-Events: zufällige Anmeldungen
+  // Übrige Events: zufällige Anmeldungen
   for (const eventId of trainingEventIds) {
     await seedRandomRegistrations(eventId, 'training')
   }
   for (const eventId of socialEventIds) {
     await seedRandomRegistrations(eventId, 'social')
   }
-
-  // competition-Events (restliche): zufällige Anmeldungen
-  for (const eventId of competitionEventIds.filter(id => id !== nearDeadlineEventId)) {
+  for (const eventId of competitionEventIds) {
     await seedRandomRegistrations(eventId, 'competition')
   }
 

@@ -1,3 +1,5 @@
+import { CRON_TARGETS, type CronTarget } from './targets'
+
 /**
  * btc-races Cron-Worker
  *
@@ -9,31 +11,6 @@
 export interface Env {
   API_BASE_URL: string
   CRON_TOKEN: string
-}
-
-interface CronTarget {
-  path: string
-  description: string
-}
-
-function routeSchedule(cron: string): CronTarget | null {
-  switch (cron) {
-    case '* * * * *':
-    case '*/5 * * * *':
-    case '0 * * * *':
-      return { path: '/api/cron/process-notifications', description: 'process queue' }
-    case '0 7 * * *':
-      return { path: '/api/cron/send-reminders', description: 'send reminders' }
-    case '0 2 * * 0':
-    case '0 2 * * 7':
-      return { path: '/api/cron/cleanup-notifications', description: 'cleanup notifications' }
-    case '0 1 * * *':
-      return { path: '/api/cron/sync-ladv-events', description: 'sync LADV events' }
-    case '0 3 * * *':
-      return { path: '/api/cron/sync-members', description: 'sync Campai members' }
-    default:
-      return null
-  }
 }
 
 async function triggerEndpoint(env: Env, target: CronTarget): Promise<void> {
@@ -57,7 +34,7 @@ async function triggerEndpoint(env: Env, target: CronTarget): Promise<void> {
 
 export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    const target = routeSchedule(event.cron)
+    const target = CRON_TARGETS[event.cron]
     if (!target) {
       console.warn(`[cron-worker] unknown cron expression: ${event.cron}`)
       return

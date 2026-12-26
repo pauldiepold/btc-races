@@ -81,7 +81,7 @@ onMounted(() => {
 const canSetPriority = computed(() => can(user.value, 'events.set-priority'))
 const canSuppress = computed(() => can(user.value, 'events.edit-silently'))
 
-const count = computed(() => event.value ? notifiedCount(values, event.value, today.value) : 0)
+const count = computed(() => event.value ? notifiedCount(values, event.value, user.value?.id, today.value) : 0)
 const notify = ref(true)
 const notifyLabel = computed(() => notify.value ? notifiedLabel(count.value) : 'Niemand wird benachrichtigt.')
 

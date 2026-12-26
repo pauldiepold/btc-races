@@ -2,8 +2,9 @@ import { and, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { accessColumns, memberAccess } from '~~/server/members/roles'
 import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
+import type { EventCategory } from '~~/shared/utils/registration/registration'
 import type { NotifyDb } from './service'
 
 async function resolveDb(override?: NotifyDb): Promise<NotifyDb> {
@@ -20,7 +21,9 @@ export interface NotificationRecipient {
    * Recipient-spezifische Disziplinen-Liste inkl. LADV-Meldestatus
    * (z. B. für reminder_deadline_athlete, reminder_event).
    */
-  disciplines?: DisciplineStatusItem[]
+  disciplines?: DisciplineItem[]
+  /** Nur `weekly_overview`: Event-Arten, für die das Mitglied E-Mail an hat. */
+  eventCategories?: EventCategory[]
 }
 
 export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | 'no'
@@ -28,7 +31,7 @@ export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | '
 export interface RegisteredForOptions {
   /** Welche Registration-Status zählen. Default: ['registered','yes']. */
   statuses?: readonly RegistrationStatus[]
-  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete). Default: false. */
+  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete, reminder_event). Default: false. */
   withDisciplines?: boolean
 }
 

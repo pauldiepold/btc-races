@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotificationJobListItem } from '~~/shared/types/notifications'
 import { timeLabel } from '~~/shared/utils/calendar-day'
-import { NOTIFICATION_TYPE_LABELS, notificationJobDetails, notificationJobStates } from '~~/shared/utils/notification/notification-job-list'
+import { notificationJobDetails, notificationJobStates, STORED_NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
 
 /**
  * Versand in der Liste. Die ganze Zeile ist ein Button, daher nur Fließelemente (`span`).
@@ -27,7 +27,7 @@ const STATE_CLASSES = { waiting: 'text-warning', failed: 'text-(--status-negativ
       :class="{ 'border-b border-accented': divider }"
     >
       <span class="flex items-baseline gap-3">
-        <span class="min-w-0 flex-1 truncate text-[17px] leading-[23px] font-semibold text-default">{{ NOTIFICATION_TYPE_LABELS[job.type] ?? job.type }}</span>
+        <span class="min-w-0 flex-1 truncate text-[17px] leading-[23px] font-semibold text-default">{{ STORED_NOTIFICATION_TYPE_LABELS[job.type] ?? job.type }}</span>
         <span class="shrink-0 font-display">{{ timeLabel(new Date(job.createdAt)) }}</span>
       </span>
       <span class="mt-0.5 block truncate">{{ notificationJobDetails(job) }}</span>

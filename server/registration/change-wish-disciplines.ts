@@ -3,7 +3,7 @@ import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideWishChangeNotifications } from './notifications'
+import { decideUrgentLadvTodo } from './notifications'
 import {
   loadEventById,
   loadRegistrationById,
@@ -60,14 +60,16 @@ export async function changeWishDisciplines(
     throw new RegistrationError('deadline_expired')
   }
 
-  const prevWish = (registration.wishDisciplines as RegistrationDisciplinePair[] | null) ?? []
-  const ladvDisciplines = registration.ladvDisciplines as RegistrationDisciplinePair[] | null
-
-  const decisions = decideWishChangeNotifications(prevWish, input.disciplines, ladvDisciplines)
-
   const now = new Date()
   await updateRegistrationWish(db, registration.id, input.disciplines, now)
 
+  const decisions = decideUrgentLadvTodo({
+    operation: 'change-wish',
+    actor,
+    userId: registration.userId,
+    before: registration,
+    after: { ...registration, wishDisciplines: input.disciplines },
+  }, dbEvent, now)
   if (decisions.length > 0) {
     const targetUser = await loadUserById(db, registration.userId)
     if (targetUser) {

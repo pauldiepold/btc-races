@@ -1,8 +1,9 @@
+import { and, eq, notExists, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import * as schema from '~~/server/db/schema'
 import { emailService } from '~~/server/email/service'
 import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
-import { getNotificationDefinition } from './registry'
+import { actorNames, getNotificationDefinition } from './registry'
 import type { AnyNotificationDefinition, NotificationActor, notificationRegistry } from './registry'
 import { pushService } from './push'
 import type { NotificationRecipient } from './recipients'
@@ -33,20 +34,18 @@ export type NotifyOptions<T extends NotificationType> = {
   recipients: NotificationRecipient[]
   payload: PayloadOf<T>
   eventId?: number
+  /**
+   * Höchstens ein Versand dieser Art je Schlüssel, etwa dem Kalendertag. Gilt auch, wenn der erste
+   * gescheitert ist: Er lässt sich erneut senden, und dann kämen zwei.
+   */
+  onceKey?: string
 } & (ActorRequirementOf<T> extends 'required'
   ? { actorUserId: number }
   : { actorUserId?: number })
 
 interface NotifyResult {
-  jobId: number
-}
-
-/**
- * Resolved Actor mit Name + Originalfeldern (für Template-Props memberFirstName/Last).
- */
-export interface ResolvedActor extends NotificationActor {
-  firstName: string
-  lastName: string
+  /** `null`, wenn es niemanden zu benachrichtigen gibt oder den Versand zum `onceKey` schon. */
+  jobId: number | null
 }
 
 // ---------------------------------------------------------------------------
@@ -59,13 +58,16 @@ export interface ResolvedActor extends NotificationActor {
  *
  * Immer mit `await` aufrufen: Cloudflare Workers beenden mit der Antwort auch offene Promises, der
  * Job ginge sonst verloren. Zugestellt wird später aus der Queue, gewartet wird nur auf das INSERT.
+ *
+ * Niemand wird über die eigene Aktion benachrichtigt: Wer sie auslöst, fällt hier heraus, für alle
+ * Arten. Aufrufer filtern nicht selbst. Bleibt niemand übrig, entsteht kein Job.
  */
 export async function notify<T extends NotificationType>(
   options: NotifyOptions<T>,
   dbOverride?: NotifyDb,
 ): Promise<NotifyResult> {
   const db = dbOverride ?? await getDefaultDb()
-  const { type, recipients, payload, eventId } = options
+  const { type, payload, eventId, onceKey } = options
   const actorUserId = (options as { actorUserId?: number }).actorUserId
 
   const definition = getNotificationDefinition(type)
@@ -77,7 +79,13 @@ export async function notify<T extends NotificationType>(
     throw new Error(`notify(${type}): actorUserId is required`)
   }
 
-  const storedPayload = JSON.stringify({ ...(payload as object), eventId, _recipients: recipients })
+  // Ohne Aktor (Erinnerung, LADV-Sync) hat es niemand selbst getan, dann bleiben alle.
+  const recipients = options.recipients.filter(({ userId }) => userId !== actorUserId)
+  if (recipients.length === 0) return { jobId: null }
+
+  const storedPayload = JSON.stringify({ ...(payload as object), eventId, _onceKey: onceKey, _recipients: recipients })
+
+  if (onceKey !== undefined) return { jobId: await insertJobOnce(db, type, storedPayload, actorUserId ?? null, onceKey) }
 
   const rows = await db.insert(schema.notificationJobs).values({
     type,
@@ -88,6 +96,31 @@ export async function notify<T extends NotificationType>(
   }).returning({ id: schema.notificationJobs.id })
 
   return { jobId: rows[0]!.id }
+}
+
+/** Prüfen und Anlegen in einer Anweisung: Zwei gleichzeitige Läufe legen so nur einen Job an. */
+async function insertJobOnce(db: NotifyDb, type: NotificationType, payload: string, actorUserId: number | null, onceKey: string): Promise<number | null> {
+  const jobs = schema.notificationJobs
+  const existing = db.select({ id: jobs.id })
+    .from(jobs)
+    .where(and(eq(jobs.type, type), sql`json_extract(${jobs.payload}, '$._onceKey') = ${onceKey}`))
+
+  const rows = await db.insert(jobs).select(
+    db.select({
+      id: sql`null`.as('id'),
+      type: sql`${type}`.as('type'),
+      status: sql`'pending'`.as('status'),
+      payload: sql`${payload}`.as('payload'),
+      actorUserId: sql`${actorUserId}`.as('actor_user_id'),
+      attempts: sql`0`.as('attempts'),
+      error: sql`null`.as('error'),
+      createdAt: sql`unixepoch()`.as('created_at'),
+      processedAt: sql`null`.as('processed_at'),
+    })
+      .from(sql`(select 1)`)
+      .where(notExists(existing)),
+  ).returning({ id: jobs.id })
+  return rows[0]?.id ?? null
 }
 
 // ---------------------------------------------------------------------------
@@ -102,39 +135,25 @@ export interface OutgoingDelivery {
   type: NotificationType
   channel: NotificationChannel
   recipient: NotificationRecipient
+  /** Wie im Auftrag gespeichert, also womöglich in einer älteren Form. Erst das Schema der Art ergänzt sie. */
   payload: Record<string, unknown>
-  actor: ResolvedActor | undefined
+  /** Fehlt auch bei `actor: 'required'`, wenn es die Person nicht mehr gibt. */
+  actor: NotificationActor | undefined
 }
 
-function buildEmailTemplateProps(
-  payload: Record<string, unknown>,
-  recipient: NotificationRecipient,
-  actor: ResolvedActor | undefined,
-): Record<string, unknown> {
-  return {
-    ...payload,
-    firstName: recipient.firstName,
-    ...(recipient.disciplines ? { disciplines: recipient.disciplines } : {}),
-    ...(actor
-      ? {
-          adminName: actor.name,
-          actorName: actor.name,
-          memberFirstName: actor.firstName,
-          memberLastName: actor.lastName,
-        }
-      : {}),
-  }
-}
-
-async function sendEmailDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
+async function sendEmailDelivery({ type, recipient, payload: stored, actor: triggeredBy }: OutgoingDelivery): Promise<void> {
   if (!recipient.email) throw new Error('No email address')
 
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  const subject = definition.email.subject(payload, { actor })
-  const templateProps = buildEmailTemplateProps(payload, recipient, actor)
+  const { email } = definition
+  if (!email) throw new Error(`${type} has no email`)
+  const payload = definition.payload.parse(stored)
+  const actor = actorNames(definition, triggeredBy)
+  const subject = email.subject(payload, { recipient, actor })
+  const props = email.props(payload, { recipient, actor })
 
-  const { html } = await renderEmailComponent(definition.email.component, templateProps, { pretty: true })
-  const { text = '' } = await renderEmailComponent(definition.email.component, templateProps, { plainText: true })
+  const { html } = await renderEmailComponent(email.component, props, { pretty: true })
+  const { text = '' } = await renderEmailComponent(email.component, props, { plainText: true })
 
   await emailService.sendEmail({
     to: [{ address: recipient.email, displayName: recipient.firstName }],
@@ -144,16 +163,17 @@ async function sendEmailDelivery({ type, recipient, payload, actor }: OutgoingDe
   })
 }
 
-async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
+async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery, db?: NotifyDb): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  await pushService.sendPushToUser(recipient.userId, definition.push(payload, { actor }))
+  if (!definition.push) throw new Error(`${type} has no push`)
+  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor: actorNames(definition, actor) }), db)
 }
 
 /**
  * Produktiver Transport: E-Mail über den Email-Service, Push an alle Geräte des Empfängers.
  */
-export function sendDelivery(delivery: OutgoingDelivery): Promise<void> {
-  return delivery.channel === 'email' ? sendEmailDelivery(delivery) : sendPushDelivery(delivery)
+export function sendDelivery(delivery: OutgoingDelivery, dbOverride?: NotifyDb): Promise<void> {
+  return delivery.channel === 'email' ? sendEmailDelivery(delivery) : sendPushDelivery(delivery, dbOverride)
 }
 
 export const notificationService = {

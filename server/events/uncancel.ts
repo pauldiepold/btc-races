@@ -37,7 +37,7 @@ export async function uncancelEvent(
 
   const eventAfter = { ...dbEvent, cancelledAt: null, cancelReason: null, updatedAt: now }
 
-  const decisions = decideUncancelNotifications()
+  const decisions = decideUncancelNotifications(eventAfter, now)
   await dispatchEventNotifications(decisions, {
     dbEvent: eventAfter,
     actorUserId: actor.userId,

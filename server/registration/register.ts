@@ -3,7 +3,7 @@ import type { RegistrationStatus } from '~~/shared/utils/registration/registrati
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideLateRegistrationNotification, decideRegisterNotifications } from './notifications'
+import { decideRegisterNotifications, decideUrgentLadvTodo } from './notifications'
 import {
   insertRegistration,
   loadEventById,
@@ -109,25 +109,16 @@ export async function registerMember(
   }
 
   // 9. Notifications
-  const decisions = decideRegisterNotifications(
-    actor,
-    dbEvent.type,
-    targetUser.id,
-    setLadv,
-    wishDisciplines,
-    existing ? existing.ladvDisciplines : null,
-  )
-
-  const athleteName = `${targetUser.firstName ?? ''} ${targetUser.lastName ?? ''}`.trim() || targetUser.email
-  const lateDecision = decideLateRegistrationNotification(
-    actor,
-    dbEvent,
-    athleteName,
-    'registered',
-    wishDisciplines,
-    now,
-  )
-  if (lateDecision) decisions.push(lateDecision)
+  const decisions = [
+    ...decideRegisterNotifications(actor, targetUser.id, setLadv, wishDisciplines, status),
+    ...decideUrgentLadvTodo({
+      operation: 'register',
+      actor,
+      userId: targetUser.id,
+      before: existing ?? null,
+      after: { status, wishDisciplines, ladvDisciplines: setLadv ? wishDisciplines : existing?.ladvDisciplines ?? null },
+    }, dbEvent, now),
+  ]
 
   await dispatchNotifications(decisions, {
     dbEvent,

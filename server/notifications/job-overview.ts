@@ -7,7 +7,7 @@ import type {
   NotificationJobListResponse,
   NotificationJobStateFilter,
   NotificationSummary,
-  NotificationType,
+  StoredNotificationType,
 } from '~~/shared/types/notifications'
 import { isFinalFailure } from './process'
 import type { NotifyDb } from './service'
@@ -33,7 +33,7 @@ const finalFailures = (db: NotifyDb) => db.select({ id: deliveries.id })
 
 export interface NotificationJobQuery {
   state: NotificationJobStateFilter | null
-  type: NotificationType | null
+  type: StoredNotificationType | null
   /** So viele der neuesten. „Ältere laden“ fragt mit einem höheren Wert alles noch einmal ab, damit auch der Stand der oberen stimmt. */
   limit: number
 }
@@ -109,7 +109,7 @@ export async function getNotificationJob(db: NotifyDb, id: number): Promise<Noti
     .orderBy(asc(deliveries.id))
 
   // Bei einer Nachricht an alle stehen in `_recipients` sehr viele Personen.
-  const { _recipients, ...payload } = JSON.parse(job.payload) as Record<string, unknown>
+  const { _recipients, _onceKey, ...payload } = JSON.parse(job.payload) as Record<string, unknown>
 
   return {
     id: job.id,

@@ -1,13 +1,19 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql, type SQL } from 'drizzle-orm'
-import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, notExists, notInArray, or, sql, type SQL } from 'drizzle-orm'
+import { alias, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import { formatActorName } from '~~/shared/utils/member/format-actor-name'
+import { emailReplacesLostPush } from '~~/shared/utils/notification/notification-channels'
+import { SKIP_REASONS } from '~~/shared/utils/notification/notification-job-details'
+import { RETIRED_NOTIFICATION_TYPES } from '~~/shared/utils/notification/notification-job-list'
 import { withTimeout } from '~~/shared/utils/with-timeout'
-import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationDeliveryStatus, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
+import { channelChoices, choiceTypes } from './preferences'
+import { NoPushDeviceError } from './push'
 import type { NotificationRecipient } from './recipients'
-import type { NotifyDb, OutgoingDelivery, ResolvedActor } from './service'
+import { channelRules, type NotificationActor } from './registry'
+import type { NotifyDb, OutgoingDelivery } from './service'
 
 export type { OutgoingDelivery } from './service'
 
@@ -34,7 +40,7 @@ export const isFinalFailure = (jobStatus: AnySQLiteColumn) => and(
 )
 
 export interface ProcessQueueOptions {
-  /** Transport einer einzelnen Zustellung. Wirft bei Fehlschlag. */
+  /** Transport einer einzelnen Zustellung. Wirft bei Fehlschlag, `NoPushDeviceError` ohne erreichbares Gerät. */
   sendDelivery: (delivery: OutgoingDelivery) => Promise<void>
   now?: () => Date
   batchSize?: number
@@ -63,10 +69,13 @@ export interface ProcessQueueResult {
  *   `failed`     → nichts mehr offen und keine Zustellung ging raus, oder das Anlegen scheiterte 3×
  *
  * Lebenszyklus einer Zustellung (pro Empfänger + Kanal):
- *   `pending` → `sent` | `failed` | `skipped` (inzwischen inaktives Mitglied, ADR-0003).
+ *   `pending` → `sent` | `failed` | `skipped` (inzwischen inaktives Mitglied, ADR-0003, kein Push-Gerät mehr
+ *   oder entfallene Art).
  *   `failed` wird mit Backoff erneut versucht (max. 3 Versuche); `sent` nie.
+ *   Fehlt das Push-Gerät, kommt bei Stufe „Persönlich“ eine Zustellung per E-Mail dazu (`skipLostPush`).
  *
  * Ablauf pro Lauf:
+ *   0. Jobs entfallener Arten abschließen, ohne etwas zu verschicken
  *   1. Neue Jobs: Zustellungen anlegen (Präferenzen, Push-Abos, Aktiv-Status zu diesem Zeitpunkt)
  *   2. Hängengebliebene Zustellungen (Lauf abgebrochen) → `failed`, damit sie per Retry erneut gehen
  *   3. Bis zu `batchSize` offene Zustellungen beanspruchen — neueste Jobs zuerst,
@@ -80,13 +89,14 @@ export async function processQueue(db: NotifyDb, options: ProcessQueueOptions): 
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY
 
+  const retired = await finishRetiredJobs(db, now)
   const { prepared, withoutDeliveries } = await prepareNewJobs(db, now)
   await failStuckDeliveries(db, now)
   const claimed = await claimDeliveries(db, now, batchSize)
   const counts = await sendClaimedDeliveries(db, claimed, options.sendDelivery, concurrency)
-  const completed = withoutDeliveries + await completeFinishedJobs(db, now)
+  const completed = retired.completed + withoutDeliveries + await completeFinishedJobs(db, now)
 
-  return { prepared, ...counts, completed }
+  return { prepared, ...counts, skipped: retired.skipped + counts.skipped, completed }
 }
 
 /**
@@ -133,6 +143,40 @@ export async function retryJob(db: NotifyDb, jobId: number): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
+// 0. Entfallene Arten
+// ---------------------------------------------------------------------------
+
+/**
+ * Schließt laufende Jobs entfallener Arten ab, gleich in welchem Zustand. Was nicht rausging, gilt als
+ * übersprungen, auch wenn es vorher scheiterte. Vorlage und Texte gibt es nicht mehr.
+ *
+ * Startet jemand so einen Job mitten im Lauf erneut, ist der nächste Lauf dran: Die übrigen
+ * Schritte nehmen nur `isActiveType`.
+ */
+async function finishRetiredJobs(db: NotifyDb, now: Date): Promise<{ skipped: number, completed: number }> {
+  const jobs = schema.notificationJobs
+  const deliveries = schema.notificationDeliveries
+  const isRunningRetired = and(inArray(jobs.status, ['pending', 'processing']), inArray(jobs.type, RETIRED_NOTIFICATION_TYPES))
+
+  const [skipped, completed] = await db.batch([
+    db.update(deliveries)
+      .set({ status: 'skipped', error: SKIP_REASONS.retiredType })
+      .where(and(
+        inArray(deliveries.status, ['pending', 'failed']),
+        inArray(deliveries.jobId, db.select({ id: jobs.id }).from(jobs).where(isRunningRetired)),
+      ))
+      .returning({ id: deliveries.id }),
+    db.update(jobs)
+      .set({ status: 'done', error: null, processedAt: now })
+      .where(isRunningRetired)
+      .returning({ id: jobs.id }),
+  ])
+  return { skipped: skipped.length, completed: completed.length }
+}
+
+const isActiveType = notInArray(schema.notificationJobs.type, RETIRED_NOTIFICATION_TYPES)
+
+// ---------------------------------------------------------------------------
 // 1. Zustellungen anlegen
 // ---------------------------------------------------------------------------
 
@@ -142,11 +186,12 @@ interface StoredJob {
   recipients: NotificationRecipient[]
 }
 
-function parseStoredPayload(job: { type: NotificationType, payload: string }): StoredJob {
+function parseStoredPayload(job: { type: StoredNotificationType, payload: string }): StoredJob {
   const stored = JSON.parse(job.payload) as Record<string, unknown>
   const { _recipients, ...payload } = stored
   return {
-    type: job.type,
+    // Beide Aufrufer lesen nur Jobs mit `isActiveType`.
+    type: job.type as NotificationType,
     payload,
     recipients: (_recipients ?? []) as NotificationRecipient[],
   }
@@ -168,6 +213,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<{ prepared: numb
     .where(and(
       eq(schema.notificationJobs.status, 'pending'),
       lt(schema.notificationJobs.attempts, MAX_ATTEMPTS),
+      isActiveType,
     ))
     .orderBy(asc(schema.notificationJobs.id))
 
@@ -240,7 +286,7 @@ async function createDeliveries(db: NotifyDb, jobId: number, job: StoredJob): Pr
         .from(schema.notificationPreferences)
         .where(and(
           inArray(schema.notificationPreferences.userId, ids),
-          eq(schema.notificationPreferences.notificationType, job.type),
+          inArray(schema.notificationPreferences.notificationType, choiceTypes(job.type)),
         )),
       db.select({ userId: schema.pushSubscriptions.userId })
         .from(schema.pushSubscriptions)
@@ -301,6 +347,7 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
     .innerJoin(schema.notificationJobs, eq(schema.notificationJobs.id, d.jobId))
     .where(and(
       eq(schema.notificationJobs.status, 'processing'),
+      isActiveType,
       or(
         and(eq(d.status, 'pending'), isNull(d.lastAttemptAt)),
         // Retry mit Backoff: 2, 4 Minuten nach dem letzten Versuch
@@ -325,7 +372,7 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
 // 4. Senden
 // ---------------------------------------------------------------------------
 
-async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<ResolvedActor | undefined> {
+async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<NotificationActor | undefined> {
   if (actorUserId == null) return undefined
   const row = await db.query.users.findFirst({
     where: eq(schema.users.id, actorUserId),
@@ -333,8 +380,7 @@ async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<R
   })
   if (!row) return undefined
   const firstName = row.firstName ?? ''
-  const lastName = row.lastName ?? ''
-  return { userId: row.id, firstName, lastName, name: formatActorName(firstName, lastName) }
+  return { userId: row.id, firstName, name: formatActorName(firstName, row.lastName ?? '') }
 }
 
 async function runWithConcurrency<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -361,7 +407,7 @@ async function sendClaimedDeliveries(
   const jobRows = await db.select().from(schema.notificationJobs)
     .where(inArray(schema.notificationJobs.id, jobIds))
 
-  const jobContexts = new Map<number, StoredJob & { actor: ResolvedActor | undefined }>()
+  const jobContexts = new Map<number, StoredJob & { actor: NotificationActor | undefined }>()
   for (const job of jobRows) {
     jobContexts.set(job.id, { ...parseStoredPayload(job), actor: await resolveActor(db, job.actorUserId ?? null) })
   }
@@ -379,7 +425,7 @@ async function sendClaimedDeliveries(
 
   await runWithConcurrency(claimed, concurrency, async (delivery) => {
     if (!activeUserIds.has(delivery.recipientId)) {
-      await record(delivery.id, 'skipped', 'inactive member')
+      await record(delivery.id, 'skipped', SKIP_REASONS.inactive)
       return
     }
     const job = jobContexts.get(delivery.jobId)
@@ -397,11 +443,72 @@ async function sendClaimedDeliveries(
       await record(delivery.id, 'sent', null)
     }
     catch (e) {
+      if (e instanceof NoPushDeviceError) {
+        if (await skipLostPush(db, delivery, job.type)) counts.skipped++
+        return
+      }
       await record(delivery.id, 'failed', e instanceof Error ? e.message : String(e))
     }
   })
 
   return counts
+}
+
+/**
+ * Überspringt eine Push-Zustellung ohne erreichbares Gerät und legt, wenn die Kanalregel es
+ * vorsieht, im selben Versand die E-Mail als Ersatz an. Sie geht im nächsten Lauf raus.
+ *
+ * Beides in einer Transaktion: Bräche es dazwischen ab, ginge die E-Mail verloren, oder der Versand
+ * gälte ohne sie als abgeschlossen. Beide Schritte greifen nur, solange dieser Lauf die Zustellung
+ * noch beansprucht. Hat inzwischen ein anderer sie übernommen, entscheidet der.
+ *
+ * @returns `false`, wenn ein anderer Lauf sie übernommen hat.
+ */
+async function skipLostPush(db: NotifyDb, delivery: ClaimedDelivery, type: NotificationType): Promise<boolean> {
+  const d = schema.notificationDeliveries
+  const prefs = schema.notificationPreferences
+  const existing = alias(d, 'existing')
+
+  const stillClaimed = and(eq(d.id, delivery.id), eq(d.status, 'pending'), eq(d.attempts, delivery.attempts))
+  const skip = db.update(d)
+    .set({ status: 'skipped', error: SKIP_REASONS.noPushDevice })
+    .where(stillClaimed)
+    .returning({ id: d.id })
+
+  // Frisch gelesen: Das Mitglied kann seine Wahl seit dem Anlegen geändert haben.
+  const rows = await db.select().from(prefs)
+    .where(and(eq(prefs.userId, delivery.recipientId), inArray(prefs.notificationType, choiceTypes(type))))
+  if (!emailReplacesLostPush(channelRules(type), channelChoices(type, rows))) {
+    return (await skip).length > 0
+  }
+
+  const [, skipped] = await db.batch([
+    // Höchstens eine E-Mail je Person und Versand, auch wenn es sie durch eigene Wahl schon gibt.
+    db.insert(d).select(
+      db.select({
+        id: sql`null`.as('id'),
+        jobId: d.jobId,
+        channel: sql`'email'`.as('channel'),
+        recipientId: d.recipientId,
+        status: sql`'pending'`.as('status'),
+        error: sql`null`.as('error'),
+        attempts: sql`0`.as('attempts'),
+        lastAttemptAt: sql`null`.as('last_attempt_at'),
+        sentAt: sql`null`.as('sent_at'),
+      })
+        .from(d)
+        .where(and(
+          stillClaimed,
+          notExists(db.select({ id: existing.id }).from(existing).where(and(
+            eq(existing.jobId, delivery.jobId),
+            eq(existing.recipientId, delivery.recipientId),
+            eq(existing.channel, 'email'),
+          ))),
+        )),
+    ),
+    skip,
+  ])
+  return skipped.length > 0
 }
 
 // ---------------------------------------------------------------------------

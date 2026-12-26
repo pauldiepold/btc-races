@@ -13,7 +13,7 @@ export type ThreadOverrideEntry = {
 export type ResolveRecipientsInput = {
   /** Autor des Threads (Beiträge); bei Event-Threads i.d.R. null. */
   threadAuthorId: number | null
-  /** Alle bisherigen Kommentatoren des Threads (inkl. eventuell des Trigger-Autors). */
+  /** Alle Kommentatoren des Threads, auch wer den neuen Kommentar schrieb. */
   commenterIds: number[]
   /**
    * Bei Event-Threads die User, deren Anmelde-Status zum Verteilen berechtigt
@@ -22,14 +22,12 @@ export type ResolveRecipientsInput = {
   eventParticipantIds: number[]
   /**
    * Mandatory-Bucket — Empfänger, die unabhängig von `muted`-Overrides
-   * zugestellt werden (Mandatory-Räume wie Ankündigungen). Trigger-Autor
-   * bleibt ausgeschlossen. Bei nicht-mandatory Versand leer.
+   * zugestellt werden (Mandatory-Räume wie Ankündigungen). Bei
+   * nicht-mandatory Versand leer.
    */
   mandatoryRecipientIds: number[]
   /** Explizite Overrides aus `thread_overrides`. */
   overrides: ThreadOverrideEntry[]
-  /** User-ID des auslösenden Kommentar-Autors — wird immer ausgeschlossen. */
-  triggerAuthorId: number
 }
 
 /**
@@ -41,8 +39,9 @@ export type ResolveRecipientsInput = {
  * Bei widersprüchlichen Overrides (mute + follow) gewinnt `muted`.
  *
  * Zusätzlich `mandatoryRecipientIds` (z. B. alle aktiven Mitglieder bei
- * Ankündigungen): werden hinzugefügt und sind mute-immun. Trigger-Autor
- * wird in allen Fällen ausgeschlossen.
+ * Ankündigungen): werden hinzugefügt und sind mute-immun.
+ *
+ * Wer den Kommentar schrieb, kann dabei sein. Aus den Empfängern nimmt ihn erst `notify`.
  */
 export function resolveRecipients(input: ResolveRecipientsInput): number[] {
   const muted = new Set<number>()
@@ -63,8 +62,6 @@ export function resolveRecipients(input: ResolveRecipientsInput): number[] {
   // Mandatory-Bucket wird nach dem Mute-Abzug einsortiert → mute-immun.
   for (const id of input.mandatoryRecipientIds) recipients.add(id)
 
-  recipients.delete(input.triggerAuthorId)
-
   return [...recipients]
 }
 
@@ -76,7 +73,6 @@ export type LoadRecipientInputsArgs = {
   threadId: number
   /** Bei Event-Threads die `eventId`, sonst null. */
   eventId: number | null
-  triggerAuthorId: number
 }
 
 const EVENT_PARTICIPANT_STATUSES = ['registered', 'yes', 'maybe'] as const
@@ -131,6 +127,5 @@ export async function loadRecipientInputs(
     eventParticipantIds,
     mandatoryRecipientIds: [],
     overrides: overrideRows.map(r => ({ userId: r.userId, state: r.state })),
-    triggerAuthorId: args.triggerAuthorId,
   }
 }

@@ -1,9 +1,12 @@
 import type {
   NotificationChannel,
+  NotificationChannelStates,
   NotificationPreferenceChannelState,
   NotificationPreferenceEntry,
+  NotificationPreferencesResponse,
   NotificationType,
 } from '~~/shared/types/notifications'
+import { deliveringChannels } from './notification-channels'
 
 export interface NotificationTopic {
   title: string
@@ -26,13 +29,23 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     topics: [
       {
         title: 'Ankündigungen',
-        description: 'Wichtiges vom Vorstand. Ankündigungen gehen immer an alle Mitglieder.',
+        description: 'Wichtiges vom Vorstand. Per E-Mail gehen Ankündigungen immer an alle Mitglieder.',
         types: ['thread_announcement'],
       },
       {
-        title: 'Neue Events',
-        description: 'Wenn jemand ein Training, einen Wettkampf oder ein Social-Event anlegt.',
-        types: ['new_event'],
+        title: 'Neue Wettkämpfe',
+        description: 'Wenn jemand einen Wettkampf anlegt.',
+        types: ['new_competition'],
+      },
+      {
+        title: 'Neue Trainings',
+        description: 'Wenn jemand ein Training anlegt.',
+        types: ['new_training'],
+      },
+      {
+        title: 'Neue Socials',
+        description: 'Wenn jemand ein Social-Event anlegt.',
+        types: ['new_social'],
       },
       {
         title: 'Kommentare',
@@ -45,34 +58,24 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     title: 'Zu deinen Anmeldungen',
     topics: [
       {
-        title: 'Terminänderungen',
-        description: 'Wenn sich Datum, Uhrzeit oder Ort eines Events ändern, für das du angemeldet bist.',
-        types: ['event_changed'],
+        title: 'Absagen und Terminänderungen',
+        description: 'Wenn ein Event, für das du angemeldet bist, abgesagt wird, doch stattfindet oder sich Datum, Uhrzeit oder Ort ändern.',
+        types: ['event_canceled', 'event_uncanceled', 'event_changed'],
       },
       {
-        title: 'Absagen',
-        description: 'Wenn ein Event abgesagt wird, für das du angemeldet bist, oder doch stattfindet.',
-        types: ['event_canceled', 'event_uncanceled'],
+        title: 'Meldeschluss',
+        description: '7 Tage vor Meldeschluss eines LADV-Wettkampfs, für den du angemeldet bist.',
+        types: ['reminder_deadline_athlete'],
       },
       {
-        title: 'Erinnerungen',
-        description: '5 Tage vor Meldeschluss und 2 Tage vor dem Start, bei LADV-Wettkämpfen, für die du angemeldet bist.',
-        types: ['reminder_deadline_athlete', 'reminder_event'],
+        title: 'Start-Erinnerung',
+        description: '2 Tage vor einem Wettkampf, für den du angemeldet bist.',
+        types: ['reminder_event'],
       },
       {
-        title: 'Anmeldebestätigung',
-        description: 'Wenn du dich für einen LADV-Wettkampf angemeldet hast.',
-        types: ['registration_confirmation'],
-      },
-      {
-        title: 'Anmeldung durch Coaches',
-        description: 'Wenn ein Coach dich für einen Wettkampf anmeldet oder deine Anmeldung ändert.',
-        types: ['admin_registered_member', 'admin_changed_member_registration'],
-      },
-      {
-        title: 'LADV-Meldung',
-        description: 'Wenn der Coach dich in LADV gemeldet oder wieder abgemeldet hat.',
-        types: ['ladv_registered', 'ladv_canceled'],
+        title: 'Anmeldung und LADV-Meldung',
+        description: 'Wenn ein Coach dich für einen Wettkampf anmeldet, deine Anmeldung ändert oder dich in LADV meldet oder abmeldet.',
+        types: ['admin_registered_member', 'admin_changed_member_registration', 'ladv_registered', 'ladv_canceled'],
       },
     ],
   },
@@ -80,30 +83,42 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     title: 'Für Coaches',
     topics: [
       {
-        title: 'Ablaufende Meldefristen',
-        description: '3 Tage vor Meldeschluss eines LADV-Wettkampfs.',
-        types: ['reminder_deadline_admin'],
+        title: 'Tägliche LADV-Todos',
+        description: 'Jeden Morgen alle LADV-Todos, deren Meldeschluss höchstens 5 Tage entfernt ist. Ist nichts offen, kommt nichts.',
+        types: ['daily_ladv_todos'],
       },
       {
-        title: 'Späte Anmeldungen',
-        description: 'Wenn sich jemand kurz vor Meldeschluss für einen LADV-Wettkampf anmeldet.',
-        types: ['admin_late_registration'],
-      },
-      {
-        title: 'Änderungen nach LADV-Meldung',
-        description: 'Wenn ein Mitglied seine Disziplinen ändert oder sich abmeldet, nachdem der Coach in LADV gemeldet hat.',
-        types: ['athlete_changed_after_ladv', 'athlete_canceled_after_ladv'],
+        title: 'Eilige LADV-Todos',
+        description: 'Wenn sich jemand in den letzten 3 Tagen vor Meldeschluss oder danach an- oder abmeldet oder Disziplinen ändert und du in LADV etwas tun musst.',
+        types: ['urgent_ladv_todo'],
       },
     ],
   },
 ]
 
 /** Ein Thema mit dem Stand seiner Kanäle. */
-export interface NotificationTopicState extends NotificationTopic, Record<NotificationChannel, NotificationPreferenceChannelState> {}
+export interface NotificationTopicState extends NotificationTopic, NotificationChannelStates {}
 
 export interface NotificationTopicGroupState {
   title: string
   topics: NotificationTopicState[]
+}
+
+/**
+ * Stand eines Kanals für alle Arten eines Themas. Die Arten können sich unterscheiden, wenn jemand
+ * sie einzeln eingestellt hat, bevor sie ein Thema wurden. An heißt dann: Mindestens eine kommt.
+ * Hat keine der Arten den Kanal, hat ihn auch das Thema nicht.
+ */
+function sharedChannelState(entries: readonly NotificationPreferenceEntry[], channel: NotificationChannel): NotificationPreferenceChannelState | undefined {
+  const states = entries.flatMap(entry => entry[channel] ?? [])
+  if (!states.length) return undefined
+  const enabled = states.filter(state => state.enabled)
+  return {
+    enabled: enabled.length > 0,
+    mandatory: states.some(state => state.mandatory),
+    replacesPush: enabled.length > 0 && enabled.every(state => state.replacesPush),
+    ...(states.some(state => state.weekly) && { weekly: true }),
+  }
 }
 
 /** Themen mit ihren Einstellungen. Was der Server nicht liefert (Arten für Coaches bei allen anderen), fehlt samt leerer Gruppe. */
@@ -114,26 +129,27 @@ export function notificationTopicStates(preferences: readonly NotificationPrefer
       topics: topics.flatMap((topic) => {
         const entries = preferences.filter(({ type }) => topic.types.includes(type))
         if (!entries.length) return []
-        const channelState = (channel: NotificationChannel) => ({
-          enabled: entries.every(entry => entry[channel].enabled),
-          mandatory: entries.some(entry => entry[channel].mandatory),
-        })
-        return [{ ...topic, push: channelState('push'), email: channelState('email') }]
+        return [{
+          ...topic,
+          push: sharedChannelState(entries, 'push'),
+          email: sharedChannelState(entries, 'email'),
+        }]
       }),
     }))
     .filter(({ topics }) => topics.length)
 }
 
-/** Einstellungen mit neuem Wert für einen Kanal der genannten Arten, alles andere bleibt. */
+/** Einstellungen, in denen ein Kanal der genannten Arten aus `source` stammt. Alles andere bleibt. */
 export function withTopicChannel(
   preferences: readonly NotificationPreferenceEntry[],
   types: readonly NotificationType[],
   channel: NotificationChannel,
-  enabled: (type: NotificationType) => boolean,
+  source: readonly NotificationPreferenceEntry[],
 ): NotificationPreferenceEntry[] {
-  return preferences.map(entry => types.includes(entry.type)
-    ? { ...entry, [channel]: { ...entry[channel], enabled: enabled(entry.type) } }
-    : entry)
+  return preferences.map((entry) => {
+    const state = types.includes(entry.type) && source.find(({ type }) => type === entry.type)?.[channel]
+    return state ? { ...entry, [channel]: state } : entry
+  })
 }
 
 /** Themen, wie sie zu zeigen sind: Der Wert eines noch nicht gespeicherten Schalters gilt vor dem gespeicherten. */
@@ -141,17 +157,46 @@ export function withUnsavedSwitches(
   groups: readonly NotificationTopicGroupState[],
   unsaved: (topic: NotificationTopic, channel: NotificationChannel) => boolean | undefined,
 ): NotificationTopicGroupState[] {
+  function shown(topic: NotificationTopicState, channel: NotificationChannel): NotificationPreferenceChannelState | undefined {
+    const state = topic[channel]
+    const enabled = unsaved(topic, channel)
+    // Umgelegt heißt selbst gewählt, also kein Ersatz mehr.
+    return !state || enabled === undefined ? state : { ...state, enabled, replacesPush: false }
+  }
   return groups.map(group => ({
     ...group,
-    topics: group.topics.map(topic => ({
-      ...topic,
-      push: { ...topic.push, enabled: unsaved(topic, 'push') ?? topic.push.enabled },
-      email: { ...topic.email, enabled: unsaved(topic, 'email') ?? topic.email.enabled },
-    })),
+    topics: group.topics.map(topic => ({ ...topic, push: shown(topic, 'push'), email: shown(topic, 'email') })),
   }))
 }
 
-/** Aktive Kanäle als Text, etwa „Push, E-Mail“ oder „Aus“. */
-export function activeChannelsLabel({ push, email }: Record<NotificationChannel, NotificationPreferenceChannelState>): string {
-  return [push.enabled && 'Push', email.enabled && 'E-Mail'].filter(Boolean).join(', ') || 'Aus'
+/** Worüber tatsächlich etwas ankommt, etwa „Push, E-Mail“ oder „Aus“. */
+export function activeChannelsLabel(states: NotificationChannelStates, hasPushDevice: boolean): string {
+  return deliveringChannels(states, hasPushDevice)
+    .map(channel => channel === 'push' ? 'Push' : 'E-Mail')
+    .join(', ') || 'Aus'
+}
+
+/** Was unter den Schaltern eines Themas steht, wenn ihr Stand allein nicht reicht. */
+export function channelDescriptions({ email }: NotificationChannelStates, { hasPushDevice, thisDevice }: {
+  hasPushDevice: boolean
+  /** Push ist auf diesem Gerät an. `undefined`, solange der Browser nicht geantwortet hat. */
+  thisDevice: boolean | undefined
+}): Partial<Record<NotificationChannel, string>> {
+  return {
+    push: !hasPushDevice
+      ? 'Du hast noch kein Gerät mit Push verbunden'
+      : thisDevice === false ? 'Auf diesem Gerät ist Push aus' : undefined,
+    email: email?.weekly
+      ? `Als Wochenübersicht am Sonntag${email.replacesPush ? ', solange du kein Gerät mit Push verbunden hast' : ''}`
+      : email?.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+  }
+}
+
+/**
+ * Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam.
+ * Die Wochenübersicht zählt nicht: Der Hinweis dazu spricht von persönlichen Nachrichten.
+ */
+export function emailsMovedToPush(before: NotificationPreferencesResponse, after: NotificationPreferencesResponse): boolean {
+  return !before.hasPushDevice && after.hasPushDevice && after.preferences.some(({ type, push, email }) =>
+    push?.enabled && !email?.enabled && before.preferences.some(entry => entry.type === type && entry.email?.replacesPush && !entry.email.weekly))
 }

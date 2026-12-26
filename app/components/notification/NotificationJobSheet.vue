@@ -3,12 +3,12 @@ import type { NotificationJobDetails, NotificationJobListItem } from '~~/shared/
 import {
   CHANNEL_LABELS,
   channelResults,
-  DELIVERY_STATUS_LABELS,
+  deliveryStatusLabel,
   groupDeliveryFailures,
   groupRecipients,
   retryLabel,
 } from '~~/shared/utils/notification/notification-job-details'
-import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
+import { isRetiredNotificationType, STORED_NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
 
 /** Was von einem Versand ankam, warum etwas scheiterte, und erneut senden. Je Versand mit `:key` einhängen. */
 const props = defineProps<{
@@ -57,6 +57,8 @@ const STATE_CLASSES = {
 // ─── Erneut senden ────────────────────────────────────────────────────────────
 /** Der Button steht nach dem Stand der Liste schon beim Laden da, damit das Sheet nicht springt. */
 const retryButton = computed(() => {
+  // Es ginge nichts mehr raus.
+  if (isRetiredNotificationType(props.job.type)) return null
   if (details.value) return retryLabel(details.value)
   if (loadFailed.value) return null
   return props.job.failedCount || props.job.status === 'failed' ? 'Erneut senden' : null
@@ -94,7 +96,7 @@ watch(open, (isOpen) => {
 <template>
   <AppSheet
     v-model:open="open"
-    :title="NOTIFICATION_TYPE_LABELS[job.type] ?? job.type"
+    :title="STORED_NOTIFICATION_TYPE_LABELS[job.type] ?? job.type"
     :description="job.subject ?? undefined"
     :return-focus="returnFocus"
   >
@@ -206,7 +208,7 @@ watch(open, (isOpen) => {
                 v-for="{ channel, status, error } in recipient.deliveries"
                 :key="channel"
               >
-                <span class="block">{{ CHANNEL_LABELS[channel] }} <span :class="{ 'font-semibold text-(--status-negative)': status === 'failed' }">{{ DELIVERY_STATUS_LABELS[status] }}</span></span>
+                <span class="block">{{ CHANNEL_LABELS[channel] }} <span :class="{ 'font-semibold text-(--status-negative)': status === 'failed' }">{{ deliveryStatusLabel({ status, error }) }}</span></span>
                 <!-- Wartet sie noch, ist es der Fehler des letzten Versuchs. -->
                 <span
                   v-if="error && status !== 'skipped'"

@@ -2,7 +2,7 @@ import { isDeadlineExpired } from '~~/shared/utils/event/deadlines'
 import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { assertSelfOwnsRegistration, type Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideLateRegistrationNotification, decideStatusChangeNotifications } from './notifications'
+import { decideStatusChangeNotifications, decideUrgentLadvTodo } from './notifications'
 import {
   loadEventById,
   loadRegistrationById,
@@ -73,25 +73,16 @@ export async function changeRegistrationStatus(
     committedAt: committedAtFor(dbEvent.type, input.newStatus, now),
   }, now)
 
-  const decisions = decideStatusChangeNotifications(
-    actor,
-    registration,
-    registration.status,
-    input.newStatus,
-  )
-
-  if (isReactivation) {
-    const athleteName = `${targetUser.firstName ?? ''} ${targetUser.lastName ?? ''}`.trim() || targetUser.email
-    const lateDecision = decideLateRegistrationNotification(
+  const decisions = [
+    ...decideStatusChangeNotifications(actor, registration, input.newStatus),
+    ...decideUrgentLadvTodo({
+      operation: 'change-status',
       actor,
-      dbEvent,
-      athleteName,
-      'reactivated',
-      registration.wishDisciplines,
-      now,
-    )
-    if (lateDecision) decisions.push(lateDecision)
-  }
+      userId: registration.userId,
+      before: registration,
+      after: { ...registration, status: input.newStatus },
+    }, dbEvent, now),
+  ]
 
   await dispatchNotifications(decisions, { dbEvent, targetUser, actor, db })
 

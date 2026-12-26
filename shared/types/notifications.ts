@@ -1,23 +1,51 @@
+/** „Neues Event“, je Event-Art eine eigene Art (`newEventTypeOf`). */
+export type NewEventNotificationType = 'new_competition' | 'new_training' | 'new_social'
+
 export type NotificationType
   = | 'admin_registered_member'
     | 'admin_changed_member_registration'
     | 'ladv_registered'
     | 'ladv_canceled'
-    | 'registration_confirmation'
-    | 'athlete_changed_after_ladv'
-    | 'athlete_canceled_after_ladv'
     | 'event_canceled'
     | 'event_uncanceled'
     | 'event_changed'
-    | 'new_event'
+    | NewEventNotificationType
+    | 'weekly_overview'
     | 'reminder_deadline_athlete'
-    | 'reminder_deadline_admin'
     | 'reminder_event'
-    | 'admin_late_registration'
+    | 'daily_ladv_todos'
+    | 'urgent_ladv_todo'
     | 'thread_new_comment'
     | 'thread_announcement'
 
+/**
+ * Arten, die es nicht mehr gibt. Sie stehen nur noch in alten Versänden (und Einstellungen): Die
+ * Verwaltung kann sie lesen, verschickt wird nichts mehr (`finishRetiredJobs`). Wer eine Art streicht,
+ * verschiebt sie hierher und ihre Bezeichnung nach `RETIRED_NOTIFICATION_TYPE_LABELS`.
+ */
+export type RetiredNotificationType
+  = | 'registration_confirmation'
+    | 'new_event'
+    | 'reminder_deadline_admin'
+    | 'admin_late_registration'
+    | 'athlete_changed_after_ladv'
+    | 'athlete_canceled_after_ladv'
+
+/** Was in der Datenbank stehen kann. */
+export type StoredNotificationType = NotificationType | RetiredNotificationType
+
 export type NotificationChannel = 'email' | 'push'
+
+/** Inhalt eines Pushs, wie ihn der Server an den Service Worker schickt. */
+export interface PushNotificationPayload {
+  title: string
+  body: string
+  url?: string
+  /** Pushes mit derselben Kennung ersetzen sich auf dem Gerät. Ohne Kennung stapeln sie sich. */
+  tag?: string
+  /** Gehört zu `tag`: Die höhere Zahl ist neuer und wird von einer niedrigeren nicht verdrängt. */
+  sequence?: number
+}
 
 /** Fortschritt einer Zustellung (ein Empfänger, ein Kanal) eines Notification-Jobs. */
 export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped'
@@ -31,7 +59,7 @@ export type NotificationJobStateFilter = 'waiting' | 'failed'
 /** Ein Versand in der Liste der Verwaltung. */
 export interface NotificationJobListItem {
   id: number
-  type: NotificationType
+  type: StoredNotificationType
   status: NotificationJobStatus
   createdAt: string
   /** Name des Events oder Titel des Beitrags */
@@ -80,23 +108,29 @@ export interface NotificationSummary {
   recentFailures: Record<NotificationChannel | 'unsent', number>
 }
 
-export interface NotificationChannelDefaults {
-  default: boolean
-  mandatory: boolean
-}
+/** Wie wichtig eine Art ist. Daraus folgen ihre Kanäle, siehe `channelStates`. „Wichtig“, „Persönlich“, „Nebenbei“. */
+export type NotificationLevel = 'important' | 'personal' | 'casual'
 
 export interface NotificationPreferenceChannelState {
+  /** Stellung des Schalters. Ob Push ankommt, hängt auch am Gerät (`deliveringChannels`). */
   enabled: boolean
   /** Pflicht-Kanal: immer an, lässt sich nicht abschalten. */
   mandatory: boolean
+  /** E-Mail ist nur an, weil kein Gerät mit Push verbunden ist, nicht durch eigene Wahl. */
+  replacesPush: boolean
+  /** Kommt nicht einzeln, sondern gesammelt in der Wochenübersicht. */
+  weekly?: true
 }
 
-export interface NotificationPreferenceEntry {
+/** Ein Kanal, den es für die Art nicht gibt, fehlt. */
+export type NotificationChannelStates = Partial<Record<NotificationChannel, NotificationPreferenceChannelState>>
+
+export interface NotificationPreferenceEntry extends NotificationChannelStates {
   type: NotificationType
-  email: NotificationPreferenceChannelState
-  push: NotificationPreferenceChannelState
 }
 
 export interface NotificationPreferencesResponse {
+  /** Das Mitglied hat mindestens ein Gerät mit Push, nicht unbedingt dieses. */
+  hasPushDevice: boolean
   preferences: NotificationPreferenceEntry[]
 }

@@ -8,17 +8,18 @@ compatibility_flags = ["nodejs_compat"]
 [triggers]
 crons = [
   "* * * * *",       # Queue verarbeiten — jede Minute (max. 50 Zustellungen pro Lauf, #281)
-  "0 7 * * *",       # Erinnerungen senden — täglich 8:00 Berliner Zeit (Winter) / 9:00 (Sommer)
   "0 2 * * 7",       # Cleanup alte Jobs — Samstag 3:00/4:00 Berliner Zeit (Cloudflare: 1 = Sonntag, 7 = Samstag)
-  "0 1 * * *",       # LADV-Events-Sync — täglich 2:00/3:00 Berliner Zeit
   "0 3 * * *",       # Campai-Sync — täglich 4:00/5:00 Berliner Zeit, nur Prod
+  "0 7 * * *",       # LADV-Events-Sync — täglich 8:00/9:00 Berliner Zeit: Änderungen melden sich morgens, nicht nachts
+  "15 7 * * *",      # Erinnerungen senden — täglich 8:15/9:15 Berliner Zeit, nach dem LADV-Sync mit frischen Daten
+  "0 17 * * 1",      # Wochenübersicht neuer Events — Sonntag 18:00/19:00 Berliner Zeit (Cloudflare: 1 = Sonntag)
 ]
 
 [vars]
 API_BASE_URL = "https://events.berlin-track-club.de"
 
 # Preview-Umgebung — seltener, zeigt auf die dev-URL.
-# Die eigene crons-Liste ersetzt die von oben: LADV- und Campai-Sync laufen hier nicht automatisch.
+# Die eigene crons-Liste ersetzt die von oben: LADV-Sync, Campai-Sync, Erinnerungen und Wochenübersicht laufen hier nicht automatisch.
 [env.preview]
 name = "btc-races-cron-preview"
 

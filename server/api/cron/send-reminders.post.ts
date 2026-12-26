@@ -1,5 +1,5 @@
 import { db } from 'hub:db'
-import { sendDueReminders } from '~~/server/notifications/reminders'
+import { sendMorningNotifications } from '~~/server/notifications/morning-run'
 import { requireCronAuth } from '~~/server/utils/cron-auth'
 import { berlinDay } from '~~/shared/utils/event/deadlines'
 
@@ -7,11 +7,12 @@ export default defineEventHandler(async (event) => {
   requireCronAuth(event)
 
   const now = new Date()
-  const results = await sendDueReminders(db, { now, siteUrl: useRuntimeConfig(event).public.siteUrl })
+  const { reminders: results, ladvTodos } = await sendMorningNotifications(db, { now, siteUrl: useRuntimeConfig(event).public.siteUrl })
 
   return {
     date: berlinDay(now),
     results,
+    ladvTodos,
     summary: {
       total: results.length,
       created: results.filter(r => r.status === 'created').length,

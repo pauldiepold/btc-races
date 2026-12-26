@@ -115,11 +115,11 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 ## Event-Lifecycle
 
-**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben. Eine Absage durch den LADV-Sync kommt immer ohne Grund.
+**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Löst `event_canceled` an alle `registered`/`yes`/`maybe`-Angemeldeten aus, bei einem **vergangenen Event** an niemanden, wie bei der Terminänderung. Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben. Eine Absage durch den LADV-Sync kommt immer ohne Grund.
 
 **Absage-Grund** *(`cancelReason`)* — warum ein Event abgesagt ist, als freier Text und für alle sichtbar, die das Event sehen. Solange es abgesagt ist, lässt er sich ergänzen, ändern und entfernen, auch bei Absagen durch den LADV-Sync. Das benachrichtigt niemanden. Mit der Reaktivierung entfällt er.
 
-**Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
+**Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus, bei einem **vergangenen Event** an niemanden. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (Recht `events.delete`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
@@ -151,7 +151,7 @@ _Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
 - **Delete** — Domain-seitig nur Admin (`canDeleteEvent`); dass nur Superuser löschen, enforced der HTTP-Layer (Recht `events.delete`).
 - **Priority setzen** — nur Coaches und Superuser, nicht der Vorstand, und nur bei Event-Typen mit `hasCompetitionMetadata`. Regel: `canSetPriority(actor, eventType)`.
 
-**System-Aktor in Notifications:** Wird die Notification durch einen System-Pfad ausgelöst, ist `actorUserId === null` im Notification-Job. Die Konvention gilt für Notification-Typen mit `actor: 'optional'` (heute: `event_changed`, `event_canceled`). Email-Templates müssen den null-Fall explizit behandeln (z. B. *„Laut LADV wurde X abgesagt."*) — kein generischer Admin-Fallback. `event_uncanceled` ist hingegen `actor: 'required'` — kein System-Pfad kann uncancel auslösen. Reminder-Notifications (`actor: 'none'`) sind eine andere Kategorie: für sie existiert das Aktor-Konzept überhaupt nicht.
+**System-Aktor in Notifications:** Wird die Notification durch einen System-Pfad ausgelöst, ist `actorUserId === null` im Notification-Job. Die Konvention gilt für Notification-Typen mit `actor: 'optional'` und einem System-Pfad: `event_changed` und `event_canceled`. Email-Templates müssen den null-Fall explizit behandeln (z. B. *„Laut LADV wurde X abgesagt."*) — kein generischer Admin-Fallback. `event_uncanceled` ist hingegen `actor: 'required'` — kein System-Pfad kann uncancel auslösen. `urgent_ladv_todo` ist `optional`, weil die Person schon im Payload steht, auch wenn ihr Konto gelöscht ist. Reminder-Notifications (`actor: 'none'`) sind eine andere Kategorie: für sie existiert das Aktor-Konzept überhaupt nicht.
 
 ## Aktor (Anmeldung)
 
@@ -173,32 +173,60 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 ## Notification-Effekte
 
-Operationen am Anmeldungs-Aggregat lösen Notifications aus:
+Operationen am Anmeldungs-Aggregat lösen Notifications aus. Meldet sich ein Mitglied selbst an, bekommt es keine: Das wäre die **eigene Aktion**.
 
-- **`registration_confirmation`** — Self meldet sich für `ladv` an → Bestätigung an Mitglied.
-- **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
+- **`admin_registered_member`** — Admin trägt ein Mitglied ein → Mitteilung an Mitglied: angemeldet, „Vielleicht“ oder „Nein“.
 - **`ladv_registered`** — Coach ändert den LADV-Stand, danach ist etwas gemeldet → Mitteilung an Mitglied (beim Admin-Anmelden mit `setLadvStandImmediately` immer).
 - **`ladv_canceled`** — Coach nimmt einen vorhandenen LADV-Stand zurück → Mitteilung an Mitglied.
-- **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Coaches.
-- **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Coaches.
-- **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
+- **`urgent_ladv_todo`** — ein Mitglied ändert die eigene Anmeldung und dadurch entsteht ein **eiliges LADV-Todo** → Coaches.
+- **`admin_changed_member_registration`** — Admin ändert Status oder Notiz eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
 
-Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
+Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Ändert sich beides, nennt die eine Mitteilung beides, etwa „abgemeldet und LADV-Meldung zurückgezogen“. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
+
+Jede Mitteilung an das Mitglied sagt, welcher Coach was getan hat (`coachAction`).
 
 Liegt im Anmelde-Modul, nicht in den Handlern.
 
 ## Versand
 
-**Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neues Event“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
+**Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neuer Wettkampf“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
 
-**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen.
+**Eigene Aktion** — niemand wird über etwas benachrichtigt, das er selbst ausgelöst hat. Wer auslöst, fällt für jede Art aus den Empfängern, auch als einer von vielen: Sagt ein Mitglied sein Event ab, erfahren es die anderen Angemeldeten. Bleibt niemand übrig, entsteht kein Versand. Löst ein **System-Aktor** aus, hat es niemand selbst getan, und alle bekommen die Nachricht.
+
+**Meldeschluss-Erinnerung** *(`reminder_deadline_athlete`)* — fragt 7 Tage vor Meldeschluss alle Angemeldeten, ob sie wirklich starten. Nur bei Events mit `hasLadvStandManagement`: Dort meldet der Coach, und der Verein zahlt das Startgeld nach dem Meldeschluss auch ohne Start.
+
+**Start-Erinnerung** *(`reminder_event`)* — geht 2 Tage vor dem ersten Tag eines Wettkampfs an alle mit Status `registered`, nicht an `maybe`. Gilt für alle Event-Typen der Event-Art Wettkampf, nicht für Trainings und Socials. Verschiebt sich das Event nach der Erinnerung, kommt zum neuen Termin noch eine. Dasselbe gilt für die **Meldeschluss-Erinnerung** und den Meldeschluss.
+
+**Neues Event** *(`new_competition`, `new_training`, `new_social`)* — geht sofort an alle Mitglieder, wenn jemand ein Event anlegt oder aus LADV importiert, nur als Push. Je **Event-Art** eine eigene Art mit eigenem **Thema**. Bis Dezember 2026 war es eine einzige (`new_event`): Was ein Mitglied dort eingestellt hat, gilt für alle drei weiter, je Kanal, bis es dort selbst wählt.
+
+**Wochenübersicht** *(`weekly_overview`)* — sonntags eine E-Mail mit den Events, die seit der letzten Übersicht angelegt wurden, beim ersten Mal in den letzten 7 Tagen. Abgesagte, vergangene und selbst angelegte fehlen. Der E-Mail-Schalter bei „Neue Wettkämpfe“, „Neue Trainings“ und „Neue Socials“ bestimmt, welche **Event-Arten** darin stehen. Ohne **eigene Wahl** ist er an für Mitglieder ohne Push-Gerät, die schon einmal eingeloggt waren. Bleibt für jemanden kein Event übrig, bekommt er keine E-Mail. Höchstens ein **Versand** je Kalendertag.
+_Avoid_: „Newsletter“, „Digest“.
+
+**Tägliche LADV-Todos** *(`daily_ladv_todos`)* — jeden Morgen eine Nachricht an alle Coaches mit den **LADV-Todos**, deren Meldeschluss höchstens 5 Tage entfernt ist, nach Wettkampf gruppiert. Todos mit abgelaufenem Meldeschluss stehen in einem eigenen Abschnitt, lösen allein aber keine Nachricht aus. Vom Rest steht nur die Anzahl darin. Abgesagte und **vergangene Events** zählen nicht, **inaktive Mitglieder** nur, wenn eine alte Meldung zurückzuziehen ist. Höchstens ein **Versand** je Kalendertag. Ohne **eigene Wahl** nur per E-Mail.
+
+**Eiliges LADV-Todo** *(`urgent_ladv_todo`)* — geht sofort an alle Coaches, wenn ein Mitglied die eigene Anmeldung ändert (anmelden, reaktivieren, abmelden, Disziplinen), danach ein **LADV-Todo** offen ist und vorher nicht dasselbe zu tun war. Nur in den letzten 3 Tagen vor Meldeschluss, am Tag selbst und danach bis zum Event, nicht bei abgesagten und **vergangenen Events**. Sagt, wer es ist und ob nachzumelden, abzumelden oder die Meldung zu ändern ist. Was jemand als Coach einträgt, löst nichts aus. Ändert ein Coach als Mitglied die eigene Anmeldung, erfahren es die anderen Coaches.
+_Avoid_: „späte Anmeldung“, „Wunschstand geändert“, „Stornierung nach LADV-Meldung“ (**entfallene Arten**).
+
+**Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
+
+**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist, kein Push-Gerät mehr erreichbar war oder die Art **entfallen** ist. Das ist kein Fehler.
 
 ## Benachrichtigungs-Einstellungen
 
-**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
+**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen und Terminänderungen“. Jede Art gehört zu genau einem Thema, nur die **Wochenübersicht** richtet sich nach den dreien für neue Events. Die Einstellung gilt für das Mitglied, auf allen Geräten.
 _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
 
-**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt, etwa E-Mail bei Absagen.
+**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe. Eine Art kann einen Kanal auch ganz weglassen, dann fehlt er in den Einstellungen. Neue Events gibt es einzeln nur als Push, E-Mail meint dort die **Wochenübersicht**.
+- **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss, **eilige LADV-Todos**.
+- **Persönlich** *(`personal`)* — Push, ohne Push-Gerät stattdessen E-Mail. Etwa die LADV-Meldung oder die Start-Erinnerung.
+- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare. Ausnahmen: die **Wochenübersicht** und die **täglichen LADV-Todos**, die ohne eigene Wahl per E-Mail statt per Push kommen.
+_Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönliche Nachrichten“ beim Verbinden eines Geräts, mit Beispiel.
+
+**Eigene Wahl** — ein Kanal eines Themas, den das Mitglied selbst umgelegt hat. Nur sie wird gespeichert, und sie gilt unabhängig davon, welche Geräte verbunden sind. Alles andere folgt der Stufe.
+
+**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich oder als **Wochenübersicht**, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist. Stellt sich erst beim Senden heraus, dass keines mehr erreichbar ist, kommt bei Stufe Persönlich die E-Mail im selben **Versand** nach.
+
+**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt: E-Mail bei Stufe Wichtig. Push ist nie Pflicht.
 
 **Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
 
@@ -250,12 +278,12 @@ _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` d
 
 **Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Wettkampf, Training, Social, Sonstiges. Je Event-Art gibt es einen Raum, er heißt wie im Art-Filter der Events. **Sonstiges** nimmt alles auf, was zu keiner Event-Art passt. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Wettkampf, `social`→Social).
 
-**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge darf dort nur der Vorstand anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
+**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge darf dort nur der Vorstand anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder (`thread_announcement`). Die E-Mail ist Pflicht, Push lässt sich abschalten.
 
 **Automatische Empfänger** — wer eine `thread_new_comment`-Notification bekommt, ohne etwas tun zu müssen: Thread-Autor, bisherige Kommentatoren, und bei Event-Threads die Event-Teilnehmer (Anmeldung mit Status ≠ `no`/`canceled`). Wird zum Sendezeitpunkt aus dem aktuellen Zustand berechnet — es gibt keine materialisierten Abo-Zeilen. Bei einer **Antwort** bekommt die zitierte Person statt der allgemeinen eine eigene Nachricht („… hat dir geantwortet“) in einem eigenen **Versand**, für den dieselben Regeln gelten.
 _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 
-**Folgen** / **Stummschalten** — die zwei expliziten Overrides eines Mitglieds gegenüber den automatischen Empfängern eines Threads: **Folgen** trägt jemanden zusätzlich ein, **Stummschalten** nimmt jemanden heraus. Automatische Empfänger-Hooks heben ein Stummschalten nie auf. Beide Overrides wirken **ausschließlich** auf die Kommentar-Benachrichtigung (`thread_new_comment`) — auch im Ankündigungs-Raum: dort darf man die Kommentar-Diskussion unter einer Ankündigung stummschalten. Die Ankündigung selbst (`thread_announcement`) liest gar keine Overrides und erreicht ausnahmslos alle aktiven Mitglieder; sie lässt sich nicht stummschalten.
+**Folgen** / **Stummschalten** — die zwei expliziten Overrides eines Mitglieds gegenüber den automatischen Empfängern eines Threads: **Folgen** trägt jemanden zusätzlich ein, **Stummschalten** nimmt jemanden heraus. Automatische Empfänger-Hooks heben ein Stummschalten nie auf. Beide Overrides wirken **ausschließlich** auf die Kommentar-Benachrichtigung (`thread_new_comment`) — auch im Ankündigungs-Raum: dort darf man die Kommentar-Diskussion unter einer Ankündigung stummschalten. Die Ankündigung selbst (`thread_announcement`) liest gar keine Overrides und erreicht ausnahmslos alle aktiven Mitglieder, mindestens per E-Mail; sie lässt sich nicht stummschalten.
 
 ## Relationships
 

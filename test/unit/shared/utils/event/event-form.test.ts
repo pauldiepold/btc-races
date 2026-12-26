@@ -425,9 +425,10 @@ describe('followEvent with several days', () => {
 })
 
 describe('notifiedCount', () => {
-  const registrations = (['registered', 'yes', 'maybe', 'no', 'canceled'] as const).map(status => ({ status }))
-  function count(changes: Partial<EventFormValues>, saved: Partial<EditableEvent> = {}, regs = registrations) {
-    return notifiedCount(edited(event(saved), changes), { ...event(saved), registrations: regs }, now)
+  const registrations = (['registered', 'yes', 'maybe', 'no', 'canceled'] as const).map((status, i) => ({ status, userId: i + 1 }))
+  const EDITOR = 99
+  function count(changes: Partial<EventFormValues>, saved: Partial<EditableEvent> = {}, regs = registrations, editorId = EDITOR) {
+    return notifiedCount(edited(event(saved), changes), { ...event(saved), registrations: regs }, editorId, now)
   }
 
   it('counts everyone who takes part or might when date, start or location change', () => {
@@ -448,7 +449,12 @@ describe('notifiedCount', () => {
   })
 
   it('is 0 when nobody is registered', () => {
-    expect(count({ location: 'Potsdam' }, {}, [{ status: 'no' }])).toBe(0)
+    expect(count({ location: 'Potsdam' }, {}, [{ status: 'no', userId: 1 }])).toBe(0)
+  })
+
+  it('leaves out whoever makes the change', () => {
+    expect(count({ location: 'Potsdam' }, {}, registrations, 1)).toBe(2)
+    expect(count({ location: 'Potsdam' }, {}, [{ status: 'registered', userId: 1 }], 1)).toBe(0)
   })
 
   it('counts for an event without a date and for a past one moved to the future', () => {
@@ -458,10 +464,10 @@ describe('notifiedCount', () => {
 })
 
 describe('notifiedCount — several days', () => {
-  const registrations = [{ status: 'registered' as const }]
+  const registrations = [{ status: 'registered' as const, userId: 1 }]
   // Am 10. Mai (`now`) läuft das Lager vom 8. bis 12.
   function count(changes: Partial<EventFormValues>, saved: Partial<EditableEvent> = {}) {
-    return notifiedCount(edited(camp(saved), changes), { ...camp(saved), registrations }, now)
+    return notifiedCount(edited(camp(saved), changes), { ...camp(saved), registrations }, 99, now)
   }
 
   it('counts when the last day changes', () => {
@@ -478,7 +484,7 @@ describe('notifiedCount — several days', () => {
   it('counts when an event is switched to several days and back', () => {
     const single = event({ startTime: null, duration: null })
     const switched = { ...eventFormValues(single), multiDay: true, endDate: '2026-05-16' }
-    expect(notifiedCount(switched, { ...single, registrations }, now)).toBe(1)
+    expect(notifiedCount(switched, { ...single, registrations }, 99, now)).toBe(1)
     expect(count({ multiDay: false, endDate: '', date: '2026-05-11' })).toBe(1)
   })
 })

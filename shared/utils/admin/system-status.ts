@@ -16,9 +16,9 @@ export interface ActionLine {
 
 const joined = (...parts: (string | false)[]) => parts.filter(Boolean).join(' · ')
 
-/** „Zuletzt heute, 06:12 · läuft jede Nacht“. Von selbst laufen die Syncs nur auf dem Live-Deployment. */
+/** „Zuletzt heute, 06:12 · läuft täglich“. Von selbst laufen die Syncs nur auf dem Live-Deployment. */
 export function lastSyncLabel(at: string | null, { now, isLive }: { now: Date, isLive: boolean }): string {
-  return joined(at ? `Zuletzt ${dayAndTime(new Date(at), now)}` : 'Noch nie gelaufen', isLive && 'läuft jede Nacht')
+  return joined(at ? `Zuletzt ${dayAndTime(new Date(at), now)}` : 'Noch nie gelaufen', isLive && 'läuft täglich')
 }
 
 function dayAndTime(at: Date, now: Date): string {

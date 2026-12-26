@@ -77,7 +77,7 @@ export async function createManualEvent(
 
   await ensureEventThread({ eventId: dbEvent.id }, { db })
 
-  const decisions = decideCreateNotifications()
+  const decisions = decideCreateNotifications(dbEvent.type)
 
   await dispatchEventNotifications(decisions, {
     dbEvent,

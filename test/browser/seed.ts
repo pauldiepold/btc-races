@@ -190,17 +190,18 @@ async function fill(db: ReturnType<typeof openDatabase>['db']) {
   ])
 
   // ─── Versand mit Erfolg, Fehler und Wartendem ───────────────────────────────
+  // Nummer 1 ist von einer Art, die es nicht mehr gibt.
   const payload = (key: EventKey) => JSON.stringify({ eventId: EVENTS[key].id, eventName: EVENTS[key].name, eventLink: 'https://example.invalid' })
   await db.insert(schema.notificationJobs).values([
     { id: 1, type: 'registration_confirmation', status: 'done', payload: payload('ladv'), attempts: 1, createdAt: ago(2 * DAY), processedAt: ago(2 * DAY) },
-    { id: 2, type: 'new_event', status: 'done', payload: payload('competition'), attempts: 1, createdAt: ago(DAY), processedAt: ago(DAY) },
+    { id: 2, type: 'new_competition', status: 'done', payload: payload('competition'), attempts: 1, createdAt: ago(DAY), processedAt: ago(DAY) },
     { id: 3, type: 'ladv_registered', status: 'pending', payload: payload('ladv'), createdAt: ago(10 * MINUTE) },
   ])
   const delivery = (jobId: number, person: Person) => ({ jobId, channel: 'email' as const, recipientId: id(person), attempts: 1, lastAttemptAt: ago(DAY) })
   await db.insert(schema.notificationDeliveries).values([
     { ...delivery(1, 'member'), status: 'sent', sentAt: ago(2 * DAY) },
-    { ...delivery(2, 'member'), status: 'sent', sentAt: ago(DAY) },
-    { ...delivery(2, 'bea'), status: 'failed', attempts: 3, error: 'Testfehler: Too Many Requests' },
+    { ...delivery(2, 'member'), channel: 'push', status: 'sent', sentAt: ago(DAY) },
+    { ...delivery(2, 'bea'), channel: 'push', status: 'failed', attempts: 3, error: 'Testfehler: Too Many Requests' },
   ])
 }
 

@@ -316,16 +316,17 @@ export function followEvent(values: EventFormValues, before: EventFormValues, af
   })
 }
 
-/** Wie viele Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt: `notifyEventChanged` entscheidet getrennt, immer beide ändern. */
+/** Wie viele andere Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt: `notifyEventChanged` und `notify` entscheiden getrennt, immer alle ändern. */
 export function notifiedCount(
   values: EventFormValues,
-  event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status'>[] },
+  event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status' | 'userId'>[] },
+  editorId: number | undefined,
   now: Date,
 ): number {
   // Dieselbe Entscheidung trifft der Server in `notifyEventChanged`.
   if (event.cancelledAt || isEventPast({ date: values.date, endDate: values.endDate || null }, now)) return 0
   if (!diffEventCoreFields(toEventCoreSnapshot(event), toEventCoreSnapshot(values)).length) return 0
-  return event.registrations.filter(({ status }) => NOTIFIED_STATUSES.includes(status)).length
+  return event.registrations.filter(({ status, userId }) => NOTIFIED_STATUSES.includes(status) && userId !== editorId).length
 }
 
 export function notifiedLabel(count: number): string {

@@ -33,12 +33,14 @@ export async function dispatchEventNotifications(
           break
         }
 
-        case 'new_event': {
+        case 'new_competition':
+        case 'new_training':
+        case 'new_social': {
           if (ctx.actorUserId == null) {
-            throw new Error('new_event notification requires actorUserId')
+            throw new Error(`${decision.type} notification requires actorUserId`)
           }
           await notify({
-            type: 'new_event',
+            type: decision.type,
             recipients: await recipients.allMembers(ctx.db),
             actorUserId: ctx.actorUserId,
             payload: await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
@@ -48,15 +50,9 @@ export async function dispatchEventNotifications(
         }
 
         case 'event_canceled': {
-          const eventRecipients = await recipients.registeredFor(
-            ctx.dbEvent.id,
-            { statuses: NOTIFIED_STATUSES },
-            ctx.db,
-          )
-          if (eventRecipients.length === 0) break
           await notify({
             type: 'event_canceled',
-            recipients: eventRecipients,
+            recipients: await recipients.registeredFor(ctx.dbEvent.id, { statuses: NOTIFIED_STATUSES }, ctx.db),
             actorUserId: ctx.actorUserId,
             payload: {
               ...await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
@@ -71,15 +67,9 @@ export async function dispatchEventNotifications(
           if (ctx.actorUserId == null) {
             throw new Error('event_uncanceled notification requires actorUserId')
           }
-          const eventRecipients = await recipients.registeredFor(
-            ctx.dbEvent.id,
-            { statuses: NOTIFIED_STATUSES },
-            ctx.db,
-          )
-          if (eventRecipients.length === 0) break
           await notify({
             type: 'event_uncanceled',
-            recipients: eventRecipients,
+            recipients: await recipients.registeredFor(ctx.dbEvent.id, { statuses: NOTIFIED_STATUSES }, ctx.db),
             actorUserId: ctx.actorUserId,
             payload: await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),
             eventId: ctx.dbEvent.id,

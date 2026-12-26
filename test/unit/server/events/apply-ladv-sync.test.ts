@@ -235,7 +235,7 @@ describe('applyLadvSync — several days', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs.map(({ type, payload }) => [type, payload.changes])).toEqual([
-      ['event_changed', [{ field: 'date', label: 'Datum', before: '3.–5. Juni 2099', after: '29. Juni – 1. Juli 2099' }]],
+      ['event_changed', [{ field: 'date', before: '3.–5. Juni 2099', after: '29. Juni – 1. Juli 2099' }]],
     ])
   })
 
@@ -329,6 +329,28 @@ describe('applyLadvSync — Notifications', () => {
     expect(jobs[0]!.type).toBe('event_canceled')
     expect(jobs[0]!.actorUserId).toBeNull()
     expect(jobs[0]!.payload._recipients.map(r => r.userId)).toContain(attendeeId)
+  })
+
+  it('LADV abgesagt = true bei vergangenem Event → abgesagt, aber keine Notification', async () => {
+    const dbEvent = await seedLadvEvent({ createdBy: await seedUser(testDb), date: '2020-06-03' })
+    await seedRegisteredAttendee(dbEvent.id)
+
+    const ladv = makeLadvData({ date: '2020-06-03' }, { abgesagt: true })
+    expect(await applyLadvSync(dbEvent.id, ladv, { db })).toMatchObject({ cancelled: true })
+
+    expect((await loadEvent(dbEvent.id))?.cancelledAt).toBeTruthy()
+    expect(await loadNotificationJobs(testDb)).toEqual([])
+  })
+
+  it('LADV abgesagt = true: auch wer das Event angelegt hat, bekommt die Absage', async () => {
+    const ownerId = await seedUser(testDb)
+    const dbEvent = await seedLadvEvent({ createdBy: ownerId })
+    await testDb.db.insert(testDb.schema.registrations).values({ eventId: dbEvent.id, userId: ownerId, status: 'registered' })
+
+    await applyLadvSync(dbEvent.id, makeLadvData({}, { abgesagt: true }), { db })
+
+    const [job] = await loadNotificationJobs(testDb)
+    expect(job!.payload._recipients.map(r => r.userId)).toEqual([ownerId])
   })
 
   it('LADV abgesagt = true bei bereits gecanceltem Event → keine erneute Notification', async () => {

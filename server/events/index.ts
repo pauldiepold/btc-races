@@ -20,6 +20,8 @@ export type { AppDb, EventRow, EventInsert } from './persistence'
 
 export { canDeleteEvent, canModifyEvent, canSetPriority } from './rules'
 
+export { loadEventDetail } from './detail'
+
 export { listEvents } from './list'
 export type { EventListViewer, ListEventsOptions } from './list'
 

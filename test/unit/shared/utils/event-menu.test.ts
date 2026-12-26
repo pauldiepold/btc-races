@@ -44,8 +44,8 @@ describe('eventMenuItems', () => {
 
   it('replaces cancelling with reactivating and registering nobody on a cancelled event', () => {
     const cancelled = { ...training, cancelledAt: new Date(), createdBy: member.id }
-    expect(eventMenuItems(cancelled, member)).toEqual(['edit', 'uncancel'])
-    expect(eventMenuItems(cancelled, superuser)).toEqual(['edit', 'uncancel', 'delete'])
+    expect(eventMenuItems(cancelled, member)).toEqual(['edit', 'cancel-reason', 'uncancel'])
+    expect(eventMenuItems(cancelled, superuser)).toEqual(['edit', 'cancel-reason', 'uncancel', 'delete'])
   })
 
   it('does not treat an event without creator as owned', () => {

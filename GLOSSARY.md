@@ -99,7 +99,9 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 ## Event-Lifecycle
 
-**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben; LADV-Sync-Absagen haben nie einen Grund.
+**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben. Eine Absage durch den LADV-Sync kommt immer ohne Grund.
+
+**Absage-Grund** *(`cancelReason`)* — warum ein Event abgesagt ist, als freier Text und für alle sichtbar, die das Event sehen. Solange es abgesagt ist, lässt er sich ergänzen, ändern und entfernen, auch bei Absagen durch den LADV-Sync. Das benachrichtigt niemanden. Mit der Reaktivierung entfällt er.
 
 **Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
 

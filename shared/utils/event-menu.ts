@@ -8,6 +8,7 @@ export type EventMenuItem
     | 'ladv-meldeliste'
     | 'ladv-sync'
     | 'cancel'
+    | 'cancel-reason'
     | 'uncancel'
     | 'delete'
 
@@ -38,6 +39,7 @@ export function eventMenuItems(
     ['ladv-meldeliste', ladvAdmin && !!event.ladvId],
     ['ladv-sync', ladvAdmin],
     ['cancel', canEdit && !cancelled],
+    ['cancel-reason', canEdit && cancelled],
     ['uncancel', canEdit && cancelled],
     ['delete', user.role === 'superuser'],
   ]

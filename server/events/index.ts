@@ -66,6 +66,9 @@ export type {
 export { cancelEvent } from './cancel'
 export type { CancelEventDeps, CancelEventResult } from './cancel'
 
+export { changeCancelReason } from './change-cancel-reason'
+export type { ChangeCancelReasonDeps, ChangeCancelReasonResult } from './change-cancel-reason'
+
 export { uncancelEvent } from './uncancel'
 export type { UncancelEventDeps, UncancelEventResult } from './uncancel'
 

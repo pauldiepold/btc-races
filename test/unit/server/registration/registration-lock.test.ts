@@ -9,7 +9,7 @@ import {
   type Actor,
   type AppDb,
 } from '~~/server/registration'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { seedUser } from '../../../helpers/seed-user'
 import { adminActor, selfActor } from '../../../helpers/registration-actors'

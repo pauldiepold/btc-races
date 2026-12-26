@@ -1,7 +1,7 @@
 import type { Platform } from '~~/shared/types/platform'
-import { needsAppInstalled } from '~~/shared/utils/push-dialog'
-import { needsPushNotice } from '~~/shared/utils/push-notice'
-import { devicePushState } from '~~/shared/utils/push-state'
+import { needsAppInstalled } from '~~/shared/utils/notification/push-dialog'
+import { needsPushNotice } from '~~/shared/utils/notification/push-notice'
+import { devicePushState } from '~~/shared/utils/notification/push-state'
 import { withTimeout } from '~~/shared/utils/with-timeout'
 
 /** Der Name stammt vom früheren Banner. Er bleibt, sonst käme der Hinweis bei allen wieder, die ihn geschlossen haben. */

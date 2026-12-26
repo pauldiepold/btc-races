@@ -3,7 +3,7 @@ import {
   changeRegistrationStatus,
   type AppDb,
 } from '~~/server/registration'
-import type { EventType } from '~~/shared/utils/registration'
+import type { EventType } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'

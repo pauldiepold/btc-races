@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/sqlite-core'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
 import { accessColumns, type AccessSource } from '~~/server/members/roles'
-import type { EventType } from '~~/shared/utils/registration'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 export type AppDb = typeof hubDb
 

@@ -1,6 +1,6 @@
 import { defineNotificationType } from './_define'
 import { eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getNewEventLabel } from '~~/shared/utils/registration'
+import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 
 export const newEvent = defineNotificationType({
   type: 'new_event',

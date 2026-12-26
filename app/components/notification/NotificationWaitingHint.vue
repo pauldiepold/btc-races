@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { waitingJobsHint } from '~~/shared/utils/notification-job-list'
+import { waitingJobsHint } from '~~/shared/utils/notification/notification-job-list'
 
 /** Über der Liste, solange im Versand etwas wartet. */
 const props = defineProps<{

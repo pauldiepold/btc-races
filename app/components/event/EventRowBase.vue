@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import type { EventBasics } from '~~/shared/types/events'
-import { eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event-list'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
-import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
+import { eventRowWhen, shortEventLocation, type EventRowDetail } from '~~/shared/utils/event/event-list'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration/registration-ui'
+import { eventCategoryLabels } from '~~/shared/utils/registration/registration'
 
 /**
  * Zeile eines Events mit Datumsspalte (erster Tag), Name, Status-Icon, Icon der Art, Startzeit oder

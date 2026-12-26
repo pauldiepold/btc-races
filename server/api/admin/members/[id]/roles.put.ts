@@ -4,7 +4,7 @@ import { setMemberRoles } from '~~/server/members/roles'
 import { requirePermission } from '~~/server/utils/auth'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
-import { CLUB_ROLES } from '~~/shared/utils/permissions'
+import { CLUB_ROLES } from '~~/shared/utils/member/permissions'
 
 const bodySchema = z.object({
   /** Leer: nur Mitglied. `null`: wieder aus Campai. */

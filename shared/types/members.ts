@@ -1,6 +1,6 @@
-import type { ClubRole } from '../utils/permissions'
-import type { MemberSyncState } from '../utils/member-sync-state'
-import type { RegistrationStatus } from '../utils/registration'
+import type { ClubRole } from '../utils/member/permissions'
+import type { MemberSyncState } from '../utils/member/member-sync-state'
+import type { RegistrationStatus } from '../utils/registration/registration'
 
 /** Aktives Mitglied in der Auswahl „Person anmelden“ (`/api/admin/members`). */
 export type AdminMemberListItem = {

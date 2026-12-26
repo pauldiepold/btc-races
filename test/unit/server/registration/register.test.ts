@@ -6,7 +6,7 @@ import {
   type AppDb,
   type RegisterMemberInput,
 } from '~~/server/registration'
-import type { EventType } from '~~/shared/utils/registration'
+import type { EventType } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 import { seedUser } from '../../../helpers/seed-user'

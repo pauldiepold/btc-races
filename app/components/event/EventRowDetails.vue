@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventRowDetail } from '~~/shared/utils/event-list'
+import type { EventRowDetail } from '~~/shared/utils/event/event-list'
 
 /** Angaben einer Event-Zeile, mit Punkten getrennt. Umbruch nur zwischen den Angaben und in Aufzählungen, der Punkt bleibt am Zeilenende. */
 defineProps<{ details: readonly EventRowDetail[] }>()

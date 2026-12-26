@@ -1,4 +1,4 @@
-import { reservesPushNotice } from '~~/shared/utils/push-notice'
+import { reservesPushNotice } from '~~/shared/utils/notification/push-notice'
 
 /**
  * Hinweis auf Push als Zeile einer Liste: `true`, solange sie zu zeigen ist. Ob es die

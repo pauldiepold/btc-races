@@ -1,7 +1,7 @@
 import { and, eq, gte, isNotNull, sql } from 'drizzle-orm'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
-import { berlinDay } from '~~/shared/utils/deadlines'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
 
 export type AppDb = typeof hubDb
 

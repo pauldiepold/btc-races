@@ -3,7 +3,7 @@ import { loadEventDetail, type AppDb, type EventInsert, type EventListViewer, ty
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventResponse, RegistrationDetail } from '~~/shared/types/events'
-import type { Access } from '~~/shared/utils/permissions'
+import type { Access } from '~~/shared/utils/member/permissions'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { seedUser } from '../../../helpers/seed-user'
 

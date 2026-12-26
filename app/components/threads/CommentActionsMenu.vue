@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { CommentAction, CommentSelectKind } from '~~/shared/utils/comment-actions'
-import { OWN_EMOJI_CLASS, type QuickReaction } from '~~/shared/utils/comment-reactions'
-import { commentActionMenuItems } from '~~/shared/utils/comment-actions'
+import type { CommentAction, CommentSelectKind } from '~~/shared/utils/threads/comment-actions'
+import { OWN_EMOJI_CLASS, type QuickReaction } from '~~/shared/utils/threads/comment-reactions'
+import { commentActionMenuItems } from '~~/shared/utils/threads/comment-actions'
 
 // Desktop-Variante der Kommentar-Aktionen (Maus): Dropdown an der Blase statt
 // Sheet. Gleiche Props/Events wie `ThreadsCommentActions`; keine eigene

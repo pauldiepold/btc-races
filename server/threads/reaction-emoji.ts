@@ -1,5 +1,5 @@
 import data from '~~/shared/data/emojis.json'
-import { emojiKey } from '~~/shared/utils/emoji-catalog'
+import { emojiKey } from '~~/shared/utils/threads/emoji-catalog'
 
 // Nur auf dem Server: Im Browser gehören die Daten nicht ins Bundle (`useEmojiCatalog`).
 const OFFERED = new Map(data.groups.flatMap(group => group.emojis.map(([emoji = '']) => [emojiKey(emoji), emoji])))

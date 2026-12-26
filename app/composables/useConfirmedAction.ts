@@ -1,4 +1,4 @@
-import { actionErrorMessage } from '~~/shared/utils/system-status'
+import { actionErrorMessage } from '~~/shared/utils/admin/system-status'
 
 /**
  * Aktion hinter einer Rückfrage (`AppConfirm`). Sie bleibt offen, bis die Aktion fertig ist, und

@@ -1,5 +1,5 @@
-import { FOREIGN_LINK_MESSAGE } from '~~/shared/utils/locations'
-import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration'
+import { FOREIGN_LINK_MESSAGE } from '~~/shared/utils/location/locations'
+import { REGISTRATION_LOCK_MESSAGES } from '~~/shared/utils/registration/registration'
 
 const DEFAULT_MESSAGE = 'Ein Fehler ist aufgetreten.'
 

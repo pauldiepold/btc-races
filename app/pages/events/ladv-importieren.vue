@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ladvImportState, type LadvEventType } from '~~/shared/utils/ladv-import'
+import { ladvImportState, type LadvEventType } from '~~/shared/utils/ladv/ladv-import'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Wettkampf aus LADV', layout: 'subpage', mobileNav: false })

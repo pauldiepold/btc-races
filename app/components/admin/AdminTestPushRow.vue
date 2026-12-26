@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PushBroadcastStats, PushReach } from '~~/shared/types/system'
-import { pushReachLabel, testPushQuestion, testPushResultLabel } from '~~/shared/utils/system-status'
+import { pushReachLabel, testPushQuestion, testPushResultLabel } from '~~/shared/utils/admin/system-status'
 
 /** Test-Push an alle, nach einer Rückfrage mit der Zahl der Mitglieder und Geräte. */
 const props = defineProps<{

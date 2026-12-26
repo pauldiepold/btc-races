@@ -2,7 +2,7 @@
 
 import { precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
 import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
-import { legacyEventCommentsPath } from '../../shared/utils/thread-reference'
+import { legacyEventCommentsPath } from '../../shared/utils/threads/thread-reference'
 import { OFFLINE_PAGE } from './offline-page'
 
 declare const self: ServiceWorkerGlobalScope

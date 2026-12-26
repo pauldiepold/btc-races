@@ -1,11 +1,11 @@
 import type { schema } from 'hub:db'
-import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
+import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
 import { notify, type NotifyDb } from './service'
 import { eventDateFields, eventLocationFields } from './payload-helpers'
 import { recipients } from './recipients'
-import { isEventPast } from '~~/shared/utils/deadlines'
-import { formatEventDays } from '~~/shared/utils/events'
-import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
+import { formatEventDays } from '~~/shared/utils/event/events'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration/registration'
 
 type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
 

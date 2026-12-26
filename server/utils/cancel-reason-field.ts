@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CANCEL_REASON_MAX_LENGTH } from '~~/shared/utils/cancel-reason'
+import { CANCEL_REASON_MAX_LENGTH } from '~~/shared/utils/event/cancel-reason'
 
 /** Absage-Grund im Body, beim Absagen und beim späteren Ändern. */
 export const cancelReasonField = z.string().trim()

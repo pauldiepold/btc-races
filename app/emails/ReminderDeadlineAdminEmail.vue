@@ -2,7 +2,7 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailPeople from './components/EmailPeople.vue'
-import type { LadvPerson } from '~~/shared/utils/ladv-todos'
+import type { LadvPerson } from '~~/shared/utils/ladv/ladv-todos'
 import { COLOR } from './components/styles'
 
 const { open, reported, registrationDeadline } = defineProps<{

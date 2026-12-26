@@ -1,5 +1,5 @@
 import { dayMonthLabel, timeLabel, withYear } from './calendar-day'
-import { berlinDay, daysUntilDeadline } from './deadlines'
+import { berlinDay, daysUntilDeadline } from './event/deadlines'
 
 /** Was es als Entwurf gibt (Glossar), zugleich der Anfang der Schlüssel auf dem Gerät. */
 const DRAFT_KINDS = ['thread', 'event'] as const

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import type { EventType } from '~~/shared/utils/registration'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import type { EventType } from '~~/shared/utils/registration/registration'
 
 /** Platzhalter für `EventForm` beim Bearbeiten, in Größe der Felder. */
 const props = defineProps<{

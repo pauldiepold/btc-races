@@ -1,8 +1,8 @@
 import { loadFixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
-import { formatEventDay, formatEventPeriod } from '~~/shared/utils/events'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import type { EventType } from '~~/shared/utils/registration'
+import { formatEventDay, formatEventPeriod } from '~~/shared/utils/event/events'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
+import type { EventType } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { NotifyDb } from './service'
 

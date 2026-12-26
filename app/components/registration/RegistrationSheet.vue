@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { EventDetail } from '~~/shared/types/events'
-import { disciplineOptions, previousSelection } from '~~/shared/utils/discipline-selection'
-import { getLadvRemovals } from '~~/shared/utils/ladv-diff'
+import { disciplineOptions, previousSelection } from '~~/shared/utils/registration/discipline-selection'
+import { getLadvRemovals } from '~~/shared/utils/ladv/ladv-diff'
 import {
   isCommitment,
   isDeadlineLocked,
@@ -10,8 +10,8 @@ import {
   registrationHint,
   registrationIssue,
   unregisterWarning,
-} from '~~/shared/utils/registration'
-import { changedInputs, saveChangedInputs, type RegistrationInputs } from '~~/shared/utils/registration-inputs'
+} from '~~/shared/utils/registration/registration'
+import { changedInputs, saveChangedInputs, type RegistrationInputs } from '~~/shared/utils/registration/registration-inputs'
 
 /**
  * Anmelde-Sheet für Wettkämpfe mit Wunschstand: anmelden, neu anmelden, ändern, abmelden.

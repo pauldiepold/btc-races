@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
+import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
 import EmailRow from './EmailRow.vue'
 import { COLOR } from './styles'
 

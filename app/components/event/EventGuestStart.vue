@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { guestStart } from '~~/shared/utils/login-redirect'
+import { guestStart } from '~~/shared/utils/auth/login-redirect'
 
 /** Begrüßung für Gäste über der Liste der kommenden Events, mit dem Login gleich darin. */
 const visible = defineModel<boolean>('visible', { required: true })

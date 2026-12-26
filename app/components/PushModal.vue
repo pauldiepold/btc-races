@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { allowPushSteps, pushDialogCase } from '~~/shared/utils/push-dialog'
+import { allowPushSteps, pushDialogCase } from '~~/shared/utils/notification/push-dialog'
 
 /**
  * Erklärt, was kommt, bevor der Browser nach Push fragt. Ist Push blockiert oder fehlt auf

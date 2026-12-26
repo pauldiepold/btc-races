@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { EventDetail } from '~~/shared/types/events'
-import { CANCEL_REASON_MAX_LENGTH, cancelReasonAction } from '~~/shared/utils/cancel-reason'
-import { editEventPath } from '~~/shared/utils/event-form'
-import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event-menu'
-import { detectLadvDiff, ladvMeldungLinks } from '~~/shared/utils/ladv'
+import { CANCEL_REASON_MAX_LENGTH, cancelReasonAction } from '~~/shared/utils/event/cancel-reason'
+import { editEventPath } from '~~/shared/utils/event/event-form'
+import { eventMenuItems, type EventMenuItem } from '~~/shared/utils/event/event-menu'
+import { detectLadvDiff, ladvMeldungLinks } from '~~/shared/utils/ladv/ladv'
 
 /**
  * „⋯“ in der Kopfleiste mit dem Verwalten-Menü und allem, was daraus aufgeht:

@@ -1,6 +1,6 @@
 import type { ThreadAuthor } from '~~/shared/types/threads'
 import { memberAccess } from '~~/server/members/roles'
-import { roleLabel } from '~~/shared/utils/permissions'
+import { roleLabel } from '~~/shared/utils/member/permissions'
 import type { AuthorRow } from './persistence'
 
 /** „Vorname N.“, die Namensform für Autoren von Beiträgen und Kommentaren. */

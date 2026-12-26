@@ -1,7 +1,7 @@
 import type { CommentWithAuthor, ThreadListItem, ThreadWithAuthor } from '~~/shared/types/threads'
-import { countComments } from '~~/shared/utils/comment-preview'
+import { countComments } from '~~/shared/utils/threads/comment-preview'
 import { createLatestLoader } from '~~/shared/utils/latest-loader'
-import { editThreadPath, postPath } from '~~/shared/utils/thread-reference'
+import { editThreadPath, postPath } from '~~/shared/utils/threads/thread-reference'
 
 interface ThreadPostData {
   thread: ThreadWithAuthor

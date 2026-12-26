@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotificationJobListItem } from '~~/shared/types/notifications'
-import { activeNotificationJobFilters, type NotificationJobFilter } from '~~/shared/utils/notification-job-filter'
-import { groupNotificationJobs } from '~~/shared/utils/notification-job-list'
+import { activeNotificationJobFilters, type NotificationJobFilter } from '~~/shared/utils/notification/notification-job-filter'
+import { groupNotificationJobs } from '~~/shared/utils/notification/notification-job-list'
 
 /**
  * Versände nach Tagen, samt „Ältere laden“, Platzhaltern, Ladefehler und leerer Liste. Lädt

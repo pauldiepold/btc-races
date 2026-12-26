@@ -1,7 +1,7 @@
 import { db } from 'hub:db'
 import { sendDueReminders } from '~~/server/notifications/reminders'
 import { requireCronAuth } from '~~/server/utils/cron-auth'
-import { berlinDay } from '~~/shared/utils/deadlines'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
 
 export default defineEventHandler(async (event) => {
   requireCronAuth(event)

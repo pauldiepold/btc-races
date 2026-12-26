@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RoomSlug, ThreadListItem } from '~~/shared/types/threads'
-import { roomTitle } from '~~/shared/utils/rooms'
+import { roomTitle } from '~~/shared/utils/threads/rooms'
 
 /**
  * Beiträge und Event-Threads als Zeilen, samt Platzhaltern, Ladefehler und leerer Liste.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { eventDateTile } from '~~/shared/utils/event-date-block'
-import { mapsTarget } from '~~/shared/utils/locations'
+import { eventDateTile } from '~~/shared/utils/event/event-date-block'
+import { mapsTarget } from '~~/shared/utils/location/locations'
 import { COLOR, FONT, FONT_DISPLAY } from './styles'
 
 /** Event mit Datumsblatt. Ohne `eventStart` (älterer Auftrag oder kein Datum) entfällt das Blatt. */

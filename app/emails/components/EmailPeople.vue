@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LadvPerson } from '~~/shared/utils/ladv-todos'
+import type { LadvPerson } from '~~/shared/utils/ladv/ladv-todos'
 import { COLOR, FONT, FONT_DISPLAY } from './styles'
 
 /** Abschnitt mit Personen untereinander, darüber eine Linie. Entfällt ohne Personen. */

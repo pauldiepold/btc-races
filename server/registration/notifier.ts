@@ -1,8 +1,8 @@
 import type { Actor } from './actor'
 import type { NotificationDecision } from './notifications'
 import type { AppDb, EventRow, UserRow } from './persistence'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { buildDisciplineStatusList } from '~~/shared/utils/ladv-diff'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
 
 export type DispatchContext = {
   dbEvent: EventRow

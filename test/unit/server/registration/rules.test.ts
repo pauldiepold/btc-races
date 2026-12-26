@@ -5,7 +5,7 @@ import {
   isDeadlineEnforcedFor,
 } from '../../../../server/registration/rules'
 import { RegistrationError } from '../../../../server/registration/errors'
-import type { EventType } from '../../../../shared/utils/registration'
+import type { EventType } from '../../../../shared/utils/registration/registration'
 import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 const SELF = selfActor(1, true)

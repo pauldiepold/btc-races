@@ -4,8 +4,8 @@ import * as schema from '~~/server/db/schema'
 import { campaiRoles, memberAccess } from '~~/server/members/roles'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
-import { memberSyncState } from '~~/shared/utils/member-sync-state'
-import { VALID_REGISTRATION_STATUSES } from '~~/shared/utils/registration'
+import { memberSyncState } from '~~/shared/utils/member/member-sync-state'
+import { VALID_REGISTRATION_STATUSES } from '~~/shared/utils/registration/registration'
 
 type AppDb = typeof hubDb
 

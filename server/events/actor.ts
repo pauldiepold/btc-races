@@ -1,5 +1,5 @@
 import type { UserSessionRequired } from '#auth-utils'
-import { can } from '~~/shared/utils/permissions'
+import { can } from '~~/shared/utils/member/permissions'
 
 export type EventActor
   = | { kind: 'self', userId: number }

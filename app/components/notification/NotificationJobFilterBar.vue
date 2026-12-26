@@ -4,7 +4,7 @@ import {
   NOTIFICATION_JOB_STATES,
   toggleNotificationJobFilter,
   type NotificationJobFilter,
-} from '~~/shared/utils/notification-job-filter'
+} from '~~/shared/utils/notification/notification-job-filter'
 
 /** „Wartet“ und „Fehlgeschlagen“ und der Weg zu allen Filtern, siehe `AppFilterBar`. */
 defineProps<{ filter: NotificationJobFilter }>()

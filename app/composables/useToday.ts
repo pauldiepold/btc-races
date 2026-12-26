@@ -1,4 +1,4 @@
-import { berlinDay } from '~~/shared/utils/deadlines'
+import { berlinDay } from '~~/shared/utils/event/deadlines'
 
 /**
  * Zeitpunkt für alles, was sich mit dem Kalendertag ändert („Heute“, Fristen). Er springt erst

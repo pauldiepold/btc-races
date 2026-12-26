@@ -1,5 +1,5 @@
 import type { ShallowRef } from 'vue'
-import { categoryFilterQuery, parseCategoryFilter, type CategoryFilter } from '~~/shared/utils/event-filter'
+import { categoryFilterQuery, parseCategoryFilter, type CategoryFilter } from '~~/shared/utils/event/event-filter'
 
 /** Art-Filter einer Liste ohne weitere Filter und Suche, im Adressformat der Eventliste, siehe `useListFilter`. */
 export function useCategoryFilter(list: Readonly<ShallowRef<{ $el: HTMLElement } | null>>) {

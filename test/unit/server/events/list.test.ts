@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import type { Access } from '~~/shared/utils/permissions'
+import type { Access } from '~~/shared/utils/member/permissions'
 import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'

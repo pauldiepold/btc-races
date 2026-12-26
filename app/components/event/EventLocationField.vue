@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { matchingLocations } from '~~/shared/utils/locations'
+import { matchingLocations } from '~~/shared/utils/location/locations'
 
 /**
  * Ort eines Events: ein Textfeld, das beim Antippen die festen Orte anbietet. Jeder andere Text geht

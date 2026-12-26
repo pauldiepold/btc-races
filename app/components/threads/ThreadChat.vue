@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Commitment } from '~~/shared/types/events'
 import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
-import { hasNewComment } from '~~/shared/utils/comment-polling'
+import { hasNewComment } from '~~/shared/utils/threads/comment-polling'
 
 /**
  * Chat eines Threads auf einer eigenen Seite: angehefteter Kommentar fest oben, Strom,

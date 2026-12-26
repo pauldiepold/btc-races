@@ -8,7 +8,7 @@ import {
 import { updateEvent } from '~~/server/events/persistence'
 import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
-import { detectLadvDiff, toEventLadvData } from '~~/shared/utils/ladv'
+import { detectLadvDiff, toEventLadvData } from '~~/shared/utils/ladv/ladv'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 import { seedUser } from '../../../helpers/seed-user'

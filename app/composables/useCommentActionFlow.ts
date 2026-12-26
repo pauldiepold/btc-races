@@ -1,4 +1,4 @@
-import type { CommentActionKind } from '~~/shared/utils/comment-actions'
+import type { CommentActionKind } from '~~/shared/utils/threads/comment-actions'
 
 /** Bearbeiten, Löschen: Die Blase wird ersetzt. Reaktionen: Das nächste Sheet hat den Fokus. Antworten: das Eingabefeld. */
 const MOVES_FOCUS = new Set<CommentActionKind>(['reply', 'edit', 'reactions', 'delete'])

@@ -4,7 +4,7 @@ import {
   setLadvStand,
   type AppDb,
 } from '~~/server/registration'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'

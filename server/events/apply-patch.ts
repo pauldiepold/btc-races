@@ -4,10 +4,10 @@ import { decideChangeNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
 import { canModifyEvent, canSetPriority } from './rules'
-import { isDayPast, isEventPast } from '~~/shared/utils/deadlines'
-import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
-import { isLastDayAfterFirst } from '~~/shared/utils/event-days'
-import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event-times'
+import { isDayPast, isEventPast } from '~~/shared/utils/event/deadlines'
+import { toEventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
+import { isLastDayAfterFirst } from '~~/shared/utils/event/event-days'
+import { durationBetween, isSameDaySchedule } from '~~/shared/utils/event/event-times'
 
 export type EventPatch = {
   name?: string

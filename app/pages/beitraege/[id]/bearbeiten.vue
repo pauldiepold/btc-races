@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isSamePath } from '~~/shared/utils/back-link'
-import { threadMenuItems } from '~~/shared/utils/thread-menu'
-import { postPath } from '~~/shared/utils/thread-reference'
+import { threadMenuItems } from '~~/shared/utils/threads/thread-menu'
+import { postPath } from '~~/shared/utils/threads/thread-reference'
 
 // Am unteren Rand sitzt der Hauptbutton.
 definePageMeta({ title: 'Beitrag bearbeiten', layout: 'subpage', mobileNav: false })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventDateTile } from '~~/shared/utils/event-date-block'
+import type { EventDateTile } from '~~/shared/utils/event/event-date-block'
 
 /**
  * Datumsblatt mit Monat und erstem Tag, ohne Datum ein Kalender. Groß neben einem Titel, klein

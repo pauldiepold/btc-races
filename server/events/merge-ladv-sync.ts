@@ -1,5 +1,5 @@
 import { normalizeLadvData } from '~~/server/utils/ladv'
-import { moveFirstDay } from '~~/shared/utils/event-days'
+import { moveFirstDay } from '~~/shared/utils/event/event-days'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
 import type { EventInsert, EventRow } from './persistence'
 

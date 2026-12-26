@@ -1,5 +1,5 @@
 import type { EventListTimeRange, MyRegistration } from '~~/shared/types/events'
-import { selectMyRegistrations } from '~~/shared/utils/my-registrations'
+import { selectMyRegistrations } from '~~/shared/utils/registration/my-registrations'
 
 /**
  * Eigene Anmeldungen, kommend oder vergangen, im Speicher gehalten von `useCachedList`. Beide

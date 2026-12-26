@@ -87,7 +87,7 @@ Props, Slots und Verhalten stehen im Kommentar des Bausteins. Lies ihn, bevor du
 2. `AppTopBar` als erstes Element. Mit großem Titel auf der Seite dessen Element als `titleElement` übergeben (`null`, solange er lädt). Ohne `titleElement` ist der Titel der Leiste die h1.
 3. Inhalt in eine zentrierte Spalte mit `max-w-(--app-column-width)`, Themen als `section` mit Namen: `aria-labelledby` auf die Überschrift (`useId`), ohne Überschrift `aria-label`.
 4. Einzelheiten und Formulare in ein `AppSheet`: Hauptbutton in den Slot `footer`. Der Slot meldet `keyboardOpen`; blende damit bei offener Tastatur Nebensächliches aus.
-5. Eine Seite der Verwaltung kommt mit ihrem Recht in `ADMIN_PAGES` (`shared/utils/admin-pages.ts`). Daraus lesen die Middleware, das Benutzermenü und die Zurück-Logik; die Zeile im Profil kommt von Hand dazu. Jeder Endpunkt prüft das Recht selbst (`requirePermission`). Rechte und Rollen stehen in `shared/utils/permissions.ts`.
+5. Eine Seite der Verwaltung kommt mit ihrem Recht in `ADMIN_PAGES` (`shared/utils/admin/admin-pages.ts`). Daraus lesen die Middleware, das Benutzermenü und die Zurück-Logik; die Zeile im Profil kommt von Hand dazu. Jeder Endpunkt prüft das Recht selbst (`requirePermission`). Rechte und Rollen stehen in `shared/utils/member/permissions.ts`.
 6. Texte und Zustände als reine Funktionen nach `shared/utils/`, test-first (`docs/agents/testing.md`).
 7. Prüfen: 360 px, hell und dunkel, Desktop, Quer- und Hochformat am iPhone, Tastatur offen, Zurück-Geste bei jedem Sheet, Gast und alle Rollen.
 

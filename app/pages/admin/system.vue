@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { can } from '~~/shared/utils/permissions'
-import { lastSyncLabel } from '~~/shared/utils/system-status'
+import { can } from '~~/shared/utils/member/permissions'
+import { lastSyncLabel } from '~~/shared/utils/admin/system-status'
 
 definePageMeta({ title: 'System', layout: 'subpage' })
 

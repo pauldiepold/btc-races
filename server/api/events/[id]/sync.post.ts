@@ -4,7 +4,7 @@ import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
 import { applyLadvSync, withEventErrorMapping } from '~~/server/events'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'system.sync')

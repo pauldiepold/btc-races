@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { activeMemberFilters, filterMembers, hiddenInactiveCount, noMemberFilters } from '~~/shared/utils/member-filter'
-import { sortMembers } from '~~/shared/utils/member-sort'
+import { activeMemberFilters, filterMembers, hiddenInactiveCount, noMemberFilters } from '~~/shared/utils/member/member-filter'
+import { sortMembers } from '~~/shared/utils/member/member-sort'
 
 definePageMeta({ title: 'Mitglieder', layout: 'subpage' })
 

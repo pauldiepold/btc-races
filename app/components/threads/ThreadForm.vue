@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RoomSlug } from '~~/shared/types/threads'
-import { isAnnouncementRoom, roomTitle, type Room } from '~~/shared/utils/rooms'
-import { THREAD_TITLE_MAX_LENGTH, threadFormAction, type ThreadText } from '~~/shared/utils/thread-form'
+import { isAnnouncementRoom, roomTitle, type Room } from '~~/shared/utils/threads/rooms'
+import { THREAD_TITLE_MAX_LENGTH, threadFormAction, type ThreadText } from '~~/shared/utils/threads/thread-form'
 
 /** Raum, Titel und Text eines Beitrags mit festem Hauptbutton. */
 const props = defineProps<{

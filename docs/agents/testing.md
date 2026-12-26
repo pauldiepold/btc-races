@@ -70,7 +70,7 @@ expect(await buildOverview(db)).toEqual(/* … */)
 - Layout mirrors the source tree: `test/unit/server/registration/…`,
   `test/unit/server/utils/…`, `test/unit/shared/utils/…`, `test/unit/infra/…`
 - Import modules via the `~~` alias (`~~/server/registration`,
-  `~~/shared/utils/registration`); defined in `vitest.config.ts`.
+  `~~/shared/utils/registration/registration`); defined in `vitest.config.ts`.
 - Import test helpers relatively (`../../../helpers/test-db`,
   `../../../helpers/notification-jobs`).
 - Members come from `seedUser(testDb, values?)` (`test/helpers/seed-user`): active, no role,

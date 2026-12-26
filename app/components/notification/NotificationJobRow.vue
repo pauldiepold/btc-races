@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotificationJobListItem } from '~~/shared/types/notifications'
 import { timeLabel } from '~~/shared/utils/calendar-day'
-import { NOTIFICATION_TYPE_LABELS, notificationJobDetails, notificationJobStates } from '~~/shared/utils/notification-job-list'
+import { NOTIFICATION_TYPE_LABELS, notificationJobDetails, notificationJobStates } from '~~/shared/utils/notification/notification-job-list'
 
 /**
  * Versand in der Liste. Die ganze Zeile ist ein Button, daher nur Fließelemente (`span`).

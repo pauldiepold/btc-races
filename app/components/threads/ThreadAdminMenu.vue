@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Thread } from '~~/shared/types/threads'
 import { isSamePath } from '~~/shared/utils/back-link'
-import { threadDeleteWarning, threadMenuItems, type ThreadMenuItem } from '~~/shared/utils/thread-menu'
-import { editThreadPath, postPath } from '~~/shared/utils/thread-reference'
+import { threadDeleteWarning, threadMenuItems, type ThreadMenuItem } from '~~/shared/utils/threads/thread-menu'
+import { editThreadPath, postPath } from '~~/shared/utils/threads/thread-reference'
 
 /** „⋯“ in der Kopfleiste eines Beitrags mit dem Verwalten-Menü und der Rückfrage zum Löschen. */
 const props = defineProps<{

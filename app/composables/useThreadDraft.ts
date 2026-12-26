@@ -6,8 +6,8 @@ import {
   readDraft,
   recordInput,
   resumeDraft,
-} from '~~/shared/utils/thread-draft'
-import { isSameThreadText, type ThreadFormValues } from '~~/shared/utils/thread-form'
+} from '~~/shared/utils/threads/thread-draft'
+import { isSameThreadText, type ThreadFormValues } from '~~/shared/utils/threads/thread-form'
 
 /** Formular eines Beitrags samt Entwurf, beim Bearbeiten mit `threadId`. Siehe `useFormDraft`. */
 export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>, threadId?: string) {

@@ -1,5 +1,5 @@
 import { isSamePath } from './back-link'
-import { safeRedirectPath } from './login-redirect'
+import { safeRedirectPath } from './auth/login-redirect'
 
 /** Alles andere als 404 ist ein Fehler der App. Vom Server kommt der Status auch als Text an. */
 export function isNotFound(error: { status?: unknown, statusCode?: unknown } | null | undefined): boolean {

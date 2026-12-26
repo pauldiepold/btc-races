@@ -1,5 +1,5 @@
 import type { LadvPreview, NormalizedLadvData } from '~~/shared/types/ladv'
-import { isDayPast } from '~~/shared/utils/deadlines'
+import { isDayPast } from '~~/shared/utils/event/deadlines'
 import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
 import { EventError } from './errors'

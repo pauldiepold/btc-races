@@ -7,8 +7,8 @@ import {
   groupDeliveryFailures,
   groupRecipients,
   retryLabel,
-} from '~~/shared/utils/notification-job-details'
-import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification-job-list'
+} from '~~/shared/utils/notification/notification-job-details'
+import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
 
 /** Was von einem Versand ankam, warum etwas scheiterte, und erneut senden. Je Versand mit `:key` einhängen. */
 const props = defineProps<{

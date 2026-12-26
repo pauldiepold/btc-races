@@ -1,12 +1,12 @@
-import { getComingStatus } from '~~/shared/utils/registration-ui'
-import { isEventPast } from '~~/shared/utils/deadlines'
-import type { EventDays } from '~~/shared/utils/event-days'
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
+import { getComingStatus } from '~~/shared/utils/registration/registration-ui'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
+import type { EventDays } from '~~/shared/utils/event/event-days'
+import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
 import { VALID_INITIAL, getInitialStatus } from './state'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
 export type DeadlineAction = 'create' | 'change' | 'cancel' | 'change-wish'
 

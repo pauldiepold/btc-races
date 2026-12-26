@@ -1,4 +1,4 @@
-import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/thread-form'
+import { THREAD_BODY_MAX_LENGTH, THREAD_TITLE_MAX_LENGTH } from '~~/shared/utils/threads/thread-form'
 import type { ThreadActor } from './actor'
 import { dispatchAnnouncementNotification } from './announcement-notifier'
 import { ThreadError } from './errors'

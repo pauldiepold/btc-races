@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { roleLabel } from '~~/shared/utils/permissions'
+import { roleLabel } from '~~/shared/utils/member/permissions'
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { memberName, memberPushLabel, memberRowDetails, type MemberRowDetail } from '~~/shared/utils/member-list'
+import { memberName, memberPushLabel, memberRowDetails, type MemberRowDetail } from '~~/shared/utils/member/member-list'
 
 /**
  * Mitglied in der Liste der Verwaltung. Die ganze Zeile ist ein Button, daher nur Fließelemente

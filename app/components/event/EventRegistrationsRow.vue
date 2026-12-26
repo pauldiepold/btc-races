@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { RegistrationDetail, ViewableEvent } from '~~/shared/types/events'
-import { isEventPublicDetail } from '~~/shared/utils/events'
-import { isRegistrationLocked } from '~~/shared/utils/registration'
-import { guestRegistrationSummary, registrationSummary } from '~~/shared/utils/registration-summary'
+import { isEventPublicDetail } from '~~/shared/utils/event/events'
+import { isRegistrationLocked } from '~~/shared/utils/registration/registration'
+import { guestRegistrationSummary, registrationSummary } from '~~/shared/utils/registration/registration-summary'
 
 /** Zeile „Anmeldungen“: wer kommt, auf einen Blick. Ein Tipp öffnet alle; Gäste sehen nur Zahlen. */
 const props = defineProps<{

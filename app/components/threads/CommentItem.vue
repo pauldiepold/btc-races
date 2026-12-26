@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CommentWithAuthor } from '~~/shared/types/threads'
-import type { StreamEntry } from '~~/shared/utils/comment-stream'
-import type { ReactionTag } from '~~/shared/utils/comment-reactions'
+import type { StreamEntry } from '~~/shared/utils/threads/comment-stream'
+import type { ReactionTag } from '~~/shared/utils/threads/comment-reactions'
 
 const props = defineProps<{
   entry: StreamEntry<CommentWithAuthor>

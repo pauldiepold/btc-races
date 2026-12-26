@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { activeCompetitionFilters, toggleEventCategory, type EventFilter } from '~~/shared/utils/event-filter'
+import { activeCompetitionFilters, toggleEventCategory, type EventFilter } from '~~/shared/utils/event/event-filter'
 
 /**
  * Filter nach Event-Art, der Weg zu den weiteren Filtern und am Desktop die Suche, siehe

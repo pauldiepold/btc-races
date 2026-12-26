@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createdThreadsLabel, eventsWithoutThreadLabel } from '~~/shared/utils/system-status'
+import { createdThreadsLabel, eventsWithoutThreadLabel } from '~~/shared/utils/admin/system-status'
 
 /** Einmalig nach dem Release: Kommentarbereiche für Events, die es davor schon gab. */
 defineProps<{

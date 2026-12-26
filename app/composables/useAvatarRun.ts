@@ -1,5 +1,5 @@
 import type { PendingAvatar } from '~~/shared/types/system'
-import { emptyAvatarRun, loadAvatars, UnreadableImageError, type AvatarRun } from '~~/shared/utils/avatar-run'
+import { emptyAvatarRun, loadAvatars, UnreadableImageError, type AvatarRun } from '~~/shared/utils/member/avatar-run'
 
 /**
  * Lädt Profilbilder aus Campai, verkleinert sie im Browser und speichert sie. Verlässt man die

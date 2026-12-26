@@ -3,7 +3,7 @@ import { mergeLadvSync } from './merge-ladv-sync'
 import { decideCancelNotifications, decideChangeNotifications } from './notifications'
 import { dispatchEventNotifications } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
-import { toEventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
+import { toEventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
 import type { NormalizedLadvData } from '~~/shared/types/ladv'
 
 export type ApplyLadvSyncDeps = {

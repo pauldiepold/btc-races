@@ -1,4 +1,4 @@
-import { addDaysToIsoDate } from '~~/shared/utils/reminder-dates'
+import { addDaysToIsoDate } from '~~/shared/utils/notification/reminder-dates'
 
 /** Schreibt Termine als iCalendar (RFC 5545). Kennt weder Events noch Datenbank. */
 

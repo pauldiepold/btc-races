@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { can } from '~~/shared/utils/permissions'
+import { can } from '~~/shared/utils/member/permissions'
 import type { EventDetail, RegistrationDetail } from '~~/shared/types/events'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv-labels'
-import { isRegistrationLocked, type RegistrationStatus } from '~~/shared/utils/registration'
-import { ownFirst, registrationListView } from '~~/shared/utils/registration-list'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
+import { isRegistrationLocked, type RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { ownFirst, registrationListView } from '~~/shared/utils/registration/registration-list'
 
 /**
  * Alle Anmeldungen nach Status, mit Filter. Bei direkter Antwort führt die eigene Zeile zur

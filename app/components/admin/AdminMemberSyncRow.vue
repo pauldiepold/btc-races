@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SyncMembersResult, SystemStatus } from '~~/shared/types/system'
-import { memberCountLabel } from '~~/shared/utils/member-list'
-import { memberSyncLines, missingMembersLabel } from '~~/shared/utils/system-status'
+import { memberCountLabel } from '~~/shared/utils/member/member-list'
+import { memberSyncLines, missingMembersLabel } from '~~/shared/utils/admin/system-status'
 
 /** Campai-Sync. Hat die Notbremse gegriffen, können Superuser sie nach einer Rückfrage übergehen. */
 const props = defineProps<{

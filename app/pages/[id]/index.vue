@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { can } from '~~/shared/utils/permissions'
-import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/events'
-import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
-import { ladvTodo } from '~~/shared/utils/ladv-diff'
-import { eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/link-preview'
-import { linkOrigin } from '~~/shared/utils/link-origin'
-import { loginPath } from '~~/shared/utils/login-redirect'
-import { isRegistrationLocked } from '~~/shared/utils/registration'
+import { can } from '~~/shared/utils/member/permissions'
+import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/event/events'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
+import { eventPreviewImage, isEventLinkPreview } from '~~/shared/utils/event/link-preview'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
+import { loginPath } from '~~/shared/utils/auth/login-redirect'
+import { isRegistrationLocked } from '~~/shared/utils/registration/registration'
+import { legacyEventCommentsPath } from '~~/shared/utils/threads/thread-reference'
 
 definePageMeta({ public: true, layout: 'subpage' })
 

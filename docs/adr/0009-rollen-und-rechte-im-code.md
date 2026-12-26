@@ -1,6 +1,6 @@
 # Rollen und Rechte stehen im Code, Rollen werden beim Lesen abgeleitet
 
-Welche Rolle was darf, steht in einer Tabelle im Code (`shared/utils/permissions.ts`). Server und Oberfläche fragen mit `can(user, recht)` nach einem Recht, nie nach einer Rolle. Die Rollen eines Mitglieds werden nirgends fertig gespeichert: `memberAccess` leitet sie bei jedem Lesen aus den Campai-Sektionen ab, außer der Superuser hat sie von Hand festgelegt.
+Welche Rolle was darf, steht in einer Tabelle im Code (`shared/utils/member/permissions.ts`). Server und Oberfläche fragen mit `can(user, recht)` nach einem Recht, nie nach einer Rolle. Die Rollen eines Mitglieds werden nirgends fertig gespeichert: `memberAccess` leitet sie bei jedem Lesen aus den Campai-Sektionen ab, außer der Superuser hat sie von Hand festgelegt.
 
 Der Verein hat rund 110 Mitglieder und zwei Rollen. Wer was darf, ändert sich selten und dann zusammen mit dem Code. Der Schnitt zwischen Coach und Vorstand war bei der Einführung noch unsicher; so ist er in einer Zeile änderbar.
 

@@ -3,7 +3,7 @@ import {
   getInitialStatus,
   getValidNextStatuses,
 } from '../../../../server/registration/state'
-import type { RegistrationStatus } from '../../../../shared/utils/registration'
+import type { RegistrationStatus } from '../../../../shared/utils/registration/registration'
 
 describe('getInitialStatus', () => {
   it.each([

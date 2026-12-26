@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { getMemberAdminOverview, getMemberRegistrations } from '~~/server/members/admin-overview'
 import { encodeEventId } from '~~/server/utils/sqids'
-import type { RegistrationStatus } from '~~/shared/utils/registration'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { seedUser } from '../../../helpers/seed-user'
 

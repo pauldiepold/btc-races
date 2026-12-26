@@ -1,11 +1,11 @@
 import type { Comment, Thread } from '~~/shared/types/threads'
 import type { ThreadActor } from './actor'
 import { ROOMS } from './rooms'
-import { can } from '~~/shared/utils/permissions'
-import { canCreateThread } from '~~/shared/utils/thread-rules'
+import { can } from '~~/shared/utils/member/permissions'
+import { canCreateThread } from '~~/shared/utils/threads/thread-rules'
 
 // Dieselben Regeln nutzt die Oberfläche.
-export { canCreateThread, canDeleteThread, canEditThread } from '~~/shared/utils/thread-rules'
+export { canCreateThread, canDeleteThread, canEditThread } from '~~/shared/utils/threads/thread-rules'
 
 /** Darf der Aktor in mindestens einem Raum anlegen? Steuert die „Neuer Beitrag"-Sichtbarkeit. */
 export function canCreateInAnyRoom(actor: ThreadActor): boolean {

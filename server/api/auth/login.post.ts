@@ -5,10 +5,10 @@ import { emailService } from '~~/server/email/service'
 import type { EmailMessage } from '~~/server/email/email.types'
 import { createLoginLink, LOGIN_LINK_MINUTES, loginLinkUrl } from '~~/server/members/login-link'
 import { registerLoginAttempt } from '~~/server/members/login-rate-limit'
-import { linkOrigin } from '~~/shared/utils/link-origin'
+import { linkOrigin } from '~~/shared/utils/auth/link-origin'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireTurnstilePass } from '~~/server/utils/turnstile-check'
-import { safeRedirectPath } from '~~/shared/utils/login-redirect'
+import { safeRedirectPath } from '~~/shared/utils/auth/login-redirect'
 
 const TURNSTILE_TIMEOUT_MS = 10_000
 

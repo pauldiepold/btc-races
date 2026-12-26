@@ -1,7 +1,7 @@
 import type { EventNotificationDecision } from './notifications'
 import type { AppDb, EventRow } from './persistence'
-import type { EventCoreSnapshot } from '~~/shared/utils/diff-event-core-fields'
-import { NOTIFIED_STATUSES } from '~~/shared/utils/registration'
+import type { EventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
+import { NOTIFIED_STATUSES } from '~~/shared/utils/registration/registration'
 
 export type DispatchContext = {
   dbEvent: EventRow

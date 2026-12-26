@@ -1,6 +1,6 @@
 import { LadvNotFoundError, LadvService } from '~~/server/external-apis/ladv/ladv.service'
-import { LADV_ERRORS } from '~~/shared/utils/ladv-import'
-import { parseLadvLink } from '~~/shared/utils/ladv'
+import { LADV_ERRORS } from '~~/shared/utils/ladv/ladv-import'
+import { parseLadvLink } from '~~/shared/utils/ladv/ladv'
 
 /** `message` zusätzlich, weil h3 Umlaute aus `statusMessage` entfernt. */
 function ladvError(statusCode: number, message: string) {

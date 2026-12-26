@@ -37,6 +37,7 @@ export async function uncancelEvent(
 
   const eventAfter = { ...dbEvent, cancelledAt: null, cancelReason: null, updatedAt: now }
 
+  // Von einem vergangenen Event erfährt niemand mehr etwas, wie bei `isEventChangeAnnounced`.
   if (!isEventPast(eventAfter, now)) {
     await dispatchEventNotification({ type: 'event_uncanceled', actorUserId: actor.userId }, eventAfter, db)
   }

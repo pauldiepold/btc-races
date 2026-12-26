@@ -5,7 +5,7 @@ import { NOTIFIED_STATUSES } from '~~/shared/utils/registration/registration'
 
 type EventNotification
   = | { type: NewEventNotificationType | 'event_uncanceled', actorUserId: number }
-  /** Ohne `actorUserId` kommt die Absage aus LADV. */
+  // Ohne `actorUserId` kommt die Nachricht aus dem LADV-Sync.
     | { type: 'event_canceled', actorUserId?: number }
     | { type: 'event_changed', eventBefore: EventCoreSnapshot, actorUserId?: number }
 

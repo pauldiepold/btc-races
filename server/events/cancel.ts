@@ -40,6 +40,7 @@ export async function cancelEvent(
 
   const eventAfter: EventRow = { ...dbEvent, cancelledAt: now, cancelReason, updatedAt: now }
 
+  // Von einem vergangenen Event erfährt niemand mehr etwas, wie bei `isEventChangeAnnounced`.
   if (!isEventPast(eventAfter, now)) {
     await dispatchEventNotification({ type: 'event_canceled', actorUserId: actor.userId }, eventAfter, db)
   }

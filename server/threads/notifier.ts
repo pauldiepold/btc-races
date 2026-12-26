@@ -3,13 +3,13 @@ import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import type { NotificationRecipient } from '~~/server/notifications/recipients'
 import { eventCommentsPath, NEWEST_COMMENT_HASH, postPath } from '~~/shared/utils/threads/thread-reference'
-import { roomTitle } from './rooms'
+import { roomTitle } from '~~/shared/utils/threads/rooms'
 import { loadRecipientInputs, resolveRecipients } from './recipients'
 import type { AppDb, CommentRow, ThreadRow } from './persistence'
 
 /**
  * Stellt einen `thread_new_comment`-Job in die Queue. Fehler werden geloggt, blockieren die
- * Operation aber nicht (analog `dispatchEventNotifications`).
+ * Operation aber nicht (analog `dispatchEventNotification`).
  *
  * Bei einer Antwort bekommt die zitierte Person statt des allgemeinen einen eigenen Job mit
  * `isReply`. Sie steht dann in genau einem der beiden, also zählt auch jede Wiederholung nur einmal.

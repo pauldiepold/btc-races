@@ -6,6 +6,11 @@ export function emailGreeting(firstName: string | undefined): string {
   return firstName ? `Hallo ${firstName},` : 'Hallo,'
 }
 
+/** Bitte vor dem Meldeschluss samt Folge, gleich in E-Mail und Push. `deadline`: „12. März“. */
+export function cancelInTimeText(deadline: string): string {
+  return `Wenn du doch nicht startest, melde dich bitte bis zum ${deadline} ab. Danach zahlt der Verein das Startgeld auch ohne deinen Start.`
+}
+
 /** Event-Art als Objekt eines Satzes: „den Wettkampf“, „ein Training“. */
 export function eventTypeObject(type: EventType, article: 'definite' | 'indefinite'): string {
   const { label, grammaticalGender } = eventTypeCapabilities[type]

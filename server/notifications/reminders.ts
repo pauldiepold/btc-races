@@ -1,9 +1,10 @@
 import { and, between, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { addDaysToIsoDate } from '~~/shared/utils/notification/reminder-dates'
+import { atNoon, dayMonthLabel } from '~~/shared/utils/calendar-day'
 import { berlinDay } from '~~/shared/utils/event/deadlines'
 import { formatEventDay } from '~~/shared/utils/event/events'
-import { getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
+import { getEventTypesOf, getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
 import { ladvReportingOverview } from '~~/shared/utils/ladv/ladv-todos'
 import type { NotificationType } from '~~/shared/types/notifications'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
@@ -13,20 +14,18 @@ import { notify, type NotifyDb } from './service'
 
 type EventRow = typeof schema.events.$inferSelect
 
-/**
- * So viele Tage wird eine Erinnerung nachgeholt, wenn ein Lauf ausfiel. Bei mehr als einem träfe die
- * an die Mitglieder auf den Tag der an die Coaches.
- */
+/** So viele Tage wird eine Erinnerung nachgeholt, wenn ein Lauf ausfiel. */
 const CATCH_UP_DAYS = 1
 
 /**
  * Wann welche Erinnerung rausgeht: `days` Tage vor dem Tag in `column`, beim mehrtägigen Event vor dem ersten.
+ * Zum Meldeschluss nur, wo Coaches in LADV melden: Nur dort zahlt der Verein das Startgeld.
  * `enqueue` meldet `false`, wenn es niemanden zu erinnern gibt.
  */
 const REMINDERS = [
-  { type: 'reminder_deadline_athlete', column: schema.events.registrationDeadline, days: 5, enqueue: remindRegistered('reminder_deadline_athlete') },
-  { type: 'reminder_deadline_admin', column: schema.events.registrationDeadline, days: 3, enqueue: remindAdmins },
-  { type: 'reminder_event', column: schema.events.date, days: 2, enqueue: remindRegistered('reminder_event') },
+  { type: 'reminder_deadline_athlete', column: schema.events.registrationDeadline, days: 7, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: askRegistered },
+  { type: 'reminder_deadline_admin', column: schema.events.registrationDeadline, days: 3, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: remindAdmins },
+  { type: 'reminder_event', column: schema.events.date, days: 2, eventTypes: getEventTypesOf('competition'), enqueue: remindOfStart },
 ] as const
 
 type ReminderType = typeof REMINDERS[number]['type']
@@ -47,12 +46,12 @@ export async function sendDueReminders(
   const today = berlinDay(now)
   const results: ReminderResult[] = []
 
-  for (const { type, column, days, enqueue } of REMINDERS) {
+  for (const { type, column, days, eventTypes, enqueue } of REMINDERS) {
     const events = await db.select()
       .from(schema.events)
       .where(and(
         between(column, addDaysToIsoDate(today, days - CATCH_UP_DAYS), addDaysToIsoDate(today, days)),
-        inArray(schema.events.type, getEventTypesWith('hasLadvStandManagement')),
+        inArray(schema.events.type, eventTypes),
         isNull(schema.events.cancelledAt),
       ))
 
@@ -86,16 +85,29 @@ async function hasExistingJob(db: NotifyDb, type: NotificationType, eventId: num
   return rows.length > 0
 }
 
-function remindRegistered(type: 'reminder_deadline_athlete' | 'reminder_event') {
-  return async (db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> => {
-    const { jobId } = await notify({
-      type,
-      recipients: await recipients.registeredFor(event.id, { withDisciplines: true }, db),
-      payload: await buildEventPayload(event, siteUrl, db),
-      eventId: event.id,
-    }, db)
-    return jobId !== null
-  }
+/** Fragt Angemeldete, ob sie wirklich starten. */
+async function askRegistered(db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> {
+  const { jobId } = await notify({
+    type: 'reminder_deadline_athlete',
+    recipients: await recipients.registeredFor(event.id, { withDisciplines: true }, db),
+    payload: {
+      ...await buildEventPayload(event, siteUrl, db),
+      // Ausgewählt nach dem Meldeschluss, also hat das Event einen. Steht mitten im Satz, daher ohne Wochentag und Jahr.
+      registrationDeadline: dayMonthLabel(atNoon(event.registrationDeadline!)),
+    },
+    eventId: event.id,
+  }, db)
+  return jobId !== null
+}
+
+async function remindOfStart(db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> {
+  const { jobId } = await notify({
+    type: 'reminder_event',
+    recipients: await recipients.registeredFor(event.id, { withDisciplines: true }, db),
+    payload: await buildEventPayload(event, siteUrl, db),
+    eventId: event.id,
+  }, db)
+  return jobId !== null
 }
 
 async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> {

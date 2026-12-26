@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventPayload } from './_event-payload'
 
 export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
@@ -19,8 +19,8 @@ export const reminderEvent = defineNotificationType({
     }),
   },
   push: p => ({
-    title: 'Erinnerung',
-    body: `${eventNameWithPeriod(p)} findet bald statt.`,
+    title: `Bald geht’s los: ${p.eventName}`,
+    body: [p.eventDate, p.eventLocation].filter(Boolean).join(' · '),
     url: p.eventLink,
   }),
 })

@@ -29,9 +29,9 @@ describe('lastSyncLabel', () => {
     expect(lastSyncLabel(at, { now: NOW, isLive: false })).toBe(label)
   })
 
-  it('says that it runs every night only on the live deployment', () => {
-    expect(lastSyncLabel('2026-12-23T23:12:00Z', { now: NOW, isLive: true })).toBe('Zuletzt heute, 00:12 · läuft jede Nacht')
-    expect(lastSyncLabel(null, { now: NOW, isLive: true })).toBe('Noch nie gelaufen · läuft jede Nacht')
+  it('says that it runs every day only on the live deployment', () => {
+    expect(lastSyncLabel('2026-12-23T23:12:00Z', { now: NOW, isLive: true })).toBe('Zuletzt heute, 00:12 · läuft täglich')
+    expect(lastSyncLabel(null, { now: NOW, isLive: true })).toBe('Noch nie gelaufen · läuft täglich')
   })
 })
 

@@ -54,12 +54,12 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
       },
       {
         title: 'Meldeschluss',
-        description: '5 Tage vor Meldeschluss eines LADV-Wettkampfs, für den du angemeldet bist.',
+        description: '7 Tage vor Meldeschluss eines LADV-Wettkampfs, für den du angemeldet bist.',
         types: ['reminder_deadline_athlete'],
       },
       {
         title: 'Start-Erinnerung',
-        description: '2 Tage vor einem LADV-Wettkampf, für den du angemeldet bist.',
+        description: '2 Tage vor einem Wettkampf, für den du angemeldet bist.',
         types: ['reminder_event'],
       },
       {

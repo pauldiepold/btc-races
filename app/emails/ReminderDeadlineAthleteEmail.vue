@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
-import EmailRow from './components/EmailRow.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
-import { emailGreeting } from '~~/shared/utils/notification/email-texts'
+import { cancelInTimeText, emailGreeting } from '~~/shared/utils/notification/email-texts'
 import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
 const { firstName, registrationDeadline } = defineProps<{
@@ -19,16 +18,17 @@ const { firstName, registrationDeadline } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} bis ${registrationDeadline} kannst du deine Anmeldung noch ändern.`
+const intro = `${emailGreeting(firstName)} du bist angemeldet. ${cancelInTimeText(registrationDeadline)}`
 </script>
 
 <template>
   <EmailLayout
     image="frist"
-    title="Meldefrist endet bald"
+    title="Läufst du wirklich?"
     :intro="intro"
-    button-text="Anmeldung ansehen"
+    button-text="Anmeldung prüfen"
     :button-href="eventLink"
+    button-note="Du startest? Dann musst du nichts tun."
   >
     <EmailEvent
       :event-name="eventName"
@@ -39,8 +39,5 @@ const intro = `${emailGreeting(firstName)} bis ${registrationDeadline} kannst du
       :event-maps-url="eventMapsUrl"
     />
     <EmailDisciplines :items="disciplines" />
-    <EmailRow label="Meldefrist">
-      {{ registrationDeadline }}
-    </EmailRow>
   </EmailLayout>
 </template>

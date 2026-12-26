@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { eventTypeCapabilities, getEventTypesWith, getPublicEventTypes, getValidInitialStatuses } from '../../../../../../shared/utils/event/event-types/capabilities'
+import { eventTypeCapabilities, getEventTypesOf, getEventTypesWith, getPublicEventTypes, getValidInitialStatuses } from '../../../../../../shared/utils/event/event-types/capabilities'
 import type { EventType } from '../../../../../../shared/utils/registration/registration'
 
 const allTypes = Object.keys(eventTypeCapabilities) as EventType[]
@@ -52,5 +52,13 @@ describe('getEventTypesWith', () => {
 
   it('hasLadvStandManagement ergibt nur ladv (Snapshot)', () => {
     expect(getEventTypesWith('hasLadvStandManagement')).toEqual(['ladv'])
+  })
+})
+
+describe('getEventTypesOf', () => {
+  it('lists all event types of a category', () => {
+    expect(getEventTypesOf('competition').sort()).toEqual(['competition', 'ladv', 'ladv_external'])
+    expect(getEventTypesOf('training')).toEqual(['training'])
+    expect(getEventTypesOf('social')).toEqual(['social'])
   })
 })

@@ -28,7 +28,7 @@ export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | '
 export interface RegisteredForOptions {
   /** Welche Registration-Status zählen. Default: ['registered','yes']. */
   statuses?: readonly RegistrationStatus[]
-  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete). Default: false. */
+  /** Disziplinen-Liste pro Recipient anhängen (für reminder_deadline_athlete, reminder_event). Default: false. */
   withDisciplines?: boolean
 }
 

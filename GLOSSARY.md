@@ -192,6 +192,10 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 **Eigene Aktion** — niemand wird über etwas benachrichtigt, das er selbst ausgelöst hat. Wer auslöst, fällt für jede Art aus den Empfängern, auch als einer von vielen: Sagt ein Mitglied sein Event ab, erfahren es die anderen Angemeldeten. Bleibt niemand übrig, entsteht kein Versand. Löst ein **System-Aktor** aus, hat es niemand selbst getan, und alle bekommen die Nachricht.
 
+**Meldeschluss-Erinnerung** *(`reminder_deadline_athlete`)* — fragt 7 Tage vor Meldeschluss alle Angemeldeten, ob sie wirklich starten. Nur bei Events mit `hasLadvStandManagement`: Dort meldet der Coach, und der Verein zahlt das Startgeld nach dem Meldeschluss auch ohne Start.
+
+**Start-Erinnerung** *(`reminder_event`)* — geht 2 Tage vor dem ersten Tag eines Wettkampfs an alle mit Status `registered`, nicht an `maybe`. Gilt für alle Event-Typen der Event-Art Wettkampf, nicht für Trainings und Socials.
+
 **Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
 
 **Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist, kein Push-Gerät mehr erreichbar war oder die Art **entfallen** ist. Das ist kein Fehler.

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
 import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import { cancelInTimeText } from '~~/shared/utils/notification/email-texts'
 
 export const reminderDeadlineAthlete = defineNotificationType({
   type: 'reminder_deadline_athlete',
@@ -10,11 +11,12 @@ export const reminderDeadlineAthlete = defineNotificationType({
   },
   level: 'important',
   payload: eventPayload.extend({
+    /** „12. März“. In Aufträgen von vor #506 „Do, 12. März 2026“. */
     registrationDeadline: z.string(),
   }),
   email: {
     component: 'ReminderDeadlineAthleteEmail',
-    subject: p => `Meldeschluss: ${p.eventName}`,
+    subject: p => `Läufst du wirklich? Meldeschluss ${p.registrationDeadline}: ${p.eventName}`,
     props: (p, { recipient }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
@@ -23,8 +25,8 @@ export const reminderDeadlineAthlete = defineNotificationType({
     }),
   },
   push: p => ({
-    title: 'Meldeschluss',
-    body: `Meldeschluss für ${eventNameWithPeriod(p)} steht bevor.`,
+    title: `Läufst du wirklich? ${eventNameWithPeriod(p)}`,
+    body: cancelInTimeText(p.registrationDeadline),
     url: p.eventLink,
   }),
 })

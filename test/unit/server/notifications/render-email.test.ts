@@ -74,9 +74,9 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     facts: [...EVENT_FACTS, 'Lena C. hat einen Wettkampf eingestellt.', 'Mi, 20. Jan. 2027'],
   },
   reminder_deadline_athlete: {
-    payload: event,
+    payload: { ...event, registrationDeadline: '20. Januar' },
     recipient: { disciplines: [{ ...sprint, ladvPending: true }] },
-    facts: [...EVENT_FACTS, 'Hallo Kim, bis Mi, 20. Jan. 2027', '100 m (M30)', 'Noch nicht in LADV gemeldet'],
+    facts: [...EVENT_FACTS, 'Hallo Kim, du bist angemeldet.', '20. Januar', 'Du startest? Dann musst du nichts tun.', '100 m (M30)', 'Noch nicht in LADV gemeldet'],
   },
   reminder_deadline_admin: {
     payload: { ...event, open: [{ name: 'Kim B.', lines: ['Anmelden: 100 m'] }], reported: [{ name: 'Alex A.', lines: ['5 km Straße'] }], ladvTodosLink: 'http://test.local/admin/ladv-todos' },

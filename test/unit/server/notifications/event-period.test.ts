@@ -25,11 +25,12 @@ const event = {
 const actor = { userId: 2, name: 'Alex B.' }
 const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], open: [], reported: [], ladvTodosLink: '', changes: [] }
 
-/** Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
-async function pushBody(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
+/** Titel und Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
+async function pushText(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
   const payload = definition.payload.parse({ ...await buildEventPayload({ ...event, endDate }, 'http://test.local', testDb.db), ...extras })
-  return definition.push(payload, { actor }).body
+  const { title, body } = definition.push(payload, { actor })
+  return `${title}\n${body}`
 }
 
 describe('event notifications', () => {
@@ -40,9 +41,12 @@ describe('event notifications', () => {
 
   // Beiträge und Kommentare gehören nicht zu einem Termin.
   it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_')))('%s: the push names the period only for several days', async (type) => {
-    expect(await pushBody(type, event.endDate)).toContain('Trainingslager (1.–5. Mai 2026)')
-    expect(await pushBody(type, null)).toContain('Trainingslager')
-    expect(await pushBody(type, null)).not.toContain('(')
+    const severalDays = await pushText(type, event.endDate)
+    expect(severalDays).toContain('Trainingslager')
+    expect(severalDays).toContain('1.–5. Mai 2026')
+    const oneDay = await pushText(type, null)
+    expect(oneDay).toContain('Trainingslager')
+    expect(oneDay).not.toMatch(/\(|–/)
   })
 })
 

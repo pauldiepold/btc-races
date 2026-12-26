@@ -126,7 +126,6 @@ describe('loadPreferences', () => {
       event_uncanceled: important,
       event_changed: important,
       reminder_deadline_athlete: important,
-      reminder_deadline_admin: important,
       admin_late_registration: important,
       athlete_changed_after_ladv: important,
       athlete_canceled_after_ladv: important,
@@ -139,6 +138,8 @@ describe('loadPreferences', () => {
       new_competition: casual,
       new_training: casual,
       new_social: casual,
+      // Nebenbei, aber ohne eigene Wahl per E-Mail
+      daily_ladv_todos: ['email', 'email'],
     })
   })
 

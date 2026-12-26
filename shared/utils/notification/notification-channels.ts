@@ -7,6 +7,8 @@ export type ChannelChoices = Partial<Record<NotificationChannel, boolean>>
 export interface ChannelRules {
   level: NotificationLevel
   channels: readonly NotificationChannel[]
+  /** Kanal, der bei Stufe „Nebenbei“ ohne eigene Wahl an ist. Ohne Angabe Push. */
+  defaultChannel?: 'email'
 }
 
 /**
@@ -15,12 +17,13 @@ export interface ChannelRules {
  * für ein Thema ausschaltet, bekommt dafür also keine E-Mails. Einen Kanal, den die Art nicht hat, gibt
  * es auch im Ergebnis nicht, gleich was gewählt ist.
  */
-export function channelStates({ level, channels }: ChannelRules, choices: ChannelChoices, hasPushDevice: boolean): NotificationChannelStates {
+export function channelStates({ level, channels, defaultChannel }: ChannelRules, choices: ChannelChoices, hasPushDevice: boolean): NotificationChannelStates {
   const mandatory = level === 'important'
+  const emailInstead = level === 'casual' && defaultChannel === 'email'
   const replacesPush = level === 'personal' && !hasPushDevice && choices.email === undefined
   const states: Required<NotificationChannelStates> = {
-    email: { enabled: mandatory || replacesPush || (choices.email ?? false), mandatory, replacesPush },
-    push: { enabled: choices.push ?? true, mandatory: false, replacesPush: false },
+    email: { enabled: mandatory || replacesPush || (choices.email ?? emailInstead), mandatory, replacesPush },
+    push: { enabled: choices.push ?? !emailInstead, mandatory: false, replacesPush: false },
   }
   return Object.fromEntries(channels.map(channel => [channel, states[channel]]))
 }

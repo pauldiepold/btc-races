@@ -61,7 +61,7 @@ async function runOnEach(days: string[]) {
 const MAY = ['2026-05-12', '2026-05-13', '2026-05-14', '2026-05-15', '2026-05-16', '2026-05-17', '2026-05-18', '2026-05-19', '2026-05-20', '2026-05-21']
 
 describe('sendDueReminders', () => {
-  it('reminds members seven and coaches three days before the deadline, each once', async () => {
+  it('reminds members once, seven days before the deadline', async () => {
     await seedEvent({ registrationDeadline: '2026-05-20' })
     expect(await runOnEach(MAY)).toEqual({
       '2026-05-12': [],
@@ -69,14 +69,14 @@ describe('sendDueReminders', () => {
       '2026-05-14': [],
       '2026-05-15': [],
       '2026-05-16': [],
-      '2026-05-17': ['reminder_deadline_admin'],
+      '2026-05-17': [],
       '2026-05-18': [],
       '2026-05-19': [],
       '2026-05-20': [],
       '2026-05-21': [],
     })
     const jobs = await loadNotificationJobs(testDb)
-    expect(jobs.map(job => job.payload._recipients.map(r => r.userId))).toEqual([[memberId], [coachId]])
+    expect(jobs.map(job => job.payload._recipients.map(r => r.userId))).toEqual([[memberId]])
   })
 
   it('reminds members once, two days before the first day of the event', async () => {
@@ -90,7 +90,7 @@ describe('sendDueReminders', () => {
     await seedEvent({ registrationDeadline: '2026-05-20' })
     await seedEvent({ date: '2026-05-20' })
     expect(await runOn('2026-05-14')).toEqual(['reminder_deadline_athlete'])
-    expect(await runOn('2026-05-18')).toEqual(['reminder_deadline_admin', 'reminder_event'])
+    expect(await runOn('2026-05-18')).toEqual(['reminder_event'])
   })
 
   it('catches up for one day only', async () => {
@@ -116,7 +116,6 @@ describe('sendDueReminders', () => {
 
   it.each([
     ['reminder_deadline_athlete', 'registrationDeadline', '2026-05-13', '2026-05-20'],
-    ['reminder_deadline_admin', 'registrationDeadline', '2026-05-17', '2026-05-24'],
     ['reminder_event', 'date', '2026-05-18', '2026-05-25'],
   ] as const)('sends %s again, once, when the day in %s moves after it', async (type, field, firstRun, secondRun) => {
     const eventId = await seedEvent({ [field]: '2026-05-20' })

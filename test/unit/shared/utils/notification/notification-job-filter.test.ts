@@ -19,9 +19,9 @@ describe('notification job filter', () => {
 
   it('names the active filters', () => {
     expect(activeNotificationJobFilters(emptyNotificationJobFilter)).toEqual([])
-    expect(activeNotificationJobFilters({ state: 'failed', type: 'reminder_deadline_admin' })).toEqual([
+    expect(activeNotificationJobFilters({ state: 'failed', type: 'daily_ladv_todos' })).toEqual([
       { key: 'state', label: 'Fehlgeschlagen' },
-      { key: 'type', label: 'Meldeschluss, an Coaches' },
+      { key: 'type', label: 'Tägliche LADV-Todos' },
     ])
   })
 
@@ -42,7 +42,7 @@ describe('notification job filter', () => {
     const active = [...NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types)), 'weekly_overview']
     const values = options.map(({ value }) => value)
     expect(values.slice(0, active.length).sort()).toEqual([...active].sort())
-    expect(values.slice(active.length)).toEqual(['registration_confirmation', 'new_event'])
+    expect(values.slice(active.length)).toEqual(['registration_confirmation', 'new_event', 'reminder_deadline_admin'])
     expect(new Set(options.map(({ name }) => name)).size).toBe(values.length)
   })
 

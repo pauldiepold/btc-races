@@ -1,6 +1,6 @@
 import type { LadvTodo } from '../../types/events'
 import { deadlineCountdown, isDeadlineExpired } from '../event/deadlines'
-import { ladvTodo, type LadvRegistration, type LadvRegistrationDiffEntry } from './ladv-diff'
+import type { LadvRegistrationDiffEntry } from './ladv-diff'
 import { ladvAgeClassLabel, ladvDisciplineLabel } from './ladv-labels'
 
 type LadvTodoEvent = Pick<LadvTodo, 'eventId' | 'eventName' | 'eventDate' | 'registrationDeadline' | 'ladvId'>
@@ -48,28 +48,10 @@ function entryLabel(entry: LadvRegistrationDiffEntry): string {
   return `${ladvDisciplineLabel(entry.discipline)}, ${change}`
 }
 
+/** Eine Person mit dem, was für sie in LADV zu tun ist, in E-Mails an Coaches. */
 export interface LadvPerson {
   name: string
   lines: string[]
-}
-
-/** Stand der Meldungen eines Events für die E-Mail an die Coaches, nach Namen sortiert. */
-export function ladvReportingOverview(
-  registrations: readonly (LadvRegistration & { name: string })[],
-): { open: LadvPerson[], reported: LadvPerson[] } {
-  const open: LadvPerson[] = []
-  const reported: LadvPerson[] = []
-  for (const registration of registrations.toSorted((a, b) => a.name.localeCompare(b.name, 'de'))) {
-    const { name, status, ladvDisciplines } = registration
-    const todo = ladvTodo(registration)
-    if (todo) open.push({ name, lines: ladvTodoSteps(todo.diff).map(step => `${step.action}: ${step.text}`) })
-    else if (status !== 'registered') continue
-    else if (ladvDisciplines?.length) {
-      reported.push({ name, lines: ladvDisciplines.map(d => `${ladvDisciplineLabel(d.discipline)}, ${ladvAgeClassLabel(d.ageClass)}`) })
-    }
-    else open.push({ name, lines: ['Keine Disziplin gewählt'] })
-  }
-  return { open, reported }
 }
 
 /**

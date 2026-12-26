@@ -14,8 +14,8 @@ export type NotificationType
     | NewEventNotificationType
     | 'weekly_overview'
     | 'reminder_deadline_athlete'
-    | 'reminder_deadline_admin'
     | 'reminder_event'
+    | 'daily_ladv_todos'
     | 'admin_late_registration'
     | 'thread_new_comment'
     | 'thread_announcement'
@@ -25,7 +25,7 @@ export type NotificationType
  * Verwaltung kann sie lesen, verschickt wird nichts mehr (`finishRetiredJobs`). Wer eine Art streicht,
  * verschiebt sie hierher und ihre Bezeichnung nach `RETIRED_NOTIFICATION_TYPE_LABELS`.
  */
-export type RetiredNotificationType = 'registration_confirmation' | 'new_event'
+export type RetiredNotificationType = 'registration_confirmation' | 'new_event' | 'reminder_deadline_admin'
 
 /** Was in der Datenbank stehen kann. */
 export type StoredNotificationType = NotificationType | RetiredNotificationType

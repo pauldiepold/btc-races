@@ -90,9 +90,21 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     recipient: { disciplines: [{ ...sprint, ladvPending: true }] },
     facts: [...EVENT_FACTS, 'Hallo Kim, du bist angemeldet.', '20. Januar', 'Du startest? Dann musst du nichts tun.', '100 m (M30)', 'Noch nicht in LADV gemeldet'],
   },
-  reminder_deadline_admin: {
-    payload: { ...event, open: [{ name: 'Kim B.', lines: ['Anmelden: 100 m'] }], reported: [{ name: 'Alex A.', lines: ['5 km Straße'] }], ladvTodosLink: 'http://test.local/admin/ladv-todos' },
-    facts: ['Sportfest', 'Mi, 20. Jan. 2027', 'Kim B.', 'Anmelden: 100 m', 'Alex A.', '5 km Straße', 'http://test.local/admin/ladv-todos'],
+  daily_ladv_todos: {
+    payload: {
+      nextDeadline: '20. Januar',
+      near: [{ eventName: 'Sportfest', eventDate: '1.–3. Feb. 2027', eventStart: '2027-02-01', eventLocation: 'Stadion', registrationDeadline: 'Mi, 20. Jan. 2027', eventLink: 'http://test.local/abc', people: [{ name: 'Kim Beck', lines: ['Anmelden: 100 m, Männer'] }] }],
+      // Nur, was jedes Event hat
+      expired: [{ eventName: 'Hallenlauf', registrationDeadline: 'Do, 14. Jan. 2027', eventLink: 'http://test.local/def', people: [{ name: 'Alex Adam', lines: ['Abmelden: 800 m, Männer'] }] }],
+      laterCount: 1,
+      ladvTodosLink: 'http://test.local/admin/ladv-todos',
+    },
+    facts: [
+      'Hallo Kim, in LADV ist noch etwas zu tun.', 'http://test.local/admin/ladv-todos',
+      'Sportfest', '1.–3. Feb. 2027', 'Stadion', 'Meldeschluss: Mi, 20. Jan. 2027', 'http://test.local/abc', 'Kim Beck', 'Anmelden: 100 m, Männer',
+      'Hallenlauf', 'Meldeschluss: Do, 14. Jan. 2027', 'http://test.local/def', 'Alex Adam', 'Abmelden: 800 m, Männer',
+      'Dazu kommt 1 weiteres Todo mit späterem oder ohne Meldeschluss.',
+    ],
   },
   reminder_event: {
     payload: event,
@@ -258,11 +270,5 @@ describe('jobs stored by older versions', () => {
     for (const type of ['athlete_changed_after_ladv', 'athlete_canceled_after_ladv', 'ladv_canceled'] as const) {
       expect((await emailFor({ type, payload: oldEvent })).text).toContain('Sportfest')
     }
-  })
-
-  it('remind coaches without the list of registrations', async () => {
-    const { text } = await emailFor({ type: 'reminder_deadline_admin', payload: { ...oldEvent, registrationDeadline: '20.01.2027', participants: [{ name: 'Kim B.', disciplines: ['100 m'] }] } })
-    expect(text).toContain('die Meldefrist endet am 20.01.2027.')
-    expect(text).not.toContain('niemand angemeldet')
   })
 })

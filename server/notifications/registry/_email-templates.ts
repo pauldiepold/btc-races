@@ -4,12 +4,12 @@ import type AdminLateRegistrationEmail from '~~/app/emails/AdminLateRegistration
 import type AdminRegisteredMemberEmail from '~~/app/emails/AdminRegisteredMemberEmail.vue'
 import type AthleteCanceledAfterLadvEmail from '~~/app/emails/AthleteCanceledAfterLadvEmail.vue'
 import type AthleteChangedAfterLadvEmail from '~~/app/emails/AthleteChangedAfterLadvEmail.vue'
+import type DailyLadvTodosEmail from '~~/app/emails/DailyLadvTodosEmail.vue'
 import type EventCanceledEmail from '~~/app/emails/EventCanceledEmail.vue'
 import type EventChangedEmail from '~~/app/emails/EventChangedEmail.vue'
 import type EventUncanceledEmail from '~~/app/emails/EventUncanceledEmail.vue'
 import type LadvCanceledEmail from '~~/app/emails/LadvCanceledEmail.vue'
 import type LadvRegisteredEmail from '~~/app/emails/LadvRegisteredEmail.vue'
-import type ReminderDeadlineAdminEmail from '~~/app/emails/ReminderDeadlineAdminEmail.vue'
 import type ReminderDeadlineAthleteEmail from '~~/app/emails/ReminderDeadlineAthleteEmail.vue'
 import type ReminderEventEmail from '~~/app/emails/ReminderEventEmail.vue'
 import type ThreadAnnouncementEmail from '~~/app/emails/ThreadAnnouncementEmail.vue'
@@ -23,12 +23,12 @@ interface EmailTemplates {
   AdminRegisteredMemberEmail: typeof AdminRegisteredMemberEmail
   AthleteCanceledAfterLadvEmail: typeof AthleteCanceledAfterLadvEmail
   AthleteChangedAfterLadvEmail: typeof AthleteChangedAfterLadvEmail
+  DailyLadvTodosEmail: typeof DailyLadvTodosEmail
   EventCanceledEmail: typeof EventCanceledEmail
   EventChangedEmail: typeof EventChangedEmail
   EventUncanceledEmail: typeof EventUncanceledEmail
   LadvCanceledEmail: typeof LadvCanceledEmail
   LadvRegisteredEmail: typeof LadvRegisteredEmail
-  ReminderDeadlineAdminEmail: typeof ReminderDeadlineAdminEmail
   ReminderDeadlineAthleteEmail: typeof ReminderDeadlineAthleteEmail
   ReminderEventEmail: typeof ReminderEventEmail
   ThreadAnnouncementEmail: typeof ThreadAnnouncementEmail

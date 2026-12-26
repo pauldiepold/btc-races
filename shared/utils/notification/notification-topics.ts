@@ -83,9 +83,9 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     title: 'Für Coaches',
     topics: [
       {
-        title: 'Ablaufende Meldefristen',
-        description: '3 Tage vor Meldeschluss eines LADV-Wettkampfs.',
-        types: ['reminder_deadline_admin'],
+        title: 'Tägliche LADV-Todos',
+        description: 'Jeden Morgen alle LADV-Todos, deren Meldeschluss höchstens 5 Tage entfernt ist. Ist nichts offen, kommt nichts.',
+        types: ['daily_ladv_todos'],
       },
       {
         title: 'Späte Anmeldungen',

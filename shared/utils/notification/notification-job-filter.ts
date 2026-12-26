@@ -44,10 +44,11 @@ const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
   admin_late_registration: 'spaete-anmeldung',
   reminder_event: 'erinnerung',
   reminder_deadline_athlete: 'meldeschluss-mitglieder',
-  reminder_deadline_admin: 'meldeschluss-admins',
+  daily_ladv_todos: 'taegliche-ladv-todos',
   // Entfallen
   registration_confirmation: 'anmeldebestaetigung',
   new_event: 'neues-event',
+  reminder_deadline_admin: 'meldeschluss-admins',
 }
 
 /** Alle Filter mit ihren Werten, in der Reihenfolge des Sheets. `param` ist der Query-Parameter. */

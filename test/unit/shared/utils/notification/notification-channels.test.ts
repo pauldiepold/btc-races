@@ -46,6 +46,20 @@ describe('channelStates', () => {
     expect(describeStates(level, choices, hasPushDevice)).toEqual([email, push, arrives])
   })
 
+  it.each<[ChannelChoices, boolean, boolean, boolean]>([
+    // eigene Wahl, Gerät → E-Mail, Push
+    [{}, DEVICE, true, false],
+    [{}, NO_DEVICE, true, false],
+    [{ push: true }, DEVICE, true, true],
+    [{ email: false }, DEVICE, false, false],
+    [{ email: false, push: true }, DEVICE, false, true],
+  ])('casual with email as default, choice %o, device %s: email %s, push %s', (choices, hasPushDevice, email, push) => {
+    expect(channelStates({ level: 'casual', channels: BOTH, defaultChannel: 'email' }, choices, hasPushDevice)).toEqual({
+      email: { enabled: email, mandatory: false, replacesPush: false },
+      push: { enabled: push, mandatory: false, replacesPush: false },
+    })
+  })
+
   it.each<NotificationLevel>(['important', 'personal', 'casual'])('%s: knows only the channels the type has', (level) => {
     const choices = { email: true, push: true }
 

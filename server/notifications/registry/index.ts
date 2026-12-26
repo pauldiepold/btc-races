@@ -7,13 +7,13 @@ import { adminLateRegistration } from './admin-late-registration'
 import { adminRegisteredMember } from './admin-registered-member'
 import { athleteCanceledAfterLadv } from './athlete-canceled-after-ladv'
 import { athleteChangedAfterLadv } from './athlete-changed-after-ladv'
+import { dailyLadvTodos } from './daily-ladv-todos'
 import { eventCanceled } from './event-canceled'
 import { eventUncanceled } from './event-uncanceled'
 import { eventChanged } from './event-changed'
 import { ladvCanceled } from './ladv-canceled'
 import { ladvRegistered } from './ladv-registered'
 import { newCompetition, newSocial, newTraining } from './new-event'
-import { reminderDeadlineAdmin } from './reminder-deadline-admin'
 import { reminderDeadlineAthlete } from './reminder-deadline-athlete'
 import { reminderEvent } from './reminder-event'
 import { threadAnnouncement } from './thread-announcement'
@@ -42,8 +42,8 @@ export const notificationRegistry = {
   new_social: newSocial,
   weekly_overview: weeklyOverview,
   reminder_deadline_athlete: reminderDeadlineAthlete,
-  reminder_deadline_admin: reminderDeadlineAdmin,
   reminder_event: reminderEvent,
+  daily_ladv_todos: dailyLadvTodos,
   admin_late_registration: adminLateRegistration,
   thread_announcement: threadAnnouncement,
   thread_new_comment: threadNewComment,
@@ -66,5 +66,9 @@ const CHANNELS: readonly NotificationChannel[] = ['push', 'email']
 /** Vorgaben der Art für `channelStates`. Einen Kanal gibt es, wenn die Art beschreibt, was darüber kommt. */
 export function channelRules(type: NotificationType): ChannelRules {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  return { level: definition.level, channels: CHANNELS.filter(channel => definition[channel]) }
+  return {
+    level: definition.level,
+    channels: CHANNELS.filter(channel => definition[channel]),
+    defaultChannel: definition.defaultChannel,
+  }
 }

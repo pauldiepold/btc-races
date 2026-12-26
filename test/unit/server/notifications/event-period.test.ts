@@ -23,7 +23,7 @@ const event = {
 }
 
 const actor = { userId: 2, name: 'Alex B.' }
-const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], open: [], reported: [], ladvTodosLink: '', changes: [] }
+const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wishDisciplines: [], ladvDisciplines: [], changes: [] }
 
 /** Titel und Text der Push-Nachricht, wie er aus dem geprüften Payload entsteht. */
 async function pushText(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
@@ -39,8 +39,9 @@ describe('event notifications', () => {
     expect((await buildEventPayload({ ...event, endDate: null }, '', testDb.db)).eventDate).toBe('Fr, 1. Mai 2026')
   })
 
-  // Beiträge und Kommentare gehören nicht zu einem Termin, die Wochenübersicht hat keinen Push.
-  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_') && type !== 'weekly_overview'))('%s: the push names the period only for several days', async (type) => {
+  // Beiträge und Kommentare gehören nicht zu einem Termin, die Wochenübersicht hat keinen Push. Bei
+  // den täglichen LADV-Todos geht es um den Meldeschluss mehrerer Events.
+  it.each(NOTIFICATION_TYPES.filter(type => !type.startsWith('thread_') && type !== 'weekly_overview' && type !== 'daily_ladv_todos'))('%s: the push names the period only for several days', async (type) => {
     const severalDays = await pushText(type, event.endDate)
     expect(severalDays).toContain('Trainingslager')
     expect(severalDays).toContain('1.–5. Mai 2026')

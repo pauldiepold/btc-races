@@ -25,13 +25,14 @@ const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
   admin_late_registration: 'Späte Anmeldung',
   reminder_event: 'Erinnerung ans Event',
   reminder_deadline_athlete: 'Meldeschluss, an Mitglieder',
-  reminder_deadline_admin: 'Meldeschluss, an Coaches',
+  daily_ladv_todos: 'Tägliche LADV-Todos',
 }
 
 /** Entfallene Arten, getrennt von den aktiven. Nur für alte Versände. */
 export const RETIRED_NOTIFICATION_TYPE_LABELS: Readonly<Record<RetiredNotificationType, string>> = {
   registration_confirmation: 'Anmeldebestätigung',
   new_event: 'Neues Event',
+  reminder_deadline_admin: 'Meldeschluss, an Coaches',
 }
 
 export const RETIRED_NOTIFICATION_TYPES = Object.keys(RETIRED_NOTIFICATION_TYPE_LABELS) as RetiredNotificationType[]

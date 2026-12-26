@@ -64,6 +64,8 @@ export interface NotificationDefinition<
   meta: NotificationMeta
   /** Bestimmt die Kanäle (`channelStates`). Alle Arten eines Themas haben dieselbe Stufe. */
   level: NotificationLevel
+  /** Nur bei Stufe „Nebenbei“: Ohne eigene Wahl kommt E-Mail statt Push (`channelStates`). */
+  defaultChannel?: 'email'
   /** Vorgänger, dessen Einstellungen weiter gelten, bis das Mitglied hier selbst wählt (`channelChoices`). */
   previousType?: RetiredNotificationType
   /** In den Einstellungen steht E-Mail für die Wochenübersicht (`weeklyEmailState`). Einzeln kommt keine. */
@@ -102,6 +104,7 @@ export interface AnyNotificationDefinition {
   missingActor?: MissingActor
   meta: NotificationMeta
   level: NotificationLevel
+  defaultChannel?: 'email'
   previousType?: RetiredNotificationType
   weeklyEmail?: true
   preselected?: true

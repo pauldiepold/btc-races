@@ -1,7 +1,9 @@
+import { db } from 'hub:db'
+import { runSyncLadvEvents } from '~~/server/events'
+import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
 import { requirePermission } from '~~/server/utils/auth'
-import { runSyncLadvEvents } from '~~/server/utils/sync-ladv-events'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'system.sync')
-  return await runSyncLadvEvents()
+  return await runSyncLadvEvents(db, new LadvService())
 })

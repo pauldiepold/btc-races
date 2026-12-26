@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
-import { inactiveMatchesLabel, memberFacts, memberName, memberRowDetails } from '~~/shared/utils/member-list'
+import { campaiRolesHint, inactiveMatchesLabel, memberFacts, memberName, memberRowDetails } from '~~/shared/utils/member-list'
 
 // 00:30 Uhr am 24. Dezember in Berlin, in UTC noch der 23.
 const NOW = new Date('2026-12-23T23:30:00Z')
@@ -12,7 +12,10 @@ function member(changes: Partial<MemberAdminOverviewItem> = {}): MemberAdminOver
     lastName: 'Neuhaus',
     email: 'clara.neuhaus@example.org',
     avatarUrl: null,
-    role: 'member',
+    roles: [],
+    isSuperuser: false,
+    campaiRoles: [],
+    rolesOverride: null,
     membershipStatus: 'active',
     membershipNumber: '1049',
     sections: ['Laufen'],
@@ -49,14 +52,14 @@ describe('memberRowDetails', () => {
   })
 
   it('names role and oddities before the login', () => {
-    expect(memberRowDetails(member({ role: 'superuser', membershipStatus: 'inactive', syncState: 'stale' }), NOW)).toEqual([
-      { text: 'Superuser', kind: 'role' },
+    expect(memberRowDetails(member({ isSuperuser: true, membershipStatus: 'inactive', syncState: 'stale' }), NOW)).toEqual([
+      { text: 'Admin', kind: 'role' },
       { text: 'Inaktiv', kind: 'inactive' },
       { text: 'Sync veraltet', kind: 'warning' },
       { text: 'Login vor 9 Tagen', kind: 'normal' },
       { text: '2 Anmeldungen', kind: 'normal' },
     ])
-    expect(texts({ role: 'admin', syncState: 'never' }).slice(0, 2)).toEqual(['Admin', 'Nicht in Campai'])
+    expect(texts({ roles: ['board'], syncState: 'never' }).slice(0, 2)).toEqual(['Vorstand', 'Nicht in Campai'])
   })
 
   it.each([
@@ -76,13 +79,20 @@ describe('memberRowDetails', () => {
   })
 })
 
+describe('campaiRolesHint', () => {
+  it('names the roles from Campai, or that there are none', () => {
+    expect(campaiRolesHint({ campaiRoles: ['coach'] })).toBe('In Campai: Coach')
+    expect(campaiRolesHint({ campaiRoles: [] })).toBe('In Campai: keine Rolle')
+  })
+})
+
 describe('memberFacts', () => {
   const facts = (changes: Partial<MemberAdminOverviewItem>) =>
     Object.fromEntries(memberFacts(member(changes)).map(({ label, value }) => [label, value]))
 
   it('lists everything about a member, all sections included', () => {
-    expect(memberFacts(member({ role: 'admin', sections: ['Laufen', 'Coaches'] }))).toEqual([
-      { label: 'Rolle', value: 'Admin' },
+    expect(memberFacts(member({ roles: ['coach'], sections: ['Laufen', 'Coaches'] }))).toEqual([
+      { label: 'Rolle', value: 'Coach' },
       { label: 'Letzter Login', value: '15. Dez. 2026' },
       { label: 'Push', value: '2 Geräte' },
       { label: 'Startpass', value: 'Ja' },
@@ -90,6 +100,11 @@ describe('memberFacts', () => {
       { label: 'Mitglied Nr.', value: '1049' },
       { label: 'Letzter Sync', value: '23. Dez. 2026' },
     ])
+  })
+
+  it('says when the role was set by hand', () => {
+    expect(facts({ rolesOverride: [] }).Rolle).toBe('Mitglied, von Hand festgelegt')
+    expect(facts({ roles: ['board', 'coach'], rolesOverride: ['board', 'coach'] }).Rolle).toBe('Vorstand · Coach, von Hand festgelegt')
   })
 
   it('says what is missing', () => {

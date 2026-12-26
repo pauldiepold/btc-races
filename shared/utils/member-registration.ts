@@ -1,6 +1,6 @@
 import type { RegistrationStatus } from './registration'
 
-/** „Person anmelden“: Wen ein Admin im ersten Schritt findet und auswählen kann. */
+/** „Person anmelden“: Wen ein Coach im ersten Schritt findet und auswählen kann. */
 
 export interface SearchableMember {
   id: number

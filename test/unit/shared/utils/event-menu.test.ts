@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import type { Access } from '~~/shared/utils/permissions'
 import { eventMenuItems } from '~~/shared/utils/event-menu'
 
-const member = { id: 1, role: 'member' } as const
-const admin = { id: 2, role: 'admin' } as const
-const superuser = { id: 3, role: 'superuser' } as const
+const member = { id: 1, roles: [], isSuperuser: false } satisfies { id: number } & Access
+const admin = { id: 2, roles: ['coach', 'board'], isSuperuser: false } satisfies { id: number } & Access
+const coach = { id: 4, roles: ['coach'], isSuperuser: false } satisfies { id: number } & Access
+const board = { id: 5, roles: ['board'], isSuperuser: false } satisfies { id: number } & Access
+const superuser = { id: 3, roles: [], isSuperuser: true } satisfies { id: number } & Access
 
 const training = { type: 'training', ladvId: null, cancelledAt: null, createdBy: 99 } as const
 const ladvEvent = { type: 'ladv', ladvId: 4711, cancelledAt: null, createdBy: 99 } as const
@@ -15,17 +18,22 @@ describe('eventMenuItems', () => {
     expect(eventMenuItems({ ...ladvEvent, cancelledAt: new Date() }, member)).toEqual([])
   })
 
-  it('lets the creator edit and cancel, but nothing reserved for admins', () => {
+  it('lets the creator edit and cancel, but nothing that needs a role', () => {
     expect(eventMenuItems({ ...ladvEvent, createdBy: member.id }, member)).toEqual(['edit', 'cancel'])
   })
 
-  it('offers admins every entry of an open LADV event except deleting it', () => {
+  it('offers coaches on the board every entry of an open LADV event except deleting it', () => {
     expect(eventMenuItems(ladvEvent, admin)).toEqual(
       ['register-member', 'edit', 'ladv-entry', 'ladv-meldeliste', 'ladv-sync', 'cancel'],
     )
   })
 
-  it('counts superusers as admins and lets only them delete', () => {
+  it('leaves registrations and their LADV links to coaches', () => {
+    expect(eventMenuItems(ladvEvent, coach)).toEqual(eventMenuItems(ladvEvent, admin))
+    expect(eventMenuItems(ladvEvent, board)).toEqual(['edit', 'ladv-sync', 'cancel'])
+  })
+
+  it('offers superusers everything and lets only them delete', () => {
     expect(eventMenuItems(ladvEvent, superuser)).toEqual(
       ['register-member', 'edit', 'ladv-entry', 'ladv-meldeliste', 'ladv-sync', 'cancel', 'delete'],
     )

@@ -1,4 +1,5 @@
 import type { UserSessionRequired } from '#auth-utils'
+import { can } from '~~/shared/utils/permissions'
 import { RegistrationError } from './errors'
 
 export type Actor
@@ -18,8 +19,7 @@ export function adminActor(session: UserSessionRequired): Actor {
 }
 
 export function actorFromSession(session: UserSessionRequired): Actor {
-  const role = session.user.role
-  if (role === 'admin' || role === 'superuser') {
+  if (can(session.user, 'registrations.manage')) {
     return { kind: 'admin', userId: session.user.id }
   }
   return {

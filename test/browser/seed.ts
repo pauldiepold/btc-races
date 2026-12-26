@@ -13,7 +13,8 @@ import { DATABASE_URL } from './env.ts'
 
 /** Eine Person je Rolle, dazu weitere Mitglieder. */
 export const PEOPLE = {
-  superuser: { id: 1, email: 'superuser@example.invalid', firstName: 'Sam', lastName: 'Super' },
+  // Superuser wird man nur über die Adresse in `server/members/roles.ts`. Mails gehen hier nur ins Log.
+  superuser: { id: 1, email: 'paul@diepold.de', firstName: 'Sam', lastName: 'Super' },
   admin: { id: 2, email: 'admin@example.invalid', firstName: 'Alex', lastName: 'Admin' },
   member: { id: 3, email: 'member@example.invalid', firstName: 'Mika', lastName: 'Mitglied' },
   inactive: { id: 4, email: 'inactive@example.invalid', firstName: 'Ina', lastName: 'Inaktiv' },
@@ -103,7 +104,7 @@ async function fill(db: ReturnType<typeof openDatabase>['db']) {
   // ─── Mitglieder ─────────────────────────────────────────────────────────────
   await db.insert(schema.users).values(Object.values(PEOPLE).map((person, index): typeof schema.users.$inferInsert => ({
     ...person,
-    role: person.id === id('superuser') ? 'superuser' : person.id === id('admin') ? 'admin' : 'member',
+    rolesOverride: person.id === id('admin') ? ['coach', 'board'] : null,
     membershipStatus: person.id === id('inactive') ? 'inactive' : 'active',
     membershipLeaveDate: person.id === id('inactive') ? ago(90 * DAY) : null,
     sections: index % 3 ? ['Laufen'] : ['Triathlon'],

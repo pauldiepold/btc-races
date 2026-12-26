@@ -12,10 +12,10 @@ const route = useRoute()
 const { user } = useUserSession()
 const back = useBackLink({ to: '/beitraege', label: 'Beiträge' })
 
-const rooms = computed(() => writableRooms(user.value?.role))
+const rooms = computed(() => writableRooms(user.value))
 
 const { values, notice, isSending, discard, send } = useThreadDraft({
-  roomSlug: preselectedRoom(parseThreadFilter(route.query).room, user.value?.role),
+  roomSlug: preselectedRoom(parseThreadFilter(route.query).room, user.value),
   title: '',
   body: '',
 })

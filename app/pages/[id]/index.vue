@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '~~/shared/utils/permissions'
 import { generateEventOgDescription, isEventDetail } from '~~/shared/utils/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
@@ -84,7 +85,7 @@ onMounted(() => {
     if (leave) navigateTo(loginPath(route), { replace: true })
   }, { immediate: true })
 })
-const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
+const managesRegistrations = computed(() => can(session.value?.user, 'registrations.manage'))
 
 // Vom Chat zurück steht das Event sofort da (wichtig für die Scroll-Position) und wird danach aktualisiert.
 onMounted(() => {
@@ -110,7 +111,7 @@ const ladvTodosOnly = ref(false)
  */
 const BAR_COVERED_MS = 250
 
-const ladvTodoCount = computed(() => isAdmin.value && hasLadvAdminFeatures.value
+const ladvTodoCount = computed(() => managesRegistrations.value && hasLadvAdminFeatures.value
   ? privateDetail.value?.registrations.filter(ladvTodo).length ?? 0
   : 0,
 )

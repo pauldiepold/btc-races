@@ -8,7 +8,7 @@ const props = defineProps<{
   description: string
   /** So viele fehlende Mitglieder hat die Notbremse aktiv gelassen, siehe `SystemStatus`. */
   missingMembers: number
-  isSuperuser: boolean
+  canOverrideBrake: boolean
   change: (changes: Partial<SystemStatus>) => void
   reload: () => Promise<unknown>
 }>()
@@ -70,7 +70,7 @@ const returnFocus = () => (overrideButton.value?.$el as HTMLElement | undefined)
     @action="start"
   >
     <UButton
-      v-if="missingMembers && isSuperuser"
+      v-if="missingMembers && canOverrideBrake"
       ref="overrideButton"
       label="Trotzdem deaktivieren"
       aria-haspopup="dialog"

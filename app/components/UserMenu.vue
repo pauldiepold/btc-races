@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ADMIN_PAGES, canOpenPath } from '~~/shared/utils/admin-pages'
+import { adminPagesFor, type ADMIN_PAGES } from '~~/shared/utils/admin-pages'
+import { roleLabel } from '~~/shared/utils/permissions'
 
-const { user, session } = useUserSession()
+const { user } = useUserSession()
 const isOpen = ref(false)
 
-const isAdmin = computed(() => session.value?.user?.role === 'admin' || session.value?.user?.role === 'superuser')
+const hasRole = computed(() => !!user.value && roleLabel(user.value) !== null)
 const avatarUrlSmall = computed(() => user.value?.avatarUrl ?? undefined)
 const avatarAlt = computed(() => `${user.value?.firstName ?? ''} ${user.value?.lastName ?? ''}`)
 
@@ -15,7 +16,7 @@ const ADMIN_PAGE_ICONS: Record<typeof ADMIN_PAGES[number]['path'], string> = {
   '/admin/versand': 'i-ph-paper-plane-tilt-bold',
   '/admin/system': 'i-ph-gear-bold',
 }
-const adminPages = computed(() => ADMIN_PAGES.filter(page => canOpenPath(page.path, user.value?.role)))
+const adminPages = computed(() => adminPagesFor(user.value))
 
 const loginTo = useLoginLink()
 
@@ -61,7 +62,7 @@ function openLogout() {
               :src="avatarUrlSmall"
               :alt="avatarAlt"
               size="md"
-              :class="{ 'ring ring-primary': isAdmin }"
+              :class="{ 'ring ring-primary': hasRole }"
             />
           </template>
           <span class="font-display font-semibold tracking-tight">{{ user?.firstName }}</span>
@@ -85,7 +86,7 @@ function openLogout() {
                 :alt="avatarAlt"
                 size="2xl"
                 class="shrink-0"
-                :class="{ 'ring-2 ring-primary': isAdmin }"
+                :class="{ 'ring-2 ring-primary': hasRole }"
               />
               <div class="min-w-0">
                 <p class="font-display font-semibold text-highlighted text-base leading-snug truncate">

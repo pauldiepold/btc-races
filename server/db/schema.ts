@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer, unique, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
+import type { ClubRole } from '~~/shared/utils/permissions'
 import type { EventType } from '~~/shared/utils/registration'
 
 // Bookkeeping-Timestamps für mutable Rows. DB-DEFAULT bleibt erhalten (kein
@@ -21,7 +22,13 @@ export const users = sqliteTable('users', {
   email: text().notNull().unique(),
   firstName: text(),
   lastName: text(),
+  /**
+   * @deprecated Wird nicht mehr gelesen oder geschrieben, Rollen ergibt `memberAccess`. Die Spalte
+   * entfällt in einem Folge-Release (ADR 0006).
+   */
   role: text().$type<'member' | 'admin' | 'superuser'>().default('member'),
+  /** Von Hand festgelegte Rollen, sie gelten statt der aus `sections`. `null`: Campai entscheidet. */
+  rolesOverride: text({ mode: 'json' }).$type<ClubRole[]>(),
 
   // Campai-Sync-Felder
   campaiId: text().unique(),

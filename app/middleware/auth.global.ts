@@ -37,7 +37,7 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(loginPath(to))
   }
 
-  if (!canOpenPath(to.path, user.value?.role)) {
+  if (!canOpenPath(to.path, user.value)) {
     return navigateTo('/')
   }
 })

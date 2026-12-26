@@ -28,7 +28,7 @@ async function seedMember(firstName: string, lastName: string): Promise<ThreadAc
   const [user] = await testDb.db.insert(testDb.schema.users).values({
     email: `${firstName}@example.com`, membershipStatus: 'active', firstName, lastName,
   }).returning()
-  return { kind: 'self', userId: user!.id }
+  return { roles: [], isSuperuser: false, userId: user!.id }
 }
 
 async function seedThread(deletedAt: Date | null = null): Promise<number> {

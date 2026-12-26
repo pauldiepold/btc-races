@@ -12,7 +12,7 @@ export const withThreadErrorMapping = makeDomainErrorMapping(
   errorToHttpStatus,
 )
 
-export type { ActorKind, ThreadActor } from './actor'
+export type { ThreadActor } from './actor'
 export { actorFromSession } from './actor'
 
 export type { Room } from './rooms'

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import type { ClubRole } from '~~/shared/utils/permissions'
 import { getMemberAdminOverview, getMemberRegistrations } from '~~/server/members/admin-overview'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
@@ -21,7 +22,8 @@ afterEach(async () => {
 type SeedUserOpts = {
   firstName?: string
   lastName?: string
-  role?: 'member' | 'admin' | 'superuser'
+  sections?: string[]
+  rolesOverride?: ClubRole[]
   campaiId?: string | null
   lastSyncedAt?: Date | null
   membershipStatus?: 'active' | 'inactive'
@@ -35,7 +37,8 @@ async function seedUser(opts: SeedUserOpts = {}): Promise<number> {
     email: `user${emailSeq++}@example.com`,
     firstName: opts.firstName ?? 'Test',
     lastName: opts.lastName ?? 'User',
-    role: opts.role ?? 'member',
+    sections: opts.sections,
+    rolesOverride: opts.rolesOverride,
     campaiId: opts.campaiId ?? null,
     lastSyncedAt: opts.lastSyncedAt ?? null,
     membershipStatus: opts.membershipStatus ?? 'active',
@@ -71,6 +74,14 @@ async function seedRegistration(eventId: number, userId: number, status: Registr
 }
 
 describe('getMemberAdminOverview', () => {
+  it('tells the roles that apply apart from those in Campai', async () => {
+    await seedUser({ sections: ['Coaches'], rolesOverride: ['board'] })
+
+    expect((await getMemberAdminOverview(db, new Date()))[0]).toMatchObject({
+      roles: ['board'], campaiRoles: ['coach'], rolesOverride: ['board'], isSuperuser: false,
+    })
+  })
+
   it('returns one item per user with derived sync state and zero counts', async () => {
     const userId = await seedUser({
       campaiId: 'c1',

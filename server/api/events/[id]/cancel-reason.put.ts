@@ -1,6 +1,6 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { requireOwnerOrAdmin } from '~~/server/utils/auth'
+import { requireOwnerOrPermission } from '~~/server/utils/auth'
 import { cancelReasonField } from '~~/server/utils/cancel-reason-field'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { parseBody } from '~~/server/utils/parse-body'
@@ -15,7 +15,7 @@ const cancelReasonSchema = z.object({
 export default defineEventHandler(async (event) => {
   const id = requireEventIdParam(event)
   const dbEvent = await loadEventOrThrow(id)
-  const session = await requireOwnerOrAdmin(event, dbEvent.createdBy ?? 0)
+  const session = await requireOwnerOrPermission(event, dbEvent.createdBy, 'events.edit-any')
 
   const { reason } = await parseBody(event, cancelReasonSchema)
   const actor = actorFromSession(session)

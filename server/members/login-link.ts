@@ -3,6 +3,7 @@ import { and, eq, gt } from 'drizzle-orm'
 import type { User } from '#auth-utils'
 import type { db as hubDb } from 'hub:db'
 import * as schema from '~~/server/db/schema'
+import { memberAccess } from './roles'
 import { isSessionUserAllowed } from './session-access'
 
 type AppDb = typeof hubDb
@@ -32,7 +33,7 @@ function toSessionUser(member: Member): User {
     email: member.email,
     firstName: member.firstName ?? '',
     lastName: member.lastName ?? '',
-    role: member.role ?? 'member',
+    ...memberAccess(member),
     sections: member.sections ?? [],
     avatarUrl: member.avatarSmall ? `/api/avatar/${member.id}` : null,
     hasLadvStartpass: member.hasLadvStartpass === 1,

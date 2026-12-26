@@ -30,11 +30,11 @@ async function seedUser(opts: { role?: 'member' | 'admin', membershipStatus?: 'a
 }
 
 function adminActor(userId: number): ThreadActor {
-  return { kind: 'admin', userId }
+  return { roles: ['board'], isSuperuser: false, userId }
 }
 
 function selfActor(userId: number): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
 async function announcementJob(): Promise<NotificationJobRow | undefined> {

@@ -1,6 +1,6 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import {
   adminActor,
   setLadvStand,
@@ -17,7 +17,7 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const adminSession = await requireAdmin(event)
+  const adminSession = await requirePermission(event, 'registrations.manage')
   const id = requireNumericIdParam(event, 'Anmeldungs-ID')
 
   const { disciplines } = await parseBody(event, bodySchema)

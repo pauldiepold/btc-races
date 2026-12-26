@@ -49,7 +49,7 @@ export async function registerMember(
   // 2. Event laden
   const dbEvent = await loadEventById(db, input.eventId)
   if (!dbEvent) throw new RegistrationError('event_not_found')
-  // Abgesagt: auch ein Admin meldet niemanden neu an.
+  // Abgesagt: auch ein Coach meldet niemanden neu an.
   if (dbEvent.cancelledAt) throw new RegistrationError('event_canceled')
   assertRegistrationNotLocked(actor, dbEvent)
 

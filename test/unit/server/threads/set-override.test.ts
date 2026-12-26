@@ -39,7 +39,7 @@ async function seedThread(): Promise<number> {
 }
 
 function selfActor(userId: number): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
 async function loadOverride(userId: number, threadId: number) {

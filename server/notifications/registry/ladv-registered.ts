@@ -6,7 +6,7 @@ export const ladvRegistered = defineNotificationType({
   type: 'ladv_registered',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

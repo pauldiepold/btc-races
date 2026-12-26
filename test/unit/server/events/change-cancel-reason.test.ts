@@ -76,7 +76,7 @@ describe('changeCancelReason', () => {
   it('lets admins change the reason of any event', async () => {
     const eventId = await seedEvent(await seedUser(), { cancelledAt: CANCELLED_AT, cancelReason: 'Regen' })
 
-    await changeCancelReason(eventId, { kind: 'admin', userId: await seedUser('admin') }, 'Gewitter', { db })
+    await changeCancelReason(eventId, { kind: 'admin', userId: await seedUser('admin'), canSetPriority: true }, 'Gewitter', { db })
 
     expect((await loadEvent(eventId))?.cancelReason).toBe('Gewitter')
   })

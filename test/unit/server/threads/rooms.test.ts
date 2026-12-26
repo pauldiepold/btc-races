@@ -12,16 +12,14 @@ describe('ROOMS configuration', () => {
     ])
   })
 
-  it('restricts the Ankündigungen room to admins and marks it mandatory', () => {
+  it('marks the Ankündigungen room mandatory', () => {
     const room = getRoom('announcements')!
-    expect(room.allowedCreatorRoles).toEqual(['admin'])
     expect(room.mandatory).toBe(true)
   })
 
-  it('lets every member create threads in the non-mandatory rooms', () => {
+  it('has no other mandatory room', () => {
     for (const slug of ['training', 'team', 'races', 'social'] as const) {
       const room = getRoom(slug)!
-      expect(room.allowedCreatorRoles).toEqual(['self', 'admin'])
       expect(room.mandatory).toBe(false)
     }
   })

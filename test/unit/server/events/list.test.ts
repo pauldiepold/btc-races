@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import type { Access } from '~~/shared/utils/permissions'
 import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
@@ -54,7 +55,7 @@ async function seedRegistration(eventId: number, values: SeedRegistration = {}):
 }
 
 function member(userId = 999): EventListViewer {
-  return { userId, role: 'member' }
+  return { userId, roles: [], isSuperuser: false }
 }
 
 async function names(viewer: EventListViewer, timeRange: EventListTimeRange = 'upcoming') {
@@ -211,10 +212,19 @@ describe('listEvents — LADV todos', () => {
     await seedRegistration(eventId, { wishDisciplines: [pair], ladvDisciplines: [pair] })
   })
 
-  it.each(['admin', 'superuser'] as const)('counts open todos for %s, also on past events', async (role) => {
-    const [event] = await listEvents(db, { viewer: { userId: 999, role }, timeRange: 'past', now: NOW })
+  it.each<[string, Access]>([
+    ['coaches', { roles: ['coach'], isSuperuser: false }],
+    ['superusers', { roles: [], isSuperuser: true }],
+  ])('counts open todos for %s, also on past events', async (_, access) => {
+    const [event] = await listEvents(db, { viewer: { userId: 999, ...access }, timeRange: 'past', now: NOW })
 
     expect(event!.adminTodoCount).toBe(2)
+  })
+
+  it('does not show todos to the board', async () => {
+    const [event] = await listEvents(db, { viewer: { userId: 999, roles: ['board'], isSuperuser: false }, timeRange: 'past', now: NOW })
+
+    expect(event).not.toHaveProperty('adminTodoCount')
   })
 
   it('counts todos within the D1 parameter limit for more than 100 LADV events', async () => {
@@ -227,7 +237,7 @@ describe('listEvents — LADV todos', () => {
     )
     testDb.queries.length = 0
 
-    const listed = await listEvents(db, { viewer: { userId: 999, role: 'admin' }, now: NOW })
+    const listed = await listEvents(db, { viewer: { userId: 999, roles: ['coach'], isSuperuser: false }, now: NOW })
 
     const paramCounts = testDb.queries.map(q => q.params.length)
     expect(Math.max(...paramCounts)).toBeLessThanOrEqual(D1_MAX_PARAMS)

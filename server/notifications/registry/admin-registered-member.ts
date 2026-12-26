@@ -6,7 +6,7 @@ export const adminRegisteredMember = defineNotificationType({
   type: 'admin_registered_member',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

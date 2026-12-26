@@ -1,9 +1,9 @@
 import { db } from 'hub:db'
-import { requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { backfillEventThreads } from '~~/server/threads'
 
 export default defineEventHandler(async (event) => {
-  await requireSuperuser(event)
+  await requirePermission(event, 'system.maintain')
   const result = await backfillEventThreads({ db })
   return { ok: true, ...result }
 })

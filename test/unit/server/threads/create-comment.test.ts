@@ -34,7 +34,7 @@ async function seedThread(lastActivityAt = new Date('2026-01-01')): Promise<numb
 }
 
 function selfActor(userId: number): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
 async function loadComment(id: number) {

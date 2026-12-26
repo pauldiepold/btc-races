@@ -95,7 +95,7 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
         :src="comment.authorAvatarUrl ?? undefined"
         :alt="comment.authorName ?? 'Unbekannt'"
         class="mt-px size-8.5 shrink-0 bg-(--ui-border) text-xs text-default"
-        :class="{ 'ring-2 ring-primary': comment.authorIsAdmin }"
+        :class="{ 'ring-2 ring-primary': comment.authorRoleLabel }"
         :ui="{ fallback: 'font-bold text-inherit' }"
       />
       <span
@@ -116,9 +116,9 @@ useUnsentText(() => props.editing && !comment.value.deletedAt && editDraft.value
         <template v-if="!own">
           <span class="truncate font-bold">{{ comment.authorName ?? 'Unbekannt' }}</span>
           <span
-            v-if="comment.authorIsAdmin"
+            v-if="comment.authorRoleLabel"
             class="shrink-0 font-bold text-(--accent-text)"
-          >Admin</span>
+          >{{ comment.authorRoleLabel }}</span>
         </template>
         <span class="shrink-0 text-[13px] text-muted">{{ entry.timeLabel }}</span>
       </p>

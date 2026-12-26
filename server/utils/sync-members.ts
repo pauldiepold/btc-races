@@ -4,7 +4,6 @@ import * as schema from '~~/server/db/schema'
 import type { SyncMembersResult, SyncMembersStatus } from '~~/shared/types/system'
 import type { CampaiContactsService } from '../external-apis/campai-contacts/contacts.service'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from './chunk'
-import { resolveRole } from './sections'
 
 type AppDb = typeof hubDb
 
@@ -62,26 +61,24 @@ export async function runSyncMembers(
       // Rechte dürfen nicht stehen bleiben: Bekannte Mitglieder behalten nur ihre bisherige E-Mail.
       const known = await db.query.users.findFirst({
         where: eq(schema.users.campaiId, campaiId),
-        columns: { id: true, email: true },
+        columns: { id: true },
       })
       if (known) {
         const sections = contact.membership.sections || []
         await db.update(schema.users)
-          .set({ sections, role: resolveRole(known.email, sections), lastSyncedAt: syncTimestamp })
+          .set({ sections, lastSyncedAt: syncTimestamp })
           .where(eq(schema.users.id, known.id))
       }
       continue
     }
 
     const sections = contact.membership.sections || []
-    const role = resolveRole(email, sections)
     const avatarUrl = contact.personal?.avatar?.path !== null ? `https://api.campai.com/storage/download/${contact.personal?.avatar?.path}` : ''
 
     const userData = {
       email,
       firstName: contact.personal.personFirstName || '',
       lastName: contact.personal.personLastName || '',
-      role,
       campaiId,
       membershipNumber: contact.membership.number || null,
       membershipStatus: 'active' as const,

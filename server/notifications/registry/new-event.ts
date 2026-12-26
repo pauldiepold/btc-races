@@ -6,7 +6,7 @@ export const newEvent = defineNotificationType({
   type: 'new_event',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: false, mandatory: false },

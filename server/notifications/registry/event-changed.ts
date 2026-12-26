@@ -14,7 +14,7 @@ export const eventChanged = defineNotificationType({
   type: 'event_changed',
   actor: 'optional',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: false },

@@ -14,7 +14,7 @@ type EventRow = typeof schema.events.$inferSelect
 
 /**
  * So viele Tage wird eine Erinnerung nachgeholt, wenn ein Lauf ausfiel. Bei mehr als einem träfe die
- * an die Mitglieder auf den Tag der an die Admins.
+ * an die Mitglieder auf den Tag der an die Coaches.
  */
 const CATCH_UP_DAYS = 1
 
@@ -95,7 +95,7 @@ function remindRegistered(type: 'reminder_deadline_athlete' | 'reminder_event') 
 async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> {
   await notify({
     type: 'reminder_deadline_admin',
-    recipients: await recipients.allAdmins(db),
+    recipients: await recipients.coaches(db),
     payload: {
       ...await buildEventPayload(event, siteUrl, db),
       ...await getLadvReportingOverview(db, event.id),

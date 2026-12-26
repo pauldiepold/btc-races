@@ -23,7 +23,9 @@ function member(changes: Partial<FilterableMember> = {}): FilterableMember {
     firstName: 'Clara',
     lastName: 'Neuhaus',
     email: 'clara.neuhaus@example.org',
-    role: 'member',
+    roles: [],
+    isSuperuser: false,
+    rolesOverride: null,
     membershipStatus: 'active',
     hasLadvStartpass: true,
     pushDeviceCount: 1,
@@ -69,10 +71,14 @@ describe('filterMembers', () => {
     expect(shown('all')).toEqual(['active', 'inactive', null])
   })
 
-  it('counts superusers as admins', () => {
-    const shown = (role: MemberFilter['role']) => (['member', 'admin', 'superuser'] as const).filter(r => matches({ role }, { role: r }))
-    expect(shown('member')).toEqual(['member'])
-    expect(shown('admin')).toEqual(['admin', 'superuser'])
+  it('finds people with both roles under each of them, superusers only under their roles', () => {
+    const people: Record<string, Partial<FilterableMember>> = {
+      none: {}, coach: { roles: ['coach'] }, board: { roles: ['board'] }, both: { roles: ['coach', 'board'] }, superuser: { isSuperuser: true },
+    }
+    const shown = (role: MemberFilter['role']) => Object.keys(people).filter(name => matches({ role }, people[name]!))
+    expect(shown('coach')).toEqual(['coach', 'both'])
+    expect(shown('board')).toEqual(['board', 'both'])
+    expect(shown('none')).toEqual(['none'])
   })
 
   it.each<[Partial<MemberFilter>, Partial<FilterableMember>, Partial<FilterableMember>]>([
@@ -85,6 +91,9 @@ describe('filterMembers', () => {
     [{ sync: 'synced' }, { syncState: 'synced' }, { syncState: 'stale' }],
     [{ sync: 'stale' }, { syncState: 'stale' }, { syncState: 'never' }],
     [{ sync: 'never' }, { syncState: 'never' }, { syncState: 'synced' }],
+    // Auch „nur Mitglied“ kann von Hand festgelegt sein.
+    [{ roleSource: 'manual' }, { rolesOverride: [] }, { rolesOverride: null }],
+    [{ roleSource: 'campai' }, { rolesOverride: null }, { rolesOverride: ['coach'] }],
   ])('%o shows %o but not %o', (changes, shown, hidden) => {
     expect(matches(changes, shown)).toBe(true)
     expect(matches(changes, hidden)).toBe(false)
@@ -104,10 +113,10 @@ describe('filterMembers', () => {
   })
 
   it('applies all filters and the search together', () => {
-    const changes: Partial<MemberFilter> = { role: 'admin', push: 'off', search: 'clara' }
-    const fields: Partial<FilterableMember> = { role: 'admin', pushDeviceCount: 0 }
+    const changes: Partial<MemberFilter> = { role: 'coach', push: 'off', search: 'clara' }
+    const fields: Partial<FilterableMember> = { roles: ['coach'], pushDeviceCount: 0 }
     expect(matches(changes, fields)).toBe(true)
-    expect(matches(changes, { ...fields, role: 'member' })).toBe(false)
+    expect(matches(changes, { ...fields, roles: [] })).toBe(false)
     expect(matches(changes, { ...fields, pushDeviceCount: 1 })).toBe(false)
     expect(matches(changes, { ...fields, firstName: 'Ben', email: 'ben@example.org' })).toBe(false)
     expect(matches(changes, { ...fields, membershipStatus: 'inactive' })).toBe(false)
@@ -139,15 +148,16 @@ describe('activeMemberFilters', () => {
   })
 
   it('counts every filter once, in the order of the sheet', () => {
-    expect(keys({ sync: 'stale', membershipStatus: 'all', role: 'member' })).toEqual(['role', 'membershipStatus', 'sync'])
+    expect(keys({ sync: 'stale', membershipStatus: 'all', roleSource: 'manual', role: 'none' })).toEqual(['role', 'roleSource', 'membershipStatus', 'sync'])
     expect(keys({ membershipStatus: 'inactive' })).toEqual(['membershipStatus'])
   })
 })
 
 describe('activeQuickFilters', () => {
   it('follows the same filters as the sheet', () => {
-    expect(activeQuickFilters(filter({ role: 'admin', push: 'off', lastLogin: 'never' }))).toEqual(['role', 'push', 'lastLogin'])
-    expect(activeQuickFilters(filter({ role: 'member', push: 'on', lastLogin: 'longer' }))).toEqual([])
+    expect(activeQuickFilters(filter({ role: 'coach', push: 'off', lastLogin: 'never' }))).toEqual(['role', 'push', 'lastLogin'])
+    expect(activeQuickFilters(filter({ role: 'board' }))).toEqual([])
+    expect(activeQuickFilters(filter({ role: 'none', push: 'on', lastLogin: 'longer' }))).toEqual([])
   })
 })
 
@@ -205,8 +215,11 @@ describe('address of the member list', () => {
     [{ sortierung: 'push' }, { sort: 'pushDeviceCount', direction: 'desc' }],
     [{ sortierung: 'sync' }, { sort: 'lastSyncedAt', direction: 'desc' }],
     [{ richtung: 'ab' }, { sort: 'name', direction: 'desc' }],
-    [{ rolle: 'mitglied' }, { role: 'member' }],
-    [{ rolle: 'admin' }, { role: 'admin' }],
+    [{ rolle: 'coach' }, { role: 'coach' }],
+    [{ rolle: 'vorstand' }, { role: 'board' }],
+    [{ rolle: 'keine' }, { role: 'none' }],
+    [{ 'rolle-aus': 'campai' }, { roleSource: 'campai' }],
+    [{ 'rolle-aus': 'hand' }, { roleSource: 'manual' }],
     [{ status: 'inaktiv' }, { membershipStatus: 'inactive' }],
     [{ status: 'alle' }, { membershipStatus: 'all' }],
     [{ startpass: 'mit' }, { startpass: 'with' }],
@@ -223,8 +236,8 @@ describe('address of the member list', () => {
     [{ sync: 'veraltet' }, { sync: 'stale' }],
     [{ sync: 'nie' }, { sync: 'never' }],
     [
-      { rolle: 'admin', push: 'aus', login: 'nie', suche: 'ben', sortierung: 'push' },
-      { role: 'admin', push: 'off', lastLogin: 'never', search: 'ben', sort: 'pushDeviceCount', direction: 'desc' },
+      { rolle: 'coach', push: 'aus', login: 'nie', suche: 'ben', sortierung: 'push' },
+      { role: 'coach', push: 'off', lastLogin: 'never', search: 'ben', sort: 'pushDeviceCount', direction: 'desc' },
     ],
   ])('names only what differs from the default: %o', (query, changes) => {
     expect(memberFilterQuery(filter(changes))).toEqual(query)

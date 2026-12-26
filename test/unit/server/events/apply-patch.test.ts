@@ -91,7 +91,7 @@ function selfActor(userId: number): EventActor {
 }
 
 function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId }
+  return { kind: 'admin', userId, canSetPriority: true }
 }
 
 describe('applyEventPatch — Core-Field-Notifications', () => {

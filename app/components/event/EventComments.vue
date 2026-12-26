@@ -69,7 +69,7 @@ usePolledComments(() => thread.value?.id ?? null, comments)
             <span class="sr-only">Angeheftet:</span>
             <span class="block truncate text-sm text-(--surface-text-muted)">
               <span class="font-semibold">{{ preview.pinned.authorName ?? 'Unbekannt' }}</span>
-              <template v-if="preview.pinned.authorIsAdmin"> · Admin</template>
+              <template v-if="preview.pinned.authorRoleLabel"> · {{ preview.pinned.authorRoleLabel }}</template>
             </span>
             <span class="line-clamp-3 wrap-anywhere">{{ markdownToLine(preview.pinned.body) }}</span>
           </span>

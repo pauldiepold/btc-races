@@ -7,7 +7,7 @@ export const eventCanceled = defineNotificationType({
   type: 'event_canceled',
   actor: 'optional',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

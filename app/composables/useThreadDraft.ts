@@ -20,7 +20,7 @@ export function useThreadDraft(source: MaybeRefOrGetter<ThreadFormValues | null>
       fresh: freshForm,
       follow: followSaved,
       read: readDraft,
-      resume: (form, draft, saved) => resumeDraft(form, draft, saved, user.value?.role),
+      resume: (form, draft, saved) => resumeDraft(form, draft, saved, user.value),
       record: (form, saved, now) => recordInput(form, saved, { isNew: !threadId, now }),
       isOutdated: isDraftOutdated,
     },

@@ -5,7 +5,7 @@ export const reminderDeadlineAthlete = defineNotificationType({
   type: 'reminder_deadline_athlete',
   actor: 'none',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: false },

@@ -2,12 +2,17 @@
 import type { MemberAdminOverviewItem, MemberRegistrationItem } from '~~/shared/types/members'
 import { atNoon, shortDateLabel } from '~~/shared/utils/calendar-day'
 import { memberFacts, memberName } from '~~/shared/utils/member-list'
+import { can } from '~~/shared/utils/permissions'
 import { REGISTRATION_LIST_LABELS } from '~~/shared/utils/registration-ui'
 
 /** Alle Angaben und Anmeldungen eines Mitglieds. Je Person mit `:key` einhängen. */
 const props = defineProps<{ member: MemberAdminOverviewItem }>()
 
+defineEmits<{ rolesChanged: [] }>()
+
 const open = defineModel<boolean>('open', { required: true })
+
+const { user } = useUserSession()
 
 const registrations = ref<MemberRegistrationItem[] | null>(null)
 const loadFailed = ref(false)
@@ -55,6 +60,12 @@ function registrationDetails({ eventDate, status }: MemberRegistrationItem) {
         </dd>
       </div>
     </dl>
+
+    <MemberRoles
+      v-if="can(user, 'members.assign-roles')"
+      :member="member"
+      @changed="$emit('rolesChanged')"
+    />
 
     <h3 class="mt-4 border-t border-accented pt-4 pb-1 text-lg">
       Anmeldungen <span

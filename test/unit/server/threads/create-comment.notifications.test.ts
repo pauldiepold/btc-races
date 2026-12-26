@@ -73,7 +73,7 @@ async function seedRegistration(opts: { eventId: number, userId: number, status:
 }
 
 function selfActor(userId: number): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
 async function newCommentJobRecipientIds(): Promise<number[]> {

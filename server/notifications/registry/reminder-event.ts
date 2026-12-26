@@ -5,7 +5,7 @@ export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
   actor: 'none',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: false },

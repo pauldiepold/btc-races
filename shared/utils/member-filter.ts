@@ -2,12 +2,14 @@ import { daysSince } from './calendar-day'
 import { compactQuery, firstQueryValue, readQueryName, writeQueryName, type QueryValue } from './filter-query'
 import type { MemberAdminOverviewItem } from '../types/members'
 import { MEMBER_SORTS, type MemberSortField, type SortDirection } from './member-sort'
+import type { ClubRole } from './permissions'
 import type { MemberSyncState } from './member-sync-state'
 
 /** Filter der Mitglieder-Liste, je Filter ein Wert. `null` heißt: nicht gesetzt. */
 export interface MemberFilters {
-  /** „Admin“ schließt Superuser ein. */
-  role: 'member' | 'admin' | null
+  /** Wer beide Rollen hat, passt zu beiden. Superuser zählen nicht als „ohne Rolle“. */
+  role: ClubRole | 'none' | null
+  roleSource: 'campai' | 'manual' | null
   /** Immer gesetzt: Ohne Auswahl gilt „Aktiv“. */
   membershipStatus: 'active' | 'inactive' | 'all'
   startpass: 'with' | 'without' | null
@@ -28,6 +30,7 @@ export interface MemberFilter extends MemberFilters {
 
 export const noMemberFilters: Readonly<MemberFilters> = {
   role: null,
+  roleSource: null,
   membershipStatus: 'active',
   startpass: null,
   push: null,
@@ -41,7 +44,7 @@ export const emptyMemberFilter: Readonly<MemberFilter> = { ...noMemberFilters, s
 /** Was Filter und Suche von einem Mitglied wissen müssen. */
 export type FilterableMember = Pick<
   MemberAdminOverviewItem,
-  | 'firstName' | 'lastName' | 'email' | 'role' | 'membershipStatus' | 'hasLadvStartpass'
+  | 'firstName' | 'lastName' | 'email' | 'roles' | 'isSuperuser' | 'rolesOverride' | 'membershipStatus' | 'hasLadvStartpass'
   | 'pushDeviceCount' | 'lastLoginAt' | 'registrationCount' | 'syncState'
 >
 
@@ -63,8 +66,13 @@ interface MemberFilterGroup<T> {
 /** Alle Filter mit ihren Werten, in der Reihenfolge des Sheets. */
 const GROUPS: { readonly [K in keyof MemberFilters]: MemberFilterGroup<NonNullable<MemberFilters[K]>> } = {
   role: { title: 'Rolle', param: 'rolle', options: [
-    { value: 'member', name: 'mitglied', label: 'Mitglied', activeLabel: 'Ohne Admins' },
-    { value: 'admin', name: 'admin', label: 'Admin', activeLabel: 'Admins' },
+    { value: 'coach', name: 'coach', label: 'Coach', activeLabel: 'Coaches' },
+    { value: 'board', name: 'vorstand', label: 'Vorstand', activeLabel: 'Vorstand' },
+    { value: 'none', name: 'keine', label: 'Keine', activeLabel: 'Ohne Rolle' },
+  ] },
+  roleSource: { title: 'Rolle festgelegt', param: 'rolle-aus', options: [
+    { value: 'campai', name: 'campai', label: 'Aus Campai', activeLabel: 'Rolle aus Campai' },
+    { value: 'manual', name: 'hand', label: 'Von Hand', activeLabel: 'Rolle von Hand' },
   ] },
   membershipStatus: { title: 'Mitgliedsstatus', param: 'status', options: [
     { value: 'active', name: 'aktiv', label: 'Aktiv', activeLabel: 'Aktive' },
@@ -119,9 +127,9 @@ export function activeMemberFilters(filter: MemberFilters): { key: MemberFilterK
     .map(({ key, options }) => ({ key, label: options.find(({ value }) => value === filter[key])!.activeLabel }))
 }
 
-/** Schnellfilter: dieselben Filter wie im Sheet, mit einem Tipp. */
+/** Schnellfilter: dieselben Filter wie im Sheet, mit einem Tipp. Mehr als drei passen bei 360 px nicht. */
 export const MEMBER_QUICK_FILTERS = [
-  { key: 'role', value: 'admin', label: 'Admins' },
+  { key: 'role', value: 'coach', label: 'Coaches' },
   { key: 'push', value: 'off', label: 'Ohne Push' },
   { key: 'lastLogin', value: 'never', label: 'Nie eingeloggt' },
 ] as const satisfies readonly { key: MemberFilterKey, value: MemberFilterValue, label: string }[]
@@ -148,13 +156,18 @@ export function filterMembers<T extends FilterableMember>(members: readonly T[],
 }
 
 function matchesFilters(member: FilterableMember, filter: MemberFilters, now: Date): boolean {
-  return (!filter.role || (filter.role === 'admin') === (member.role !== 'member'))
+  return (!filter.role || matchesRole(member, filter.role))
+    && (!filter.roleSource || (filter.roleSource === 'manual') === (member.rolesOverride !== null))
     && (filter.membershipStatus === 'all' || (filter.membershipStatus === 'active') === (member.membershipStatus === 'active'))
     && (!filter.startpass || (filter.startpass === 'with') === member.hasLadvStartpass)
     && (!filter.push || (filter.push === 'on') === (member.pushDeviceCount > 0))
     && (!filter.lastLogin || matchesLogin(member.lastLoginAt, filter.lastLogin, now))
     && (!filter.registrations || (filter.registrations === 'with') === (member.registrationCount > 0))
     && (!filter.sync || member.syncState === filter.sync)
+}
+
+function matchesRole({ roles, isSuperuser }: FilterableMember, role: NonNullable<MemberFilters['role']>): boolean {
+  return role === 'none' ? !roles.length && !isSuperuser : roles.includes(role)
 }
 
 function matchesLogin(lastLoginAt: string | null, lastLogin: NonNullable<MemberFilters['lastLogin']>, now: Date): boolean {

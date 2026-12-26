@@ -12,6 +12,7 @@ import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { eventLinkPreview } from '~~/shared/utils/link-preview'
 import { eventLocationDetails } from '~~/shared/utils/locations'
 import { getPublicEventTypes } from '~~/shared/utils/event-types/capabilities'
+import { can } from '~~/shared/utils/permissions'
 
 export default defineEventHandler(async (event): Promise<EventResponse> => {
   const session = await getUserSession(event)
@@ -71,11 +72,11 @@ export default defineEventHandler(async (event): Promise<EventResponse> => {
     .where(eq(schema.registrations.eventId, id))
     .orderBy(asc(schema.users.firstName), asc(schema.users.lastName))
 
-  const isAdmin = session.user!.role === 'admin' || session.user!.role === 'superuser'
+  const seesAllLadv = can(session.user, 'registrations.manage')
   const userId = session.user!.id
 
   const registrations: RegistrationDetail[] = regs.map((r) => {
-    const showLadv = isAdmin || r.userId === userId
+    const showLadv = seesAllLadv || r.userId === userId
     return {
       id: r.id,
       userId: r.userId!,

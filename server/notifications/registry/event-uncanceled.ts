@@ -6,7 +6,7 @@ export const eventUncanceled = defineNotificationType({
   type: 'event_uncanceled',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

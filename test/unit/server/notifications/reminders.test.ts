@@ -5,14 +5,14 @@ import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
 let memberId: number
-let adminId: number
+let coachId: number
 
-async function seedUser(role: 'member' | 'admin') {
+async function seedUser(role: 'member' | 'coach') {
   const [user] = await testDb.db.insert(testDb.schema.users).values({
     email: `${role}@example.com`,
     firstName: 'Kim',
     lastName: role,
-    role,
+    rolesOverride: role === 'coach' ? ['coach'] : null,
     membershipStatus: 'active',
     hasLadvStartpass: 0,
   }).returning()
@@ -22,7 +22,7 @@ async function seedUser(role: 'member' | 'admin') {
 beforeEach(async () => {
   testDb = await createTestDb()
   memberId = await seedUser('member')
-  adminId = await seedUser('admin')
+  coachId = await seedUser('coach')
 })
 
 afterEach(() => testDb.cleanup())
@@ -31,7 +31,7 @@ type EventValues = Partial<typeof testDb.schema.events.$inferInsert>
 
 async function seedEvent(values: EventValues, { registered = true } = {}) {
   const [event] = await testDb.db.insert(testDb.schema.events)
-    .values({ type: 'ladv', name: 'Testlauf', createdBy: adminId, ...values })
+    .values({ type: 'ladv', name: 'Testlauf', createdBy: coachId, ...values })
     .returning()
   if (registered) await register(event!.id)
   return event!.id
@@ -56,7 +56,7 @@ async function runOnEach(days: string[]) {
 const MAY = ['2026-05-13', '2026-05-14', '2026-05-15', '2026-05-16', '2026-05-17', '2026-05-18', '2026-05-19', '2026-05-20', '2026-05-21']
 
 describe('sendDueReminders', () => {
-  it('reminds members five and admins three days before the deadline, each once', async () => {
+  it('reminds members five and coaches three days before the deadline, each once', async () => {
     await seedEvent({ registrationDeadline: '2026-05-20' })
     expect(await runOnEach(MAY)).toEqual({
       '2026-05-13': [],
@@ -70,7 +70,7 @@ describe('sendDueReminders', () => {
       '2026-05-21': [],
     })
     const jobs = await loadNotificationJobs(testDb)
-    expect(jobs.map(job => job.payload._recipients.map(r => r.userId))).toEqual([[memberId], [adminId]])
+    expect(jobs.map(job => job.payload._recipients.map(r => r.userId))).toEqual([[memberId], [coachId]])
   })
 
   it('reminds members once, two days before the first day of the event', async () => {

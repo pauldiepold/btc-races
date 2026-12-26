@@ -13,7 +13,10 @@ export type CommentAction = { kind: CommentActionKind, hint?: string }
 export type CommentActionsInput = {
   comment: { deletedAt: Date | string | null, pinnedAt: Date | string | null }
   isOwn: boolean
-  isAdmin: boolean
+  /** `comments.pin` */
+  canPin: boolean
+  /** `threads.moderate` */
+  canModerate: boolean
   isThreadAuthor: boolean
   threadDeleted: boolean
   /** Ist im Thread schon ein (nicht gelöschter) Kommentar angeheftet? */
@@ -23,13 +26,13 @@ export type CommentActionsInput = {
 }
 
 export function buildCommentActions(input: CommentActionsInput): CommentAction[] {
-  const { comment, isOwn, isAdmin, isThreadAuthor, threadDeleted, hasPinned, hasReactions } = input
+  const { comment, isOwn, canPin, canModerate, isThreadAuthor, threadDeleted, hasPinned, hasReactions } = input
   if (comment.deletedAt !== null) return []
 
   const actions: CommentAction[] = []
 
   if (!threadDeleted) actions.push({ kind: 'reply' })
-  if ((isAdmin || isThreadAuthor) && !threadDeleted) {
+  if ((canPin || isThreadAuthor) && !threadDeleted) {
     if (comment.pinnedAt !== null) {
       actions.push({ kind: 'unpin' })
     }
@@ -43,7 +46,7 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
   if (isOwn) actions.push({ kind: 'edit' })
   actions.push({ kind: 'copy' })
   if (hasReactions) actions.push({ kind: 'reactions' })
-  if (isOwn || isAdmin) actions.push({ kind: 'delete' })
+  if (isOwn || canModerate) actions.push({ kind: 'delete' })
 
   return actions
 }

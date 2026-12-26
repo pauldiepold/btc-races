@@ -1,8 +1,8 @@
 import { db } from 'hub:db'
 import { listLocationSuggestions } from '~~/server/locations'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'locations.manage')
   return listLocationSuggestions(db)
 })

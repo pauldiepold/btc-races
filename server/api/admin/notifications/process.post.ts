@@ -1,10 +1,10 @@
 import { db } from 'hub:db'
 import { processQueue } from '~~/server/notifications/process'
 import { sendDelivery } from '~~/server/notifications/service'
-import { requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireSuperuser(event)
+  await requirePermission(event, 'notifications.manage')
 
   try {
     const result = await processQueue(db, { sendDelivery })

@@ -5,7 +5,7 @@ export const threadNewComment = defineNotificationType({
   type: 'thread_new_comment',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: false, mandatory: false },

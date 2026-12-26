@@ -6,7 +6,7 @@ export const ladvCanceled = defineNotificationType({
   type: 'ladv_canceled',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

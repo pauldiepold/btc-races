@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '~~/shared/utils/permissions'
 import type { EventDetail, RegistrationDetail } from '~~/shared/types/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 import { ladvTodo } from '~~/shared/utils/ladv-diff'
@@ -99,7 +100,7 @@ function canEditNote(reg: RegistrationDetail) {
 
 // ─── Coach-Ansicht ────────────────────────────────────────────────────────────
 const isCoachView = computed(() =>
-  caps.value.hasLadvStandManagement && (user.value?.role === 'admin' || user.value?.role === 'superuser'),
+  caps.value.hasLadvStandManagement && can(user.value, 'registrations.manage'),
 )
 
 const coachRegistration = ref<RegistrationDetail | null>(null)

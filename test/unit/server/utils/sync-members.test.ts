@@ -82,13 +82,13 @@ describe('runSyncMembers', () => {
     expect(stats).toMatchObject({ updated: 1, skipped: 1, deactivated: 0 })
   })
 
-  it('still updates role, sections and sync time of a member without email in Campai', async () => {
-    await seedMembers(['coach'], { role: 'admin', sections: ['Coaches'] })
+  it('still updates sections and sync time of a member without email in Campai', async () => {
+    await seedMembers(['coach'], { sections: ['Coaches'] })
 
     await runSyncMembers(db, campai([{ ...contact('coach', null), membership: { sections: ['Lauf'] } }]))
 
     const [coach] = await testDb.db.query.users.findMany()
-    expect(coach).toMatchObject({ email: 'coach@example.com', membershipStatus: 'active', role: 'member', sections: ['Lauf'] })
+    expect(coach).toMatchObject({ email: 'coach@example.com', membershipStatus: 'active', sections: ['Lauf'] })
     expect(coach!.lastSyncedAt).not.toBeNull()
   })
 

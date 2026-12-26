@@ -8,7 +8,7 @@ export const reminderDeadlineAdmin = defineNotificationType({
   type: 'reminder_deadline_admin',
   actor: 'none',
   meta: {
-    adminOnly: true,
+    coachOnly: true,
   },
   defaults: {
     email: { default: true, mandatory: false },
@@ -21,10 +21,10 @@ export const reminderDeadlineAdmin = defineNotificationType({
   }),
   email: {
     component: 'ReminderDeadlineAdminEmail',
-    subject: p => `Admin-Erinnerung Meldeschluss: ${p.eventName}`,
+    subject: p => `Coach-Erinnerung Meldeschluss: ${p.eventName}`,
   },
   push: p => ({
-    title: 'Admin-Erinnerung',
+    title: 'Coach-Erinnerung',
     body: `Meldeschluss für ${eventNameWithPeriod(p)} steht bevor.`,
     url: p.eventLink,
   }),

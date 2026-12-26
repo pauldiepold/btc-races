@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '~~/shared/utils/permissions'
 import type { MemberAdminOverviewItem } from '~~/shared/types/members'
 import { memberName, memberPushLabel, memberRowDetails, type MemberRowDetail } from '~~/shared/utils/member-list'
 
@@ -33,7 +34,7 @@ const DETAIL_CLASSES: Record<MemberRowDetail['kind'], string> = {
     <RegistrationAvatar
       :person="member"
       class="size-10 text-sm"
-      :class="{ 'ring-2 ring-primary': member.role !== 'member' }"
+      :class="{ 'ring-2 ring-primary': roleLabel(member) }"
     />
     <span
       class="flex min-w-0 flex-1 items-center gap-3 py-3.5"

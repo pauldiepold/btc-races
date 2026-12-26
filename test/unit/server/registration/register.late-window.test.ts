@@ -33,7 +33,7 @@ async function seedUser(opts: { hasLadvStartpass?: 0 | 1, role?: 'member' | 'adm
     email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
     firstName: 'Max',
     lastName: 'Mustermann',
-    role: opts.role ?? 'member',
+    rolesOverride: opts.role === 'admin' ? ['coach'] : null,
     membershipStatus: 'active',
     hasLadvStartpass: opts.hasLadvStartpass ?? 0,
   }).returning()

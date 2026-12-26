@@ -1,10 +1,10 @@
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'system.sync')
   const userId = requireNumericIdParam(event, 'User-ID', 'userId')
 
   const body = await readBody<{ small?: string, large?: string }>(event)

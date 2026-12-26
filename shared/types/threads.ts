@@ -30,8 +30,8 @@ export type CommentReaction = {
 export type CommentWithAuthor = Comment & {
   authorName: string | null
   authorAvatarUrl: string | null
-  /** Rolle `admin` oder `superuser`. */
-  authorIsAdmin: boolean
+  /** Etikett am Namen, siehe `roleLabel`. */
+  authorRoleLabel: string | null
   /** Je Emoji einmal, geordnet nach der ersten Vergabe. Bei gelöschten Kommentaren leer. */
   reactions: CommentReaction[]
 }
@@ -55,8 +55,8 @@ export type ThreadListEvent = {
 export type ThreadAuthor = {
   name: string | null
   avatarUrl: string | null
-  /** Rolle `admin` oder `superuser`. */
-  isAdmin: boolean
+  /** Etikett am Namen, siehe `roleLabel` in `permissions.ts`. */
+  roleLabel: string | null
 }
 
 /** Ein einzelner Thread. `author` ist `null` bei Event-Threads und gelöschten Mitgliedern. */

@@ -20,6 +20,22 @@ Bewusst nicht „Production": `process.env.NODE_ENV === 'production'` gilt auch 
 
 **Notbremse** — Schutz im Campai-Sync vor einer unvollständigen Aktiv-Liste: Fehlen darin mehr als 10 % der aktiven Mitglieder, deaktiviert der Sync niemanden. Anlegen und Aktualisieren laufen weiter. Nur Superuser können sie übergehen, bis zu der Anzahl, die sie bestätigt haben. Liefert Campai gar keine Mitglieder, ändert der Sync nichts, das lässt sich nicht übergehen.
 
+## Rollen und Rechte
+
+**Rolle** *(`ClubRole`)* — Aufgabe eines Mitglieds im Verein: **Coach** oder **Vorstand**. Jemand kann keine, eine oder beide haben. Wer keine hat, ist nur Mitglied.
+_Avoid_: „Admin“ als Rolle, die gibt es nicht mehr.
+
+**Coach** *(`coach`)* — kümmert sich um das Melden: meldet Mitglieder an, pflegt den **LADV-Stand** und legt die **Priorität** fest.
+
+**Vorstand** *(`board`)* — spricht für den Verein: schreibt **Ankündigungen**, löscht fremde Beiträge und Kommentare und sieht die Mitgliederliste.
+
+**Recht** *(`Permission`)* — eine einzelne Erlaubnis, etwa „Orte pflegen“. Rechte hängen an Rollen, nie an einzelnen Personen.
+
+**Superuser** — betreibt die App. Hat immer alle Rechte, aber deshalb keine Rolle: Nachrichten für Coaches bekommt er nur, wenn er auch Coach ist. Ist in der App nicht vergebbar. Für alle anderen steht an seinem Namen „Admin“.
+_Avoid_: „Superuser“ user-facing.
+
+**Zuweisung von Hand** *(`rolesOverride`)* — vom Superuser festgelegte Rollen eines Mitglieds. Sie ersetzt die Rollen, die sich aus den Campai-Sektionen ergeben, auch wenn sie leer ist („nur Mitglied“). Der Campai-Sync ändert sie nicht. Sie gilt, bis der Superuser sie zurücknimmt. Am Zugang ändert sie nichts: Ein **inaktives Mitglied** kommt auch mit Rolle nicht in die App.
+
 ## Event-Typ
 
 **Event-Typ** *(`EventType`)* — diskriminiert Domain-Verhalten und UI-Form eines Events. Heute fünf Werte: `ladv`, `ladv_external`, `competition`, `training`, `social`.
@@ -49,7 +65,7 @@ _Avoid_: „OG-Image“ in Texten für Mitglieder.
 - `hasLadvStandManagement` — Coach pflegt **LADV-Stand** (Coach-Ansicht, Stand-Harmonisierung, Mitteilungen zur LADV-Meldung). Impliziert `hasWishDisciplines` *und* `source === 'ladv'`.
 - `status` — Lifecycle: `initial`, `validNext`.
 - `showsRegistrationDeadline` — Frist wird in der UI angezeigt.
-- `enforcesDeadline` — Frist ist ein harter Cutoff für Non-Admin. Impliziert `showsRegistrationDeadline`.
+- `enforcesDeadline` — Frist ist ein harter Cutoff für den Aktor **Self**. Impliziert `showsRegistrationDeadline`.
 - `requiresExternalRegistration` — Teilnehmer melden sich selbst beim externen Veranstalter an.
 - `label`, `newLabel`, `grammaticalGender` — Anzeige-Strings samt Genus für den Artikel.
 
@@ -105,7 +121,7 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
 
-**Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (`requireSuperuser`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
+**Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (Recht `events.delete`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
 **Mehrtägiges Event** *(`endDate` ist gesetzt)* — ein Event mit einem letzten Tag nach dem ersten. Es hat keine Uhrzeiten: Ein Event hat entweder Uhrzeiten oder einen letzten Tag, nie beides. Ein eintägiges Event endet immer am selben Kalendertag.
 
@@ -115,7 +131,7 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 **Ort** *(`location`)* — wo ein Event stattfindet, als freier Text. Er kann einmalig sein oder den Namen eines festen Orts tragen.
 
-**Fester Ort** — ein Ort, den der Verein immer wieder nutzt und den Admins pflegen: Name, dazu optional eine Adresse und ein Google-Maps-Link. Er gehört zu jedem von Hand angelegten Event, dessen Ort so heißt wie er. Orte aus LADV sind nie feste Orte.
+**Fester Ort** — ein Ort, den der Verein immer wieder nutzt und den Coaches und Vorstand pflegen: Name, dazu optional eine Adresse und ein Google-Maps-Link. Er gehört zu jedem von Hand angelegten Event, dessen Ort so heißt wie er. Orte aus LADV sind nie feste Orte.
 _Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
 
 ## Aktor (Event)
@@ -124,16 +140,16 @@ _Avoid_: „fester Ort“ user-facing, dort heißt es nur „Ort“.
 **Event-Aktor** — wer eine Event-Operation auslöst. Drei Arten; der Typ `EventActor` kennt nur die beiden menschlichen, **System** hat einen eigenen Weg (`applyLadvSync`):
 
 - **Self** — ein authentifiziertes Mitglied, das nur eigene Events (`createdBy === userId`) modifizieren darf.
-- **Admin** — Coach/Admin/Superuser, der jedes Event modifizieren darf.
+- **Admin** — Coach, Vorstand oder Superuser, der jedes Event modifizieren darf.
 - **System** — kein Mensch hat ausgelöst; der Auslöser ist ein automatischer Prozess (heute: LADV-Sync, sowohl Cron-Loop als auch manueller Admin-Re-Sync `/api/events/:id/sync`). LADV ist in diesem Fall die Wahrheitsquelle; der konkrete Trigger ist irrelevant für Merge-Regeln und Notification-Adressaten.
 
-Die Unterscheidung admin vs. superuser ist eine HTTP-Auth-Entscheidung (`requireAdmin`/`requireSuperuser`) und gehört nicht in die Domäne.
+„Admin“ ist hier nur die Art des Aktors, keine **Rolle**. Wer als Admin handelt, entscheiden die Rechte.
 
 **Aktor-spezifische Regeln im Event-Modul:**
 - **Erstellen** — jeder authentifizierte Aktor (nur Self/Admin; System legt keine Events an).
 - **Patch / Cancel / Uncancel** — Self nur eigene (`createdBy === userId`), Admin alle. Zentrale Regel: `canModifyEvent(actor, dbEvent)`. System wirkt nur via `applyLadvSync` — separater Pfad ohne Permission-Check.
-- **Delete** — Domain-seitig nur Admin (`canDeleteEvent`); die Superuser-Pflicht enforced der HTTP-Layer (`requireSuperuser`).
-- **Priority setzen** — nur Admin, und nur bei Event-Typen mit `hasCompetitionMetadata`. Regel: `canSetPriority(actor, eventType)`.
+- **Delete** — Domain-seitig nur Admin (`canDeleteEvent`); dass nur Superuser löschen, enforced der HTTP-Layer (Recht `events.delete`).
+- **Priority setzen** — nur Coaches und Superuser, nicht der Vorstand, und nur bei Event-Typen mit `hasCompetitionMetadata`. Regel: `canSetPriority(actor, eventType)`.
 
 **System-Aktor in Notifications:** Wird die Notification durch einen System-Pfad ausgelöst, ist `actorUserId === null` im Notification-Job. Die Konvention gilt für Notification-Typen mit `actor: 'optional'` (heute: `event_changed`, `event_canceled`). Email-Templates müssen den null-Fall explizit behandeln (z. B. *„Laut LADV wurde X abgesagt."*) — kein generischer Admin-Fallback. `event_uncanceled` ist hingegen `actor: 'required'` — kein System-Pfad kann uncancel auslösen. Reminder-Notifications (`actor: 'none'`) sind eine andere Kategorie: für sie existiert das Aktor-Konzept überhaupt nicht.
 
@@ -142,9 +158,9 @@ Die Unterscheidung admin vs. superuser ist eine HTTP-Auth-Entscheidung (`require
 **Aktor** *(`actor`)* — wer eine Anmelde-Operation auslöst. Zwei Arten:
 
 - **Self** — das Mitglied selbst handelt an seiner eigenen Anmeldung.
-- **Admin** — Coach/Admin/Superuser handelt im Auftrag eines anderen Mitglieds (Admin-Anmeldung, Coach-Ansicht, Status-Korrektur).
+- **Admin** — Coach oder Superuser handelt im Auftrag eines anderen Mitglieds (Admin-Anmeldung, Coach-Ansicht, Status-Korrektur).
 
-Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldungen werden immer von Menschen ausgelöst, LADV-Sync rührt das Anmeldungs-Aggregat nicht an. Die Unterscheidung admin vs. superuser ist eine HTTP-Auth-Entscheidung (`requireAdmin` akzeptiert beide) und gehört nicht in die Domäne.
+Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldungen werden immer von Menschen ausgelöst, LADV-Sync rührt das Anmeldungs-Aggregat nicht an. Der Vorstand ist hier **Self**: Er verwaltet keine fremden Anmeldungen.
 
 **Aktor-spezifische Regeln im Anmelde-Modul:**
 - **Deadline-Bypass** — Admin darf nach abgelaufener Meldefrist anmelden/ändern. Self nicht.
@@ -163,8 +179,8 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 - **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
 - **`ladv_registered`** — Coach setzt LADV-Stand mit Disziplinen → Mitteilung an Mitglied (auch beim Admin-Anmelden mit `setLadvStandImmediately`).
 - **`ladv_canceled`** — Coach setzt LADV-Stand auf `null` → Mitteilung an Mitglied.
-- **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Admins.
-- **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Admins.
+- **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Coaches.
+- **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Coaches.
 - **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds (außer eine spezifischere Notification wurde schon ausgelöst → `silent`-Flag).
 
 Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
@@ -205,10 +221,10 @@ Auf iOS sind Web-Push-Benachrichtigungen nur in der installierten App möglich, 
 **Thread** — technischer Oberbegriff für die Einheit, an der ein **Kommentar**-Stream hängt; liegt in genau einem **Raum**. Zwei Arten, diskriminiert über `eventId`: **Event-Thread** und **Beitrag**.
 _Avoid_: „Thread" user-facing — dort heißt es **Beitrag** bzw. **Kommentare**.
 
-**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite. Bearbeiten darf ihn nur der Autor, löschen der Autor oder ein Admin; für eine **Ankündigung** gilt eine Ausnahme.
+**Beitrag** — ein Thread ohne Event-Bezug (`eventId` null). Von einem Mitglied manuell angelegt, mit frei gewähltem Titel und Markdown-Body. Der Body ist Teil des Beitrags, *kein* **Kommentar** — ihn zu löschen heißt, den ganzen Beitrag (soft) zu löschen. Hat eine eigene Detailseite. Bearbeiten darf ihn nur der Autor, löschen der Autor oder der Vorstand; für eine **Ankündigung** gilt eine Ausnahme.
 _Avoid_: „Diskussion", „Diskussions-Thread", „Posting".
 
-**Ankündigung** — ein Beitrag im Raum **Ankündigungen**. Sie spricht für den Verein, nicht nur für ihren Autor: Deshalb darf jeder Admin sie bearbeiten, auch wenn ein anderer sie geschrieben hat.
+**Ankündigung** — ein Beitrag im Raum **Ankündigungen**. Sie spricht für den Verein, nicht nur für ihren Autor: Deshalb darf der ganze Vorstand sie bearbeiten, auch wenn jemand anders sie geschrieben hat.
 
 **Entwurf** — ein angefangener, noch nicht veröffentlichter Beitrag, ein noch nicht erstelltes Event oder eine noch nicht gespeicherte Änderung an einem von beiden. Er liegt nur auf dem Gerät, auf dem er geschrieben wurde, und gehört dem Mitglied, das ihn schrieb.
 
@@ -228,11 +244,11 @@ _Avoid_: „Antwort“ für jeden beliebigen Kommentar.
 **Bearbeitet** *(`editedAt`)* — ein Kommentar gilt als bearbeitet, wenn sein **Body** nach dem Anlegen geändert wurde. Rein der Body-Edit zählt, nicht Anheften, Löschen oder sonstige Berührungen der Row. Davon getrennt ist `updatedAt` („Row zuletzt berührt"): das hebt *jede* Mutation an und dient allein dem Live-Abgleich offener Tabs (Polling-Delta), nie der UI-Anzeige. Ein Beitrag gilt ebenso als bearbeitet, wenn sein Titel oder Body nach dem Anlegen geändert wurde.
 _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` da.
 
-**Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Admin oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
+**Angehefteter Kommentar** — der eine im Thread hervorgehobene Kommentar (höchstens einer pro Thread), gesetzt durch einen Coach, den Vorstand oder den Autor des Threads. Wird ein anderer angeheftet, ersetzt er den bisherigen. Erscheint zusätzlich oben im Thread und in der Vorschau auf der Event-Detailseite. Pin- und Unpin-Wechsel propagieren live in andere offene Tabs (siehe `editedAt`/`updatedAt`).
 
 **Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Wettkampf, Training, Social, Sonstiges. Je Event-Art gibt es einen Raum, er heißt wie im Art-Filter der Events. **Sonstiges** nimmt alles auf, was zu keiner Event-Art passt. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Wettkampf, `social`→Social).
 
-**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge dürfen dort nur Admins anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
+**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge darf dort nur der Vorstand anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
 
 **Automatische Empfänger** — wer eine `thread_new_comment`-Notification bekommt, ohne etwas tun zu müssen: Thread-Autor, bisherige Kommentatoren, und bei Event-Threads die Event-Teilnehmer (Anmeldung mit Status ≠ `no`/`canceled`). Wird zum Sendezeitpunkt aus dem aktuellen Zustand berechnet — es gibt keine materialisierten Abo-Zeilen. Bei einer **Antwort** bekommt die zitierte Person statt der allgemeinen eine eigene Nachricht („… hat dir geantwortet“) in einem eigenen **Versand**, für den dieselben Regeln gelten.
 _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.

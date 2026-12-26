@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { ClubRole } from '~~/shared/utils/permissions'
 import { listCommentsWithAuthors, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
@@ -20,11 +21,11 @@ async function seedThread() {
   return t!
 }
 
-async function seedUser(over: { role?: 'member' | 'admin' | 'superuser', firstName?: string | null, lastName?: string | null, avatarSmall?: string | null } = {}) {
+async function seedUser(over: { email?: string, rolesOverride?: ClubRole[], firstName?: string | null, lastName?: string | null, avatarSmall?: string | null } = {}) {
   const [u] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
+    email: over.email ?? `user-${Math.random()}@example.com`,
     membershipStatus: 'active',
-    role: over.role ?? 'member',
+    rolesOverride: over.rolesOverride,
     firstName: over.firstName ?? null,
     lastName: over.lastName ?? null,
     avatarSmall: over.avatarSmall ?? null,
@@ -61,31 +62,31 @@ describe('listCommentsWithAuthors', () => {
     expect(urls).toContain(null)
   })
 
-  it('flags admin and superuser, not member', async () => {
+  it('labels authors with their roles', async () => {
     const t = await seedThread()
-    const m = await seedUser({ role: 'member' })
-    const a = await seedUser({ role: 'admin' })
-    const s = await seedUser({ role: 'superuser' })
+    const m = await seedUser()
+    const a = await seedUser({ rolesOverride: ['coach', 'board'] })
+    const s = await seedUser({ email: 'paul@diepold.de' })
     for (const u of [m, a, s]) await seedComment(t.id, u.id)
     const list = await listCommentsWithAuthors({ threadId: t.id }, { db })
-    expect(list.map(c => c.authorIsAdmin)).toEqual([false, true, true])
+    expect(list.map(c => c.authorRoleLabel)).toEqual([null, 'Vorstand · Coach', 'Admin'])
   })
 
   it('handles a missing author', async () => {
     const t = await seedThread()
     await seedComment(t.id, null)
     const [c] = await listCommentsWithAuthors({ threadId: t.id }, { db })
-    expect(c).toMatchObject({ authorName: null, authorAvatarUrl: null, authorIsAdmin: false })
+    expect(c).toMatchObject({ authorName: null, authorAvatarUrl: null, authorRoleLabel: null })
   })
 
   it('enriches the since delta', async () => {
     const t = await seedThread()
-    const u = await seedUser({ firstName: 'Anna', lastName: 'Schmidt', role: 'admin' })
+    const u = await seedUser({ firstName: 'Anna', lastName: 'Schmidt', rolesOverride: ['coach'] })
     await seedComment(t.id, u.id, { body: 'alt', updatedAt: new Date('2026-01-02') })
     await seedComment(t.id, u.id, { body: 'neu', updatedAt: new Date('2026-02-01') })
     const list = await listCommentsWithAuthors({ threadId: t.id, since: new Date('2026-01-15') }, { db })
     expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ body: 'neu', authorName: 'Anna S.', authorIsAdmin: true })
+    expect(list[0]).toMatchObject({ body: 'neu', authorName: 'Anna S.', authorRoleLabel: 'Coach' })
   })
 
   it('keeps empty body for deleted comments', async () => {

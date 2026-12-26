@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import type { Access } from '~~/shared/utils/member/permissions'
-import { listEvents, type AppDb, type EventInsert, type EventListViewer } from '~~/server/events'
+import { listEvents, type AppDb, type EventInsert, type EventViewer } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListTimeRange } from '~~/shared/types/events'
@@ -45,11 +45,11 @@ async function seedRegistration(eventId: number, values: SeedRegistration = {}):
   return registration!.id
 }
 
-function member(userId = 999): EventListViewer {
+function member(userId = 999): EventViewer {
   return { userId, roles: [], isSuperuser: false }
 }
 
-async function names(viewer: EventListViewer, timeRange: EventListTimeRange = 'upcoming') {
+async function names(viewer: EventViewer, timeRange: EventListTimeRange = 'upcoming') {
   const events = await listEvents(db, { viewer, timeRange, now: NOW })
   return events.map(e => e.name)
 }

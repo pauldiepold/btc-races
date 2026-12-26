@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { loadEventDetail, type AppDb, type EventInsert, type EventListViewer, type EventRow } from '~~/server/events'
+import { loadEventDetail, type AppDb, type EventInsert, type EventViewer, type EventRow } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventResponse, RegistrationDetail } from '~~/shared/types/events'
@@ -42,7 +42,7 @@ async function seedRegistration(eventId: number, values: RegistrationValues = {}
   return registration!.id
 }
 
-function member(userId = 999): EventListViewer {
+function member(userId = 999): EventViewer {
   return { userId, roles: [], isSuperuser: false }
 }
 

@@ -16,7 +16,7 @@ export type LadvFieldRule = {
   singleDayOnly?: boolean
 }
 
-export const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
+const LADV_FIELD_RULES: ReadonlyArray<LadvFieldRule> = [
   {
     column: 'name',
     mode: 'ladv-protected',

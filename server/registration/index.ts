@@ -19,7 +19,7 @@ export {
   actorFromSession,
 } from './actor'
 
-export { VALID_INITIAL, getInitialStatus, getValidNextStatuses } from './state'
+export { getInitialStatus, getValidNextStatuses } from './state'
 
 export {
   assertRegistrationNotLocked,

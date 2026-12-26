@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getRoom } from '~~/server/threads'
 
-describe('ROOMS configuration', () => {
+describe('mandatory rooms', () => {
   it('marks the Ankündigungen room mandatory', () => {
     const room = getRoom('announcements')!
     expect(room.mandatory).toBe(true)

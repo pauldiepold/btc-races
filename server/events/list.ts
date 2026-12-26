@@ -12,10 +12,10 @@ import { can, type Access } from '~~/shared/utils/member/permissions'
 import { lastDayColumn, type AppDb } from './persistence'
 
 /** Wer die Liste sieht; `null` ist ein Gast. */
-export type EventListViewer = { userId: number } & Access | null
+export type EventViewer = { userId: number } & Access | null
 
 export interface ListEventsOptions {
-  viewer: EventListViewer
+  viewer: EventViewer
   timeRange?: EventListTimeRange
   now?: Date
 }

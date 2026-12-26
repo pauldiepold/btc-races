@@ -23,7 +23,7 @@ export { canDeleteEvent, canModifyEvent, canSetPriority } from './rules'
 export { loadEventDetail } from './detail'
 
 export { listEvents } from './list'
-export type { EventListViewer, ListEventsOptions } from './list'
+export type { EventViewer, ListEventsOptions } from './list'
 
 export type { EventNotificationDecision } from './notifications'
 export {
@@ -56,7 +56,7 @@ export type {
   LadvImportPreview,
 } from './import-from-ladv'
 
-export { LADV_FIELD_RULES, mergeLadvSync } from './merge-ladv-sync'
+export { mergeLadvSync } from './merge-ladv-sync'
 export type { LadvFieldMode, LadvFieldRule } from './merge-ladv-sync'
 
 export { applyLadvSync } from './apply-ladv-sync'

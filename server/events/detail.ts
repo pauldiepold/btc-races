@@ -10,14 +10,14 @@ import { toEventLadvData } from '~~/shared/utils/ladv/ladv'
 import { eventLinkPreview } from '~~/shared/utils/event/link-preview'
 import { eventLocationDetails } from '~~/shared/utils/location/locations'
 import { can } from '~~/shared/utils/member/permissions'
-import type { EventListViewer } from './list'
+import type { EventViewer } from './list'
 import type { AppDb, EventRow } from './persistence'
 
 /**
  * Ein Event, wie es die Person sieht: Gäste bei internen Events nur die Link-Vorschau, sonst Anmeldezahlen
  * ohne Personenbezug. Mitglieder alle Anmeldungen, den LADV-Stand anderer aber nur mit `registrations.manage`.
  */
-export async function loadEventDetail(db: AppDb, event: EventRow, viewer: EventListViewer): Promise<EventResponse> {
+export async function loadEventDetail(db: AppDb, event: EventRow, viewer: EventViewer): Promise<EventResponse> {
   const id = encodeEventId(event.id)
   if (!viewer && !getPublicEventTypes().includes(event.type)) return eventLinkPreview(event, id)
 
@@ -51,7 +51,7 @@ export async function loadEventDetail(db: AppDb, event: EventRow, viewer: EventL
 async function loadRegistrations(
   db: AppDb,
   eventId: number,
-  viewer: NonNullable<EventListViewer>,
+  viewer: NonNullable<EventViewer>,
 ): Promise<RegistrationDetail[]> {
   const rows = await db
     .select({

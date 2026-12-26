@@ -5,6 +5,7 @@ import { processQueue, retryJob, type OutgoingDelivery } from '~~/server/notific
 import type { NotificationRecipient } from '~~/server/notifications/recipients'
 import { notify, type NotifyDb } from '~~/server/notifications/service'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: NotifyDb
@@ -20,15 +21,14 @@ afterEach(async () => {
 
 let emailSeq = 0
 
-async function seedMember({ push = false, firstName = 'Clara' } = {}): Promise<NotificationRecipient> {
+async function seedRecipient({ push = false, firstName = 'Clara' } = {}): Promise<NotificationRecipient> {
   const email = `member${emailSeq++}@example.org`
-  const [user] = await testDb.db.insert(testDb.schema.users)
-    .values({ email, firstName, lastName: 'Neuhaus', membershipStatus: 'active' }).returning()
+  const userId = await seedUser(testDb, { email, firstName, lastName: 'Neuhaus' })
   if (push) {
     await testDb.db.insert(testDb.schema.pushSubscriptions)
-      .values({ userId: user!.id, endpoint: `https://push.example/${email}`, keysAuth: 'a', keysP256dh: 'p' })
+      .values({ userId, endpoint: `https://push.example/${email}`, keysAuth: 'a', keysP256dh: 'p' })
   }
-  return { userId: user!.id, email, firstName }
+  return { userId, email, firstName }
 }
 
 /** Geht an E-Mail und, mit Gerät, an Push. */
@@ -66,7 +66,7 @@ const all = { state: null, type: null, limit: 20 } as const
 
 describe('listNotificationJobs', () => {
   it('counts people, not deliveries, and names the event', async () => {
-    const jobId = await cancelEvent([await seedMember({ push: true }), await seedMember()])
+    const jobId = await cancelEvent([await seedRecipient({ push: true }), await seedRecipient()])
     await runQueue()
 
     expect(await listNotificationJobs(db, all)).toEqual({
@@ -88,7 +88,7 @@ describe('listNotificationJobs', () => {
     (await listNotificationJobs(db, { ...all, ...filter })).items.map(item => item.id)
 
   it('finds a finished job under failed when a single delivery failed for good', async () => {
-    const [ok, broken] = [await seedMember(), await seedMember()]
+    const [ok, broken] = [await seedRecipient(), await seedRecipient()]
     await cancelEvent([ok])
     const jobId = await cancelEvent([ok, broken])
     await runQueue({ minutes: UNTIL_GIVEN_UP, fails: d => d.recipient.userId === broken.userId })
@@ -99,7 +99,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('treats a failed delivery as waiting while the queue still retries it', async () => {
-    const [ok, broken] = [await seedMember(), await seedMember()]
+    const [ok, broken] = [await seedRecipient(), await seedRecipient()]
     const jobId = await cancelEvent([ok, broken])
     await runQueue({ fails: d => d.recipient.userId === broken.userId })
 
@@ -109,7 +109,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('counts what failed for good even while other deliveries are still open', async () => {
-    const [broken, late] = [await seedMember(), await seedMember()]
+    const [broken, late] = [await seedRecipient(), await seedRecipient()]
     const jobId = await cancelEvent([broken, late])
     // Jeder Lauf schafft nur eine Zustellung: dreimal die erste, die zweite kommt nicht dran.
     for (const minute of [0, 5, 15]) {
@@ -125,7 +125,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('finds failures from before the retries, their job is long finished', async () => {
-    const jobId = await cancelEvent([await seedMember()])
+    const jobId = await cancelEvent([await seedRecipient()])
     await runQueue({ fails: () => true })
     // Altbestand: abgeschlossen nach nur einem Versuch
     await testDb.db.update(testDb.schema.notificationJobs).set({ status: 'done' })
@@ -134,7 +134,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('finds a job that failed before it had any deliveries', async () => {
-    const jobId = await cancelEvent([await seedMember()])
+    const jobId = await cancelEvent([await seedRecipient()])
     await testDb.db.update(testDb.schema.notificationJobs).set({ payload: '{"eventName":"Bahntraining","_recipients":7}' })
     await runQueue({ minutes: UNTIL_GIVEN_UP })
 
@@ -143,7 +143,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('moves a job from failed to waiting when it is sent again', async () => {
-    const jobId = await cancelEvent([await seedMember(), await seedMember()])
+    const jobId = await cancelEvent([await seedRecipient(), await seedRecipient()])
     await runQueue({ minutes: UNTIL_GIVEN_UP, fails: () => true })
     expect(await ids({ state: 'failed' })).toEqual([jobId])
 
@@ -154,7 +154,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('filters by type, together with the state', async () => {
-    const member = await seedMember()
+    const member = await seedRecipient()
     await cancelEvent([member])
     const { jobId } = await notify({
       type: 'thread_announcement',
@@ -170,7 +170,7 @@ describe('listNotificationJobs', () => {
   })
 
   it('shows the newest first and finds older matches behind many others', async () => {
-    const member = await seedMember()
+    const member = await seedRecipient()
     const failed = await cancelEvent([member])
     await runQueue({ minutes: UNTIL_GIVEN_UP, fails: () => true })
     const later = [await cancelEvent([member]), await cancelEvent([member]), await cancelEvent([member])]
@@ -183,7 +183,7 @@ describe('listNotificationJobs', () => {
 
 describe('getNotificationJob', () => {
   it('shows who got what, a delivery the queue still retries counts as open', async () => {
-    const [ben, clara] = [await seedMember({ firstName: 'Ben' }), await seedMember({ firstName: 'Clara' })]
+    const [ben, clara] = [await seedRecipient({ firstName: 'Ben' }), await seedRecipient({ firstName: 'Clara' })]
     const jobId = await cancelEvent([ben, clara])
     await runQueue({ fails: d => d.recipient.userId === clara.userId })
 
@@ -201,7 +201,7 @@ describe('getNotificationJob', () => {
 
   it('does not count deliveries left over when creating them broke off halfway', async () => {
     const members = []
-    for (let i = 0; i < 20; i++) members.push(await seedMember())
+    for (let i = 0; i < 20; i++) members.push(await seedRecipient())
     const jobId = await cancelEvent(members)
     await testDb.db.run(`create trigger outage before insert on notification_deliveries
       when (select count(*) from notification_deliveries) >= 15
@@ -227,7 +227,7 @@ describe('getNotificationSummary', () => {
   }
 
   it('counts final failures of the last 7 days per channel and everything that waits', async () => {
-    const [withPush, mailOnly] = [await seedMember({ push: true }), await seedMember()]
+    const [withPush, mailOnly] = [await seedRecipient({ push: true }), await seedRecipient()]
     await daysAgo(await cancelEvent([withPush, mailOnly]), 1)
     await daysAgo(await cancelEvent([mailOnly]), 6)
     await daysAgo(await cancelEvent([withPush]), 8)
@@ -244,7 +244,7 @@ describe('getNotificationSummary', () => {
   })
 
   it('does not count what the queue still retries', async () => {
-    await daysAgo(await cancelEvent([await seedMember()]), 1)
+    await daysAgo(await cancelEvent([await seedRecipient()]), 1)
     await runQueue({ fails: () => true })
 
     expect(await getNotificationSummary(db, T0)).toEqual({ waiting: 1, recentFailures: { email: 0, push: 0, unsent: 0 } })

@@ -5,11 +5,11 @@ import {
   isDeadlineEnforcedFor,
 } from '../../../../server/registration/rules'
 import { RegistrationError } from '../../../../server/registration/errors'
-import type { Actor } from '../../../../server/registration/actor'
 import type { EventType } from '../../../../shared/utils/registration'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
-const SELF: Actor = { kind: 'self', userId: 1, hasLadvStartpass: true }
-const ADMIN: Actor = { kind: 'admin', userId: 99 }
+const SELF = selfActor(1, true)
+const ADMIN = adminActor(99)
 
 describe('validateInitialStatus', () => {
   describe('Default ohne Request', () => {

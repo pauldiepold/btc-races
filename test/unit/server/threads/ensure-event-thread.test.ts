@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { ensureEventThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -14,14 +15,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user!.id
-}
 
 async function seedEvent(opts: {
   type?: 'training' | 'competition' | 'ladv' | 'ladv_external' | 'social'
@@ -53,7 +46,7 @@ async function countEventThreads(eventId: number): Promise<number> {
 
 describe('ensureEventThread', () => {
   it('creates an event thread with null title/body and event-derived room', async () => {
-    const creator = await seedUser()
+    const creator = await seedUser(testDb)
     const event = await seedEvent({ type: 'competition', createdBy: creator })
 
     const result = await ensureEventThread({ eventId: event.id }, { db })

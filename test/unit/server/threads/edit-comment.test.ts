@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { editComment, type AppDb, type ThreadActor } from '~~/server/threads'
+import { editComment, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -14,15 +16,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user!.id
-}
 
 const PAST_ACTIVITY = new Date('2026-01-01')
 
@@ -51,14 +44,6 @@ async function seedComment(opts: {
   return row!.id
 }
 
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
 async function loadComment(id: number) {
   return testDb.db.query.comments.findFirst({
     where: eq(testDb.schema.comments.id, id),
@@ -73,7 +58,7 @@ async function loadThread(id: number) {
 
 describe('editComment', () => {
   it('updates the body of the authors own comment', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
 
@@ -87,7 +72,7 @@ describe('editComment', () => {
   })
 
   it('sets editedAt on a body edit (drives the „bearbeitet" label)', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
 
@@ -99,7 +84,7 @@ describe('editComment', () => {
   })
 
   it('does not touch the threads lastActivityAt', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
 
@@ -109,23 +94,23 @@ describe('editComment', () => {
   })
 
   it('forbids an admin from editing a foreign comment (delete yes, rewrite no)', async () => {
-    const author = await seedUser()
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
     await expect(
       editComment(
         { commentId, body: 'Hack' },
-        adminActor(admin),
+        boardActor(admin),
         { db },
       ),
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('forbids a different member from editing the comment', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
@@ -139,7 +124,7 @@ describe('editComment', () => {
   })
 
   it('forbids editing a soft-deleted comment', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId, deletedAt: new Date() })
 
@@ -149,7 +134,7 @@ describe('editComment', () => {
   })
 
   it('throws thread_deleted when the thread is soft-deleted', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const [thread] = await testDb.db.insert(testDb.schema.threads).values({
       roomSlug: 'training',
       title: 'Titel',
@@ -165,7 +150,7 @@ describe('editComment', () => {
   })
 
   it('throws comment_not_found for an unknown id', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       editComment({ commentId: 9999, body: 'X' }, selfActor(userId), { db }),
@@ -173,7 +158,7 @@ describe('editComment', () => {
   })
 
   it('rejects a body over 5000 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId })
 

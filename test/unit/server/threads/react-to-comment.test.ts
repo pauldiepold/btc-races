@@ -10,6 +10,8 @@ import {
   type ThreadActor,
 } from '~~/server/threads'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -24,11 +26,8 @@ afterEach(async () => {
 
 const PAST = new Date('2026-01-02T10:00:00Z')
 
-async function seedMember(firstName: string, lastName: string): Promise<ThreadActor> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `${firstName}@example.com`, membershipStatus: 'active', firstName, lastName,
-  }).returning()
-  return { roles: [], isSuperuser: false, userId: user!.id }
+async function seedNamedActor(firstName: string, lastName: string): Promise<ThreadActor> {
+  return selfActor(await seedUser(testDb, { firstName, lastName }))
 }
 
 async function seedThread(deletedAt: Date | null = null): Promise<number> {
@@ -47,8 +46,8 @@ async function seedComment(threadId: number, author: ThreadActor, over: { delete
 
 /** Ein Beitrag mit einem Kommentar von Noa, dazu Robin. */
 async function setup() {
-  const noa = await seedMember('Noa', 'Winter')
-  const robin = await seedMember('Robin', 'Tal')
+  const noa = await seedNamedActor('Noa', 'Winter')
+  const robin = await seedNamedActor('Robin', 'Tal')
   const threadId = await seedThread()
   const commentId = await seedComment(threadId, noa)
   return { noa, robin, threadId, commentId }

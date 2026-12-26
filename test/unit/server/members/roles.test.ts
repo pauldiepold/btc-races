@@ -4,6 +4,7 @@ import { users } from '~~/server/db/schema'
 import { memberAccess, setMemberRoles } from '~~/server/members/roles'
 import { runSyncMembers, type ActiveMemberSource } from '~~/server/utils/sync-members'
 import { createTestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 const member = { email: 'kim@example.com', sections: ['Lauf'], rolesOverride: null }
 
@@ -30,12 +31,11 @@ describe('memberAccess', () => {
 
 describe('setMemberRoles', () => {
   async function seed(sections: string[]) {
-    const { db } = await createTestDb()
-    const [row] = await db.insert(users)
-      .values({ email: 'kim@example.com', campaiId: 'c1', membershipStatus: 'active', sections })
-      .returning({ id: users.id })
-    const access = async () => memberAccess((await db.query.users.findFirst({ where: eq(users.id, row!.id) }))!)
-    return { db, id: row!.id, access }
+    const testDb = await createTestDb()
+    const { db } = testDb
+    const id = await seedUser(testDb, { email: 'kim@example.com', campaiId: 'c1', sections })
+    const access = async () => memberAccess((await db.query.users.findFirst({ where: eq(users.id, id) }))!)
+    return { db, id, access }
   }
 
   const campai = (sections: string[]) => ({

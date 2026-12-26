@@ -20,7 +20,6 @@ describe('test-db smoke', () => {
       email: 'test@example.com',
       firstName: 'Test',
       lastName: 'User',
-      role: 'member',
       membershipStatus: 'active',
       hasLadvStartpass: 1,
     }).returning()

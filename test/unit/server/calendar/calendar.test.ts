@@ -6,6 +6,7 @@ import { createFixedLocation, updateFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 const BASE_URL = 'https://app.example'
 /** 2026-06-10 in Berlin (UTC noch der 9.). */
@@ -19,18 +20,10 @@ let me: number
 beforeEach(async () => {
   testDb = await createTestDb()
   db = testDb.db
-  me = await seedUser()
+  me = await seedUser(testDb)
 })
 
 afterEach(() => testDb.cleanup())
-
-let userCounter = 0
-
-async function seedUser(values: Partial<typeof testDb.schema.users.$inferInsert> = {}): Promise<number> {
-  const [user] = await db.insert(testDb.schema.users)
-    .values({ email: `user${++userCounter}@example.com`, membershipStatus: 'active', ...values }).returning()
-  return user!.id
-}
 
 async function seedEvent(values: Partial<EventInsert> = {}, status?: RegistrationStatus): Promise<number> {
   const [event] = await db.insert(testDb.schema.events)
@@ -316,7 +309,7 @@ describe('calendar link', () => {
   })
 
   it('is different for every member', async () => {
-    const other = await openCalendarSubscription(db, await seedUser())
+    const other = await openCalendarSubscription(db, await seedUser(testDb))
 
     expect(other.token).not.toBe((await openCalendarSubscription(db, me)).token)
   })
@@ -415,7 +408,7 @@ describe('calendar selection', () => {
   })
 
   it('ignores what other members answered and never names them', async () => {
-    const other = await seedUser({ firstName: 'Frieda', lastName: 'Fremd' })
+    const other = await seedUser(testDb, { firstName: 'Frieda', lastName: 'Fremd' })
     const id = await seedEvent({ type: 'competition' })
     await seedRegistration(id, 'registered', other)
     expect(await titles()).toEqual([])

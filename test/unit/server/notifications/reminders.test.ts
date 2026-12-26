@@ -2,27 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sendDueReminders } from '~~/server/notifications/reminders'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let memberId: number
 let coachId: number
 
-async function seedUser(role: 'member' | 'coach') {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `${role}@example.com`,
-    firstName: 'Kim',
-    lastName: role,
-    rolesOverride: role === 'coach' ? ['coach'] : null,
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
-}
-
 beforeEach(async () => {
   testDb = await createTestDb()
-  memberId = await seedUser('member')
-  coachId = await seedUser('coach')
+  memberId = await seedUser(testDb)
+  coachId = await seedUser(testDb, { rolesOverride: ['coach'] })
 })
 
 afterEach(() => testDb.cleanup())

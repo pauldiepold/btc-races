@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { editThread, getThread, type AppDb, type ThreadActor } from '~~/server/threads'
+import { editThread, getThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -14,15 +16,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user!.id
-}
 
 const PAST_ACTIVITY = new Date('2026-01-01')
 
@@ -54,14 +47,6 @@ async function seedEvent(): Promise<number> {
   return row!.id
 }
 
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
 async function loadThread(id: number) {
   return testDb.db.query.threads.findFirst({
     where: eq(testDb.schema.threads.id, id),
@@ -70,7 +55,7 @@ async function loadThread(id: number) {
 
 describe('editThread', () => {
   it('updates title and body of the authors own Beitrag', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
 
     await editThread(
@@ -86,7 +71,7 @@ describe('editThread', () => {
   })
 
   it('does not touch lastActivityAt', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId, lastActivityAt: PAST_ACTIVITY })
 
     await editThread(
@@ -99,8 +84,8 @@ describe('editThread', () => {
   })
 
   it('forbids a non-author non-admin from editing', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: author })
 
     await expect(
@@ -113,7 +98,7 @@ describe('editThread', () => {
   })
 
   it('marks the Beitrag as edited when title or body change', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const original = { title: 'Original-Titel', body: 'Original-Body' }
 
     for (const change of [{ title: 'Neuer Titel' }, { body: 'Neuer Body' }]) {
@@ -127,7 +112,7 @@ describe('editThread', () => {
   })
 
   it('does not mark the Beitrag as edited when nothing changes', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
 
     await editThread({ threadId, title: 'Original-Titel', body: 'Original-Body' }, selfActor(userId), { db })
@@ -136,23 +121,23 @@ describe('editThread', () => {
   })
 
   it('forbids an admin from editing a foreign Beitrag', async () => {
-    const author = await seedUser()
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: author })
 
     await expect(
-      editThread({ threadId, title: 'Mod-Edit', body: 'Body' }, adminActor(admin), { db }),
+      editThread({ threadId, title: 'Mod-Edit', body: 'Body' }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('lets an admin edit the Ankündigung of another admin', async () => {
-    const author = await seedUser('admin')
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: author, roomSlug: 'announcements' })
 
     await editThread(
       { threadId, title: 'Mod-Edit', body: 'Body' },
-      adminActor(admin),
+      boardActor(admin),
       { db },
     )
 
@@ -160,21 +145,21 @@ describe('editThread', () => {
   })
 
   it('forbids editing an Event-Thread even for admins', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const eventId = await seedEvent()
     const threadId = await seedThread({ createdBy: admin, eventId })
 
     await expect(
       editThread(
         { threadId, title: 'X', body: 'Y' },
-        adminActor(admin),
+        boardActor(admin),
         { db },
       ),
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('forbids editing a soft-deleted Beitrag', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId, deletedAt: new Date() })
 
     await expect(
@@ -187,7 +172,7 @@ describe('editThread', () => {
   })
 
   it('throws thread_not_found for an unknown id', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       editThread(
@@ -199,7 +184,7 @@ describe('editThread', () => {
   })
 
   it('rejects a title over 200 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
 
     await expect(
@@ -212,7 +197,7 @@ describe('editThread', () => {
   })
 
   it('rejects a body over 5000 characters', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
 
     await expect(

@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm'
 import {
   createManualEvent,
   type AppDb,
-  type EventActor,
 } from '~~/server/events'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -22,37 +23,16 @@ afterEach(async () => {
 
 const FUTURE_DATE = '2099-06-01'
 
-async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.suffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
-}
-
 async function loadEvent(id: number) {
   const { schema } = testDb
   return testDb.db.query.events.findFirst({ where: eq(schema.events.id, id) })
 }
 
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId, canSetPriority: true }
-}
-
 describe('createManualEvent — Insert + Notification', () => {
   it('Owner legt Event an → Insert + new_event-Notification an alle Mitglieder', async () => {
-    const ownerId = await seedUser()
-    await seedUser({ suffix: 'member-a' })
-    await seedUser({ suffix: 'member-b' })
+    const ownerId = await seedUser(testDb)
+    await seedUser(testDb)
+    await seedUser(testDb)
 
     const { id } = await createManualEvent(
       { type: 'competition', name: 'Mein Wettkampf', date: FUTURE_DATE, location: 'Berlin' },
@@ -80,7 +60,7 @@ describe('createManualEvent — Insert + Notification', () => {
 
 describe('createManualEvent — Priority-Gating', () => {
   it('Admin + Competition (hasCompetitionMetadata) darf priority setzen', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     const { id } = await createManualEvent(
       { type: 'competition', name: 'A-Lauf', date: FUTURE_DATE, priority: 'A' },
@@ -92,7 +72,7 @@ describe('createManualEvent — Priority-Gating', () => {
   })
 
   it('Superuser + Competition darf priority setzen', async () => {
-    const suId = await seedUser({ role: 'superuser' })
+    const suId = await seedUser(testDb)
 
     const { id } = await createManualEvent(
       { type: 'competition', name: 'B-Lauf', date: FUTURE_DATE, priority: 'B' },
@@ -104,7 +84,7 @@ describe('createManualEvent — Priority-Gating', () => {
   })
 
   it('Owner (kein Admin) mit priority → priority_not_allowed', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
 
     await expect(
       createManualEvent(
@@ -119,7 +99,7 @@ describe('createManualEvent — Priority-Gating', () => {
   })
 
   it('Admin + Training (kein hasCompetitionMetadata) mit priority → priority_not_allowed', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     await expect(
       createManualEvent(
@@ -131,7 +111,7 @@ describe('createManualEvent — Priority-Gating', () => {
   })
 
   it('Owner ohne priority darf trotzdem Competition anlegen → priority bleibt null', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
 
     const { id } = await createManualEvent(
       { type: 'competition', name: 'OK', date: FUTURE_DATE },
@@ -148,7 +128,7 @@ describe('createManualEvent — date', () => {
   const now = new Date('2026-05-31T22:30:00Z')
 
   it('rejects yesterday in Berlin time, also for admins, and creates nothing', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
 
     await expect(
       createManualEvent({ type: 'training', name: 'T', date: '2026-05-31' }, adminActor(adminId), { db, now }),
@@ -159,7 +139,7 @@ describe('createManualEvent — date', () => {
   })
 
   it('accepts today', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const { id } = await createManualEvent({ type: 'training', name: 'T', date: '2026-06-01' }, selfActor(ownerId), { db, now })
     expect((await loadEvent(id))?.date).toBe('2026-06-01')
   })
@@ -167,7 +147,7 @@ describe('createManualEvent — date', () => {
 
 describe('createManualEvent — several days', () => {
   const create = async (values: { endDate?: string | null, startTime?: string, duration?: number }) => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const { id } = await createManualEvent({ type: 'social', name: 'Trainingslager', date: '2099-05-30', ...values }, selfActor(ownerId), { db })
     return loadEvent(id)
   }
@@ -190,7 +170,7 @@ describe('createManualEvent — several days', () => {
 
 describe('createManualEvent — times', () => {
   const create = async (times: { startTime?: string, duration?: number }) => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const { id } = await createManualEvent({ type: 'training', name: 'T', date: FUTURE_DATE, ...times }, selfActor(ownerId), { db })
     return loadEvent(id)
   }

@@ -2,13 +2,14 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
 import {
   setLadvStand,
-  type Actor,
   type AppDb,
 } from '~~/server/registration'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -25,19 +26,6 @@ afterEach(async () => {
 const berlinDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 function todayPlus(days: number): string {
   return berlinDate.format(new Date(Date.now() + days * 86_400_000))
-}
-
-async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
 }
 
 type SeedEventOpts = {
@@ -86,21 +74,13 @@ async function loadReg(id: number) {
   })
 }
 
-function selfActor(userId: number): Actor {
-  return { kind: 'self', userId, hasLadvStartpass: false }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
-}
-
 const D100: RegistrationDisciplinePair = { discipline: '100', ageClass: 'M30' }
 const D200: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M30' }
 
 describe('setLadvStand', () => {
   it('Admin setzt Stand mit Disziplinen → ladvDisciplines + wishDisciplines harmonisiert + ladv_registered', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'ladv' })
     const regId = await seedRegistration({
       eventId,
@@ -127,8 +107,8 @@ describe('setLadvStand', () => {
   })
 
   it('Admin setzt Stand null → ladvDisciplines = null, wishDisciplines unverändert + ladv_canceled', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'ladv' })
     const regId = await seedRegistration({
       eventId,
@@ -154,7 +134,7 @@ describe('setLadvStand', () => {
   })
 
   it('Self → forbidden', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId })
 
@@ -166,8 +146,8 @@ describe('setLadvStand', () => {
   })
 
   it('Event-Typ competition → not_a_ladv_event', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'competition' })
     const regId = await seedRegistration({ eventId, userId: memberId })
 
@@ -179,8 +159,8 @@ describe('setLadvStand', () => {
   })
 
   it('Kein Deadline-Check: abgelaufene Deadline + Admin → erfolgreich', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({
       createdBy: adminId,
       type: 'ladv',

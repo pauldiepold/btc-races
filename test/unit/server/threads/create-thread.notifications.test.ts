@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   createThread,
   type AppDb,
-  type ThreadActor,
 } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs, type NotificationJobRow } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -19,24 +20,6 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-async function seedUser(opts: { role?: 'member' | 'admin', membershipStatus?: 'active' | 'inactive', suffix?: string } = {}): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `${opts.suffix ?? 'u'}-${Math.random()}@example.com`,
-    firstName: opts.suffix ?? 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: opts.membershipStatus ?? 'active',
-  }).returning()
-  return user!.id
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
 async function announcementJob(): Promise<NotificationJobRow | undefined> {
   const jobs = await loadNotificationJobs(testDb)
   return jobs.find(j => j.type === 'thread_announcement')
@@ -44,13 +27,13 @@ async function announcementJob(): Promise<NotificationJobRow | undefined> {
 
 describe('createThread — thread_announcement notification', () => {
   it('enqueues an announcement notification when an admin posts in Ankündigungen', async () => {
-    const adminId = await seedUser({ role: 'admin', suffix: 'admin' })
-    const memberA = await seedUser({ suffix: 'a' })
-    const memberB = await seedUser({ suffix: 'b' })
+    const adminId = await seedUser(testDb)
+    const memberA = await seedUser(testDb)
+    const memberB = await seedUser(testDb)
 
     await createThread(
       { roomSlug: 'announcements', title: 'Wichtig', body: 'Body' },
-      adminActor(adminId),
+      boardActor(adminId),
       { db },
     )
 
@@ -62,13 +45,13 @@ describe('createThread — thread_announcement notification', () => {
   })
 
   it('excludes inactive members from the announcement recipients', async () => {
-    const adminId = await seedUser({ role: 'admin' })
-    const activeMember = await seedUser({ suffix: 'active' })
-    await seedUser({ suffix: 'inactive', membershipStatus: 'inactive' })
+    const adminId = await seedUser(testDb)
+    const activeMember = await seedUser(testDb)
+    await seedUser(testDb, { membershipStatus: 'inactive' })
 
     await createThread(
       { roomSlug: 'announcements', title: 'Wichtig', body: 'Body' },
-      adminActor(adminId),
+      boardActor(adminId),
       { db },
     )
 
@@ -79,8 +62,8 @@ describe('createThread — thread_announcement notification', () => {
   })
 
   it('ignores a muted override on the announcement thread (mandatory)', async () => {
-    const adminId = await seedUser({ role: 'admin' })
-    const member = await seedUser({ suffix: 'm' })
+    const adminId = await seedUser(testDb)
+    const member = await seedUser(testDb)
 
     // Pre-create a muted override for the member on a *different* thread to verify
     // mute is global per (user, thread) — only mute on the new thread would matter
@@ -88,7 +71,7 @@ describe('createThread — thread_announcement notification', () => {
     // (the mandatory path must not consult overrides).
     const { id } = await createThread(
       { roomSlug: 'announcements', title: 'Wichtig', body: 'Body' },
-      adminActor(adminId),
+      boardActor(adminId),
       { db },
     )
 
@@ -101,8 +84,8 @@ describe('createThread — thread_announcement notification', () => {
   })
 
   it('does not enqueue a notification for non-mandatory rooms', async () => {
-    await seedUser({ suffix: 'other' })
-    const authorId = await seedUser({ suffix: 'author' })
+    await seedUser(testDb)
+    const authorId = await seedUser(testDb)
 
     await createThread(
       { roomSlug: 'training', title: 'Schuhe', body: 'Welche?' },

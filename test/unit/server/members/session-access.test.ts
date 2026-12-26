@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { currentSessionUser, isSessionUserAllowed, loadSessionUser } from '~~/server/members/session-access'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser, type UserValues } from '../../../helpers/seed-user'
 
 describe('isSessionUserAllowed', () => {
   it('lets an active member use their session', () => {
@@ -83,17 +84,15 @@ describe('loadSessionUser', () => {
     await testDb.cleanup()
   })
 
-  type NewMember = Partial<typeof testDb.schema.users.$inferInsert>
-
   /** Legt ein Mitglied an und gibt zurück, was seit dem Login in dessen Session steht. */
-  async function seedMember(email: string, member: NewMember) {
-    const [row] = await testDb.db.insert(testDb.schema.users).values({ email, ...member }).returning()
-    return { id: row!.id, email, roles: [], isSuperuser: false, sections: ['Lauf'], hasLadvStartpass: false }
+  async function seedSessionUser(email: string, member: UserValues) {
+    const id = await seedUser(testDb, { email, ...member })
+    return { id, email, roles: [], isSuperuser: false, sections: ['Lauf'], hasLadvStartpass: false }
   }
 
   it('grants a newly assigned role to a running session, with a single query', async () => {
-    await seedMember('other@example.com', { membershipStatus: 'active', rolesOverride: ['board'] })
-    const sessionUser = await seedMember('kim@example.com', {
+    await seedSessionUser('other@example.com', { membershipStatus: 'active', rolesOverride: ['board'] })
+    const sessionUser = await seedSessionUser('kim@example.com', {
       membershipStatus: 'active', sections: ['Lauf', 'Coaches'],
     })
     const queriesBefore = testDb.queries.length
@@ -104,7 +103,7 @@ describe('loadSessionUser', () => {
   })
 
   it('brings a newly issued Startpass into a running session, with a single query', async () => {
-    const sessionUser = await seedMember('kim@example.com', {
+    const sessionUser = await seedSessionUser('kim@example.com', {
       membershipStatus: 'active', sections: ['Lauf'], hasLadvStartpass: 1,
     })
     const queriesBefore = testDb.queries.length
@@ -114,7 +113,7 @@ describe('loadSessionUser', () => {
   })
 
   it('keeps the very same user while nothing has changed', async () => {
-    const sessionUser = await seedMember('kim@example.com', {
+    const sessionUser = await seedSessionUser('kim@example.com', {
       membershipStatus: 'active', sections: ['Lauf'],
     })
 
@@ -122,14 +121,14 @@ describe('loadSessionUser', () => {
   })
 
   it('has no user once the membership has ended, whatever the status of others', async () => {
-    await seedMember('other@example.com', { membershipStatus: 'active' })
-    const sessionUser = await seedMember('kim@example.com', { membershipStatus: 'inactive' })
+    await seedSessionUser('other@example.com', { membershipStatus: 'active' })
+    const sessionUser = await seedSessionUser('kim@example.com', { membershipStatus: 'inactive' })
 
     expect(await loadSessionUser(testDb.db, sessionUser)).toBeNull()
   })
 
   it('has no user when the member no longer exists', async () => {
-    const sessionUser = await seedMember('kim@example.com', { membershipStatus: 'active' })
+    const sessionUser = await seedSessionUser('kim@example.com', { membershipStatus: 'active' })
 
     expect(await loadSessionUser(testDb.db, { ...sessionUser, id: 4711 })).toBeNull()
   })

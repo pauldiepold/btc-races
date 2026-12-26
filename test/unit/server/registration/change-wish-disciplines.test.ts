@@ -2,13 +2,14 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
 import {
   changeWishDisciplines,
-  type Actor,
   type AppDb,
 } from '~~/server/registration'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -21,19 +22,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(opts: { emailSuffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
-}
 
 const berlinDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 function todayPlus(days: number): string {
@@ -86,20 +74,12 @@ async function loadReg(id: number) {
   })
 }
 
-function selfActor(userId: number): Actor {
-  return { kind: 'self', userId, hasLadvStartpass: false }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
-}
-
 const D100: RegistrationDisciplinePair = { discipline: '100', ageClass: 'M30' }
 const D200: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M30' }
 
 describe('changeWishDisciplines', () => {
   it('Self ändert Wunsch ohne LADV-Stand: persistiert, ladvDisciplines unverändert, keine Decision', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId, wishDisciplines: [D100] })
 
@@ -116,7 +96,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Self ändert Wunsch + ladvDisciplines weicht ab → athlete_changed_after_ladv', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({
       eventId,
@@ -137,7 +117,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Self ändert Wunsch identisch zum LADV-Stand → keine Decision', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({
       eventId,
@@ -156,8 +136,8 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Admin → forbidden', async () => {
-    const adminId = await seedUser({ emailSuffix: 'admin' })
-    const memberId = await seedUser({ emailSuffix: 'member' })
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId: memberId })
 
@@ -169,8 +149,8 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Self auf fremde Reg → forbidden', async () => {
-    const ownerId = await seedUser({ emailSuffix: 'owner' })
-    const otherId = await seedUser({ emailSuffix: 'other' })
+    const ownerId = await seedUser(testDb)
+    const otherId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId: ownerId })
 
@@ -182,7 +162,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Event-Typ competition → not_a_ladv_event', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'competition' })
     const regId = await seedRegistration({ eventId, userId })
 
@@ -194,7 +174,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Abgelaufene Deadline → deadline_expired', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({
       createdBy: userId,
       type: 'ladv',
@@ -210,7 +190,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Leere Disziplinen-Liste → no_ladv_disciplines', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({ eventId, userId })
 

@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { deleteComment, listComments, pinComment, unpinComment, type AppDb, type ThreadActor } from '~~/server/threads'
+import { deleteComment, listComments, pinComment, unpinComment, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -14,15 +16,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user!.id
-}
 
 const PAST_ACTIVITY = new Date('2026-01-01')
 
@@ -56,14 +49,6 @@ async function seedComment(opts: {
   return row!.id
 }
 
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
 async function loadComment(id: number) {
   return testDb.db.query.comments.findFirst({
     where: eq(testDb.schema.comments.id, id),
@@ -84,13 +69,13 @@ async function pinnedIds(threadId: number): Promise<number[]> {
 
 describe('pinComment', () => {
   it('pins a comment — sets pinnedAt to now and pinnedBy to the actor', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
     const before = Date.now()
 
-    await pinComment({ commentId }, adminActor(admin), { db })
+    await pinComment({ commentId }, boardActor(admin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.pinnedAt).toBeInstanceOf(Date)
@@ -99,8 +84,8 @@ describe('pinComment', () => {
   })
 
   it('bumps updatedAt when pinning (sync cursor) but leaves editedAt null — pinning is not an edit', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
@@ -112,7 +97,7 @@ describe('pinComment', () => {
       .set({ createdAt: past, updatedAt: past })
       .where(eq(testDb.schema.comments.id, commentId))
 
-    await pinComment({ commentId }, adminActor(admin), { db })
+    await pinComment({ commentId }, boardActor(admin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.updatedAt.getTime()).toBeGreaterThan(past.getTime())
@@ -120,8 +105,8 @@ describe('pinComment', () => {
   })
 
   it('bumps updatedAt when unpinning but leaves editedAt null', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author, pinnedAt: new Date() })
 
@@ -131,7 +116,7 @@ describe('pinComment', () => {
       .set({ createdAt: past, updatedAt: past })
       .where(eq(testDb.schema.comments.id, commentId))
 
-    await unpinComment({ commentId }, adminActor(admin), { db })
+    await unpinComment({ commentId }, boardActor(admin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.updatedAt.getTime()).toBeGreaterThan(past.getTime())
@@ -139,8 +124,8 @@ describe('pinComment', () => {
   })
 
   it('lets the thread author pin a foreign comment in their own thread', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread(author)
     const commentId = await seedComment({ threadId, userId: stranger })
 
@@ -150,8 +135,8 @@ describe('pinComment', () => {
   })
 
   it('forbids a non-author non-admin from pinning', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread(author)
     const commentId = await seedComment({ threadId, userId: author })
 
@@ -161,8 +146,8 @@ describe('pinComment', () => {
   })
 
   it('refuses to pin a soft-deleted comment', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({
       threadId,
@@ -171,18 +156,18 @@ describe('pinComment', () => {
     })
 
     await expect(
-      pinComment({ commentId }, adminActor(admin), { db }),
+      pinComment({ commentId }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('replaces the previously pinned comment of the thread', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const first = await seedComment({ threadId, userId: admin })
     const second = await seedComment({ threadId, userId: admin })
 
-    await pinComment({ commentId: first }, adminActor(admin), { db })
-    await pinComment({ commentId: second }, adminActor(admin), { db })
+    await pinComment({ commentId: first }, boardActor(admin), { db })
+    await pinComment({ commentId: second }, boardActor(admin), { db })
 
     expect(await pinnedIds(threadId)).toEqual([second])
     expect((await loadComment(first))!.pinnedAt).toBeNull()
@@ -190,20 +175,20 @@ describe('pinComment', () => {
   })
 
   it('leaves the pinned comment of another thread alone', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const otherThread = await seedThread()
     const other = await seedComment({ threadId: otherThread, userId: admin, pinnedAt: new Date() })
     const threadId = await seedThread()
     const candidate = await seedComment({ threadId, userId: admin })
 
-    await pinComment({ commentId: candidate }, adminActor(admin), { db })
+    await pinComment({ commentId: candidate }, boardActor(admin), { db })
 
     expect(await pinnedIds(otherThread)).toEqual([other])
     expect(await pinnedIds(threadId)).toEqual([candidate])
   })
 
   it('delivers both affected comments in the polling delta', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const first = await seedComment({ threadId, userId: admin, pinnedAt: PAST_ACTIVITY })
     const second = await seedComment({ threadId, userId: admin })
@@ -212,16 +197,16 @@ describe('pinComment', () => {
       .set({ createdAt: PAST_ACTIVITY, updatedAt: PAST_ACTIVITY })
     const since = new Date('2026-01-02')
 
-    await pinComment({ commentId: second }, adminActor(admin), { db })
+    await pinComment({ commentId: second }, boardActor(admin), { db })
 
     const delta = await listComments({ threadId, since }, { db })
     expect(delta.map(c => [c.id, c.pinnedAt !== null])).toEqual([[first, false], [second, true]])
   })
 
   it('is a no-op when the comment is already pinned (does not overwrite pinnedAt/pinnedBy)', async () => {
-    const admin = await seedUser('admin')
-    const otherAdmin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const otherAdmin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const originalAt = new Date('2026-02-01T12:00:00Z')
     const commentId = await seedComment({
@@ -231,7 +216,7 @@ describe('pinComment', () => {
       pinnedBy: admin,
     })
 
-    await pinComment({ commentId }, adminActor(otherAdmin), { db })
+    await pinComment({ commentId }, boardActor(otherAdmin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.pinnedAt!.getTime()).toBe(originalAt.getTime())
@@ -239,29 +224,29 @@ describe('pinComment', () => {
   })
 
   it('does not touch the threads lastActivityAt', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
-    await pinComment({ commentId }, adminActor(admin), { db })
+    await pinComment({ commentId }, boardActor(admin), { db })
 
     expect((await loadThread(threadId))!.lastActivityAt.getTime()).toBe(PAST_ACTIVITY.getTime())
   })
 
   it('throws comment_not_found for an unknown id', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
 
     await expect(
-      pinComment({ commentId: 9999 }, adminActor(admin), { db }),
+      pinComment({ commentId: 9999 }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'comment_not_found' })
   })
 })
 
 describe('unpinComment', () => {
   it('clears pinnedAt and pinnedBy', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({
       threadId,
@@ -270,7 +255,7 @@ describe('unpinComment', () => {
       pinnedBy: admin,
     })
 
-    await unpinComment({ commentId }, adminActor(admin), { db })
+    await unpinComment({ commentId }, boardActor(admin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.pinnedAt).toBeNull()
@@ -278,8 +263,8 @@ describe('unpinComment', () => {
   })
 
   it('lets the thread author unpin', async () => {
-    const author = await seedUser()
-    const otherAdmin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const otherAdmin = await seedUser(testDb)
     const threadId = await seedThread(author)
     const commentId = await seedComment({
       threadId,
@@ -294,9 +279,9 @@ describe('unpinComment', () => {
   })
 
   it('forbids a non-author non-admin from unpinning', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread(author)
     const commentId = await seedComment({
       threadId,
@@ -311,22 +296,22 @@ describe('unpinComment', () => {
   })
 
   it('is a no-op when the comment is not pinned', async () => {
-    const admin = await seedUser('admin')
-    const author = await seedUser()
+    const admin = await seedUser(testDb)
+    const author = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: author })
 
-    await unpinComment({ commentId }, adminActor(admin), { db })
+    await unpinComment({ commentId }, boardActor(admin), { db })
 
     const comment = await loadComment(commentId)
     expect(comment!.pinnedAt).toBeNull()
   })
 
   it('throws comment_not_found for an unknown id', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
 
     await expect(
-      unpinComment({ commentId: 9999 }, adminActor(admin), { db }),
+      unpinComment({ commentId: 9999 }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'comment_not_found' })
   })
 })
@@ -339,25 +324,25 @@ describe('pinning in a soft-deleted thread', () => {
   }
 
   it('refuses to pin a comment once its thread is deleted', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: admin })
     await softDeleteThread(threadId)
 
     await expect(
-      pinComment({ commentId }, adminActor(admin), { db }),
+      pinComment({ commentId }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'thread_deleted' })
     expect((await loadComment(commentId))?.pinnedAt).toBeNull()
   })
 
   it('refuses to unpin a comment once its thread is deleted', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const commentId = await seedComment({ threadId, userId: admin, pinnedAt: new Date(), pinnedBy: admin })
     await softDeleteThread(threadId)
 
     await expect(
-      unpinComment({ commentId }, adminActor(admin), { db }),
+      unpinComment({ commentId }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'thread_deleted' })
     expect((await loadComment(commentId))?.pinnedAt).not.toBeNull()
   })
@@ -365,7 +350,7 @@ describe('pinning in a soft-deleted thread', () => {
 
 describe('legacy threads with several pinned comments', () => {
   async function seedLegacy() {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const older = await seedComment({ threadId, userId: admin, pinnedAt: new Date('2026-02-01'), pinnedBy: admin })
     const newer = await seedComment({ threadId, userId: admin, pinnedAt: new Date('2026-03-01'), pinnedBy: admin })
@@ -385,7 +370,7 @@ describe('legacy threads with several pinned comments', () => {
   })
 
   it('the newer comment wins when both were pinned at the same time', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const threadId = await seedThread()
     const at = new Date('2026-02-01')
     await seedComment({ threadId, userId: admin, pinnedAt: at })
@@ -409,7 +394,7 @@ describe('legacy threads with several pinned comments', () => {
   it('deleting the pinned comment does not bring back an older one', async () => {
     const { admin, threadId, newer } = await seedLegacy()
 
-    await deleteComment({ commentId: newer }, adminActor(admin), { db })
+    await deleteComment({ commentId: newer }, boardActor(admin), { db })
 
     const comments = await listComments({ threadId }, { db })
     expect(comments.filter(c => c.pinnedAt !== null && c.deletedAt === null)).toEqual([])
@@ -425,7 +410,7 @@ describe('legacy threads with several pinned comments', () => {
   it('pinning a comment that no longer counts clears all others', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
-    await pinComment({ commentId: older }, adminActor(admin), { db })
+    await pinComment({ commentId: older }, boardActor(admin), { db })
 
     expect(await pinnedIds(threadId)).toEqual([older])
     expect(await storedPins([older, newer])).toEqual([older])
@@ -434,7 +419,7 @@ describe('legacy threads with several pinned comments', () => {
   it('pinning the current one again clears the others', async () => {
     const { admin, older, newer } = await seedLegacy()
 
-    await pinComment({ commentId: newer }, adminActor(admin), { db })
+    await pinComment({ commentId: newer }, boardActor(admin), { db })
 
     expect(await storedPins([older, newer])).toEqual([newer])
     expect((await loadComment(newer))!.pinnedAt).toEqual(new Date('2026-03-01'))
@@ -443,7 +428,7 @@ describe('legacy threads with several pinned comments', () => {
   it('unpinning clears all, so no older one comes back', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
-    await unpinComment({ commentId: newer }, adminActor(admin), { db })
+    await unpinComment({ commentId: newer }, boardActor(admin), { db })
 
     expect(await pinnedIds(threadId)).toEqual([])
     expect(await storedPins([older, newer])).toEqual([])
@@ -452,7 +437,7 @@ describe('legacy threads with several pinned comments', () => {
   it('unpinning a comment that no longer counts keeps the current one', async () => {
     const { admin, threadId, older, newer } = await seedLegacy()
 
-    await unpinComment({ commentId: older }, adminActor(admin), { db })
+    await unpinComment({ commentId: older }, boardActor(admin), { db })
 
     expect(await pinnedIds(threadId)).toEqual([newer])
     expect(await storedPins([older, newer])).toEqual([newer])
@@ -460,7 +445,7 @@ describe('legacy threads with several pinned comments', () => {
 
   it('clears nothing when the actor lacks permission', async () => {
     const { older, newer } = await seedLegacy()
-    const stranger = await seedUser()
+    const stranger = await seedUser(testDb)
 
     await expect(pinComment({ commentId: newer }, selfActor(stranger), { db }))
       .rejects.toMatchObject({ code: 'forbidden' })

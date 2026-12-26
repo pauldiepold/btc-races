@@ -3,13 +3,14 @@ import { eq } from 'drizzle-orm'
 import {
   applyEventPatch,
   type AppDb,
-  type EventActor,
   type EventPatch,
 } from '~~/server/events'
 import { createFixedLocation } from '~~/server/locations'
 import type { EventType } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -24,19 +25,6 @@ afterEach(async () => {
 })
 
 const FUTURE_DATE = '2099-06-01'
-
-async function seedUser(opts: { role?: 'member' | 'admin' | 'superuser', suffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.suffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: opts.role ?? 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
-}
 
 type SeedEventOpts = {
   type?: EventType
@@ -69,7 +57,7 @@ async function seedEvent(opts: SeedEventOpts): Promise<number> {
 
 async function seedRegisteredAttendee(eventId: number): Promise<number> {
   const { schema } = testDb
-  const userId = await seedUser({ suffix: `attendee-${Math.random()}` })
+  const userId = await seedUser(testDb)
   await testDb.db.insert(schema.registrations).values({
     eventId,
     userId,
@@ -86,17 +74,9 @@ async function loadEvent(id: number) {
   return testDb.db.query.events.findFirst({ where: eq(schema.events.id, id) })
 }
 
-function selfActor(userId: number): EventActor {
-  return { kind: 'self', userId }
-}
-
-function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId, canSetPriority: true }
-}
-
 describe('applyEventPatch — Core-Field-Notifications', () => {
   it('Core-Field-Change (date) → event_changed-Notification an Angemeldete', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, date: FUTURE_DATE, location: 'Berlin' })
     await seedRegisteredAttendee(eventId)
 
@@ -110,7 +90,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
 
   it('event_changed names the address of the new fixed location', async () => {
     await createFixedLocation(db, { name: 'Potsdam', address: 'Weg 1', mapsUrl: null })
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin' })
     await seedRegisteredAttendee(eventId)
 
@@ -121,7 +101,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
   })
 
   it('Core-Field-Change (location) → event_changed', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin' })
     await seedRegisteredAttendee(eventId)
 
@@ -133,7 +113,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
   })
 
   it('Nicht-Core-Change (description) → keine Notification', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, description: 'alt' })
     await seedRegisteredAttendee(eventId)
 
@@ -144,8 +124,8 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
   })
 
   it('opts.silent = true unterdrückt auch bei Core-Field-Change', async () => {
-    const ownerId = await seedUser()
-    const adminId = await seedUser({ role: 'superuser', suffix: 'admin' })
+    const ownerId = await seedUser(testDb)
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, date: FUTURE_DATE })
     await seedRegisteredAttendee(eventId)
 
@@ -162,7 +142,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
   })
 
   it('Keine Angemeldeten → keine Notification, Update läuft trotzdem', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, date: FUTURE_DATE })
 
     await applyEventPatch(eventId, { date: '2099-07-01' }, selfActor(ownerId), { db })
@@ -174,7 +154,7 @@ describe('applyEventPatch — Core-Field-Notifications', () => {
 
 describe('applyEventPatch — Priority-Gating', () => {
   it('Admin + Competition (hasCompetitionMetadata) darf priority setzen', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'competition' })
 
     await applyEventPatch(eventId, { priority: 'A' }, adminActor(adminId), { db })
@@ -183,7 +163,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('Superuser + Competition darf priority setzen', async () => {
-    const suId = await seedUser({ role: 'superuser' })
+    const suId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: suId, type: 'competition' })
 
     await applyEventPatch(eventId, { priority: 'B' }, adminActor(suId), { db })
@@ -192,7 +172,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('Owner (kein Admin) darf priority NICHT setzen → priority_not_allowed', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, type: 'competition' })
 
     await expect(
@@ -203,7 +183,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('Admin + Training (kein hasCompetitionMetadata) → priority_not_allowed', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'training' })
 
     await expect(
@@ -212,7 +192,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('Owner (kein Admin) speichert mit unveränderter priority', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, type: 'competition', priority: 'A' })
 
     await applyEventPatch(eventId, { name: 'Neuer Name', priority: 'A' }, selfActor(ownerId), { db })
@@ -221,7 +201,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('Training (kein hasCompetitionMetadata) lässt sich mit priority: null speichern', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'training' })
 
     await applyEventPatch(eventId, { name: 'Neuer Name', priority: null }, adminActor(adminId), { db })
@@ -230,7 +210,7 @@ describe('applyEventPatch — Priority-Gating', () => {
   })
 
   it('priority: null explizit setzen funktioniert bei Admin + Competition', async () => {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, type: 'competition', priority: 'A' })
 
     await applyEventPatch(eventId, { priority: null }, adminActor(adminId), { db })
@@ -244,7 +224,7 @@ describe('applyEventPatch — date', () => {
   const now = new Date('2026-05-10T22:30:00Z')
 
   async function patchDate(saved: string | null, patch: EventPatch) {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, date: saved })
     await applyEventPatch(eventId, patch, adminActor(adminId), { db, now })
     return loadEvent(eventId)
@@ -273,7 +253,7 @@ describe('applyEventPatch — date', () => {
 
 describe('applyEventPatch — times', () => {
   async function patchTimes(saved: { startTime?: string | null, duration?: number | null }, patch: EventPatch) {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, ...saved })
     await applyEventPatch(eventId, patch, selfActor(ownerId), { db })
     return loadEvent(eventId)
@@ -319,7 +299,7 @@ describe('applyEventPatch — several days', () => {
   const past = { date: '2026-04-01', endDate: '2026-04-05' }
 
   async function patchDays(saved: Omit<SeedEventOpts, 'createdBy'>, patch: EventPatch) {
-    const adminId = await seedUser({ role: 'admin' })
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: adminId, ...saved })
     await applyEventPatch(eventId, patch, adminActor(adminId), { db, now })
     return loadEvent(eventId)
@@ -379,7 +359,7 @@ describe('applyEventPatch — notifications for several days', () => {
   const running = { date: '2026-05-01', endDate: '2026-05-05' }
 
   async function notified(saved: Omit<SeedEventOpts, 'createdBy'>, patch: EventPatch) {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, ...saved })
     await seedRegisteredAttendee(eventId)
     await applyEventPatch(eventId, patch, selfActor(ownerId), { db, now })
@@ -421,8 +401,8 @@ describe('applyEventPatch — notifications for several days', () => {
 
 describe('applyEventPatch — two people at once', () => {
   it('keeps both changes when they touch different fields', async () => {
-    const ownerId = await seedUser()
-    const adminId = await seedUser({ role: 'admin' })
+    const ownerId = await seedUser(testDb)
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId, location: 'Berlin', description: 'alt' })
 
     await applyEventPatch(eventId, { location: 'Potsdam' }, selfActor(ownerId), { db })
@@ -436,7 +416,7 @@ describe('applyEventPatch — two people at once', () => {
 
     /** Beide lesen das Event, bevor einer schreibt. Gespeichert wird in der Reihenfolge der Änderungen. */
     async function patchAtOnce(saved: Omit<SeedEventOpts, 'createdBy'>, ...patches: EventPatch[]) {
-      const ownerId = await seedUser()
+      const ownerId = await seedUser(testDb)
       const eventId = await seedEvent({ createdBy: ownerId, ...saved })
       await Promise.all(patches.map(patch => applyEventPatch(eventId, patch, selfActor(ownerId), { db })))
       return loadEvent(eventId)
@@ -457,8 +437,8 @@ describe('applyEventPatch — two people at once', () => {
 
 describe('applyEventPatch — Authorization', () => {
   it('Fremder Owner ohne Admin-Rolle → forbidden', async () => {
-    const ownerId = await seedUser({ suffix: 'owner' })
-    const strangerId = await seedUser({ suffix: 'stranger' })
+    const ownerId = await seedUser(testDb)
+    const strangerId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId })
 
     await expect(
@@ -469,8 +449,8 @@ describe('applyEventPatch — Authorization', () => {
   })
 
   it('Admin darf fremdes Event patchen', async () => {
-    const ownerId = await seedUser({ suffix: 'owner' })
-    const adminId = await seedUser({ role: 'admin', suffix: 'admin' })
+    const ownerId = await seedUser(testDb)
+    const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: ownerId })
 
     await applyEventPatch(eventId, { name: 'Neuer Name' }, adminActor(adminId), { db })
@@ -479,7 +459,7 @@ describe('applyEventPatch — Authorization', () => {
   })
 
   it('Unbekannte Event-ID → event_not_found', async () => {
-    const ownerId = await seedUser()
+    const ownerId = await seedUser(testDb)
 
     await expect(
       applyEventPatch(99999, { name: 'foo' }, selfActor(ownerId), { db }),

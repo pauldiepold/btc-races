@@ -11,6 +11,8 @@ import {
 } from '~~/server/registration'
 import type { RegistrationStatus } from '~~/shared/utils/registration'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -20,26 +22,13 @@ let adminId: number
 beforeEach(async () => {
   testDb = await createTestDb()
   db = testDb.db
-  athleteId = await seedUser('athlete')
-  adminId = await seedUser('admin')
+  athleteId = await seedUser(testDb, { hasLadvStartpass: 1 })
+  adminId = await seedUser(testDb, { hasLadvStartpass: 1 })
 })
 
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(suffix: string): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `${suffix}@example.com`,
-    firstName: 'Test',
-    lastName: 'User',
-    role: 'member',
-    membershipStatus: 'active',
-    hasLadvStartpass: 1,
-  }).returning()
-  return user!.id
-}
 
 const berlinDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' })
 function todayPlus(days: number): string {
@@ -92,9 +81,6 @@ function loadRegistration(id: number) {
   })
 }
 
-const self = (): Actor => ({ kind: 'self', userId: athleteId, hasLadvStartpass: true })
-const admin = (): Actor => ({ kind: 'admin', userId: adminId })
-
 const DISCIPLINES = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('registration lock — registerMember', () => {
@@ -104,30 +90,30 @@ describe('registration lock — registerMember', () => {
   it('rejects a member on a past event with event_past', async () => {
     const eventId = await seedEvent(PAST)
 
-    await expect(register(eventId, self())).rejects.toMatchObject({ code: 'event_past' })
+    await expect(register(eventId, selfActor(athleteId, true))).rejects.toMatchObject({ code: 'event_past' })
   })
 
   it('rejects a member once the last day is over', async () => {
-    await expect(register(await seedEvent(PAST_CAMP), self())).rejects.toMatchObject({ code: 'event_past' })
+    await expect(register(await seedEvent(PAST_CAMP), selfActor(athleteId, true))).rejects.toMatchObject({ code: 'event_past' })
   })
 
   it('rejects a member who reactivates on a past event', async () => {
     const eventId = await seedEvent(PAST)
     await seedRegistration(eventId, 'canceled')
 
-    await expect(register(eventId, self())).rejects.toMatchObject({ code: 'event_past' })
+    await expect(register(eventId, selfActor(athleteId, true))).rejects.toMatchObject({ code: 'event_past' })
   })
 
   it('rejects a member on a canceled event with event_canceled', async () => {
     const eventId = await seedEvent(CANCELED)
 
-    await expect(register(eventId, self())).rejects.toMatchObject({ code: 'event_canceled' })
+    await expect(register(eventId, selfActor(athleteId, true))).rejects.toMatchObject({ code: 'event_canceled' })
   })
 
   it('lets an admin register someone for a past event', async () => {
     const eventId = await seedEvent(PAST)
 
-    const { id } = await register(eventId, admin())
+    const { id } = await register(eventId, adminActor(adminId))
 
     expect((await loadRegistration(id))?.status).toBe('registered')
   })
@@ -135,13 +121,13 @@ describe('registration lock — registerMember', () => {
   it('does not let an admin register anyone for a canceled event', async () => {
     const eventId = await seedEvent(CANCELED)
 
-    await expect(register(eventId, admin())).rejects.toMatchObject({ code: 'event_canceled' })
+    await expect(register(eventId, adminActor(adminId))).rejects.toMatchObject({ code: 'event_canceled' })
   })
 
   it.each(UNLOCKED)('lets a member register for an event %s', async (_label, state) => {
     const eventId = await seedEvent(state)
 
-    const { id } = await register(eventId, self())
+    const { id } = await register(eventId, selfActor(athleteId, true))
 
     expect((await loadRegistration(id))?.status).toBe('registered')
   })
@@ -163,7 +149,7 @@ describe('registration lock — changeRegistrationStatus', () => {
     ])('rejects a member on a %s event', async (_state, state, code) => {
       const id = await seedRegistration(await seedEvent(state), from)
 
-      await expect(change(id, to, self())).rejects.toMatchObject({ code })
+      await expect(change(id, to, selfActor(athleteId, true))).rejects.toMatchObject({ code })
       expect((await loadRegistration(id))?.status).toBe(from)
     })
 
@@ -173,7 +159,7 @@ describe('registration lock — changeRegistrationStatus', () => {
     ])('lets an admin correct the status on a %s event', async (_state, state) => {
       const id = await seedRegistration(await seedEvent(state), from)
 
-      await change(id, to, admin())
+      await change(id, to, adminActor(adminId))
 
       expect((await loadRegistration(id))?.status).toBe(to)
     })
@@ -182,7 +168,7 @@ describe('registration lock — changeRegistrationStatus', () => {
   it.each(UNLOCKED)('lets a member cancel on an event %s', async (_label, state) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await change(id, 'canceled', self())
+    await change(id, 'canceled', selfActor(athleteId, true))
 
     expect((await loadRegistration(id))?.status).toBe('canceled')
   })
@@ -198,7 +184,7 @@ describe('registration lock — updateRegistrationNotes', () => {
   ])('rejects a member on a %s event', async (_state, state, code) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await expect(update(id, self())).rejects.toMatchObject({ code })
+    await expect(update(id, selfActor(athleteId, true))).rejects.toMatchObject({ code })
     expect((await loadRegistration(id))?.notes).toBeNull()
   })
 
@@ -208,7 +194,7 @@ describe('registration lock — updateRegistrationNotes', () => {
   ])('lets an admin edit the note on a %s event', async (_state, state) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await update(id, admin())
+    await update(id, adminActor(adminId))
 
     expect((await loadRegistration(id))?.notes).toBe('Komme später')
   })
@@ -216,7 +202,7 @@ describe('registration lock — updateRegistrationNotes', () => {
   it.each(UNLOCKED)('lets a member edit the note on an event %s', async (_label, state) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await update(id, self())
+    await update(id, selfActor(athleteId, true))
 
     expect((await loadRegistration(id))?.notes).toBe('Komme später')
   })
@@ -233,7 +219,7 @@ describe('registration lock — changeWishDisciplines', () => {
   ])('rejects a member on a %s event', async (_state, state, code) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await expect(change(id, self())).rejects.toMatchObject({ code })
+    await expect(change(id, selfActor(athleteId, true))).rejects.toMatchObject({ code })
     expect((await loadRegistration(id))?.wishDisciplines).toEqual(DISCIPLINES)
   })
 
@@ -241,13 +227,13 @@ describe('registration lock — changeWishDisciplines', () => {
   it('still forbids an admin on a past event', async () => {
     const id = await seedRegistration(await seedEvent(PAST))
 
-    await expect(change(id, admin())).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(change(id, adminActor(adminId))).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it.each(UNLOCKED)('lets a member change disciplines on an event %s', async (_label, state) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await change(id, self())
+    await change(id, selfActor(athleteId, true))
 
     expect((await loadRegistration(id))?.wishDisciplines).toEqual(NEW_DISCIPLINES)
   })
@@ -264,7 +250,7 @@ describe('registration lock — setLadvStand', () => {
   ])('lets an admin maintain the LADV stand (%s)', async (_label, state) => {
     const id = await seedRegistration(await seedEvent(state))
 
-    await set(id, admin())
+    await set(id, adminActor(adminId))
 
     expect((await loadRegistration(id))?.ladvDisciplines).toEqual(DISCIPLINES)
   })
@@ -272,6 +258,6 @@ describe('registration lock — setLadvStand', () => {
   it('forbids a member on a past event', async () => {
     const id = await seedRegistration(await seedEvent(PAST))
 
-    await expect(set(id, self())).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(set(id, selfActor(athleteId, true))).rejects.toMatchObject({ code: 'forbidden' })
   })
 })

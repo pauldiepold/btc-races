@@ -5,6 +5,7 @@ import { createFixedLocation } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import type { EventListTimeRange } from '~~/shared/types/events'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 let testDb: TestDb
 let db: AppDb
@@ -21,16 +22,6 @@ afterEach(async () => {
 /** 2026-06-10 in Berlin (UTC noch der 9.). */
 const NOW = new Date('2026-06-09T22:30:00Z')
 
-let userCounter = 0
-
-async function seedUser(): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user${++userCounter}@example.com`,
-    membershipStatus: 'active',
-  }).returning()
-  return user!.id
-}
-
 async function seedEvent(values: Partial<EventInsert> = {}): Promise<number> {
   const [event] = await testDb.db.insert(testDb.schema.events).values({
     type: 'competition',
@@ -44,7 +35,7 @@ async function seedEvent(values: Partial<EventInsert> = {}): Promise<number> {
 type SeedRegistration = Partial<typeof import('~~/server/db/schema').registrations.$inferInsert>
 
 async function seedRegistration(eventId: number, values: SeedRegistration = {}): Promise<number> {
-  const userId = values.userId ?? await seedUser()
+  const userId = values.userId ?? await seedUser(testDb)
   const [registration] = await testDb.db.insert(testDb.schema.registrations).values({
     eventId,
     userId,
@@ -145,7 +136,7 @@ describe('listEvents — order within a day', () => {
 
 describe('listEvents — own registration', () => {
   it('returns status and id of the viewer, not of others', async () => {
-    const viewerId = await seedUser()
+    const viewerId = await seedUser(testDb)
     const eventId = await seedEvent()
     await seedRegistration(eventId, { status: 'registered' })
     const registrationId = await seedRegistration(eventId, { userId: viewerId, status: 'maybe' })
@@ -228,7 +219,7 @@ describe('listEvents — LADV todos', () => {
   })
 
   it('counts todos within the D1 parameter limit for more than 100 LADV events', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const events = await testDb.db.insert(testDb.schema.events).values(
       Array.from({ length: 205 }, (_, i) => ({ type: 'ladv' as const, name: `LADV ${i}`, date: '2026-07-01' })),
     ).returning({ id: testDb.schema.events.id })

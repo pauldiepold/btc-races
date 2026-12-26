@@ -10,6 +10,7 @@ import {
   updateFixedLocation,
 } from '~~/server/locations'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
 
 /** 2026-06-10 in Berlin (UTC noch der 9.). */
 const NOW = new Date('2026-06-09T22:30:00Z')
@@ -172,8 +173,8 @@ describe('changing', () => {
   it('notifies nobody', async () => {
     const { id } = await add('Stadion')
     const eventId = await seedEvent('Stadion')
-    const [user] = await db.insert(testDb.schema.users).values({ email: 'a@example.com', membershipStatus: 'active' }).returning()
-    await db.insert(testDb.schema.registrations).values({ eventId, userId: user!.id, status: 'yes' })
+    const userId = await seedUser(testDb, { email: 'a@example.com' })
+    await db.insert(testDb.schema.registrations).values({ eventId, userId, status: 'yes' })
 
     await updateFixedLocation(db, id, { name: 'Arena', address: null, mapsUrl: null })
 

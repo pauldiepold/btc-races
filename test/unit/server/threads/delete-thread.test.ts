@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { deleteThread, listThreads, type AppDb, type ThreadActor } from '~~/server/threads'
+import { deleteThread, listThreads, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
+import { seedUser } from '../../../helpers/seed-user'
+import { boardActor, selfActor } from '../../../helpers/thread-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -14,15 +16,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await testDb.cleanup()
 })
-
-async function seedUser(role: 'member' | 'admin' = 'member'): Promise<number> {
-  const [user] = await testDb.db.insert(testDb.schema.users).values({
-    email: `user-${Math.random()}@example.com`,
-    membershipStatus: 'active',
-    role,
-  }).returning()
-  return user!.id
-}
 
 const PAST_ACTIVITY = new Date('2026-01-01')
 
@@ -51,14 +44,6 @@ async function seedEvent(): Promise<number> {
   return row!.id
 }
 
-function selfActor(userId: number): ThreadActor {
-  return { roles: [], isSuperuser: false, userId }
-}
-
-function adminActor(userId: number): ThreadActor {
-  return { roles: ['board'], isSuperuser: false, userId }
-}
-
 async function loadThread(id: number) {
   return testDb.db.query.threads.findFirst({
     where: eq(testDb.schema.threads.id, id),
@@ -67,7 +52,7 @@ async function loadThread(id: number) {
 
 describe('deleteThread', () => {
   it('soft-deletes the authors own Beitrag (deletedAt set, body remains)', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
     const before = Date.now()
 
@@ -81,7 +66,7 @@ describe('deleteThread', () => {
   })
 
   it('does not touch lastActivityAt', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
 
     await deleteThread({ threadId }, selfActor(userId), { db })
@@ -90,7 +75,7 @@ describe('deleteThread', () => {
   })
 
   it('removes the Beitrag from listThreads after deletion', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const visibleId = await seedThread({ createdBy: userId, title: 'sichtbar' })
     const doomedId = await seedThread({ createdBy: userId, title: 'gelöscht' })
 
@@ -106,18 +91,18 @@ describe('deleteThread', () => {
   })
 
   it('lets an admin delete a foreign Beitrag', async () => {
-    const author = await seedUser()
-    const admin = await seedUser('admin')
+    const author = await seedUser(testDb)
+    const admin = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: author })
 
-    await deleteThread({ threadId }, adminActor(admin), { db })
+    await deleteThread({ threadId }, boardActor(admin), { db })
 
     expect((await loadThread(threadId))!.deletedAt).toBeInstanceOf(Date)
   })
 
   it('forbids a non-author non-admin from deleting', async () => {
-    const author = await seedUser()
-    const stranger = await seedUser()
+    const author = await seedUser(testDb)
+    const stranger = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: author })
 
     await expect(
@@ -126,17 +111,17 @@ describe('deleteThread', () => {
   })
 
   it('forbids deleting an Event-Thread', async () => {
-    const admin = await seedUser('admin')
+    const admin = await seedUser(testDb)
     const eventId = await seedEvent()
     const threadId = await seedThread({ createdBy: admin, eventId })
 
     await expect(
-      deleteThread({ threadId }, adminActor(admin), { db }),
+      deleteThread({ threadId }, boardActor(admin), { db }),
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('forbids deleting an already-deleted Beitrag', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
     const threadId = await seedThread({ createdBy: userId })
     await deleteThread({ threadId }, selfActor(userId), { db })
 
@@ -146,7 +131,7 @@ describe('deleteThread', () => {
   })
 
   it('throws thread_not_found for an unknown id', async () => {
-    const userId = await seedUser()
+    const userId = await seedUser(testDb)
 
     await expect(
       deleteThread({ threadId: 9999 }, selfActor(userId), { db }),

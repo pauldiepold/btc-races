@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   changeRegistrationStatus,
-  type Actor,
   type AppDb,
 } from '~~/server/registration'
 import type { EventType } from '~~/shared/utils/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
+import { seedUser } from '../../../helpers/seed-user'
+import { adminActor, selfActor } from '../../../helpers/registration-actors'
 
 let testDb: TestDb
 let db: AppDb
@@ -26,19 +27,6 @@ const berlinDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' 
 function todayPlus(days: number): string {
   const d = new Date(Date.now() + days * 86_400_000)
   return berlinDate.format(d)
-}
-
-async function seedUser(opts: { role?: 'member' | 'admin', emailSuffix?: string } = {}): Promise<number> {
-  const { schema } = testDb
-  const [user] = await testDb.db.insert(schema.users).values({
-    email: `user${opts.emailSuffix ?? Date.now()}-${Math.random()}@example.com`,
-    firstName: 'Max',
-    lastName: 'Mustermann',
-    rolesOverride: opts.role === 'admin' ? ['coach'] : null,
-    membershipStatus: 'active',
-    hasLadvStartpass: 0,
-  }).returning()
-  return user!.id
 }
 
 async function seedEvent(opts: { type: EventType, deadline: string, createdBy: number }): Promise<number> {
@@ -69,20 +57,12 @@ async function seedRegistration(opts: {
   return reg!.id
 }
 
-function selfActor(userId: number): Actor {
-  return { kind: 'self', userId, hasLadvStartpass: false }
-}
-
-function adminActor(userId: number): Actor {
-  return { kind: 'admin', userId }
-}
-
 const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
   it('Self canceled→registered bei LADV innerhalb 3 Tage → admin_late_registration', async () => {
-    const adminId = await seedUser({ role: 'admin', emailSuffix: 'admin' })
-    const userId = await seedUser({ emailSuffix: 'athlete' })
+    const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
+    const userId = await seedUser(testDb, { firstName: 'Max', lastName: 'Mustermann' })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
 
@@ -102,8 +82,8 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
   })
 
   it('Self canceled→registered bei LADV außerhalb Schwelle → KEINE admin_late_registration', async () => {
-    const adminId = await seedUser({ role: 'admin', emailSuffix: 'admin' })
-    const userId = await seedUser({ emailSuffix: 'athlete' })
+    const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(10), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
 
@@ -118,8 +98,8 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
   })
 
   it('Self registered→canceled bei LADV innerhalb Schwelle → KEINE admin_late_registration', async () => {
-    const adminId = await seedUser({ role: 'admin', emailSuffix: 'admin' })
-    const userId = await seedUser({ emailSuffix: 'athlete' })
+    const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
+    const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId, status: 'registered', wishDisciplines: LADV })
 
@@ -134,8 +114,8 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
   })
 
   it('Admin canceled→registered bei LADV innerhalb Schwelle → KEINE admin_late_registration', async () => {
-    const adminId = await seedUser({ role: 'admin', emailSuffix: 'admin' })
-    const targetId = await seedUser({ emailSuffix: 'target' })
+    const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
+    const targetId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
     const regId = await seedRegistration({ eventId, userId: targetId, status: 'canceled', wishDisciplines: LADV })
 

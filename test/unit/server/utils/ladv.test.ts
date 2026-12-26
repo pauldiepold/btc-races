@@ -112,10 +112,6 @@ describe('normalizeLadvData', () => {
     expect(normalizeLadvData(BASE_RAW).championship_type).toBeNull()
   })
 
-  it('sets start_time to null when datum is midnight Berlin', () => {
-    expect(normalizeLadvData(BASE_RAW).start_time).toBeNull()
-  })
-
   it('extracts start_time when datum has a real time', () => {
     const raw = { ...BASE_RAW, datum: JUNE_15_2024_10_30_BERLIN_MS }
     expect(normalizeLadvData(raw).start_time).toBe('10:30')

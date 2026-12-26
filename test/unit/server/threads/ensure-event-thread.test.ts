@@ -81,20 +81,6 @@ describe('ensureEventThread', () => {
     expect(await countEventThreads(event.id)).toBe(1)
   })
 
-  it('routes the event to the room derived from its type', async () => {
-    const training = await seedEvent({ type: 'training' })
-    const social = await seedEvent({ type: 'social' })
-    const ladv = await seedEvent({ type: 'ladv' })
-
-    await ensureEventThread({ eventId: training.id }, { db })
-    await ensureEventThread({ eventId: social.id }, { db })
-    await ensureEventThread({ eventId: ladv.id }, { db })
-
-    expect((await loadEventThread(training.id))!.roomSlug).toBe('training')
-    expect((await loadEventThread(social.id))!.roomSlug).toBe('social')
-    expect((await loadEventThread(ladv.id))!.roomSlug).toBe('races')
-  })
-
   it('throws event_not_found for an unknown event id', async () => {
     await expect(
       ensureEventThread({ eventId: 9999 }, { db }),

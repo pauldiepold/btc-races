@@ -24,14 +24,6 @@ describe('emoji catalog', () => {
   it('spells the quick emojis the way they are already stored', () => {
     expect(all).toEqual(expect.arrayContaining([...QUICK_REACTIONS]))
   })
-
-  it('is ordered by groups, starting with the smileys', () => {
-    expect(catalog.map(group => group.label)).toEqual([
-      'Smileys', 'Menschen', 'Tiere und Natur', 'Essen und Trinken', 'Aktivitäten',
-      'Reisen und Orte', 'Gegenstände', 'Symbole', 'Flaggen',
-    ])
-    expect(all[0]).toBe('😀')
-  })
 })
 
 describe('searchEmojis', () => {

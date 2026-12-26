@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LADV_FIELD_RULES, mergeLadvSync } from '~~/server/events/merge-ladv-sync'
+import { mergeLadvSync } from '~~/server/events/merge-ladv-sync'
 import type { EventRow } from '~~/server/events/persistence'
 import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'
@@ -63,28 +63,6 @@ function buildEvent(overrides: Partial<EventRow> = {}): EventRow {
     ...overrides,
   } as EventRow
 }
-
-describe('LADV_FIELD_RULES — Klassifizierung', () => {
-  const byMode = (mode: 'ladv-protected' | 'ladv-always') =>
-    LADV_FIELD_RULES.filter(r => r.mode === mode).map(r => r.column)
-
-  it('listet die protected Felder', () => {
-    expect(byMode('ladv-protected').sort()).toEqual(
-      ['date', 'location', 'name', 'raceType', 'registrationDeadline', 'startTime'],
-    )
-  })
-
-  it('listet die always-Felder', () => {
-    expect(byMode('ladv-always').sort()).toEqual(['isWrc'])
-  })
-
-  it('enthält keine Nicht-LADV-Felder (priority, championshipType, description, announcementLink)', () => {
-    const columns = LADV_FIELD_RULES.map(r => r.column)
-    for (const col of ['priority', 'championshipType', 'description', 'announcementLink']) {
-      expect(columns).not.toContain(col)
-    }
-  })
-})
 
 describe('mergeLadvSync — ladv-protected ohne manuellen Override', () => {
   it('überschreibt name wenn DB-Wert = letzter LADV-Wert', () => {

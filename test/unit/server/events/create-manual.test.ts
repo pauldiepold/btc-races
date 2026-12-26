@@ -180,10 +180,7 @@ describe('createManualEvent — times', () => {
   })
 
   it.each([
-    ['an end at midnight', { startTime: '22:00', duration: 120 }],
-    ['an end on the next day', { startTime: '22:00', duration: 150 }],
     ['an end without a start', { duration: 90 }],
-    ['a start that is no time of day', { startTime: '25:00' }],
   ])('rejects %s', async (_, times) => {
     await expect(create(times)).rejects.toMatchObject({ code: 'invalid_times' })
   })

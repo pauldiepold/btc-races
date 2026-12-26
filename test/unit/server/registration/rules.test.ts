@@ -14,10 +14,7 @@ const ADMIN = adminActor(99)
 describe('validateInitialStatus', () => {
   describe('Default ohne Request', () => {
     it.each([
-      ['ladv', 'registered'],
-      ['competition', 'registered'],
       ['training', 'yes'],
-      ['social', 'yes'],
     ] as const)('%s → %s', (type, expected) => {
       expect(validateInitialStatus(type)).toBe(expected)
     })

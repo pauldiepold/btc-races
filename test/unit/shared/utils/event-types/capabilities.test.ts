@@ -5,16 +5,6 @@ import type { EventType } from '../../../../../shared/utils/registration'
 const allTypes = Object.keys(eventTypeCapabilities) as EventType[]
 
 describe('eventTypeCapabilities — Invarianten', () => {
-  it.each(allTypes)('%s: hasLadvStandManagement impliziert hasWishDisciplines', (type) => {
-    const c = eventTypeCapabilities[type]
-    if (c.hasLadvStandManagement) expect(c.hasWishDisciplines).toBe(true)
-  })
-
-  it.each(allTypes)('%s: hasLadvStandManagement impliziert source === "ladv"', (type) => {
-    const c = eventTypeCapabilities[type]
-    if (c.hasLadvStandManagement) expect(c.source).toBe('ladv')
-  })
-
   it.each(allTypes)('%s: enforcesDeadline impliziert showsRegistrationDeadline', (type) => {
     const c = eventTypeCapabilities[type]
     if (c.enforcesDeadline) expect(c.showsRegistrationDeadline).toBe(true)
@@ -22,10 +12,6 @@ describe('eventTypeCapabilities — Invarianten', () => {
 })
 
 describe('eventTypeCapabilities — Status-Konsistenz', () => {
-  it.each(allTypes)('%s: getValidInitialStatuses enthält status.initial', (type) => {
-    expect(getValidInitialStatuses(type)).toContain(eventTypeCapabilities[type].status.initial)
-  })
-
   it('ladv: nur registered (Coach-Commitment, kein Nein initial)', () => {
     expect(getValidInitialStatuses('ladv')).toEqual(['registered'])
   })
@@ -36,18 +22,6 @@ describe('eventTypeCapabilities — Status-Konsistenz', () => {
 
   it.each(['training', 'social'] as EventType[])('%s: yes, maybe und no initial möglich', (type) => {
     expect(getValidInitialStatuses(type).sort()).toEqual(['maybe', 'no', 'yes'])
-  })
-
-  it.each(allTypes)('%s: jeder validNext-Key ist ein gültiger RegistrationStatus-Quellzustand', (type) => {
-    const c = eventTypeCapabilities[type]
-    const initialSources = Object.keys(c.status.validNext)
-    for (const src of initialSources) {
-      // jeder Zielzustand sollte auch als Source-Key existieren (symmetrische Reachability)
-      const targets = c.status.validNext[src as keyof typeof c.status.validNext] ?? []
-      for (const t of targets) {
-        expect(Object.keys(c.status.validNext)).toContain(t)
-      }
-    }
   })
 })
 

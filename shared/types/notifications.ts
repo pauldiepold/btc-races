@@ -1,4 +1,4 @@
-/** „Neues Event“, je Event-Art eine eigene Art: `new_${EventCategory}`. */
+/** „Neues Event“, je Event-Art eine eigene Art (`newEventTypeOf`). */
 export type NewEventNotificationType = 'new_competition' | 'new_training' | 'new_social'
 
 export type NotificationType
@@ -31,6 +31,17 @@ export type RetiredNotificationType = 'registration_confirmation' | 'new_event'
 export type StoredNotificationType = NotificationType | RetiredNotificationType
 
 export type NotificationChannel = 'email' | 'push'
+
+/** Inhalt eines Pushs, wie ihn der Server an den Service Worker schickt. */
+export interface PushNotificationPayload {
+  title: string
+  body: string
+  url?: string
+  /** Pushes mit derselben Kennung ersetzen sich auf dem Gerät. Ohne Kennung stapeln sie sich. */
+  tag?: string
+  /** Gehört zu `tag`: Die höhere Zahl ist neuer und wird von einer niedrigeren nicht verdrängt. */
+  sequence?: number
+}
 
 /** Fortschritt einer Zustellung (ein Empfänger, ein Kanal) eines Notification-Jobs. */
 export type NotificationDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped'

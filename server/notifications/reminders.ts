@@ -18,14 +18,14 @@ type EventRow = typeof schema.events.$inferSelect
 const CATCH_UP_DAYS = 1
 
 /**
- * Wann welche Erinnerung rausgeht: `days` Tage vor dem Tag in `column`, beim mehrtägigen Event vor dem ersten.
+ * Wann welche Erinnerung rausgeht: `days` Tage vor dem Tag in `field`, beim mehrtägigen Event vor dem ersten.
  * Zum Meldeschluss nur, wo Coaches in LADV melden: Nur dort zahlt der Verein das Startgeld.
  * `enqueue` meldet `false`, wenn es niemanden zu erinnern gibt.
  */
 const REMINDERS = [
-  { type: 'reminder_deadline_athlete', column: schema.events.registrationDeadline, days: 7, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: askRegistered },
-  { type: 'reminder_deadline_admin', column: schema.events.registrationDeadline, days: 3, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: remindAdmins },
-  { type: 'reminder_event', column: schema.events.date, days: 2, eventTypes: getEventTypesOf('competition'), enqueue: remindOfStart },
+  { type: 'reminder_deadline_athlete', field: 'registrationDeadline', days: 7, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: askRegistered },
+  { type: 'reminder_deadline_admin', field: 'registrationDeadline', days: 3, eventTypes: getEventTypesWith('hasLadvStandManagement'), enqueue: remindAdmins },
+  { type: 'reminder_event', field: 'date', days: 2, eventTypes: getEventTypesOf('competition'), enqueue: remindOfStart },
 ] as const
 
 type ReminderType = typeof REMINDERS[number]['type']
@@ -46,11 +46,11 @@ export async function sendDueReminders(
   const today = berlinDay(now)
   const results: ReminderResult[] = []
 
-  for (const { type, column, days, eventTypes, enqueue } of REMINDERS) {
+  for (const { type, field, days, eventTypes, enqueue } of REMINDERS) {
     const events = await db.select()
       .from(schema.events)
       .where(and(
-        between(column, addDaysToIsoDate(today, days - CATCH_UP_DAYS), addDaysToIsoDate(today, days)),
+        between(schema.events[field], addDaysToIsoDate(today, days - CATCH_UP_DAYS), addDaysToIsoDate(today, days)),
         inArray(schema.events.type, eventTypes),
         isNull(schema.events.cancelledAt),
       ))
@@ -58,7 +58,9 @@ export async function sendDueReminders(
     for (const event of events) {
       const result = { type, eventId: event.id, eventName: event.name }
       try {
-        const created = !await hasExistingJob(db, type, event.id) && await enqueue(db, event, siteUrl)
+        // Ausgewählt nach diesem Tag, also hat das Event ihn.
+        const dueDay = addDaysToIsoDate(event[field]!, -days)
+        const created = !await wasRemindedSince(db, type, event.id, dueDay) && await enqueue(db, event, siteUrl)
         results.push({ ...result, status: created ? 'created' : 'skipped' })
       }
       catch (err) {
@@ -70,19 +72,20 @@ export async function sendDueReminders(
 }
 
 /**
- * Gibt es zu diesem Event schon eine solche Erinnerung? Ein Job mit `failed` zählt nicht: Er hat
- * niemanden erreicht und startet am nächsten Tag neu, solange nachgeholt wird (`CATCH_UP_DAYS`).
+ * Gibt es zu diesem Event seit `dueDay`, dem Tag der Fälligkeit in Berlin, schon eine solche
+ * Erinnerung? Eine frühere galt einem anderen Termin: Das Event oder sein Meldeschluss wurde danach
+ * verschoben. Ein Job mit `failed` zählt nicht: Er hat niemanden erreicht und startet am nächsten Tag
+ * neu, solange nachgeholt wird (`CATCH_UP_DAYS`).
  */
-async function hasExistingJob(db: NotifyDb, type: NotificationType, eventId: number): Promise<boolean> {
-  const rows = await db.select({ id: schema.notificationJobs.id })
+async function wasRemindedSince(db: NotifyDb, type: NotificationType, eventId: number, dueDay: string): Promise<boolean> {
+  const jobs = await db.select({ createdAt: schema.notificationJobs.createdAt })
     .from(schema.notificationJobs)
     .where(and(
       eq(schema.notificationJobs.type, type),
       sql`json_extract(${schema.notificationJobs.payload}, '$.eventId') = ${eventId}`,
       inArray(schema.notificationJobs.status, ['pending', 'processing', 'done']),
     ))
-    .limit(1)
-  return rows.length > 0
+  return jobs.some(({ createdAt }) => berlinDay(createdAt) >= dueDay)
 }
 
 /** Fragt Angemeldete, ob sie wirklich starten. */

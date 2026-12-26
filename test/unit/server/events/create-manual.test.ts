@@ -29,7 +29,7 @@ async function loadEvent(id: number) {
 }
 
 describe('createManualEvent — Insert + Notification', () => {
-  it('Owner legt Event an → Insert + new_competition-Notification an alle anderen Mitglieder', async () => {
+  it('creates the event and notifies all other members with new_competition', async () => {
     const ownerId = await seedUser(testDb)
     const others = [await seedUser(testDb), await seedUser(testDb)]
 

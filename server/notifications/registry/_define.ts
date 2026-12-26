@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { NotificationLevel, NotificationType, RetiredNotificationType } from '~~/shared/types/notifications'
+import type { NotificationLevel, NotificationType, PushNotificationPayload, RetiredNotificationType } from '~~/shared/types/notifications'
 import type { NotificationRecipient } from '../recipients'
 import type { EmailTemplateName, EmailTemplateProps } from './_email-templates'
 
@@ -51,16 +51,6 @@ type MissingActorOf<A extends ActorRequirement>
 /** Namen und Erklärungen stehen bei den Themen (`shared/utils/notification/notification-topics.ts`). */
 export interface NotificationMeta {
   coachOnly: boolean
-}
-
-export interface PushNotificationPayload {
-  title: string
-  body: string
-  url?: string
-  /** Pushes mit derselben Kennung ersetzen sich auf dem Gerät. Ohne Kennung stapeln sie sich. */
-  tag?: string
-  /** Gehört zu `tag`: Die höhere Zahl ist neuer und wird von einer niedrigeren nicht verdrängt. */
-  sequence?: number
 }
 
 export interface NotificationDefinition<

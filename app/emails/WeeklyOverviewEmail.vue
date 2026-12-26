@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
-import { emailGreeting } from '~~/shared/utils/notification/email-texts'
+import { weeklyOverviewTexts } from '~~/shared/utils/notification/weekly-overview'
 
 const { firstName, events } = defineProps<{
   firstName?: string
@@ -17,14 +17,13 @@ const { firstName, events } = defineProps<{
   eventsLink: string
 }>()
 
-const single = events.length === 1
-const intro = `${emailGreeting(firstName)} ${single ? 'dieses Event ist' : 'diese Events sind'} neu dabei.`
+const { title, intro } = weeklyOverviewTexts(events.length, firstName)
 </script>
 
 <template>
   <EmailLayout
     image="neues-event"
-    :title="single ? 'Neues Event' : 'Neue Events'"
+    :title="title"
     :intro="intro"
     button-text="Alle Events ansehen"
     :button-href="eventsLink"

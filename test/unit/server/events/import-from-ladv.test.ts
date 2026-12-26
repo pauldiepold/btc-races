@@ -72,7 +72,7 @@ function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLa
 }
 
 describe('importEventFromLadv — Insert + Notification', () => {
-  it('Insert + new_competition-Notification an alle anderen Mitglieder', async () => {
+  it('creates the event and notifies all other members with new_competition', async () => {
     const adminId = await seedUser(testDb)
     const others = [await seedUser(testDb), await seedUser(testDb)]
 

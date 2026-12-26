@@ -1,13 +1,7 @@
-/** Inhalt eines Pushs, wie ihn der Server schickt (`PushNotificationPayload`). */
-export interface PushData {
-  title?: string
-  body?: string
-  url?: string
-  /** Pushes mit derselben Kennung ersetzen sich, ohne Kennung stapeln sie sich. */
-  tag?: string
-  /** Reihenfolge innerhalb der Kennung, die höhere Zahl ist neuer. */
-  sequence?: number
-}
+import type { PushNotificationPayload } from '../../shared/types/notifications'
+
+/** Was beim Gerät ankommt. Jede Angabe kann fehlen: Der Service Worker muss mit jedem Inhalt etwas anzeigen. */
+export type PushData = Partial<PushNotificationPayload>
 
 interface ShownPush {
   title: string

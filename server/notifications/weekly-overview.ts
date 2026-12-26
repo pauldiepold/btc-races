@@ -4,6 +4,7 @@ import { encodeEventId } from '~~/server/utils/sqids'
 import { berlinDay, isEventPast } from '~~/shared/utils/event/deadlines'
 import { formatEventDay } from '~~/shared/utils/event/events'
 import { weeklyEmailState } from '~~/shared/utils/notification/notification-channels'
+import { newEventTypeOf } from '~~/shared/utils/notification/new-event-type'
 import { overviewEventsFor } from '~~/shared/utils/notification/weekly-overview'
 import { EVENT_CATEGORIES, type EventCategory } from '~~/shared/utils/registration/registration'
 import { eventDateFields } from './payload-helpers'
@@ -93,7 +94,7 @@ async function loadMembers(db: NotifyDb): Promise<(NotificationRecipient & { eve
     db.selectDistinct({ userId: pushSubscriptions.userId }).from(pushSubscriptions),
     db.select().from(prefs).where(and(
       eq(prefs.channel, 'email'),
-      inArray(prefs.notificationType, EVENT_CATEGORIES.flatMap(category => choiceTypes(`new_${category}`))),
+      inArray(prefs.notificationType, EVENT_CATEGORIES.flatMap(category => choiceTypes(newEventTypeOf(category)))),
     )),
   ])
   const withDevice = new Set(devices.map(({ userId }) => userId))
@@ -107,7 +108,7 @@ async function loadMembers(db: NotifyDb): Promise<(NotificationRecipient & { eve
       email,
       firstName: firstName ?? undefined,
       eventCategories: EVENT_CATEGORIES.filter(category =>
-        weeklyEmailState(channelChoices(`new_${category}`, choicesByUser.get(userId) ?? []), member).enabled),
+        weeklyEmailState(channelChoices(newEventTypeOf(category), choicesByUser.get(userId) ?? []), member).enabled),
     }
   })
 }

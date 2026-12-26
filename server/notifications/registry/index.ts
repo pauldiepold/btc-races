@@ -20,7 +20,7 @@ import { threadAnnouncement } from './thread-announcement'
 import { threadNewComment } from './thread-new-comment'
 import { weeklyOverview } from './weekly-overview'
 
-export type { ActorNames, ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta, PushNotificationPayload } from './_define'
+export type { ActorNames, ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta } from './_define'
 export { actorNames, defineNotificationType } from './_define'
 
 /**

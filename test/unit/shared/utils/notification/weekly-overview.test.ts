@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overviewEventsFor, weeklyOverviewSubject } from '~~/shared/utils/notification/weekly-overview'
+import { overviewEventsFor, weeklyOverviewSubject, weeklyOverviewTexts } from '~~/shared/utils/notification/weekly-overview'
 
 describe('overviewEventsFor', () => {
   const events = [
@@ -24,5 +24,14 @@ describe('weeklyOverviewSubject', () => {
     [['A', 'B', 'C', 'D'], 'Neue Events: A, B und 2 weitere'],
   ])('%o: %s', (names, subject) => {
     expect(weeklyOverviewSubject(names)).toBe(subject)
+  })
+})
+
+describe('weeklyOverviewTexts', () => {
+  it.each([
+    [1, 'Neues Event', 'Hallo Kim, dieses Event ist neu dabei.'],
+    [2, 'Neue Events', 'Hallo Kim, diese Events sind neu dabei.'],
+  ])('%i: %s', (eventCount, title, intro) => {
+    expect(weeklyOverviewTexts(eventCount, 'Kim')).toEqual({ title, intro })
   })
 })

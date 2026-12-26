@@ -1,6 +1,6 @@
 # Drei Stufen für Benachrichtigungen, E-Mail als Ersatz für Push
 
-Jede Art von Benachrichtigung gehört zu einer Stufe, und nur die Stufe bestimmt ihre Kanäle:
+Jede Art von Benachrichtigung gehört zu einer Stufe, und die Stufe bestimmt den Standard je Kanal:
 
 | Stufe | E-Mail | Push |
 |---|---|---|
@@ -10,7 +10,7 @@ Jede Art von Benachrichtigung gehört zu einer Stufe, und nur die Stufe bestimmt
 
 Es gilt der Reihe nach: Pflicht, eigene Wahl des Mitglieds, Standard der Stufe. Die Regel steht einmal, in `channelStates` (`shared/utils/notification/notification-channels.ts`). Versand und Einstellungen fragen beide sie. Eine Art kann einen Kanal weglassen (`channelRules` in der Registry), dann gibt es ihn für sie weder im Versand noch in den Einstellungen: „Neues Event“ kommt nur als Push.
 
-Eine Ausnahme hat „Neues Event“ trotzdem: Seine Einstellungen zeigen E-Mail, gemeint ist die Wochenübersicht. Ohne eigene Wahl ist sie an für Mitglieder ohne Push-Gerät, die schon einmal eingeloggt waren. Diese Regel steht in `weeklyEmailState` neben `channelStates`, auch sie gilt für Versand und Einstellungen. Wer die Übersicht bekommt, entscheidet sich beim Anlegen des Versands (`preselected` in der Registry), nicht erst in der Queue.
+Eine Ausnahme von den Stufen gibt es: Der E-Mail-Schalter bei „Neues Event“ meint die Wochenübersicht, und die hat einen eigenen Standard (`GLOSSARY.md`, „Wochenübersicht“). Er steht in `weeklyEmailState` neben `channelStates` und gilt ebenfalls für Versand und Einstellungen. Wer die Übersicht bekommt, entscheidet sich beim Anlegen des Versands (`preselected` in der Registry), nicht erst in der Queue.
 
 Vorher legte jede Art ihre Standards je Kanal selbst fest, und fast alles kam doppelt. Wer viele Mails bekommt, liest irgendwann keine mehr. Zugleich hatten bei der Einführung nur 5 von 108 aktiven Mitgliedern ein Push-Gerät, also darf ohne Push nichts Persönliches verloren gehen (#498).
 

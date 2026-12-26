@@ -194,7 +194,7 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 **Meldeschluss-Erinnerung** *(`reminder_deadline_athlete`)* — fragt 7 Tage vor Meldeschluss alle Angemeldeten, ob sie wirklich starten. Nur bei Events mit `hasLadvStandManagement`: Dort meldet der Coach, und der Verein zahlt das Startgeld nach dem Meldeschluss auch ohne Start.
 
-**Start-Erinnerung** *(`reminder_event`)* — geht 2 Tage vor dem ersten Tag eines Wettkampfs an alle mit Status `registered`, nicht an `maybe`. Gilt für alle Event-Typen der Event-Art Wettkampf, nicht für Trainings und Socials.
+**Start-Erinnerung** *(`reminder_event`)* — geht 2 Tage vor dem ersten Tag eines Wettkampfs an alle mit Status `registered`, nicht an `maybe`. Gilt für alle Event-Typen der Event-Art Wettkampf, nicht für Trainings und Socials. Verschiebt sich das Event nach der Erinnerung, kommt zum neuen Termin noch eine. Dasselbe gilt für die **Meldeschluss-Erinnerung** und den Meldeschluss.
 
 **Neues Event** *(`new_competition`, `new_training`, `new_social`)* — geht sofort an alle Mitglieder, wenn jemand ein Event anlegt oder aus LADV importiert, nur als Push. Je **Event-Art** eine eigene Art mit eigenem **Thema**. Bis Dezember 2026 war es eine einzige (`new_event`): Was ein Mitglied dort eingestellt hat, gilt für alle drei weiter, je Kanal, bis es dort selbst wählt.
 

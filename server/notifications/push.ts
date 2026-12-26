@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { buildPushPayload } from '@block65/webcrypto-web-push'
 import type { PushSubscription, VapidKeys } from '@block65/webcrypto-web-push'
 import * as schema from '~~/server/db/schema'
-import type { PushNotificationPayload } from './registry/_define'
+import type { PushNotificationPayload } from '~~/shared/types/notifications'
 import type { NotifyDb } from './service'
 
 export interface PushPayload extends PushNotificationPayload {

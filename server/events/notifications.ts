@@ -3,6 +3,7 @@ import { diffEventCoreFields } from '~~/shared/utils/event/diff-event-core-field
 import { isEventPast } from '~~/shared/utils/event/deadlines'
 import type { EventDays } from '~~/shared/utils/event/event-days'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { newEventTypeOf } from '~~/shared/utils/notification/new-event-type'
 import type { NewEventNotificationType } from '~~/shared/types/notifications'
 import type { EventType } from '~~/shared/utils/registration/registration'
 
@@ -32,7 +33,7 @@ export function decideChangeNotifications(
  * Recipients und Payload werden im Dispatcher aufgelöst.
  */
 export function decideCreateNotifications(eventType: EventType): EventNotificationDecision[] {
-  return [{ type: `new_${eventTypeCapabilities[eventType].category}` }]
+  return [{ type: newEventTypeOf(eventTypeCapabilities[eventType].category) }]
 }
 
 /** Absage. Bei einem vergangenen Event erfährt niemand davon, wie bei der Terminänderung (`notifyEventChanged`). */

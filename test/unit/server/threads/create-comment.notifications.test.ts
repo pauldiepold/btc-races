@@ -9,7 +9,7 @@ import {
 import { getNotificationJob, listNotificationJobs } from '~~/server/notifications/job-overview'
 import { processQueue, type OutgoingDelivery } from '~~/server/notifications/process'
 import { getNotificationDefinition, type AnyNotificationDefinition } from '~~/server/notifications/registry'
-import type { PushNotificationPayload } from '~~/server/notifications/registry/_define'
+import type { PushNotificationPayload } from '~~/shared/types/notifications'
 import { createTestDb, D1_MAX_PARAMS, type TestDb } from '../../../helpers/test-db'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
 import { seedUser } from '../../../helpers/seed-user'

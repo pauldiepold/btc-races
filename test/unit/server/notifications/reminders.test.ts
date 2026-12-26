@@ -1,9 +1,11 @@
+import { eq, notInArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailService } from '~~/server/email/service'
 import { processQueue } from '~~/server/notifications/process'
 import { pushService } from '~~/server/notifications/push'
 import { sendDueReminders } from '~~/server/notifications/reminders'
 import { sendDelivery } from '~~/server/notifications/service'
+import { addDaysToIsoDate } from '~~/shared/utils/notification/reminder-dates'
 import { connectDevice } from '~~/server/push/subscriptions'
 import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import { loadNotificationJobs } from '../../../helpers/notification-jobs'
@@ -35,10 +37,18 @@ async function seedEvent(values: EventValues, { registered = true } = {}) {
 const register = (eventId: number, status: RegistrationStatus = 'registered') =>
   testDb.db.insert(testDb.schema.registrations).values({ eventId, userId: memberId, status })
 
+const reschedule = (eventId: number, values: EventValues) =>
+  testDb.db.update(testDb.schema.events).set(values).where(eq(testDb.schema.events.id, eventId))
+
 /** Lauf des Crons um 7:15 UTC an diesem Tag. Liefert die neu angelegten Erinnerungen. */
 async function runOn(day: string) {
-  const results = await sendDueReminders(testDb.db, { now: new Date(`${day}T07:15:00Z`), siteUrl: 'http://test.local' })
+  const { notificationJobs } = testDb.schema
+  const now = new Date(`${day}T07:15:00Z`)
+  const earlier = (await loadNotificationJobs(testDb)).map(job => job.id)
+  const results = await sendDueReminders(testDb.db, { now, siteUrl: 'http://test.local' })
   expect(results.filter(r => r.status === 'error')).toEqual([])
+  // `createdAt` setzt die Datenbank nach der echten Uhr
+  await testDb.db.update(notificationJobs).set({ createdAt: now }).where(notInArray(notificationJobs.id, earlier))
   return results.filter(r => r.status === 'created').map(r => r.type)
 }
 
@@ -102,6 +112,33 @@ describe('sendDueReminders', () => {
     await runOn('2026-05-13')
     await testDb.db.update(testDb.schema.notificationJobs).set({ status: 'failed' })
     expect(await runOn('2026-05-14')).toEqual(['reminder_deadline_athlete'])
+  })
+
+  it.each([
+    ['reminder_deadline_athlete', 'registrationDeadline', '2026-05-13', '2026-05-20'],
+    ['reminder_deadline_admin', 'registrationDeadline', '2026-05-17', '2026-05-24'],
+    ['reminder_event', 'date', '2026-05-18', '2026-05-25'],
+  ] as const)('sends %s again, once, when the day in %s moves after it', async (type, field, firstRun, secondRun) => {
+    const eventId = await seedEvent({ [field]: '2026-05-20' })
+    expect(await runOn(firstRun)).toEqual([type])
+
+    await reschedule(eventId, { [field]: '2026-05-27' })
+    expect(await runOn(secondRun)).toContain(type)
+    expect(await runOn(addDaysToIsoDate(secondRun, 1))).not.toContain(type)
+  })
+
+  it('reminds again when the event moves by a single day', async () => {
+    const eventId = await seedEvent({ date: '2026-05-20' })
+    expect(await runOn('2026-05-18')).toEqual(['reminder_event'])
+    await reschedule(eventId, { date: '2026-05-21' })
+    expect(await runOn('2026-05-19')).toEqual(['reminder_event'])
+  })
+
+  it('stays quiet when the event moves forward by a day right after the reminder', async () => {
+    const eventId = await seedEvent({ date: '2026-05-20' })
+    expect(await runOn('2026-05-18')).toEqual(['reminder_event'])
+    await reschedule(eventId, { date: '2026-05-19' })
+    expect(await runOn('2026-05-18')).toEqual([])
   })
 
   it('leaves out cancelled events', async () => {

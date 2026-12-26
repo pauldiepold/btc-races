@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runSyncLadvEvents, syncEventFromLadv, withEventErrorMapping, type AppDb, type LadvSource } from '~~/server/events'
 import { loadEventById } from '~~/server/events/persistence'
 import { LadvNotFoundError } from '~~/server/external-apis/ladv/ladv.service'
-import { normalizeLadvData } from '~~/server/utils/ladv'
+import { normalizeLadvData } from '~~/shared/utils/ladv/ladv'
 import type { LadvAusschreibung } from '~~/shared/types/ladv'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
@@ -21,7 +21,7 @@ afterEach(async () => {
   await testDb.cleanup()
 })
 
-function announcement(id: number, overrides: Partial<LadvAusschreibung> = {}): LadvAusschreibung {
+function ausschreibung(id: number, overrides: Partial<LadvAusschreibung> = {}): LadvAusschreibung {
   return {
     id,
     name: `Sportfest ${id}`,
@@ -52,7 +52,7 @@ function announcement(id: number, overrides: Partial<LadvAusschreibung> = {}): L
 
 /** Event auf dem Stand seiner Ausschreibung. */
 async function seedLadvEvent(ladvId: number) {
-  const raw = announcement(ladvId)
+  const raw = ausschreibung(ladvId)
   const [event] = await testDb.db.insert(testDb.schema.events).values({
     type: 'ladv',
     name: raw.name,
@@ -89,9 +89,9 @@ describe('runSyncLadvEvents', () => {
     const last = await seedLadvEvent(4)
 
     const { stats } = await runSyncLadvEvents(db, ladvWith(
-      [1, announcement(1, { name: 'Neu 1' })],
+      [1, ausschreibung(1, { name: 'Neu 1' })],
       [3, SECRET_ERROR],
-      [4, announcement(4, { name: 'Neu 4' })],
+      [4, ausschreibung(4, { name: 'Neu 4' })],
     ))
 
     expect(stats).toMatchObject({ synced: 2, updated: 2, cancelled: 0, errors: 2 })
@@ -105,9 +105,9 @@ describe('runSyncLadvEvents', () => {
     for (const ladvId of [1, 2, 3]) await seedLadvEvent(ladvId)
 
     const { stats } = await runSyncLadvEvents(db, ladvWith(
-      [1, announcement(1)],
-      [2, announcement(2, { name: 'Neu 2' })],
-      [3, announcement(3, { abgesagt: true })],
+      [1, ausschreibung(1)],
+      [2, ausschreibung(2, { name: 'Neu 2' })],
+      [3, ausschreibung(3, { abgesagt: true })],
     ))
 
     expect(stats).toMatchObject({ synced: 3, updated: 2, cancelled: 1, errors: 0 })
@@ -120,16 +120,16 @@ describe('runSyncLadvEvents', () => {
 })
 
 describe('syncEventFromLadv', () => {
-  it('applies the announcement to the event', async () => {
+  it('applies the Ausschreibung to the event', async () => {
     const event = await seedLadvEvent(1)
 
-    const result = await syncEventFromLadv(event, ladvWith([1, announcement(1, { name: 'Neu' })]), { db })
+    const result = await syncEventFromLadv(event, ladvWith([1, ausschreibung(1, { name: 'Neu' })]), { db })
 
     expect(result).toEqual({ id: event.id, ladvDataChanged: true, cancelled: false })
     expect((await loadEventById(db, event.id))?.name).toBe('Neu')
   })
 
-  it('reports an announcement that LADV does not know', async () => {
+  it('reports an Ausschreibung that LADV does not know', async () => {
     const event = await seedLadvEvent(1)
 
     await expect(syncEventFromLadv(event, ladvWith(), { db })).rejects.toMatchObject({

@@ -24,7 +24,7 @@ const toDay = (value: string | null) => value?.slice(0, 10) ?? null
  * Welches Feld eines Events aus welchem LADV-Feld kommt, für Sync (`mergeLadvSync`) und Anzeige
  * (`detectLadvDiff`). `championshipType` fehlt bewusst: LADV nennt ihn nicht zuverlässig.
  */
-export const LADV_FIELDS = {
+const LADV_FIELDS = {
   name: {
     mode: 'ladv-protected',
     fromLadv: d => d.name,
@@ -63,7 +63,7 @@ export const LADV_FIELDS = {
 } satisfies { [Column in keyof Event]?: LadvField<Event[Column]> }
 
 type LadvFields = typeof LADV_FIELDS
-export type LadvColumn = keyof LadvFields
+type LadvColumn = keyof LadvFields
 
 /** Felder, die von LADV abweichen dürfen. */
 export type LadvProtectedColumn = {

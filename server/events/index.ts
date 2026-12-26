@@ -64,7 +64,7 @@ export type {
   ApplyLadvSyncResult,
 } from './apply-ladv-sync'
 
-export { fetchLadvAnnouncement } from './fetch-ladv'
+export { fetchLadvAusschreibung } from './fetch-ladv'
 export type { LadvSource } from './fetch-ladv'
 
 export { runSyncLadvEvents, syncEventFromLadv } from './sync-ladv'

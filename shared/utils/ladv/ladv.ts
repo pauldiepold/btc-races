@@ -109,7 +109,7 @@ const trimmed = (value: unknown) => typeof value === 'string' ? value.trim() : v
 
 /**
  * Wo ein Event von LADV abweicht, für die Anzeige. Leer heißt: keine Abweichung. Was der Sync
- * übernimmt, entscheidet `server/events/merge-ladv-sync.ts` mit derselben Zuordnung (`LADV_FIELDS`).
+ * übernimmt, entscheidet `server/events/merge-ladv-sync.ts` mit derselben Zuordnung (`ladvFieldList`).
  */
 export function detectLadvDiff(
   event: Pick<Event, LadvProtectedColumn | 'endDate'>,

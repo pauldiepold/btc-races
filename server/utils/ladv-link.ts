@@ -1,4 +1,4 @@
-import { fetchLadvAnnouncement, withEventErrorMapping } from '~~/server/events'
+import { fetchLadvAusschreibung, withEventErrorMapping } from '~~/server/events'
 import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
 import { LADV_ERRORS } from '~~/shared/utils/ladv/ladv-import'
 import { parseLadvLink } from '~~/shared/utils/ladv/ladv'
@@ -11,5 +11,5 @@ export async function fetchLadvFromLink(link: string) {
   }
 
   const source = new LadvService()
-  return { ladvId, ladvData: await withEventErrorMapping(() => fetchLadvAnnouncement(source, ladvId)) }
+  return { ladvId, ladvData: await withEventErrorMapping(() => fetchLadvAusschreibung(source, ladvId)) }
 }

@@ -9,7 +9,7 @@ export type LadvSource = Pick<LadvService, 'fetchAusschreibung'>
  * Holt eine Ausschreibung und ordnet Fehler ein. Die Meldung von LADV steht nur in `cause`, fürs Log:
  * In der Adresse darin steht der API-Schlüssel.
  */
-export async function fetchLadvAnnouncement(source: LadvSource, ladvId: number): Promise<NormalizedLadvData> {
+export async function fetchLadvAusschreibung(source: LadvSource, ladvId: number): Promise<NormalizedLadvData> {
   try {
     return await source.fetchAusschreibung(ladvId)
   }

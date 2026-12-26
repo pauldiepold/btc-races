@@ -1,6 +1,6 @@
 import type { SyncLadvEventsResult } from '~~/shared/types/system'
 import { applyLadvSync, type ApplyLadvSyncDeps, type ApplyLadvSyncResult } from './apply-ladv-sync'
-import { fetchLadvAnnouncement, type LadvSource } from './fetch-ladv'
+import { fetchLadvAusschreibung, type LadvSource } from './fetch-ladv'
 import { loadEventsForLadvSync, type AppDb, type EventRow } from './persistence'
 
 /** Gleicht ein Event aus LADV mit seiner Ausschreibung ab. */
@@ -9,7 +9,7 @@ export async function syncEventFromLadv(
   source: LadvSource,
   deps: ApplyLadvSyncDeps,
 ): Promise<ApplyLadvSyncResult> {
-  return applyLadvSync(event.id, await fetchLadvAnnouncement(source, event.ladvId!), deps)
+  return applyLadvSync(event.id, await fetchLadvAusschreibung(source, event.ladvId!), deps)
 }
 
 /** Gleicht alle Events aus LADV ab, die noch nicht vergangen sind. Ein Fehler betrifft nur sein Event. */

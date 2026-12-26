@@ -1,6 +1,8 @@
-import { resolveChannelsForRecipient } from './resolve-channels'
 import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
+import { channelStates, deliveringChannels } from '~~/shared/utils/notification/notification-channels'
+import { channelChoices } from './preferences'
 import type { NotificationRecipient } from './recipients'
+import { getNotificationDefinition } from './registry'
 
 export interface DeliveryTask {
   recipient: NotificationRecipient
@@ -14,16 +16,14 @@ export function buildDeliveryTasks(
   subscribedUserIds: Set<number>,
   activeUserIds: Set<number>,
 ): DeliveryTask[] {
-  const tasks: DeliveryTask[] = []
-  for (const recipient of recipients) {
+  const { level } = getNotificationDefinition(type)
+
+  return recipients
     // Inaktive Mitglieder erhalten keinerlei Notifications — siehe ADR-0003.
-    if (!activeUserIds.has(recipient.userId)) continue
-    const userPrefs = prefsByUser.get(recipient.userId) ?? []
-    const channels = resolveChannelsForRecipient(type, userPrefs)
-    for (const channel of channels) {
-      if (channel === 'push' && !subscribedUserIds.has(recipient.userId)) continue
-      tasks.push({ recipient, channel })
-    }
-  }
-  return tasks
+    .filter(({ userId }) => activeUserIds.has(userId))
+    .flatMap((recipient) => {
+      const hasPushDevice = subscribedUserIds.has(recipient.userId)
+      const states = channelStates(level, channelChoices(prefsByUser.get(recipient.userId) ?? []), hasPushDevice)
+      return deliveringChannels(states, hasPushDevice).map(channel => ({ recipient, channel }))
+    })
 }

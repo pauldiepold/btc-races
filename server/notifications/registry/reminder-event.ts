@@ -7,10 +7,7 @@ export const reminderEvent = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'personal',
   payload: eventPayload,
   email: {
     component: 'ReminderEventEmail',

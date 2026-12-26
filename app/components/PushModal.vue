@@ -108,6 +108,7 @@ async function openGuide() {
           </li>
         </ul>
         <p class="pt-3 text-sm text-muted">
+          Persönliche Nachrichten, etwa zur LADV-Meldung, kommen dann als Push statt als E-Mail.
           Was davon du willst, stellst du im Profil unter „Benachrichtigungen“ ein.
         </p>
       </template>

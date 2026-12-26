@@ -195,10 +195,20 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 ## Benachrichtigungs-Einstellungen
 
-**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
+**Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen und Terminänderungen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
 _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
 
-**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt, etwa E-Mail bei Absagen.
+**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe.
+- **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss.
+- **Persönlich** *(`personal`)* — Push, ohne Push-Gerät stattdessen E-Mail. Etwa die LADV-Meldung oder die Start-Erinnerung.
+- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare und neue Events.
+_Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönliche Nachrichten“ beim Verbinden eines Geräts, mit Beispiel.
+
+**Eigene Wahl** — ein Kanal eines Themas, den das Mitglied selbst umgelegt hat. Nur sie wird gespeichert, und sie gilt unabhängig davon, welche Geräte verbunden sind. Alles andere folgt der Stufe.
+
+**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist.
+
+**Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt: E-Mail bei Stufe Wichtig. Push ist nie Pflicht.
 
 **Push auf diesem Gerät** — ob ein Gerät überhaupt Push-Nachrichten empfängt, unabhängig von den Themen. Ein Gerät gehört dabei höchstens einem Mitglied: dem, das es zuletzt verbunden hat.
 
@@ -250,12 +260,12 @@ _Avoid_: `updatedAt` als „bearbeitet"-Signal lesen — dafür ist `editedAt` d
 
 **Raum** — eine statisch im Code definierte Gruppierung von Threads (kein Admin-UI). Fünf: **Ankündigungen**, Wettkampf, Training, Social, Sonstiges. Je Event-Art gibt es einen Raum, er heißt wie im Art-Filter der Events. **Sonstiges** nimmt alles auf, was zu keiner Event-Art passt. Event-Threads landen anhand des unveränderlichen **Event-Typs** im passenden Raum (`training`→Training, `competition`/`ladv`/`ladv_external`→Wettkampf, `social`→Social).
 
-**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge darf dort nur der Vorstand anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder ohne Opt-out (`thread_announcement`).
+**Mandatory-Raum** — der Raum **Ankündigungen**: Beiträge darf dort nur der Vorstand anlegen, und die Anlage benachrichtigt *alle* aktiven Mitglieder (`thread_announcement`). Die E-Mail ist Pflicht, Push lässt sich abschalten.
 
 **Automatische Empfänger** — wer eine `thread_new_comment`-Notification bekommt, ohne etwas tun zu müssen: Thread-Autor, bisherige Kommentatoren, und bei Event-Threads die Event-Teilnehmer (Anmeldung mit Status ≠ `no`/`canceled`). Wird zum Sendezeitpunkt aus dem aktuellen Zustand berechnet — es gibt keine materialisierten Abo-Zeilen. Bei einer **Antwort** bekommt die zitierte Person statt der allgemeinen eine eigene Nachricht („… hat dir geantwortet“) in einem eigenen **Versand**, für den dieselben Regeln gelten.
 _Avoid_: „Abonnent", „Subscriber" — siehe Flagged ambiguities.
 
-**Folgen** / **Stummschalten** — die zwei expliziten Overrides eines Mitglieds gegenüber den automatischen Empfängern eines Threads: **Folgen** trägt jemanden zusätzlich ein, **Stummschalten** nimmt jemanden heraus. Automatische Empfänger-Hooks heben ein Stummschalten nie auf. Beide Overrides wirken **ausschließlich** auf die Kommentar-Benachrichtigung (`thread_new_comment`) — auch im Ankündigungs-Raum: dort darf man die Kommentar-Diskussion unter einer Ankündigung stummschalten. Die Ankündigung selbst (`thread_announcement`) liest gar keine Overrides und erreicht ausnahmslos alle aktiven Mitglieder; sie lässt sich nicht stummschalten.
+**Folgen** / **Stummschalten** — die zwei expliziten Overrides eines Mitglieds gegenüber den automatischen Empfängern eines Threads: **Folgen** trägt jemanden zusätzlich ein, **Stummschalten** nimmt jemanden heraus. Automatische Empfänger-Hooks heben ein Stummschalten nie auf. Beide Overrides wirken **ausschließlich** auf die Kommentar-Benachrichtigung (`thread_new_comment`) — auch im Ankündigungs-Raum: dort darf man die Kommentar-Diskussion unter einer Ankündigung stummschalten. Die Ankündigung selbst (`thread_announcement`) liest gar keine Overrides und erreicht ausnahmslos alle aktiven Mitglieder, mindestens per E-Mail; sie lässt sich nicht stummschalten.
 
 ## Relationships
 

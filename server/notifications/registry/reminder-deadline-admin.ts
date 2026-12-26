@@ -10,10 +10,7 @@ export const reminderDeadlineAdmin = defineNotificationType({
   meta: {
     coachOnly: true,
   },
-  defaults: {
-    email: { default: true, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'important',
   payload: eventPayload.extend({
     registrationDeadline: z.string(),
     /** Die drei fehlen in Aufträgen von vor #449. */

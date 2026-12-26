@@ -2,7 +2,7 @@
 /** Platzhalter für die Themen in der Größe der echten Gruppen und Zeilen. */
 const GROUPS = [
   { title: 'w-32', rows: ['w-28', 'w-24', 'w-22'] },
-  { title: 'w-45', rows: ['w-35', 'w-18', 'w-24', 'w-37', 'w-46', 'w-27'] },
+  { title: 'w-45', rows: ['w-58', 'w-26', 'w-32', 'w-37', 'w-56'] },
 ]
 </script>
 

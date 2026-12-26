@@ -4,8 +4,8 @@ import type { ThreadRow, AppDb } from './persistence'
 
 /**
  * Stellt einen `thread_announcement`-Job in die Queue: empfangsberechtigt sind
- * alle aktiven Mitglieder außer dem Autor (kein Opt-out, mute-immun — die
- * Defaults in der Registry sind `mandatory:true` für beide Kanäle).
+ * alle aktiven Mitglieder außer dem Autor. Stummschalten wirkt hier nicht, und die
+ * E-Mail ist Pflicht (Stufe „Wichtig“); abschalten lässt sich nur Push.
  *
  * Fehler werden geloggt, blockieren die Operation aber nicht (analog
  * `dispatchNewCommentNotification`).

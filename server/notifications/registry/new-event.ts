@@ -8,10 +8,7 @@ export const newEvent = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: false, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'casual',
   payload: eventPayload,
   email: {
     component: 'NewEventEmail',

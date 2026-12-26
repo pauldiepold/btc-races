@@ -7,10 +7,7 @@ export const ladvRegistered = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: false },
-  },
+  level: 'personal',
   payload: eventPayload.extend({
     disciplines: disciplinesPayload,
   }),

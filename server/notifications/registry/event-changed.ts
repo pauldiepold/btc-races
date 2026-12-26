@@ -16,10 +16,7 @@ export const eventChanged = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'important',
   payload: eventPayload.extend({
     changes: z.array(changeSchema),
   }),

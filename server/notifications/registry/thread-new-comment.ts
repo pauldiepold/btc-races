@@ -7,10 +7,7 @@ export const threadNewComment = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: false, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'casual',
   payload: z.object({
     threadTitle: z.string(),
     roomLabel: z.string(),

@@ -8,10 +8,7 @@ export const adminLateRegistration = defineNotificationType({
   meta: {
     coachOnly: true,
   },
-  defaults: {
-    email: { default: true, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'important',
   payload: eventPayload.extend({
     eventType: z.literal('ladv'),
     athleteName: z.string(),

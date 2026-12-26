@@ -7,10 +7,7 @@ export const threadAnnouncement = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: true },
-  },
+  level: 'important',
   payload: z.object({
     threadTitle: z.string(),
     bodyMarkdown: z.string(),

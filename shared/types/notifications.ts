@@ -80,23 +80,26 @@ export interface NotificationSummary {
   recentFailures: Record<NotificationChannel | 'unsent', number>
 }
 
-export interface NotificationChannelDefaults {
-  default: boolean
-  mandatory: boolean
-}
+/** Wie wichtig eine Art ist. Daraus folgen ihre Kanäle, siehe `channelStates`. „Wichtig“, „Persönlich“, „Nebenbei“. */
+export type NotificationLevel = 'important' | 'personal' | 'casual'
 
 export interface NotificationPreferenceChannelState {
+  /** Stellung des Schalters. Ob Push ankommt, hängt auch am Gerät (`deliveringChannels`). */
   enabled: boolean
   /** Pflicht-Kanal: immer an, lässt sich nicht abschalten. */
   mandatory: boolean
+  /** E-Mail ist nur an, weil kein Gerät mit Push verbunden ist, nicht durch eigene Wahl. */
+  replacesPush: boolean
 }
 
-export interface NotificationPreferenceEntry {
+export type NotificationChannelStates = Record<NotificationChannel, NotificationPreferenceChannelState>
+
+export interface NotificationPreferenceEntry extends NotificationChannelStates {
   type: NotificationType
-  email: NotificationPreferenceChannelState
-  push: NotificationPreferenceChannelState
 }
 
 export interface NotificationPreferencesResponse {
+  /** Das Mitglied hat mindestens ein Gerät mit Push, nicht unbedingt dieses. */
+  hasPushDevice: boolean
   preferences: NotificationPreferenceEntry[]
 }

@@ -7,10 +7,7 @@ export const athleteCanceledAfterLadv = defineNotificationType({
   meta: {
     coachOnly: true,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: false },
-  },
+  level: 'important',
   payload: eventPayload.extend({
     disciplines: disciplinesPayload.optional(),
   }),

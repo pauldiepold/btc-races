@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { NotificationChannelDefaults, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationLevel, NotificationType } from '~~/shared/types/notifications'
 import type { NotificationRecipient } from '../recipients'
 import type { EmailTemplateName, EmailTemplateProps } from './_email-templates'
 
@@ -50,10 +50,8 @@ export interface NotificationDefinition<
   type: TType
   actor: TActor
   meta: NotificationMeta
-  defaults: {
-    email: NotificationChannelDefaults
-    push: NotificationChannelDefaults
-  }
+  /** Bestimmt die Kanäle (`channelStates`). Alle Arten eines Themas haben dieselbe Stufe. */
+  level: NotificationLevel
   payload: z.ZodType<TPayload>
   email: {
     component: TTemplate
@@ -80,10 +78,7 @@ export interface AnyNotificationDefinition {
   type: NotificationType
   actor: ActorRequirement
   meta: NotificationMeta
-  defaults: {
-    email: NotificationChannelDefaults
-    push: NotificationChannelDefaults
-  }
+  level: NotificationLevel
   payload: AnyZodType
   email: {
     component: EmailTemplateName

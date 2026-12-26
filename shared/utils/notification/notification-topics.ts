@@ -1,9 +1,12 @@
 import type {
   NotificationChannel,
+  NotificationChannelStates,
   NotificationPreferenceChannelState,
   NotificationPreferenceEntry,
+  NotificationPreferencesResponse,
   NotificationType,
 } from '~~/shared/types/notifications'
+import { deliveringChannels } from './notification-channels'
 
 export interface NotificationTopic {
   title: string
@@ -26,7 +29,7 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     topics: [
       {
         title: 'Ankündigungen',
-        description: 'Wichtiges vom Vorstand. Ankündigungen gehen immer an alle Mitglieder.',
+        description: 'Wichtiges vom Vorstand. Per E-Mail gehen Ankündigungen immer an alle Mitglieder.',
         types: ['thread_announcement'],
       },
       {
@@ -45,19 +48,19 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     title: 'Zu deinen Anmeldungen',
     topics: [
       {
-        title: 'Terminänderungen',
-        description: 'Wenn sich Datum, Uhrzeit oder Ort eines Events ändern, für das du angemeldet bist.',
-        types: ['event_changed'],
+        title: 'Absagen und Terminänderungen',
+        description: 'Wenn ein Event, für das du angemeldet bist, abgesagt wird, doch stattfindet oder sich Datum, Uhrzeit oder Ort ändern.',
+        types: ['event_canceled', 'event_uncanceled', 'event_changed'],
       },
       {
-        title: 'Absagen',
-        description: 'Wenn ein Event abgesagt wird, für das du angemeldet bist, oder doch stattfindet.',
-        types: ['event_canceled', 'event_uncanceled'],
+        title: 'Meldeschluss',
+        description: '5 Tage vor Meldeschluss eines LADV-Wettkampfs, für den du angemeldet bist.',
+        types: ['reminder_deadline_athlete'],
       },
       {
-        title: 'Erinnerungen',
-        description: '5 Tage vor Meldeschluss und 2 Tage vor dem Start, bei LADV-Wettkämpfen, für die du angemeldet bist.',
-        types: ['reminder_deadline_athlete', 'reminder_event'],
+        title: 'Start-Erinnerung',
+        description: '2 Tage vor einem LADV-Wettkampf, für den du angemeldet bist.',
+        types: ['reminder_event'],
       },
       {
         title: 'Anmeldebestätigung',
@@ -65,14 +68,9 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
         types: ['registration_confirmation'],
       },
       {
-        title: 'Anmeldung durch Coaches',
-        description: 'Wenn ein Coach dich für einen Wettkampf anmeldet oder deine Anmeldung ändert.',
-        types: ['admin_registered_member', 'admin_changed_member_registration'],
-      },
-      {
-        title: 'LADV-Meldung',
-        description: 'Wenn der Coach dich in LADV gemeldet oder wieder abgemeldet hat.',
-        types: ['ladv_registered', 'ladv_canceled'],
+        title: 'Anmeldung und LADV-Meldung',
+        description: 'Wenn ein Coach dich für einen Wettkampf anmeldet, deine Anmeldung ändert oder dich in LADV meldet oder abmeldet.',
+        types: ['admin_registered_member', 'admin_changed_member_registration', 'ladv_registered', 'ladv_canceled'],
       },
     ],
   },
@@ -99,11 +97,24 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
 ]
 
 /** Ein Thema mit dem Stand seiner Kanäle. */
-export interface NotificationTopicState extends NotificationTopic, Record<NotificationChannel, NotificationPreferenceChannelState> {}
+export interface NotificationTopicState extends NotificationTopic, NotificationChannelStates {}
 
 export interface NotificationTopicGroupState {
   title: string
   topics: NotificationTopicState[]
+}
+
+/**
+ * Stand eines Kanals für alle Arten eines Themas. Die Arten können sich unterscheiden, wenn jemand
+ * sie einzeln eingestellt hat, bevor sie ein Thema wurden. An heißt dann: Mindestens eine kommt.
+ */
+function sharedChannelState(states: readonly NotificationPreferenceChannelState[]): NotificationPreferenceChannelState {
+  const enabled = states.filter(state => state.enabled)
+  return {
+    enabled: enabled.length > 0,
+    mandatory: states.some(state => state.mandatory),
+    replacesPush: enabled.length > 0 && enabled.every(state => state.replacesPush),
+  }
 }
 
 /** Themen mit ihren Einstellungen. Was der Server nicht liefert (Arten für Coaches bei allen anderen), fehlt samt leerer Gruppe. */
@@ -114,26 +125,27 @@ export function notificationTopicStates(preferences: readonly NotificationPrefer
       topics: topics.flatMap((topic) => {
         const entries = preferences.filter(({ type }) => topic.types.includes(type))
         if (!entries.length) return []
-        const channelState = (channel: NotificationChannel) => ({
-          enabled: entries.every(entry => entry[channel].enabled),
-          mandatory: entries.some(entry => entry[channel].mandatory),
-        })
-        return [{ ...topic, push: channelState('push'), email: channelState('email') }]
+        return [{
+          ...topic,
+          push: sharedChannelState(entries.map(({ push }) => push)),
+          email: sharedChannelState(entries.map(({ email }) => email)),
+        }]
       }),
     }))
     .filter(({ topics }) => topics.length)
 }
 
-/** Einstellungen mit neuem Wert für einen Kanal der genannten Arten, alles andere bleibt. */
+/** Einstellungen, in denen ein Kanal der genannten Arten aus `source` stammt. Alles andere bleibt. */
 export function withTopicChannel(
   preferences: readonly NotificationPreferenceEntry[],
   types: readonly NotificationType[],
   channel: NotificationChannel,
-  enabled: (type: NotificationType) => boolean,
+  source: readonly NotificationPreferenceEntry[],
 ): NotificationPreferenceEntry[] {
-  return preferences.map(entry => types.includes(entry.type)
-    ? { ...entry, [channel]: { ...entry[channel], enabled: enabled(entry.type) } }
-    : entry)
+  return preferences.map((entry) => {
+    const state = types.includes(entry.type) && source.find(({ type }) => type === entry.type)?.[channel]
+    return state ? { ...entry, [channel]: state } : entry
+  })
 }
 
 /** Themen, wie sie zu zeigen sind: Der Wert eines noch nicht gespeicherten Schalters gilt vor dem gespeicherten. */
@@ -141,17 +153,26 @@ export function withUnsavedSwitches(
   groups: readonly NotificationTopicGroupState[],
   unsaved: (topic: NotificationTopic, channel: NotificationChannel) => boolean | undefined,
 ): NotificationTopicGroupState[] {
+  function shown(topic: NotificationTopicState, channel: NotificationChannel): NotificationPreferenceChannelState {
+    const enabled = unsaved(topic, channel)
+    // Umgelegt heißt selbst gewählt, also kein Ersatz mehr.
+    return enabled === undefined ? topic[channel] : { ...topic[channel], enabled, replacesPush: false }
+  }
   return groups.map(group => ({
     ...group,
-    topics: group.topics.map(topic => ({
-      ...topic,
-      push: { ...topic.push, enabled: unsaved(topic, 'push') ?? topic.push.enabled },
-      email: { ...topic.email, enabled: unsaved(topic, 'email') ?? topic.email.enabled },
-    })),
+    topics: group.topics.map(topic => ({ ...topic, push: shown(topic, 'push'), email: shown(topic, 'email') })),
   }))
 }
 
-/** Aktive Kanäle als Text, etwa „Push, E-Mail“ oder „Aus“. */
-export function activeChannelsLabel({ push, email }: Record<NotificationChannel, NotificationPreferenceChannelState>): string {
-  return [push.enabled && 'Push', email.enabled && 'E-Mail'].filter(Boolean).join(', ') || 'Aus'
+/** Worüber tatsächlich etwas ankommt, etwa „Push, E-Mail“ oder „Aus“. */
+export function activeChannelsLabel(states: NotificationChannelStates, hasPushDevice: boolean): string {
+  return deliveringChannels(states, hasPushDevice)
+    .map(channel => channel === 'push' ? 'Push' : 'E-Mail')
+    .join(', ') || 'Aus'
+}
+
+/** Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam. */
+export function emailsMovedToPush(before: NotificationPreferencesResponse, after: NotificationPreferencesResponse): boolean {
+  return !before.hasPushDevice && after.hasPushDevice && after.preferences.some(({ type, push, email }) =>
+    push.enabled && !email.enabled && before.preferences.some(entry => entry.type === type && entry.email.replacesPush))
 }

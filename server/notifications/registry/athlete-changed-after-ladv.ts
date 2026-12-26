@@ -7,10 +7,7 @@ export const athleteChangedAfterLadv = defineNotificationType({
   meta: {
     coachOnly: true,
   },
-  defaults: {
-    email: { default: true, mandatory: true },
-    push: { default: true, mandatory: false },
-  },
+  level: 'important',
   payload: eventPayload.extend({
     /** Beide fehlen in Aufträgen von vor Mai 2026. */
     wishDisciplines: disciplinesPayload.default([]),

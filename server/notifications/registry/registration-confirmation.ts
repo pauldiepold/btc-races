@@ -7,10 +7,7 @@ export const registrationConfirmation = defineNotificationType({
   meta: {
     coachOnly: false,
   },
-  defaults: {
-    email: { default: true, mandatory: false },
-    push: { default: true, mandatory: false },
-  },
+  level: 'personal',
   payload: eventPayload.extend({
     /** Fehlt in Aufträgen von vor Mai 2026. */
     disciplines: disciplinesPayload.default([]),

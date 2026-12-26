@@ -3,8 +3,10 @@ import type { NotificationChannel } from '~~/shared/types/notifications'
 import type { NotificationTopicState } from '~~/shared/utils/notification/notification-topics'
 
 /** Erklärt ein Thema und schaltet seine Kanäle. Änderungen gelten sofort. */
-const { topic } = defineProps<{
+const { topic, hasPushDevice } = defineProps<{
   topic: NotificationTopicState
+  /** Das Mitglied hat mindestens ein Gerät mit Push, nicht unbedingt dieses. */
+  hasPushDevice: boolean
   /** Die letzte Änderung wurde nicht gespeichert. */
   failed: boolean
 }>()
@@ -14,16 +16,24 @@ const emit = defineEmits<{ change: [channel: NotificationChannel, enabled: boole
 const open = defineModel<boolean>('open', { default: false })
 
 const { isStateKnown, isPushOn } = usePushNotifications()
-const pushOffHere = computed(() => isStateKnown.value && !isPushOn.value)
+const pushDescription = computed(() => {
+  if (!hasPushDevice) return 'Du hast noch kein Gerät mit Push verbunden'
+  return isStateKnown.value && !isPushOn.value ? 'Auf diesem Gerät ist Push aus' : undefined
+})
 
 const channels = computed(() => [
   {
     key: 'push' as const,
     label: 'Push',
     icon: 'i-ph-bell',
-    description: pushOffHere.value ? 'Auf diesem Gerät ist Push aus' : undefined,
+    description: pushDescription.value,
   },
-  { key: 'email' as const, label: 'E-Mail', icon: 'i-ph-envelope-simple', description: undefined },
+  {
+    key: 'email' as const,
+    label: 'E-Mail',
+    icon: 'i-ph-envelope-simple',
+    description: topic.email.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+  },
 ])
 </script>
 

@@ -6,13 +6,13 @@ import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 const { firstName, adminName } = defineProps<{
   firstName?: string
   adminName?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat deine Anmeldung geändert. Schau bitte kurz drüber.`

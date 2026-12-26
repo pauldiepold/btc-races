@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const adminChangedMemberRegistration = defineNotificationType({
   type: 'admin_changed_member_registration',
@@ -15,6 +15,11 @@ export const adminChangedMemberRegistration = defineNotificationType({
   email: {
     component: 'AdminChangedMemberRegistrationEmail',
     subject: p => `Anmeldung geändert: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+    }),
   },
   push: (p, ctx) => ({
     title: 'Anmeldung geändert',

@@ -112,7 +112,7 @@ describe('saveCoachView', () => {
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'ladv_registered', actorUserId: coachId })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
-    expect(jobs[0]!.payload.disciplines).toEqual(['100 (M30)', '200 (M30)'])
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100 (M30)' }, { label: '200 (M30)' }])
   })
 
   it('cancels status and LADV entry together, keeps the wish and sends one message', async () => {
@@ -126,7 +126,7 @@ describe('saveCoachView', () => {
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'ladv_canceled', actorUserId: coachId })
-    expect(jobs[0]!.payload.disciplines).toEqual(['100 (M30)', '200 (M30)'])
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100 (M30)' }, { label: '200 (M30)' }])
   })
 
   it('withdraws the LADV entry of a member who canceled before', async () => {

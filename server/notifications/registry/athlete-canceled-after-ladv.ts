@@ -1,6 +1,5 @@
-import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const athleteCanceledAfterLadv = defineNotificationType({
   type: 'athlete_canceled_after_ladv',
@@ -13,11 +12,16 @@ export const athleteCanceledAfterLadv = defineNotificationType({
     push: { default: true, mandatory: false },
   },
   payload: eventPayload.extend({
-    disciplines: z.array(z.string()).optional(),
+    disciplines: disciplinesPayload.optional(),
   }),
   email: {
     component: 'AthleteCanceledAfterLadvEmail',
     subject: p => `Stornierung nach LADV-Meldung: ${p.eventName}`,
+    props: (p, { actor }) => ({
+      ...emailEventProps(p),
+      actorName: actor?.name ?? 'Ein Mitglied',
+      disciplines: p.disciplines,
+    }),
   },
   push: (p, ctx) => ({
     title: 'LADV-Abmeldung nötig',

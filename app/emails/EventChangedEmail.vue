@@ -15,18 +15,18 @@ interface EventChange {
   label: string
 }
 
-const { firstName, adminName, changes = [] } = defineProps<{
+const { firstName, adminName, changes } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
-  changes?: EventChange[]
-  eventName?: string
+  eventType: EventType
+  changes: EventChange[]
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const what = adminName
@@ -65,7 +65,7 @@ const before = { color: COLOR.muted, fontWeight: '400' as const, textDecoration:
 <template>
   <EmailLayout
     image="aenderung"
-    :title="`${getEventTypeLabel(eventType ?? 'competition')} geändert`"
+    :title="`${getEventTypeLabel(eventType)} geändert`"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

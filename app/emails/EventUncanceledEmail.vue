@@ -7,14 +7,14 @@ import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/
 const { firstName, adminName } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
-  eventName?: string
+  eventType: EventType
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat die Absage zurückgenommen.`
@@ -23,7 +23,7 @@ const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat die A
 <template>
   <EmailLayout
     image="haken"
-    :title="`${getEventTypeLabel(eventType ?? 'competition')} findet doch statt`"
+    :title="`${getEventTypeLabel(eventType)} findet doch statt`"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

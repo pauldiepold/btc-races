@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 import EmailRow from './EmailRow.vue'
 import { COLOR } from './styles'
 
-/** Zeile mit Disziplinen untereinander, als `DisciplineStatusItem` mit dem Stand bei LADV darunter. */
+/** Zeile mit Disziplinen untereinander, darunter der Stand bei LADV, wenn er angegeben ist. */
 const { label = 'Disziplin', items = [] } = defineProps<{
   label?: string
-  items?: (string | DisciplineStatusItem)[]
+  items?: DisciplineItem[]
 }>()
 
-const lines = items.map(item => typeof item === 'string'
-  ? { text: item, status: null }
-  : { text: item.label, status: item.ladvPending ? 'Noch nicht in LADV gemeldet' : 'In LADV gemeldet' })
+const lines = items.map(({ label, ladvPending }) => ({
+  text: label,
+  status: ladvPending === undefined ? null : ladvPending ? 'Noch nicht in LADV gemeldet' : 'In LADV gemeldet',
+}))
 
 const status = { color: COLOR.muted, fontWeight: '400' as const }
 </script>

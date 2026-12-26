@@ -2,16 +2,16 @@
 import EmailLayout from './components/EmailLayout.vue'
 import { COLOR, FONT } from './components/styles'
 
-const { actorName, memberFirstName, threadTitle, isReply } = defineProps<{
-  actorName?: string
-  memberFirstName?: string
-  threadTitle?: string
-  commentBodyHtml?: string
-  threadLink?: string
+const { actorName, actorFirstName, threadTitle, isReply } = defineProps<{
+  actorName: string
+  actorFirstName?: string
+  threadTitle: string
+  commentBodyHtml: string
+  threadLink: string
   isReply?: boolean
 }>()
 
-const title = isReply ? `${memberFirstName ?? actorName} hat dir geantwortet` : 'Neuer Kommentar'
+const title = isReply ? `${actorFirstName ?? actorName} hat dir geantwortet` : 'Neuer Kommentar'
 const intro = isReply
   ? `Es geht um deinen Kommentar in „${threadTitle}“.`
   : `${actorName} hat in „${threadTitle}“ geschrieben.`

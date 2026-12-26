@@ -10,14 +10,14 @@ const { open, reported, registrationDeadline } = defineProps<{
   open?: LadvPerson[]
   reported?: LadvPerson[]
   ladvTodosLink?: string
-  registrationDeadline?: string
-  eventName?: string
+  registrationDeadline: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const openCount = open?.length ?? 0

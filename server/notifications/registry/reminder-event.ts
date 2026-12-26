@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
@@ -15,6 +15,11 @@ export const reminderEvent = defineNotificationType({
   email: {
     component: 'ReminderEventEmail',
     subject: p => `Erinnerung: ${p.eventName}`,
+    props: (p, { recipient }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      disciplines: recipient.disciplines,
+    }),
   },
   push: p => ({
     title: 'Erinnerung',

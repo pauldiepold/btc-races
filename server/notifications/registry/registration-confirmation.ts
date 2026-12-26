@@ -1,6 +1,5 @@
-import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const registrationConfirmation = defineNotificationType({
   type: 'registration_confirmation',
@@ -13,11 +12,18 @@ export const registrationConfirmation = defineNotificationType({
     push: { default: true, mandatory: false },
   },
   payload: eventPayload.extend({
-    disciplines: z.array(z.object({ label: z.string(), ladvPending: z.boolean() })),
+    /** Fehlt in Aufträgen von vor Mai 2026. */
+    disciplines: disciplinesPayload.default([]),
   }),
   email: {
     component: 'RegistrationConfirmationEmail',
     subject: p => `Anmeldebestätigung: ${p.eventName}`,
+    props: (p, { recipient }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      disciplines: p.disciplines,
+      registrationDeadline: p.registrationDeadline,
+    }),
   },
   push: p => ({
     title: 'Anmeldebestätigung',

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 
 const changeSchema = z.object({
@@ -26,6 +26,13 @@ export const eventChanged = defineNotificationType({
   email: {
     component: 'EventChangedEmail',
     subject: p => `Änderung: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+      eventType: p.eventType,
+      changes: p.changes,
+    }),
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} geändert`,

@@ -131,7 +131,7 @@ describe('registerMember — Admin-Anmeldung', () => {
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'admin_registered_member', actorUserId: adminId })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(targetId)
-    expect(jobs[0]!.payload.disciplines).toEqual(['100m (M30)'])
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100m (M30)' }])
   })
 
   it('LADV mit setLadv: ladv_registered, ladvDisciplines gesetzt', async () => {
@@ -157,7 +157,7 @@ describe('registerMember — Admin-Anmeldung', () => {
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'ladv_registered', actorUserId: adminId })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(targetId)
-    expect(jobs[0]!.payload.disciplines).toEqual(['100m (M30)'])
+    expect(jobs[0]!.payload.disciplines).toEqual([{ label: '100m (M30)' }])
   })
 
   it('Competition: admin_registered_member ohne disciplines', async () => {

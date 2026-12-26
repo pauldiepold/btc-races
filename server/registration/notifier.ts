@@ -2,7 +2,7 @@ import type { Actor } from './actor'
 import type { NotificationDecision } from './notifications'
 import type { AppDb, EventRow, UserRow } from './persistence'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
-import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
+import { buildDisciplineList, buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
 
 export type DispatchContext = {
   dbEvent: EventRow
@@ -25,7 +25,7 @@ export async function dispatchNotifications(
   if (decisions.length === 0) return
 
   const { notify } = await import('~~/server/notifications/service')
-  const { buildEventPayload, formatDisciplineLabels } = await import('~~/server/notifications/payload-helpers')
+  const { buildEventPayload } = await import('~~/server/notifications/payload-helpers')
   const { recipients } = await import('~~/server/notifications/recipients')
 
   const siteUrl = useRuntimeConfig().public.siteUrl
@@ -56,7 +56,7 @@ export async function dispatchNotifications(
             type: 'ladv_registered',
             recipients: [targetRecipient],
             actorUserId: ctx.actor.userId,
-            payload: { ...basePayload, disciplines: formatDisciplineLabels(decision.disciplines) },
+            payload: { ...basePayload, disciplines: buildDisciplineList(decision.disciplines) },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
@@ -69,7 +69,7 @@ export async function dispatchNotifications(
             payload: {
               ...basePayload,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,
@@ -84,7 +84,7 @@ export async function dispatchNotifications(
             payload: {
               ...basePayload,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,
@@ -112,7 +112,7 @@ export async function dispatchNotifications(
             payload: {
               ...basePayload,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,
@@ -126,8 +126,8 @@ export async function dispatchNotifications(
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
-              wishDisciplines: formatDisciplineLabels(decision.wishDisciplines),
-              ladvDisciplines: formatDisciplineLabels(decision.ladvDisciplines),
+              wishDisciplines: buildDisciplineList(decision.wishDisciplines),
+              ladvDisciplines: buildDisciplineList(decision.ladvDisciplines),
             },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
@@ -145,7 +145,7 @@ export async function dispatchNotifications(
               athleteName: decision.athleteName,
               action: decision.action,
               ...(decision.disciplines.length > 0
-                ? { disciplines: formatDisciplineLabels(decision.disciplines) }
+                ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
             },
             eventId: ctx.dbEvent.id,

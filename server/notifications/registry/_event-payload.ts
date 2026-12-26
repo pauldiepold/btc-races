@@ -1,11 +1,23 @@
 import { z } from 'zod'
 import { eventPeriodSuffix } from '~~/shared/utils/event/events'
 import { EVENT_TYPES } from '~~/shared/utils/registration/registration'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
+
+// Gescheiterte Aufträge bleiben liegen und lassen sich jederzeit erneut senden. Eine Angabe, die
+// ältere nicht kennen, ist deshalb freiwillig oder hat einen Standard: Den verlangt der Typecheck
+// beim Anlegen trotzdem.
+
+/** Disziplinen in jeder Nachricht. Aufträge von vor #502 enthalten zum Teil nur die Bezeichnungen. */
+export const disciplinesPayload: z.ZodType<DisciplineItem[]> = z.array(z.union([
+  z.string().transform(label => ({ label })),
+  z.object({ label: z.string(), ladvPending: z.boolean().optional() }),
+]))
 
 /** Angaben zum Event in jeder Event-Nachricht, meist gefüllt von `buildEventPayload`. */
 export const eventPayload = z.object({
   eventName: z.string(),
-  eventType: z.enum(EVENT_TYPES),
+  /** Fehlt in Aufträgen von vor Mai 2026. */
+  eventType: z.enum(EVENT_TYPES).default('competition'),
   eventDate: z.string().optional(),
   /** Erster Tag (YYYY-MM-DD). Fehlt in Aufträgen von vor #449. */
   eventStart: z.string().optional(),
@@ -18,6 +30,19 @@ export const eventPayload = z.object({
   registrationDeadline: z.string().optional(),
   eventLink: z.string(),
 })
+
+/** Die Angaben für `EmailEvent` und den Knopf, gleich in allen Vorlagen zu einem Event. */
+export function emailEventProps(payload: z.output<typeof eventPayload>) {
+  return {
+    eventName: payload.eventName,
+    eventDate: payload.eventDate,
+    eventStart: payload.eventStart,
+    eventLocation: payload.eventLocation,
+    eventAddress: payload.eventAddress,
+    eventMapsUrl: payload.eventMapsUrl,
+    eventLink: payload.eventLink,
+  }
+}
 
 /** Event-Name für Pushes, beim mehrtägigen mit Zeitraum: „Trainingslager (1.–5. Mai 2026)“. */
 export function eventNameWithPeriod({ eventName, eventPeriod }: { eventName: string, eventPeriod?: string }): string {

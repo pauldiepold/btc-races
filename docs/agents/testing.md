@@ -28,8 +28,8 @@ Two patterns:
 
 ## What not to test
 
-Nitro event handlers / API routes, Vue components, Nuxt composables, static display
-details (badge colours, fixed labels). Text that depends on state or data is logic: it
+Nitro event handlers / API routes, Vue components (except email templates), Nuxt composables,
+static display details (badge colours, fixed labels). Text that depends on state or data is logic: it
 lives as a pure function in `shared/utils/` and is tested, exact wording included.
 
 This is **architectural, not a shortcut**: logic lives deliberately in modules and
@@ -80,6 +80,10 @@ expect(await buildOverview(db)).toEqual(/* … */)
   `registration-actors` (`selfActor`, `adminActor`), `thread-actors` (`selfActor`,
   `boardActor`, `coachActor`).
 - `test/setup.ts` stubs Nuxt auto-imports globally — no per-test stubbing needed.
+- Notification emails are rendered in `vitest` with the real templates: `renderEmailComponent` is
+  stubbed by `test/helpers/render-email.ts` and rejects props a template does not declare. A new
+  notification type needs an entry in `EXAMPLES` in
+  `test/unit/server/notifications/render-email.test.ts`; the typecheck asks for it.
 - `describe`/`it` names in English, phrased as behaviour ("user can …"), not as
   implementation.
 

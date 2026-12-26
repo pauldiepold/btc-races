@@ -7,7 +7,8 @@ import { withTimeout } from '~~/shared/utils/with-timeout'
 import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
 import type { NotificationRecipient } from './recipients'
-import type { NotifyDb, OutgoingDelivery, ResolvedActor } from './service'
+import type { NotificationActor } from './registry'
+import type { NotifyDb, OutgoingDelivery } from './service'
 
 export type { OutgoingDelivery } from './service'
 
@@ -325,7 +326,7 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
 // 4. Senden
 // ---------------------------------------------------------------------------
 
-async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<ResolvedActor | undefined> {
+async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<NotificationActor | undefined> {
   if (actorUserId == null) return undefined
   const row = await db.query.users.findFirst({
     where: eq(schema.users.id, actorUserId),
@@ -333,8 +334,7 @@ async function resolveActor(db: NotifyDb, actorUserId: number | null): Promise<R
   })
   if (!row) return undefined
   const firstName = row.firstName ?? ''
-  const lastName = row.lastName ?? ''
-  return { userId: row.id, firstName, lastName, name: formatActorName(firstName, lastName) }
+  return { userId: row.id, firstName, name: formatActorName(firstName, row.lastName ?? '') }
 }
 
 async function runWithConcurrency<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -361,7 +361,7 @@ async function sendClaimedDeliveries(
   const jobRows = await db.select().from(schema.notificationJobs)
     .where(inArray(schema.notificationJobs.id, jobIds))
 
-  const jobContexts = new Map<number, StoredJob & { actor: ResolvedActor | undefined }>()
+  const jobContexts = new Map<number, StoredJob & { actor: NotificationActor | undefined }>()
   for (const job of jobRows) {
     jobContexts.set(job.id, { ...parseStoredPayload(job), actor: await resolveActor(db, job.actorUserId ?? null) })
   }

@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 
 export const newEvent = defineNotificationType({
@@ -16,6 +16,13 @@ export const newEvent = defineNotificationType({
   email: {
     component: 'NewEventEmail',
     subject: p => `${getNewEventLabel(p.eventType)}: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+      eventType: p.eventType,
+      registrationDeadline: p.registrationDeadline,
+    }),
   },
   push: p => ({
     title: getNewEventLabel(p.eventType),

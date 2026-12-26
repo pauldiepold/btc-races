@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { EmailMessage } from '~~/server/email/email.types'
+import { emailService } from '~~/server/email/service'
+import { pushService } from '~~/server/notifications/push'
+import type { NotificationRecipient } from '~~/server/notifications/recipients'
+import { NOTIFICATION_TYPES } from '~~/server/notifications/registry'
+import { sendDelivery, type NotifyOptions, type OutgoingDelivery } from '~~/server/notifications/service'
+import type { NotificationType } from '~~/shared/types/notifications'
+
+const event = {
+  eventName: 'Sportfest',
+  eventType: 'ladv' as const,
+  eventDate: '1.–3. Feb. 2027',
+  eventStart: '2027-02-01',
+  eventPeriod: '1.–3. Feb. 2027',
+  eventLocation: 'Stadion',
+  eventAddress: 'Weg 1',
+  eventMapsUrl: 'https://maps.example/stadion',
+  registrationDeadline: 'Mi, 20. Jan. 2027',
+  eventLink: 'http://test.local/abc',
+}
+const EVENT_FACTS = ['Sportfest', '1.–3. Feb. 2027', 'Stadion', 'Weg 1', 'http://test.local/abc']
+
+const sprint = { label: '100 m (M30)' }
+const road = { label: '5 km Straße (M30)' }
+
+interface Example<T extends NotificationType> {
+  payload: NotifyOptions<T>['payload']
+  recipient?: Partial<NotificationRecipient>
+  /** Muss in HTML und Text stehen */
+  facts: string[]
+}
+
+/** Je Art ein Beispiel mit allen Angaben. */
+const EXAMPLES: { [T in NotificationType]: Example<T> } = {
+  admin_registered_member: {
+    payload: { ...event, disciplines: [sprint] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat dich angemeldet.', '100 m (M30)', 'Mi, 20. Jan. 2027'],
+  },
+  admin_changed_member_registration: {
+    payload: event,
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat deine Anmeldung geändert.'],
+  },
+  ladv_registered: {
+    payload: { ...event, disciplines: [sprint, road] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat dich gemeldet.', '100 m (M30)', '5 km Straße (M30)'],
+  },
+  ladv_canceled: {
+    payload: { ...event, disciplines: [sprint] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat deine Meldung zurückgezogen.', '100 m (M30)'],
+  },
+  registration_confirmation: {
+    payload: { ...event, disciplines: [{ ...sprint, ladvPending: true }, { ...road, ladvPending: false }] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, die Coaches melden dich noch', '100 m (M30)', 'Noch nicht in LADV gemeldet', '5 km Straße (M30)', 'In LADV gemeldet', 'Mi, 20. Jan. 2027'],
+  },
+  athlete_changed_after_ladv: {
+    payload: { ...event, wishDisciplines: [sprint], ladvDisciplines: [road] },
+    facts: [...EVENT_FACTS, 'Lena C. hat die Disziplinen', 'Gewünscht', '100 m (M30)', 'In LADV', '5 km Straße (M30)'],
+  },
+  athlete_canceled_after_ladv: {
+    payload: { ...event, disciplines: [road] },
+    facts: [...EVENT_FACTS, 'Lena C. hat sich abgemeldet', '5 km Straße (M30)'],
+  },
+  event_canceled: {
+    payload: { ...event, reason: 'Sturm' },
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat den Wettkampf abgesagt.', 'Sturm'],
+  },
+  event_uncanceled: {
+    payload: event,
+    facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat die Absage zurückgenommen.'],
+  },
+  event_changed: {
+    payload: { ...event, changes: [{ field: 'startTime', label: 'Uhrzeit', before: '18:00:00', after: '18:30' }] },
+    facts: [...EVENT_FACTS, 'Lena C. hat die Uhrzeit geändert.', '18:00', '18:30'],
+  },
+  new_event: {
+    payload: event,
+    facts: [...EVENT_FACTS, 'Lena C. hat einen Wettkampf eingestellt.', 'Mi, 20. Jan. 2027'],
+  },
+  reminder_deadline_athlete: {
+    payload: event,
+    recipient: { disciplines: [{ ...sprint, ladvPending: true }] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, bis Mi, 20. Jan. 2027', '100 m (M30)', 'Noch nicht in LADV gemeldet'],
+  },
+  reminder_deadline_admin: {
+    payload: { ...event, open: [{ name: 'Kim B.', lines: ['Anmelden: 100 m'] }], reported: [{ name: 'Alex A.', lines: ['5 km Straße'] }], ladvTodosLink: 'http://test.local/admin/ladv-todos' },
+    facts: ['Sportfest', 'Mi, 20. Jan. 2027', 'Kim B.', 'Anmelden: 100 m', 'Alex A.', '5 km Straße', 'http://test.local/admin/ladv-todos'],
+  },
+  reminder_event: {
+    payload: event,
+    recipient: { disciplines: [{ ...sprint, ladvPending: false }] },
+    facts: [...EVENT_FACTS, 'Hallo Kim, hier sind die Infos', '100 m (M30)', 'In LADV gemeldet'],
+  },
+  admin_late_registration: {
+    payload: { ...event, athleteName: 'Kim B.', action: 'reactivated', disciplines: [sprint] },
+    facts: [...EVENT_FACTS, 'Kim B. hat sich kurz vor Meldeschluss wieder angemeldet.', '100 m (M30)', 'Mi, 20. Jan. 2027'],
+  },
+  thread_announcement: {
+    payload: { threadTitle: 'Neue Halle', bodyMarkdown: 'Ab **Montag**', bodyHtml: '<p>Ab <strong>Montag</strong></p>', threadLink: 'http://test.local/beitraege/1' },
+    facts: ['Ankündigung von Lena C.', 'Montag', 'http://test.local/beitraege/1'],
+  },
+  thread_new_comment: {
+    payload: { threadTitle: 'Neue Halle', roomLabel: 'Training', commentBodyMarkdown: 'Super', commentBodyHtml: '<p>Super</p>', threadLink: 'http://test.local/beitraege/1', isReply: true },
+    facts: ['Es geht um deinen Kommentar in „Neue Halle“.', 'Lena C.', 'Super', 'http://test.local/beitraege/1'],
+  },
+}
+
+const recipient: NotificationRecipient = { userId: 1, email: 'kim@example.invalid', firstName: 'Kim' }
+const actor = { userId: 2, name: 'Lena C.', firstName: 'Lena' }
+
+const sendEmail = vi.spyOn(emailService, 'sendEmail')
+const sendPush = vi.spyOn(pushService, 'sendPushToUser')
+const warn = vi.spyOn(console, 'warn')
+
+beforeEach(() => {
+  sendEmail.mockResolvedValue()
+  sendPush.mockResolvedValue()
+})
+
+afterEach(() => {
+  // Vue meldet fehlende und falsche Angaben einer Vorlage nur als Warnung.
+  expect(warn).not.toHaveBeenCalled()
+  vi.clearAllMocks()
+})
+
+/** Verschickt die Nachricht wie die Queue und liefert die E-Mail, die beim Provider ankäme. */
+async function emailFor(delivery: Pick<OutgoingDelivery, 'type' | 'payload'> & Partial<OutgoingDelivery>): Promise<EmailMessage> {
+  await sendDelivery({ channel: 'email', recipient, actor, ...delivery })
+  const message = sendEmail.mock.lastCall![0]
+  for (const content of [message.subject, message.html, message.text]) {
+    expect(content).not.toMatch(/undefined|\bnull\b|NaN|\[object/)
+  }
+  return message
+}
+
+describe('email of every notification type', () => {
+  it.each(NOTIFICATION_TYPES)('%s: shows all details', async (type) => {
+    const { payload, facts, recipient: extra } = EXAMPLES[type]
+    const { html, text } = await emailFor({ type, payload, recipient: { ...recipient, ...extra } })
+    for (const fact of facts) {
+      expect(html).toContain(fact)
+      expect(text).toContain(fact)
+    }
+  })
+
+  it.each(NOTIFICATION_TYPES)('%s: reads well for a member without first name when the details are missing', async (type) => {
+    const { payload } = EXAMPLES[type]
+    const { eventDate, eventStart, eventPeriod, eventLocation, eventAddress, eventMapsUrl, reason, isReply, ...rest } = payload as Record<string, unknown>
+    await emailFor({ type, payload: rest, recipient: { userId: 1, email: 'kim@example.invalid' } })
+  })
+})
+
+describe('jobs stored by older versions', () => {
+  const oldEvent = { eventName: 'Sportfest', eventLink: 'http://test.local/abc' }
+
+  it('are sent although they lack the event type', async () => {
+    for (const type of ['event_canceled', 'event_uncanceled', 'new_event'] as const) {
+      const { subject, text } = await emailFor({ type, payload: oldEvent })
+      expect(subject).toContain('Sportfest')
+      expect(text).toContain('http://test.local/abc')
+    }
+    await sendDelivery({ type: 'event_canceled', channel: 'push', recipient, actor, payload: oldEvent })
+    expect(sendPush).toHaveBeenCalledWith(recipient.userId, { title: 'Wettkampf abgesagt', body: 'Sportfest wurde abgesagt.', url: 'http://test.local/abc' })
+  })
+
+  it('show disciplines stored as plain labels, without the LADV status', async () => {
+    const registered = await emailFor({ type: 'admin_registered_member', payload: { ...oldEvent, disciplines: ['100 m (M30)'] } })
+    expect(registered.text).toMatch(/Disziplin\s+100 m \(M30\)/)
+    expect(registered.text).not.toContain('LADV gemeldet')
+
+    const changed = await emailFor({ type: 'athlete_changed_after_ladv', payload: { ...oldEvent, wishDisciplines: ['100 m (M30)'], ladvDisciplines: ['5 km (M30)'] } })
+    expect(changed.text).toMatch(/Gewünscht\s+100 m \(M30\)/)
+    expect(changed.text).toMatch(/In LADV\s+5 km \(M30\)/)
+  })
+
+  it('leave out disciplines they do not have', async () => {
+    for (const type of ['registration_confirmation', 'athlete_changed_after_ladv', 'athlete_canceled_after_ladv', 'ladv_canceled'] as const) {
+      expect((await emailFor({ type, payload: oldEvent })).text).toContain('Sportfest')
+    }
+  })
+
+  it('remind coaches without the list of registrations', async () => {
+    const { text } = await emailFor({ type: 'reminder_deadline_admin', payload: { ...oldEvent, registrationDeadline: '20.01.2027', participants: [{ name: 'Kim B.', disciplines: ['100 m'] }] } })
+    expect(text).toContain('die Meldefrist endet am 20.01.2027.')
+    expect(text).not.toContain('niemand angemeldet')
+  })
+
+  it('are sent when the person who triggered them no longer exists', async () => {
+    expect((await emailFor({ type: 'ladv_canceled', payload: oldEvent, actor: undefined })).text).toContain('Ein Coach hat deine Meldung zurückgezogen.')
+    expect((await emailFor({ type: 'athlete_canceled_after_ladv', payload: oldEvent, actor: undefined })).text).toContain('Ein Mitglied hat sich abgemeldet')
+  })
+})

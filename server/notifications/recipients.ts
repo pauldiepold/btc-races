@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { accessColumns, memberAccess } from '~~/server/members/roles'
 import { buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { NotifyDb } from './service'
 
@@ -20,7 +20,7 @@ export interface NotificationRecipient {
    * Recipient-spezifische Disziplinen-Liste inkl. LADV-Meldestatus
    * (z. B. für reminder_deadline_athlete, reminder_event).
    */
-  disciplines?: DisciplineStatusItem[]
+  disciplines?: DisciplineItem[]
 }
 
 export type RegistrationStatus = 'registered' | 'canceled' | 'maybe' | 'yes' | 'no'

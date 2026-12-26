@@ -5,7 +5,7 @@ import { COLOR, FONT, FONT_DISPLAY } from './styles'
 
 /** Event mit Datumsblatt. Ohne `eventStart` (älterer Auftrag oder kein Datum) entfällt das Blatt. */
 const { eventLocation, eventAddress, eventMapsUrl, eventStart, canceled = false } = defineProps<{
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string

@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 
 export const eventUncanceled = defineNotificationType({
@@ -16,6 +16,12 @@ export const eventUncanceled = defineNotificationType({
   email: {
     component: 'EventUncanceledEmail',
     subject: p => `Findet doch statt: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+      eventType: p.eventType,
+    }),
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} reaktiviert`,

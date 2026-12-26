@@ -77,7 +77,7 @@ describe('changeRegistrationStatus — späte LADV-Reaktivierung', () => {
     expect(lateJobs).toHaveLength(1)
     expect(lateJobs[0]!.payload.action).toBe('reactivated')
     expect(lateJobs[0]!.payload.athleteName).toBe('Max Mustermann')
-    expect(lateJobs[0]!.payload.disciplines).toEqual(['100m (M30)'])
+    expect(lateJobs[0]!.payload.disciplines).toEqual([{ label: '100m (M30)' }])
     expect(lateJobs[0]!.payload._recipients[0]?.userId).toBe(adminId)
   })
 

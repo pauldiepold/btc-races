@@ -41,14 +41,6 @@ interface NotifyResult {
   jobId: number
 }
 
-/**
- * Resolved Actor mit Name + Originalfeldern (für Template-Props memberFirstName/Last).
- */
-export interface ResolvedActor extends NotificationActor {
-  firstName: string
-  lastName: string
-}
-
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -102,39 +94,21 @@ export interface OutgoingDelivery {
   type: NotificationType
   channel: NotificationChannel
   recipient: NotificationRecipient
+  /** Wie im Auftrag gespeichert, also womöglich in einer älteren Form. Erst das Schema der Art ergänzt sie. */
   payload: Record<string, unknown>
-  actor: ResolvedActor | undefined
+  actor: NotificationActor | undefined
 }
 
-function buildEmailTemplateProps(
-  payload: Record<string, unknown>,
-  recipient: NotificationRecipient,
-  actor: ResolvedActor | undefined,
-): Record<string, unknown> {
-  return {
-    ...payload,
-    firstName: recipient.firstName,
-    ...(recipient.disciplines ? { disciplines: recipient.disciplines } : {}),
-    ...(actor
-      ? {
-          adminName: actor.name,
-          actorName: actor.name,
-          memberFirstName: actor.firstName,
-          memberLastName: actor.lastName,
-        }
-      : {}),
-  }
-}
-
-async function sendEmailDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
+async function sendEmailDelivery({ type, recipient, payload: stored, actor }: OutgoingDelivery): Promise<void> {
   if (!recipient.email) throw new Error('No email address')
 
-  const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  const subject = definition.email.subject(payload, { actor })
-  const templateProps = buildEmailTemplateProps(payload, recipient, actor)
+  const { payload: schema, email }: AnyNotificationDefinition = getNotificationDefinition(type)
+  const payload = schema.parse(stored)
+  const subject = email.subject(payload, { actor })
+  const props = email.props(payload, { recipient, actor })
 
-  const { html } = await renderEmailComponent(definition.email.component, templateProps, { pretty: true })
-  const { text = '' } = await renderEmailComponent(definition.email.component, templateProps, { plainText: true })
+  const { html } = await renderEmailComponent(email.component, props, { pretty: true })
+  const { text = '' } = await renderEmailComponent(email.component, props, { plainText: true })
 
   await emailService.sendEmail({
     to: [{ address: recipient.email, displayName: recipient.firstName }],
@@ -146,7 +120,7 @@ async function sendEmailDelivery({ type, recipient, payload, actor }: OutgoingDe
 
 async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  await pushService.sendPushToUser(recipient.userId, definition.push(payload, { actor }))
+  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor }))
 }
 
 /**

@@ -1,6 +1,5 @@
-import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 
 export const ladvRegistered = defineNotificationType({
   type: 'ladv_registered',
@@ -13,11 +12,17 @@ export const ladvRegistered = defineNotificationType({
     push: { default: true, mandatory: false },
   },
   payload: eventPayload.extend({
-    disciplines: z.array(z.string()),
+    disciplines: disciplinesPayload,
   }),
   email: {
     component: 'LadvRegisteredEmail',
     subject: p => `LADV-Meldung: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+      disciplines: p.disciplines,
+    }),
   },
   push: (p, ctx) => ({
     title: 'LADV-Meldung',

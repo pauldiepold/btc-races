@@ -3,19 +3,20 @@ import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
 const { athleteName, action } = defineProps<{
-  athleteName?: string
-  action?: 'registered' | 'reactivated'
-  disciplines?: string[]
+  athleteName: string
+  action: 'registered' | 'reactivated'
+  disciplines?: DisciplineItem[]
   registrationDeadline?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const intro = `Liebe Coaches, ${athleteName} hat sich kurz vor Meldeschluss ${action === 'reactivated' ? 'wieder ' : ''}angemeldet.`

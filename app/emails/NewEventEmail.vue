@@ -8,25 +8,24 @@ import { getNewEventLabel, type EventType } from '~~/shared/utils/registration/r
 const { firstName, adminName, eventType } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
+  eventType: EventType
   registrationDeadline?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
-const type = eventType ?? 'competition'
-const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat ${eventTypeObject(type, 'indefinite')} eingestellt. Bist du dabei?`
+const intro = `${emailGreeting(firstName)} ${adminName ?? 'Ein Coach'} hat ${eventTypeObject(eventType, 'indefinite')} eingestellt. Bist du dabei?`
 </script>
 
 <template>
   <EmailLayout
     image="neues-event"
-    :title="getNewEventLabel(type)"
+    :title="getNewEventLabel(eventType)"
     :intro="intro"
     button-text="Ansehen und anmelden"
     :button-href="eventLink"

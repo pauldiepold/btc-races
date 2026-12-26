@@ -8,9 +8,6 @@ import { COLOR, FONT, FONT_DISPLAY } from './styles'
  * Inhalt. Es gibt keine dunkle Fassung, manche Mailprogramme färben selbst um.
  */
 
-// Was eine Vorlage nicht als Prop kennt (z. B. `eventId`), landet sonst als Attribut an `<html>`.
-defineOptions({ inheritAttrs: false })
-
 const { quiet = false } = defineProps<{
   /** Kopfbild `public/email/<image>.png`. Die Dateien bleiben liegen: Alte E-Mails laden sie weiter von dort. */
   image: string

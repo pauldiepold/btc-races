@@ -4,19 +4,19 @@ import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
 import { emailGreeting } from '~~/shared/utils/notification/email-texts'
-import type { DisciplineStatusItem } from '~~/shared/utils/ladv/ladv-diff'
+import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
-const { firstName, disciplines = [] } = defineProps<{
+const { firstName, disciplines } = defineProps<{
   firstName?: string
-  disciplines?: DisciplineStatusItem[]
+  disciplines: DisciplineItem[]
   registrationDeadline?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
 const ladvPending = disciplines.some(discipline => discipline.ladvPending)

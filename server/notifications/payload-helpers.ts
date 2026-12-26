@@ -1,9 +1,7 @@
 import { loadFixedLocationLookup } from '~~/server/locations'
 import { encodeEventId } from '~~/server/utils/sqids'
 import { formatEventDay, formatEventPeriod } from '~~/shared/utils/event/events'
-import { ladvAgeClassLabel, ladvDisciplineLabel } from '~~/shared/utils/ladv/ladv-labels'
 import type { EventType } from '~~/shared/utils/registration/registration'
-import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { NotifyDb } from './service'
 
 interface EventPayloadInput {
@@ -50,8 +48,4 @@ export async function buildEventPayload(dbEvent: EventPayloadInput, siteUrl: str
     registrationDeadline: formatEventDay(dbEvent.registrationDeadline) ?? undefined,
     eventLink: `${siteUrl}/${encodeEventId(dbEvent.id)}`,
   }
-}
-
-export function formatDisciplineLabels(disciplines: RegistrationDisciplinePair[]): string[] {
-  return disciplines.map(d => `${ladvDisciplineLabel(d.discipline)} (${ladvAgeClassLabel(d.ageClass)})`)
 }

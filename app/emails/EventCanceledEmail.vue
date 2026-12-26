@@ -8,27 +8,26 @@ import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/
 const { firstName, adminName, eventType } = defineProps<{
   firstName?: string
   adminName?: string
-  eventType?: EventType
+  eventType: EventType
   reason?: string
-  eventName?: string
+  eventName: string
   eventDate?: string
   eventStart?: string
   eventLocation?: string
   eventAddress?: string
   eventMapsUrl?: string
-  eventLink?: string
+  eventLink: string
 }>()
 
-const type = eventType ?? 'competition'
 // Ohne Person kommt die Absage aus dem LADV-Abgleich, dort gibt es nur Wettkämpfe.
-const what = adminName ? `${adminName} hat ${eventTypeObject(type, 'definite')} abgesagt.` : 'laut LADV wurde der Wettkampf abgesagt.'
+const what = adminName ? `${adminName} hat ${eventTypeObject(eventType, 'definite')} abgesagt.` : 'laut LADV wurde der Wettkampf abgesagt.'
 const intro = `${emailGreeting(firstName)} ${what}`
 </script>
 
 <template>
   <EmailLayout
     image="absage"
-    :title="`${getEventTypeLabel(type)} abgesagt`"
+    :title="`${getEventTypeLabel(eventType)} abgesagt`"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

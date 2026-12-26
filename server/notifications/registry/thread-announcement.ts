@@ -20,6 +20,12 @@ export const threadAnnouncement = defineNotificationType({
   email: {
     component: 'ThreadAnnouncementEmail',
     subject: (p, ctx) => `Ankündigung von ${ctx.actor.name}: ${p.threadTitle}`,
+    props: (p, { actor }) => ({
+      actorName: actor?.name ?? 'Ein Mitglied',
+      threadTitle: p.threadTitle,
+      bodyHtml: p.bodyHtml,
+      threadLink: p.threadLink,
+    }),
   },
   push: (p, ctx) => ({
     title: `Ankündigung: ${p.threadTitle}`,

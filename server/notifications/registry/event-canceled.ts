@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
 import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
 
 export const eventCanceled = defineNotificationType({
@@ -19,6 +19,13 @@ export const eventCanceled = defineNotificationType({
   email: {
     component: 'EventCanceledEmail',
     subject: p => `Abgesagt: ${p.eventName}`,
+    props: (p, { recipient, actor }) => ({
+      ...emailEventProps(p),
+      firstName: recipient.firstName,
+      adminName: actor?.name,
+      eventType: p.eventType,
+      reason: p.reason,
+    }),
   },
   push: p => ({
     title: `${getEventTypeLabel(p.eventType)} abgesagt`,

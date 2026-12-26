@@ -2,6 +2,7 @@ import { and, between, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-o
 import * as schema from '~~/server/db/schema'
 import { addDaysToIsoDate } from '~~/shared/utils/notification/reminder-dates'
 import { berlinDay } from '~~/shared/utils/event/deadlines'
+import { formatEventDay } from '~~/shared/utils/event/events'
 import { getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
 import { ladvReportingOverview } from '~~/shared/utils/ladv/ladv-todos'
 import type { NotificationType } from '~~/shared/types/notifications'
@@ -98,6 +99,8 @@ async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Pro
     recipients: await recipients.coaches(db),
     payload: {
       ...await buildEventPayload(event, siteUrl, db),
+      // Ausgewählt nach dem Meldeschluss, also hat das Event einen.
+      registrationDeadline: formatEventDay(event.registrationDeadline)!,
       ...await getLadvReportingOverview(db, event.id),
       ladvTodosLink: `${siteUrl}/admin/ladv-todos`,
     },

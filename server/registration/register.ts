@@ -3,7 +3,7 @@ import type { RegistrationStatus } from '~~/shared/utils/registration/registrati
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 import type { Actor } from './actor'
 import { RegistrationError } from './errors'
-import { decideLateRegistrationNotification, decideRegisterNotifications } from './notifications'
+import { decideRegisterNotifications, decideUrgentLadvTodo } from './notifications'
 import {
   insertRegistration,
   loadEventById,
@@ -116,16 +116,15 @@ export async function registerMember(
     wishDisciplines,
   )
 
-  const athleteName = `${targetUser.firstName ?? ''} ${targetUser.lastName ?? ''}`.trim() || targetUser.email
-  const lateDecision = decideLateRegistrationNotification(
-    actor,
-    dbEvent,
-    athleteName,
-    'registered',
-    wishDisciplines,
-    now,
-  )
-  if (lateDecision) decisions.push(lateDecision)
+  // Wer als Coach jemanden anmeldet, auch sich selbst, löst nichts aus.
+  if (actor.kind === 'self') {
+    decisions.push(...decideUrgentLadvTodo(
+      dbEvent,
+      existing ?? null,
+      { status, wishDisciplines, ladvDisciplines: existing?.ladvDisciplines ?? null },
+      now,
+    ))
+  }
 
   await dispatchNotifications(decisions, {
     dbEvent,

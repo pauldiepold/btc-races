@@ -78,7 +78,7 @@ async function loadReg(id: number) {
 const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('changeRegistrationStatus — Self', () => {
-  it('LADV registered → canceled mit ladvDisciplines löst athlete_canceled_after_ladv aus', async () => {
+  it('LADV registered → canceled mit ladvDisciplines: LADV-Stand bleibt, lange vor der Frist keine Nachricht', async () => {
     await seedUser(testDb, { rolesOverride: ['coach'] })
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
@@ -93,10 +93,8 @@ describe('changeRegistrationStatus — Self', () => {
       { db },
     )
 
-    expect((await loadReg(regId))?.status).toBe('canceled')
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'athlete_canceled_after_ladv', actorUserId: userId })
+    expect(await loadReg(regId)).toMatchObject({ status: 'canceled', ladvDisciplines: LADV })
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
   it('LADV registered → canceled ohne ladvDisciplines: keine Decision', async () => {

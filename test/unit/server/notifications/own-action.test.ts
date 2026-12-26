@@ -103,9 +103,9 @@ describe('nobody is notified about their own action', () => {
     expect(await reached()).toEqual([member])
   })
 
-  it('tells only the other coaches when a coach cancels as an athlete after the LADV report', async () => {
-    const registrationId = await seedRegistration(await seedEvent(), coach, { ladvDisciplines: SPRINT })
-    await changeRegistrationStatus({ registrationId, newStatus: 'canceled' }, registrations.selfActor(coach, true), { db })
+  it('tells only the other coaches when a coach cancels the own registration after the LADV report', async () => {
+    const registrationId = await seedRegistration(await seedEvent({ registrationDeadline: '2020-01-01' }), coach, { ladvDisciplines: SPRINT })
+    await changeRegistrationStatus({ registrationId, newStatus: 'canceled' }, registrations.adminActor(coach), { db })
 
     expect(await reached()).toEqual([otherCoach])
   })

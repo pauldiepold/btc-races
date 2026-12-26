@@ -178,8 +178,7 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus. Meldet sich ein Mit
 - **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
 - **`ladv_registered`** — Coach ändert den LADV-Stand, danach ist etwas gemeldet → Mitteilung an Mitglied (beim Admin-Anmelden mit `setLadvStandImmediately` immer).
 - **`ladv_canceled`** — Coach nimmt einen vorhandenen LADV-Stand zurück → Mitteilung an Mitglied.
-- **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Coaches.
-- **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Coaches.
+- **`urgent_ladv_todo`** — ein Mitglied ändert die eigene Anmeldung und dadurch entsteht ein **eiliges LADV-Todo** → Coaches.
 - **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
 
 Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
@@ -203,6 +202,9 @@ _Avoid_: „Newsletter“, „Digest“.
 
 **Tägliche LADV-Todos** *(`daily_ladv_todos`)* — jeden Morgen eine Nachricht an alle Coaches mit den **LADV-Todos**, deren Meldeschluss höchstens 5 Tage entfernt ist, nach Wettkampf gruppiert. Todos mit abgelaufenem Meldeschluss stehen in einem eigenen Abschnitt, lösen allein aber keine Nachricht aus. Vom Rest steht nur die Anzahl darin. Abgesagte und **vergangene Events** zählen nicht, **inaktive Mitglieder** nur, wenn eine alte Meldung zurückzuziehen ist. Höchstens ein **Versand** je Kalendertag. Ohne **eigene Wahl** nur per E-Mail.
 
+**Eiliges LADV-Todo** *(`urgent_ladv_todo`)* — geht sofort an alle Coaches, wenn ein Mitglied die eigene Anmeldung ändert (anmelden, reaktivieren, abmelden, Disziplinen), danach ein **LADV-Todo** offen ist und vorher nicht dasselbe zu tun war. Nur in den letzten 3 Tagen vor Meldeschluss, am Tag selbst und danach bis zum Event, nicht bei abgesagten und **vergangenen Events**. Sagt, wer es ist und ob nachzumelden, abzumelden oder die Meldung zu ändern ist. Was jemand als Coach einträgt, löst nichts aus. Ändert ein Coach als Mitglied die eigene Anmeldung, erfahren es die anderen Coaches.
+_Avoid_: „späte Anmeldung“, „Wunschstand geändert“, „Stornierung nach LADV-Meldung“ (**entfallene Arten**).
+
 **Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
 
 **Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist, kein Push-Gerät mehr erreichbar war oder die Art **entfallen** ist. Das ist kein Fehler.
@@ -213,7 +215,7 @@ _Avoid_: „Newsletter“, „Digest“.
 _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
 
 **Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe. Eine Art kann einen Kanal auch ganz weglassen, dann fehlt er in den Einstellungen. Neue Events gibt es einzeln nur als Push, E-Mail meint dort die **Wochenübersicht**.
-- **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss.
+- **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss, **eilige LADV-Todos**.
 - **Persönlich** *(`personal`)* — Push, ohne Push-Gerät stattdessen E-Mail. Etwa die LADV-Meldung oder die Start-Erinnerung.
 - **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare. Ausnahmen: die **Wochenübersicht** und die **täglichen LADV-Todos**, die ohne eigene Wahl per E-Mail statt per Push kommen.
 _Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönliche Nachrichten“ beim Verbinden eines Geräts, mit Beispiel.

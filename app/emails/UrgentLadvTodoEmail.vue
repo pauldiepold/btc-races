@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
-import EmailRow from './components/EmailRow.vue'
-import EmailDisciplines from './components/EmailDisciplines.vue'
-import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
+import EmailPeople from './components/EmailPeople.vue'
+import type { LadvPerson } from '~~/shared/utils/ladv/ladv-todos'
+import { urgentLadvTodoHeadline, urgentLadvTodoIntro, type UrgentLadvAction } from '~~/shared/utils/notification/urgent-ladv-todo'
 
-const { actorName } = defineProps<{
-  actorName: string
-  wishDisciplines: DisciplineItem[]
-  ladvDisciplines: DisciplineItem[]
+const { firstName, action, person } = defineProps<{
+  firstName?: string
+  action: UrgentLadvAction
+  person: LadvPerson
+  registrationDeadline: string
   eventName: string
   eventDate?: string
   eventStart?: string
@@ -18,13 +19,14 @@ const { actorName } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `Liebe Coaches, ${actorName} hat die Disziplinen nach der LADV-Meldung geändert.`
+const title = urgentLadvTodoHeadline({ action, person })
+const intro = urgentLadvTodoIntro({ action, person }, firstName)
 </script>
 
 <template>
   <EmailLayout
     image="todo"
-    title="LADV-Meldung prüfen"
+    :title="title"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"
@@ -36,17 +38,8 @@ const intro = `Liebe Coaches, ${actorName} hat die Disziplinen nach der LADV-Mel
       :event-location="eventLocation"
       :event-address="eventAddress"
       :event-maps-url="eventMapsUrl"
+      :note="`Meldeschluss: ${registrationDeadline}`"
     />
-    <EmailRow label="Person">
-      {{ actorName }}
-    </EmailRow>
-    <EmailDisciplines
-      label="Gewünscht"
-      :items="wishDisciplines"
-    />
-    <EmailDisciplines
-      label="In LADV"
-      :items="ladvDisciplines"
-    />
+    <EmailPeople :people="[person]" />
   </EmailLayout>
 </template>

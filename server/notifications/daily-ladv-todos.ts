@@ -6,7 +6,7 @@ import { berlinDay, daysUntilDeadline } from '~~/shared/utils/event/deadlines'
 import { getEventTypesWith } from '~~/shared/utils/event/event-types/capabilities'
 import { formatEventDay } from '~~/shared/utils/event/events'
 import { ladvTodo } from '~~/shared/utils/ladv/ladv-diff'
-import { ladvTodoSteps } from '~~/shared/utils/ladv/ladv-todos'
+import { ladvTodoLines } from '~~/shared/utils/ladv/ladv-todos'
 import { personName } from '~~/shared/utils/member/person-name'
 import { atNoon, dayMonthLabel } from '~~/shared/utils/calendar-day'
 import { eventDateFields } from './payload-helpers'
@@ -103,7 +103,7 @@ async function loadEventsWithTodos(db: NotifyDb, now: Date) {
   const todos = rows.flatMap(({ event, member, registration }) => {
     const todo = ladvTodo(registration)
     if (!todo) return []
-    return [{ event, person: { name: personName(member), lines: ladvTodoSteps(todo.diff).map(step => `${step.action}: ${step.text}`) } }]
+    return [{ event, person: { name: personName(member), lines: ladvTodoLines(todo.diff) } }]
   })
   return [...Map.groupBy(todos, ({ event }) => event.id).values()].map(group => ({
     event: group[0]!.event,

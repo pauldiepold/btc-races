@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   decideRegisterNotifications,
   decideStatusChangeNotifications,
-  decideWishChangeNotifications,
 } from '../../../../server/registration/notifications'
 import type { RegistrationDisciplinePair } from '../../../../shared/types/db'
 import { adminActor, selfActor } from '../../../helpers/registration-actors'
@@ -10,7 +9,6 @@ import { adminActor, selfActor } from '../../../helpers/registration-actors'
 const SELF = selfActor(1, true)
 const ADMIN = adminActor(99)
 const D1: RegistrationDisciplinePair = { discipline: '100', ageClass: 'M' }
-const D2: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M' }
 
 describe('decideRegisterNotifications', () => {
   describe('self', () => {
@@ -41,54 +39,13 @@ describe('decideRegisterNotifications', () => {
 })
 
 describe('decideStatusChangeNotifications', () => {
-  it('self storniert nach LADV-Meldung → athlete_canceled_after_ladv mit LADV-Stand', () => {
-    const reg = { userId: 1, ladvDisciplines: [D1] }
-    expect(decideStatusChangeNotifications(SELF, reg, 'registered', 'canceled')).toEqual([
-      { type: 'athlete_canceled_after_ladv', disciplines: [D1] },
-    ])
+  it('self → []', () => {
+    expect(decideStatusChangeNotifications(SELF, { userId: 1 })).toEqual([])
   })
 
-  it('self storniert ohne LADV-Meldung → []', () => {
-    const reg = { userId: 1, ladvDisciplines: null }
-    expect(decideStatusChangeNotifications(SELF, reg, 'registered', 'canceled')).toEqual([])
-  })
-
-  it('self setzt no nach LADV-Meldung → athlete_canceled_after_ladv mit LADV-Stand', () => {
-    const reg = { userId: 1, ladvDisciplines: [D1] }
-    expect(decideStatusChangeNotifications(SELF, reg, 'maybe', 'no')).toEqual([
-      { type: 'athlete_canceled_after_ladv', disciplines: [D1] },
-    ])
-  })
-
-  it('self ändert auf maybe (kein cancel) → []', () => {
-    const reg = { userId: 1, ladvDisciplines: [D1] }
-    expect(decideStatusChangeNotifications(SELF, reg, 'registered', 'maybe')).toEqual([])
-  })
-
-  it('admin ändert fremde Anmeldung → admin_changed_member_registration', () => {
-    const reg = { userId: 1, ladvDisciplines: null }
-    expect(decideStatusChangeNotifications(ADMIN, reg, 'registered', 'maybe')).toEqual([
+  it('admin → admin_changed_member_registration', () => {
+    expect(decideStatusChangeNotifications(ADMIN, { userId: 1 })).toEqual([
       { type: 'admin_changed_member_registration', userId: 1 },
     ])
-  })
-})
-
-describe('decideWishChangeNotifications', () => {
-  it('Wunsch unverändert → []', () => {
-    expect(decideWishChangeNotifications([D1], [D1], [D1])).toEqual([])
-  })
-
-  it('LADV null → []', () => {
-    expect(decideWishChangeNotifications([D1], [D1, D2], null)).toEqual([])
-  })
-
-  it('Wunsch ändert sich, Diff zu LADV → athlete_changed_after_ladv mit beiden Ständen', () => {
-    expect(decideWishChangeNotifications([D1], [D1, D2], [D1])).toEqual([
-      { type: 'athlete_changed_after_ladv', wishDisciplines: [D1, D2], ladvDisciplines: [D1] },
-    ])
-  })
-
-  it('Wunsch ändert sich, kein Diff zu LADV → []', () => {
-    expect(decideWishChangeNotifications([D1], [D1, D2], [D1, D2])).toEqual([])
   })
 })

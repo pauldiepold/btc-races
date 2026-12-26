@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDisciplineStatusList, diffLadvRegistration, formatDisciplinePair, getLadvLineState, getLadvRemovals, getRegistrationLadvIndicator, ladvTodo, shouldNotifyAdminsOnWishChange } from '../../../../../shared/utils/ladv/ladv-diff'
+import { buildDisciplineStatusList, diffLadvRegistration, formatDisciplinePair, getLadvLineState, getLadvRemovals, getRegistrationLadvIndicator, ladvTodo, newLadvTodo } from '../../../../../shared/utils/ladv/ladv-diff'
 
 describe('diffLadvRegistration', () => {
   it('returns empty diff for identical sets', () => {
@@ -70,38 +70,18 @@ describe('diffLadvRegistration', () => {
   })
 })
 
-describe('shouldNotifyAdminsOnWishChange', () => {
-  const base = [{ discipline: 'S5K', ageClass: 'M35' }]
+describe('newLadvTodo', () => {
+  // Codes, die die Sortierung nicht kennt: Sie bleiben in der Reihenfolge des Wunschstands.
+  const A = { discipline: 'XNEU1', ageClass: 'M' }
+  const B = { discipline: 'XNEU2', ageClass: 'M' }
+  const registered = (wishDisciplines: typeof A[]) => ({ status: 'registered' as const, wishDisciplines, ladvDisciplines: null })
 
-  it('returns false when ladv is null (coach has not acted yet)', () => {
-    expect(shouldNotifyAdminsOnWishChange(base, [{ discipline: 'S10K', ageClass: 'M35' }], null)).toBe(false)
+  it('is null when only the order of the disciplines changed', () => {
+    expect(newLadvTodo(registered([A, B]), registered([B, A]))).toBeNull()
   })
 
-  it('returns false when new wish matches ladv exactly (diff empty)', () => {
-    expect(shouldNotifyAdminsOnWishChange(base, base, base)).toBe(false)
-  })
-
-  it('returns false when wish has not changed, even if diff vs ladv is non-empty', () => {
-    const ladv = [{ discipline: 'S10K', ageClass: 'M35' }]
-    expect(shouldNotifyAdminsOnWishChange(base, base, ladv)).toBe(false)
-  })
-
-  it('returns true when wish changed and new wish differs from ladv', () => {
-    const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    const newWish = [{ discipline: 'S10K', ageClass: 'M35' }]
-    expect(shouldNotifyAdminsOnWishChange(base, newWish, ladv)).toBe(true)
-  })
-
-  it('returns true when ageClass changes and ladv still has old ageClass', () => {
-    const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    const newWish = [{ discipline: 'S5K', ageClass: 'M40' }]
-    expect(shouldNotifyAdminsOnWishChange(base, newWish, ladv)).toBe(true)
-  })
-
-  it('returns true when discipline added and ladv is non-empty', () => {
-    const ladv = [{ discipline: 'S5K', ageClass: 'M35' }]
-    const newWish = [{ discipline: 'S5K', ageClass: 'M35' }, { discipline: 'S10K', ageClass: 'M35' }]
-    expect(shouldNotifyAdminsOnWishChange(base, newWish, ladv)).toBe(true)
+  it('is the open todo when a discipline was added', () => {
+    expect(newLadvTodo(registered([A]), registered([B, A]))?.diff).toHaveLength(2)
   })
 })
 

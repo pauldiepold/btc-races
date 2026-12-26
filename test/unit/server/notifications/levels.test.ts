@@ -126,9 +126,7 @@ describe('loadPreferences', () => {
       event_uncanceled: important,
       event_changed: important,
       reminder_deadline_athlete: important,
-      admin_late_registration: important,
-      athlete_changed_after_ladv: important,
-      athlete_canceled_after_ladv: important,
+      urgent_ladv_todo: important,
       admin_registered_member: personal,
       admin_changed_member_registration: personal,
       ladv_registered: personal,
@@ -148,7 +146,7 @@ describe('loadPreferences', () => {
     const types = preferences.map(({ type }) => type)
 
     expect(types).toContain('thread_announcement')
-    expect(types).not.toContain('admin_late_registration')
+    expect(types).not.toContain('urgent_ladv_todo')
   })
 })
 
@@ -245,7 +243,7 @@ describe('savePreferences', () => {
   it('ignores mandatory channels, channels a type does not have and types the member cannot see', async () => {
     await choose('thread_announcement', 'email', false)
     await choose('weekly_overview', 'email', false)
-    await choose('admin_late_registration', 'push', false)
+    await choose('urgent_ladv_todo', 'push', false)
 
     expect(await testDb.db.select().from(testDb.schema.notificationPreferences)).toEqual([])
   })

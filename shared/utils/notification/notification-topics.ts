@@ -88,14 +88,9 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
         types: ['daily_ladv_todos'],
       },
       {
-        title: 'Späte Anmeldungen',
-        description: 'Wenn sich jemand kurz vor Meldeschluss für einen LADV-Wettkampf anmeldet.',
-        types: ['admin_late_registration'],
-      },
-      {
-        title: 'Änderungen nach LADV-Meldung',
-        description: 'Wenn ein Mitglied seine Disziplinen ändert oder sich abmeldet, nachdem der Coach in LADV gemeldet hat.',
-        types: ['athlete_changed_after_ladv', 'athlete_canceled_after_ladv'],
+        title: 'Eilige LADV-Todos',
+        description: 'Wenn sich jemand in den letzten 3 Tagen vor Meldeschluss oder danach an- oder abmeldet oder Disziplinen ändert und du in LADV etwas tun musst.',
+        types: ['urgent_ladv_todo'],
       },
     ],
   },

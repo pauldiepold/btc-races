@@ -42,6 +42,11 @@ export function ladvTodoSteps(diff: readonly LadvRegistrationDiffEntry[]): LadvT
     .filter(step => step.text)
 }
 
+/** Dasselbe als Text, etwa für E-Mails: „Anmelden: 100 m, Männer“ */
+export function ladvTodoLines(diff: readonly LadvRegistrationDiffEntry[]): string[] {
+  return ladvTodoSteps(diff).map(({ action, text }) => `${action}: ${text}`)
+}
+
 function entryLabel(entry: LadvRegistrationDiffEntry): string {
   const ageClass = ladvAgeClassLabel(entry.ageClass)
   const change = entry.type === 'update' ? `${ladvAgeClassLabel(entry.previousAgeClass)} → ${ageClass}` : ageClass

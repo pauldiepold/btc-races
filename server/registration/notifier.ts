@@ -1,12 +1,13 @@
 import type { Actor } from './actor'
 import type { NotificationDecision } from './notifications'
 import type { AppDb, EventRow, UserRow } from './persistence'
-import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { atNoon, dayMonthLabel } from '~~/shared/utils/calendar-day'
 import { buildDisciplineList } from '~~/shared/utils/ladv/ladv-diff'
+import { personName } from '~~/shared/utils/member/person-name'
 
 export type DispatchContext = {
   dbEvent: EventRow
-  targetUser: Pick<UserRow, 'id' | 'email' | 'firstName'>
+  targetUser: Pick<UserRow, 'id' | 'email' | 'firstName' | 'lastName'>
   actor: Actor
   db: AppDb
 }
@@ -64,21 +65,6 @@ export async function dispatchNotifications(
           }, ctx.db)
           break
 
-        case 'athlete_canceled_after_ladv':
-          await notify({
-            type: 'athlete_canceled_after_ladv',
-            recipients: await recipients.coaches(ctx.db),
-            actorUserId: ctx.actor.userId,
-            payload: {
-              ...basePayload,
-              ...(decision.disciplines.length > 0
-                ? { disciplines: buildDisciplineList(decision.disciplines) }
-                : {}),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
         case 'admin_changed_member_registration':
           await notify({
             type: 'admin_changed_member_registration',
@@ -104,39 +90,20 @@ export async function dispatchNotifications(
           }, ctx.db)
           break
 
-        case 'athlete_changed_after_ladv':
+        case 'urgent_ladv_todo':
           await notify({
-            type: 'athlete_changed_after_ladv',
+            type: 'urgent_ladv_todo',
             recipients: await recipients.coaches(ctx.db),
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
-              wishDisciplines: buildDisciplineList(decision.wishDisciplines),
-              ladvDisciplines: buildDisciplineList(decision.ladvDisciplines),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
-        case 'admin_late_registration': {
-          if (!eventTypeCapabilities[ctx.dbEvent.type].hasLadvStandManagement) break
-          await notify({
-            type: 'admin_late_registration',
-            recipients: await recipients.coaches(ctx.db),
-            actorUserId: ctx.actor.userId,
-            payload: {
-              ...basePayload,
-              eventType: 'ladv',
-              athleteName: decision.athleteName,
+              registrationDeadline: dayMonthLabel(atNoon(decision.registrationDeadline)),
               action: decision.action,
-              ...(decision.disciplines.length > 0
-                ? { disciplines: buildDisciplineList(decision.disciplines) }
-                : {}),
+              person: { name: personName(ctx.targetUser), lines: decision.lines },
             },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
-        }
       }
     }
     catch (err) {

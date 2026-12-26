@@ -1,21 +1,23 @@
-import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
+import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
-import { shouldNotifyAdminsOnWishChange } from '~~/shared/utils/ladv/ladv-diff'
-import { isWithinDeadlineWindow } from '~~/shared/utils/event/deadlines'
+import type { EventRow } from './persistence'
+import { newLadvTodo, type LadvRegistration } from '~~/shared/utils/ladv/ladv-diff'
+import { ladvTodoLines } from '~~/shared/utils/ladv/ladv-todos'
+import { daysUntilDeadline, isEventPast } from '~~/shared/utils/event/deadlines'
+import type { UrgentLadvAction } from '~~/shared/utils/notification/urgent-ladv-todo'
 import { coachSaveNotice, type CoachSave } from '~~/shared/utils/registration/coach-save'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
 
-export const LATE_REGISTRATION_THRESHOLD_DAYS = 3
+/** So viele Tage vor Meldeschluss ist ein neues LADV-Todo eilig, danach bis zum Event. */
+const URGENT_DAYS_BEFORE_DEADLINE = 3
 
 export type NotificationDecision
   = | { type: 'admin_registered_member', userId: number, disciplines: RegistrationDisciplinePair[] }
     | { type: 'ladv_registered', userId: number, disciplines: RegistrationDisciplinePair[] }
     | { type: 'ladv_canceled', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'athlete_canceled_after_ladv', disciplines: RegistrationDisciplinePair[] }
-    | { type: 'athlete_changed_after_ladv', wishDisciplines: RegistrationDisciplinePair[], ladvDisciplines: RegistrationDisciplinePair[] }
     | { type: 'admin_changed_member_registration', userId: number }
-    | { type: 'admin_late_registration', athleteName: string, action: 'registered' | 'reactivated', disciplines: RegistrationDisciplinePair[] }
+    | { type: 'urgent_ladv_todo', action: UrgentLadvAction, lines: string[], registrationDeadline: string }
 
 export function decideRegisterNotifications(
   actor: Actor,
@@ -31,29 +33,8 @@ export function decideRegisterNotifications(
   return [{ type: 'admin_registered_member', userId: targetUserId, disciplines: wishDisciplines }]
 }
 
-export function decideStatusChangeNotifications(
-  actor: Actor,
-  registration: { userId: number, ladvDisciplines: RegistrationDisciplinePair[] | null },
-  _prevStatus: RegistrationStatus,
-  newStatus: RegistrationStatus,
-): NotificationDecision[] {
-  const decisions: NotificationDecision[] = []
-  const isCancelAction = newStatus === 'canceled' || newStatus === 'no'
-
-  if (
-    actor.kind === 'self'
-    && registration.userId === actor.userId
-    && isCancelAction
-    && registration.ladvDisciplines !== null
-  ) {
-    decisions.push({ type: 'athlete_canceled_after_ladv', disciplines: registration.ladvDisciplines })
-  }
-
-  if (actor.kind === 'admin') {
-    decisions.push({ type: 'admin_changed_member_registration', userId: registration.userId })
-  }
-
-  return decisions
+export function decideStatusChangeNotifications(actor: Actor, registration: { userId: number }): NotificationDecision[] {
+  return actor.kind === 'admin' ? [{ type: 'admin_changed_member_registration', userId: registration.userId }] : []
 }
 
 export function decideAdminEditNotifications(
@@ -63,17 +44,6 @@ export function decideAdminEditNotifications(
 ): NotificationDecision[] {
   if (actor.kind === 'admin' && !opts.silent) {
     return [{ type: 'admin_changed_member_registration', userId: registration.userId }]
-  }
-  return []
-}
-
-export function decideWishChangeNotifications(
-  prevWish: RegistrationDisciplinePair[],
-  newWish: RegistrationDisciplinePair[],
-  ladvDisciplines: RegistrationDisciplinePair[] | null,
-): NotificationDecision[] {
-  if (shouldNotifyAdminsOnWishChange(prevWish, newWish, ladvDisciplines)) {
-    return [{ type: 'athlete_changed_after_ladv', wishDisciplines: newWish, ladvDisciplines: ladvDisciplines ?? [] }]
   }
   return []
 }
@@ -91,20 +61,28 @@ export function decideCoachSaveNotifications(
 }
 
 /**
- * Späte LADV-Anmeldung: Self-Aktion an einem LADV-Event innerhalb der letzten
- * `LATE_REGISTRATION_THRESHOLD_DAYS` Tage vor Meldeschluss. Triggert Admin-Notification,
- * damit die Coaches extern bei LADV nachmelden können.
+ * Eiliges LADV-Todo (Glossar), wenn durch eine Änderung etwas Neues in LADV zu tun ist. Nur für das,
+ * was ein Mitglied an der eigenen Anmeldung tut: Bei Aktionen als Coach nicht aufrufen.
  */
-export function decideLateRegistrationNotification(
-  actor: Actor,
-  event: { type: EventType, registrationDeadline: string | null },
-  athleteName: string,
-  action: 'registered' | 'reactivated',
-  disciplines: RegistrationDisciplinePair[],
-  now: Date = new Date(),
-): NotificationDecision | null {
-  if (actor.kind !== 'self') return null
-  if (!eventTypeCapabilities[event.type].hasLadvStandManagement) return null
-  if (!isWithinDeadlineWindow(event.registrationDeadline, LATE_REGISTRATION_THRESHOLD_DAYS, now)) return null
-  return { type: 'admin_late_registration', athleteName, action, disciplines }
+export function decideUrgentLadvTodo(
+  event: Pick<EventRow, 'type' | 'date' | 'endDate' | 'cancelledAt' | 'registrationDeadline'>,
+  before: LadvRegistration | null,
+  after: LadvRegistration,
+  now: Date,
+): NotificationDecision[] {
+  const { registrationDeadline } = event
+  const daysLeft = daysUntilDeadline(registrationDeadline, now)
+  if (registrationDeadline === null || daysLeft === null || daysLeft > URGENT_DAYS_BEFORE_DEADLINE) return []
+  if (!eventTypeCapabilities[event.type].hasLadvStandManagement) return []
+  if (event.cancelledAt || isEventPast(event, now)) return []
+
+  const todo = newLadvTodo(before, after)
+  if (!todo) return []
+  const isReported = !!after.ladvDisciplines?.length
+  return [{
+    type: 'urgent_ladv_todo',
+    action: todo.type === 'cancel' ? 'cancel' : isReported ? 'change' : 'register',
+    lines: ladvTodoLines(todo.diff),
+    registrationDeadline,
+  }]
 }

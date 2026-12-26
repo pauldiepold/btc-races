@@ -3,10 +3,7 @@ import type { ChannelRules } from '~~/shared/utils/notification/notification-cha
 import type { AnyNotificationDefinition } from './_define'
 
 import { adminChangedMemberRegistration } from './admin-changed-member-registration'
-import { adminLateRegistration } from './admin-late-registration'
 import { adminRegisteredMember } from './admin-registered-member'
-import { athleteCanceledAfterLadv } from './athlete-canceled-after-ladv'
-import { athleteChangedAfterLadv } from './athlete-changed-after-ladv'
 import { dailyLadvTodos } from './daily-ladv-todos'
 import { eventCanceled } from './event-canceled'
 import { eventUncanceled } from './event-uncanceled'
@@ -18,6 +15,7 @@ import { reminderDeadlineAthlete } from './reminder-deadline-athlete'
 import { reminderEvent } from './reminder-event'
 import { threadAnnouncement } from './thread-announcement'
 import { threadNewComment } from './thread-new-comment'
+import { urgentLadvTodo } from './urgent-ladv-todo'
 import { weeklyOverview } from './weekly-overview'
 
 export type { ActorNames, ActorRequirement, AnyNotificationDefinition, NotificationActor, NotificationContext, NotificationDefinition, NotificationMeta } from './_define'
@@ -32,8 +30,6 @@ export const notificationRegistry = {
   admin_changed_member_registration: adminChangedMemberRegistration,
   ladv_registered: ladvRegistered,
   ladv_canceled: ladvCanceled,
-  athlete_changed_after_ladv: athleteChangedAfterLadv,
-  athlete_canceled_after_ladv: athleteCanceledAfterLadv,
   event_canceled: eventCanceled,
   event_uncanceled: eventUncanceled,
   event_changed: eventChanged,
@@ -44,7 +40,7 @@ export const notificationRegistry = {
   reminder_deadline_athlete: reminderDeadlineAthlete,
   reminder_event: reminderEvent,
   daily_ladv_todos: dailyLadvTodos,
-  admin_late_registration: adminLateRegistration,
+  urgent_ladv_todo: urgentLadvTodo,
   thread_announcement: threadAnnouncement,
   thread_new_comment: threadNewComment,
 } as const satisfies Record<NotificationType, AnyNotificationDefinition>

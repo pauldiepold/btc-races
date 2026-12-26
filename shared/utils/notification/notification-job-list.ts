@@ -20,12 +20,10 @@ const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
   admin_changed_member_registration: 'Änderung durch Coach',
   ladv_registered: 'In LADV gemeldet',
   ladv_canceled: 'In LADV abgemeldet',
-  athlete_changed_after_ladv: 'Disziplinen geändert',
-  athlete_canceled_after_ladv: 'Abmeldung nach LADV',
-  admin_late_registration: 'Späte Anmeldung',
   reminder_event: 'Erinnerung ans Event',
   reminder_deadline_athlete: 'Meldeschluss, an Mitglieder',
   daily_ladv_todos: 'Tägliche LADV-Todos',
+  urgent_ladv_todo: 'Eiliges LADV-Todo',
 }
 
 /** Entfallene Arten, getrennt von den aktiven. Nur für alte Versände. */
@@ -33,6 +31,9 @@ export const RETIRED_NOTIFICATION_TYPE_LABELS: Readonly<Record<RetiredNotificati
   registration_confirmation: 'Anmeldebestätigung',
   new_event: 'Neues Event',
   reminder_deadline_admin: 'Meldeschluss, an Coaches',
+  admin_late_registration: 'Späte Anmeldung',
+  athlete_changed_after_ladv: 'Disziplinen geändert',
+  athlete_canceled_after_ladv: 'Abmeldung nach LADV',
 }
 
 export const RETIRED_NOTIFICATION_TYPES = Object.keys(RETIRED_NOTIFICATION_TYPE_LABELS) as RetiredNotificationType[]

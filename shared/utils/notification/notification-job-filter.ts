@@ -39,16 +39,17 @@ const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
   admin_changed_member_registration: 'aenderung-durch-admin',
   ladv_registered: 'ladv-gemeldet',
   ladv_canceled: 'ladv-abgemeldet',
-  athlete_changed_after_ladv: 'disziplinen-geaendert',
-  athlete_canceled_after_ladv: 'abmeldung-nach-ladv',
-  admin_late_registration: 'spaete-anmeldung',
   reminder_event: 'erinnerung',
   reminder_deadline_athlete: 'meldeschluss-mitglieder',
   daily_ladv_todos: 'taegliche-ladv-todos',
+  urgent_ladv_todo: 'eiliges-ladv-todo',
   // Entfallen
   registration_confirmation: 'anmeldebestaetigung',
   new_event: 'neues-event',
   reminder_deadline_admin: 'meldeschluss-admins',
+  admin_late_registration: 'spaete-anmeldung',
+  athlete_changed_after_ladv: 'disziplinen-geaendert',
+  athlete_canceled_after_ladv: 'abmeldung-nach-ladv',
 }
 
 /** Alle Filter mit ihren Werten, in der Reihenfolge des Sheets. `param` ist der Query-Parameter. */

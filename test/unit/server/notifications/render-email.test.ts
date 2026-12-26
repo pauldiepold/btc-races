@@ -49,14 +49,6 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     payload: { ...event, disciplines: [sprint] },
     facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat deine Meldung zurückgezogen.', '100 m (M30)'],
   },
-  athlete_changed_after_ladv: {
-    payload: { ...event, wishDisciplines: [sprint], ladvDisciplines: [road] },
-    facts: [...EVENT_FACTS, 'Lena C. hat die Disziplinen', 'Gewünscht', '100 m (M30)', 'In LADV', '5 km Straße (M30)'],
-  },
-  athlete_canceled_after_ladv: {
-    payload: { ...event, disciplines: [road] },
-    facts: [...EVENT_FACTS, 'Lena C. hat sich abgemeldet', '5 km Straße (M30)'],
-  },
   event_canceled: {
     payload: { ...event, reason: 'Sturm' },
     facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat den Wettkampf abgesagt.', 'Sturm'],
@@ -111,9 +103,9 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     recipient: { disciplines: [{ ...sprint, ladvPending: false }] },
     facts: [...EVENT_FACTS, 'Hallo Kim, hier sind die Infos', '100 m (M30)', 'In LADV gemeldet'],
   },
-  admin_late_registration: {
-    payload: { ...event, athleteName: 'Kim B.', action: 'reactivated', disciplines: [sprint] },
-    facts: [...EVENT_FACTS, 'Kim B. hat sich kurz vor Meldeschluss wieder angemeldet.', '100 m (M30)', 'Mi, 20. Jan. 2027'],
+  urgent_ladv_todo: {
+    payload: { ...event, registrationDeadline: '20. Januar', action: 'change', person: { name: 'Alex Adam', lines: ['Abmelden: 800 m, Männer', 'Anmelden: 100 m, Männer'] } },
+    facts: [...EVENT_FACTS, 'Hallo Kim, die Anmeldung von Alex Adam passt nicht zur Meldung in LADV.', 'Meldeschluss: 20. Januar', 'Abmelden: 800 m, Männer', 'Anmelden: 100 m, Männer'],
   },
   thread_announcement: {
     payload: { threadTitle: 'Neue Halle', bodyMarkdown: 'Ab **Montag**', bodyHtml: '<p>Ab <strong>Montag</strong></p>', threadLink: 'http://test.local/beitraege/1' },
@@ -203,8 +195,6 @@ describe('messages whose triggering person no longer exists', () => {
     ['admin_changed_member_registration', 'Ein Coach hat deine Anmeldung geändert.', 'Ein Coach hat deine Anmeldung für Sportfest (1.–3. Feb. 2027) geändert.'],
     ['ladv_registered', 'Ein Coach hat dich gemeldet.', 'Ein Coach hat dich für Sportfest (1.–3. Feb. 2027) gemeldet.'],
     ['ladv_canceled', 'Ein Coach hat deine Meldung zurückgezogen.', 'Ein Coach hat deine Meldung für Sportfest (1.–3. Feb. 2027) zurückgezogen.'],
-    ['athlete_changed_after_ladv', 'Ein Mitglied hat die Disziplinen', 'Ein Mitglied hat seinen Wunschstand für Sportfest (1.–3. Feb. 2027) geändert.'],
-    ['athlete_canceled_after_ladv', 'Ein Mitglied hat sich abgemeldet', 'Ein Mitglied hat die Anmeldung für Sportfest (1.–3. Feb. 2027) storniert.'],
     ['event_uncanceled', 'Ein Coach hat die Absage zurückgenommen.', 'Sportfest (1.–3. Feb. 2027) findet doch statt.'],
     ['thread_announcement', 'Ankündigung von einem Mitglied', 'Ein Mitglied hat eine neue Ankündigung veröffentlicht.'],
   ] as const)('%s: names a neutral person instead', async (type, email, push) => {
@@ -254,10 +244,6 @@ describe('jobs stored by older versions', () => {
     const registered = await emailFor({ type: 'admin_registered_member', payload: { ...oldEvent, disciplines: ['100 m (M30)'] } })
     expect(registered.text).toMatch(/Disziplin\s+100 m \(M30\)/)
     expect(registered.text).not.toContain('LADV gemeldet')
-
-    const changed = await emailFor({ type: 'athlete_changed_after_ladv', payload: { ...oldEvent, wishDisciplines: ['100 m (M30)'], ladvDisciplines: ['5 km (M30)'] } })
-    expect(changed.text).toMatch(/Gewünscht\s+100 m \(M30\)/)
-    expect(changed.text).toMatch(/In LADV\s+5 km \(M30\)/)
   })
 
   it('stack comments that lack the thread', async () => {
@@ -267,8 +253,6 @@ describe('jobs stored by older versions', () => {
   })
 
   it('leave out disciplines they do not have', async () => {
-    for (const type of ['athlete_changed_after_ladv', 'athlete_canceled_after_ladv', 'ladv_canceled'] as const) {
-      expect((await emailFor({ type, payload: oldEvent })).text).toContain('Sportfest')
-    }
+    expect((await emailFor({ type: 'ladv_canceled', payload: oldEvent })).text).toContain('Sportfest')
   })
 })

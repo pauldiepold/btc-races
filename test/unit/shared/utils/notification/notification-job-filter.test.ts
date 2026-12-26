@@ -42,7 +42,10 @@ describe('notification job filter', () => {
     const active = [...NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types)), 'weekly_overview']
     const values = options.map(({ value }) => value)
     expect(values.slice(0, active.length).sort()).toEqual([...active].sort())
-    expect(values.slice(active.length)).toEqual(['registration_confirmation', 'new_event', 'reminder_deadline_admin'])
+    expect(values.slice(active.length)).toEqual([
+      'registration_confirmation', 'new_event', 'reminder_deadline_admin',
+      'admin_late_registration', 'athlete_changed_after_ladv', 'athlete_canceled_after_ladv',
+    ])
     expect(new Set(options.map(({ name }) => name)).size).toBe(values.length)
   })
 

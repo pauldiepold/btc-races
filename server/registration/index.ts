@@ -35,10 +35,8 @@ export {
   decideRegisterNotifications,
   decideStatusChangeNotifications,
   decideAdminEditNotifications,
-  decideWishChangeNotifications,
   decideCoachSaveNotifications,
-  decideLateRegistrationNotification,
-  LATE_REGISTRATION_THRESHOLD_DAYS,
+  decideUrgentLadvTodo,
 } from './notifications'
 
 export { registerMember } from './register'

@@ -17,40 +17,55 @@ describe('isSessionUserAllowed', () => {
 })
 
 describe('currentSessionUser', () => {
-  const sessionUser = { id: 7, firstName: 'Kim', role: 'admin' as const, sections: ['Coaches', 'Lauf'], hasLadvStartpass: true }
+  const stored = { email: 'kim@example.com', membershipStatus: 'active' as const, rolesOverride: null }
+  const sessionUser = { id: 7, firstName: 'Kim', roles: ['coach' as const], isSuperuser: false, sections: ['Coaches', 'Lauf'], hasLadvStartpass: true }
 
-  it('takes the admin role away from a running session', () => {
-    const member = { membershipStatus: 'active' as const, role: 'member' as const, sections: ['Lauf'], hasLadvStartpass: 1 }
+  it('takes the coach role away from a running session', () => {
+    const member = { ...stored, sections: ['Lauf'], hasLadvStartpass: 1 }
 
     expect(currentSessionUser(sessionUser, member))
-      .toEqual({ id: 7, firstName: 'Kim', role: 'member', sections: ['Lauf'], hasLadvStartpass: true })
+      .toEqual({ id: 7, firstName: 'Kim', roles: [], isSuperuser: false, sections: ['Lauf'], hasLadvStartpass: true })
   })
 
-  it('keeps the very same user while role, sections and Startpass are unchanged', () => {
-    const member = { membershipStatus: 'active' as const, role: 'admin' as const, sections: ['Coaches', 'Lauf'], hasLadvStartpass: 1 }
+  it('keeps the very same user while roles, sections and Startpass are unchanged', () => {
+    const member = { ...stored, sections: ['Coaches', 'Lauf'], hasLadvStartpass: 1 }
 
     expect(currentSessionUser(sessionUser, member)).toBe(sessionUser)
+  })
+
+  it('replaces the user of a session from before there were several roles', () => {
+    const { roles: _roles, isSuperuser: _isSuperuser, ...rest } = sessionUser
+    const oldUser = { ...rest, role: 'admin' } as unknown as typeof sessionUser
+
+    expect(currentSessionUser(oldUser, { ...stored, sections: ['Coaches', 'Lauf'], hasLadvStartpass: 1 }))
+      .toMatchObject({ roles: ['coach'], isSuperuser: false })
+  })
+
+  it('ends the session of an inactive member even with roles set by hand', () => {
+    const member = { ...stored, membershipStatus: 'inactive' as const, rolesOverride: ['board' as const], sections: [], hasLadvStartpass: 0 }
+
+    expect(currentSessionUser(sessionUser, member)).toBeNull()
   })
 
   it.each([
     ['newly issued', false, 1, true],
     ['withdrawn', true, 0, false],
     ['no longer recorded', true, null, false],
-  ])('takes over a Startpass that was %s', (_, before, stored, expected) => {
-    const member = { membershipStatus: 'active' as const, role: 'admin' as const, sections: ['Coaches', 'Lauf'], hasLadvStartpass: stored }
+  ])('takes over a Startpass that was %s', (_, before, startpass, expected) => {
+    const member = { ...stored, sections: ['Coaches', 'Lauf'], hasLadvStartpass: startpass }
 
     expect(currentSessionUser({ ...sessionUser, hasLadvStartpass: before }, member))
       .toEqual({ ...sessionUser, hasLadvStartpass: expected })
   })
 
   it('treats a member without role, sections and Startpass like the login does', () => {
-    const member = { membershipStatus: 'active' as const, role: null, sections: null, hasLadvStartpass: null }
+    const member = { ...stored, sections: null, hasLadvStartpass: null }
 
-    expect(currentSessionUser(sessionUser, member)).toMatchObject({ role: 'member', sections: [], hasLadvStartpass: false })
+    expect(currentSessionUser(sessionUser, member)).toMatchObject({ roles: [], sections: [], hasLadvStartpass: false })
   })
 
   it.each([
-    ['an inactive member', { membershipStatus: 'inactive' as const, role: 'admin' as const, sections: ['Coaches', 'Lauf'], hasLadvStartpass: 1 }],
+    ['an inactive member', { ...stored, membershipStatus: 'inactive' as const, sections: ['Coaches', 'Lauf'], hasLadvStartpass: 1 }],
     ['a member who no longer exists', undefined],
   ])('has no user for %s', (_, member) => {
     expect(currentSessionUser(sessionUser, member)).toBeNull()
@@ -73,24 +88,24 @@ describe('loadSessionUser', () => {
   /** Legt ein Mitglied an und gibt zurück, was seit dem Login in dessen Session steht. */
   async function seedMember(email: string, member: NewMember) {
     const [row] = await testDb.db.insert(testDb.schema.users).values({ email, ...member }).returning()
-    return { id: row!.id, email, role: 'member' as const, sections: ['Lauf'], hasLadvStartpass: false }
+    return { id: row!.id, email, roles: [], isSuperuser: false, sections: ['Lauf'], hasLadvStartpass: false }
   }
 
   it('grants a newly assigned role to a running session, with a single query', async () => {
-    await seedMember('other@example.com', { membershipStatus: 'active', role: 'superuser' })
+    await seedMember('other@example.com', { membershipStatus: 'active', rolesOverride: ['board'] })
     const sessionUser = await seedMember('kim@example.com', {
-      membershipStatus: 'active', role: 'admin', sections: ['Lauf', 'Coaches'],
+      membershipStatus: 'active', sections: ['Lauf', 'Coaches'],
     })
     const queriesBefore = testDb.queries.length
 
     expect(await loadSessionUser(testDb.db, sessionUser))
-      .toEqual({ ...sessionUser, role: 'admin', sections: ['Lauf', 'Coaches'] })
+      .toEqual({ ...sessionUser, roles: ['coach'], sections: ['Lauf', 'Coaches'] })
     expect(testDb.queries.length - queriesBefore).toBe(1)
   })
 
   it('brings a newly issued Startpass into a running session, with a single query', async () => {
     const sessionUser = await seedMember('kim@example.com', {
-      membershipStatus: 'active', role: 'member', sections: ['Lauf'], hasLadvStartpass: 1,
+      membershipStatus: 'active', sections: ['Lauf'], hasLadvStartpass: 1,
     })
     const queriesBefore = testDb.queries.length
 
@@ -100,7 +115,7 @@ describe('loadSessionUser', () => {
 
   it('keeps the very same user while nothing has changed', async () => {
     const sessionUser = await seedMember('kim@example.com', {
-      membershipStatus: 'active', role: 'member', sections: ['Lauf'],
+      membershipStatus: 'active', sections: ['Lauf'],
     })
 
     expect(await loadSessionUser(testDb.db, sessionUser)).toBe(sessionUser)

@@ -22,7 +22,7 @@ export type NotificationContext<A extends ActorRequirement>
 
 /** Namen und Erklärungen stehen bei den Themen (`shared/utils/notification-topics.ts`). */
 export interface NotificationMeta {
-  adminOnly: boolean
+  coachOnly: boolean
 }
 
 export interface PushNotificationPayload {

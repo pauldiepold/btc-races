@@ -1,10 +1,9 @@
 import type { MemberAdminOverviewItem } from '../types/members'
 import { daysSince, shortDateLabel } from './calendar-day'
 import { counted } from './counted'
+import { roleLabel, rolesLabel } from './permissions'
 
 /** Texte der Mitglieder-Liste und des Sheets zur Person. */
-
-const ROLE_LABELS = { member: 'Mitglied', admin: 'Admin', superuser: 'Superuser' } as const
 
 export const memberCountLabel = (count: number) => counted(count, 'Mitglied', 'Mitglieder')
 
@@ -25,7 +24,8 @@ export interface MemberRowDetail {
 /** Zweite Zeile in der Liste. Der Normalfall (Mitglied, aktiv, Sync aktuell) bekommt kein Etikett. */
 export function memberRowDetails(member: MemberAdminOverviewItem, now: Date): MemberRowDetail[] {
   const details: MemberRowDetail[] = []
-  if (member.role !== 'member') details.push({ text: ROLE_LABELS[member.role], kind: 'role' })
+  const role = roleLabel(member)
+  if (role) details.push({ text: role, kind: 'role' })
   if (member.membershipStatus !== 'active') details.push({ text: 'Inaktiv', kind: 'inactive' })
   if (member.syncState === 'stale') details.push({ text: 'Sync veraltet', kind: 'warning' })
   if (member.syncState === 'never') details.push({ text: 'Nicht in Campai', kind: 'warning' })
@@ -49,12 +49,22 @@ function loginLabel(lastLoginAt: string | null, now: Date): string {
 /** „Push auf 2 Geräten“, für Screenreader. */
 export const memberPushLabel = (devices: number) => `Push auf ${counted(devices, 'Gerät', 'Geräten')}`
 
+/** „Vorstand · Coach“, mit Zusatz, wenn das nicht aus Campai kommt. */
+function roleFact(member: MemberAdminOverviewItem): string {
+  const role = roleLabel(member) ?? 'Mitglied'
+  return member.rolesOverride ? `${role}, von Hand festgelegt` : role
+}
+
+/** „In Campai: Coach“, unter der Auswahl der Rollen. */
+export const campaiRolesHint = (member: Pick<MemberAdminOverviewItem, 'campaiRoles'>) =>
+  `In Campai: ${rolesLabel(member.campaiRoles) ?? 'keine Rolle'}`
+
 /** Angaben im Sheet zur Person. */
 export function memberFacts(member: MemberAdminOverviewItem): { label: string, value: string }[] {
   const { lastLoginAt, lastSyncedAt, pushDeviceCount } = member
   const syncedAt = lastSyncedAt ? shortDateLabel(new Date(lastSyncedAt)) : 'Noch nie'
   return [
-    { label: 'Rolle', value: ROLE_LABELS[member.role] },
+    { label: 'Rolle', value: roleFact(member) },
     ...(member.membershipStatus === 'active' ? [] : [{ label: 'Mitgliedsstatus', value: 'Inaktiv' }]),
     { label: 'Letzter Login', value: lastLoginAt ? shortDateLabel(new Date(lastLoginAt)) : 'Noch nie' },
     { label: 'Push', value: pushDeviceCount ? counted(pushDeviceCount, 'Gerät', 'Geräte') : 'Aus' },

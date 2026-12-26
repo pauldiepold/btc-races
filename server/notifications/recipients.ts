@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { accessColumns, memberAccess } from '~~/server/members/roles'
 import { buildDisciplineStatusList } from '~~/shared/utils/ladv-diff'
 import type { DisciplineStatusItem } from '~~/shared/utils/ladv-diff'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
@@ -44,19 +45,17 @@ const DEFAULT_REGISTERED_STATUSES: readonly RegistrationStatus[] = ['registered'
  */
 export const recipients = {
   /**
-   * Alle Admins/Superuser.
+   * Alle mit der Rolle Coach. Superuser nur, wenn sie die Rolle haben.
    */
-  async allAdmins(dbOverride?: NotifyDb): Promise<NotificationRecipient[]> {
+  async coaches(dbOverride?: NotifyDb): Promise<NotificationRecipient[]> {
     const db = await resolveDb(dbOverride)
-    const rows = await db.select({
-      userId: schema.users.id,
-      email: schema.users.email,
-      firstName: schema.users.firstName,
-    })
+    // Rollen ergeben sich erst aus Sektionen und Zuweisung, daher in JS filtern.
+    const rows = await db.select({ userId: schema.users.id, firstName: schema.users.firstName, ...accessColumns })
       .from(schema.users)
-      .where(inArray(schema.users.role, ['admin', 'superuser']))
 
-    return rows.map(r => ({ userId: r.userId, email: r.email, firstName: r.firstName ?? undefined }))
+    return rows
+      .filter(row => memberAccess(row).roles.includes('coach'))
+      .map(r => ({ userId: r.userId, email: r.email, firstName: r.firstName ?? undefined }))
   },
 
   /**

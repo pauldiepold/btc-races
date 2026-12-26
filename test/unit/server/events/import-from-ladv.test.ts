@@ -44,7 +44,7 @@ async function loadEvent(id: number) {
 }
 
 function adminActor(userId: number): EventActor {
-  return { kind: 'admin', userId }
+  return { kind: 'admin', userId, canSetPriority: true }
 }
 
 function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLadvData {

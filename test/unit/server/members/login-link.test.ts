@@ -35,7 +35,7 @@ describe('redeemLoginLink', () => {
   }
 
   it('logs a member in with a valid link', async () => {
-    const id = await seedMember({ role: 'admin', sections: ['Lauf'], avatarSmall: 'base64', hasLadvStartpass: 1, birthday: new Date('1990-05-17'), gender: 'w' })
+    const id = await seedMember({ rolesOverride: ['coach'], sections: ['Lauf'], avatarSmall: 'base64', hasLadvStartpass: 1, birthday: new Date('1990-05-17'), gender: 'w' })
     await sendLink('valid', id)
 
     expect(await redeemLoginLink(testDb.db, 'valid')).toEqual({
@@ -45,7 +45,8 @@ describe('redeemLoginLink', () => {
         email: 'kim@example.com',
         firstName: 'Kim',
         lastName: 'Lauf',
-        role: 'admin',
+        roles: ['coach'],
+        isSuperuser: false,
         sections: ['Lauf'],
         avatarUrl: `/api/avatar/${id}`,
         hasLadvStartpass: true,

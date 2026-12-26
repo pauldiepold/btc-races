@@ -6,7 +6,7 @@ export const adminLateRegistration = defineNotificationType({
   type: 'admin_late_registration',
   actor: 'optional',
   meta: {
-    adminOnly: true,
+    coachOnly: true,
   },
   defaults: {
     email: { default: true, mandatory: false },

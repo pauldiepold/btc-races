@@ -54,16 +54,16 @@ const isAnnouncement = computed(() => isAnnouncementRoom(props.post.roomSlug))
           :alt="post.author?.name ?? undefined"
           :icon="post.author?.name ? undefined : 'i-ph-user'"
           class="size-9 shrink-0 bg-(--ui-border) text-[13px] text-default"
-          :class="{ 'ring-2 ring-primary': post.author?.isAdmin }"
+          :class="{ 'ring-2 ring-primary': post.author?.roleLabel }"
           :ui="{ fallback: 'font-bold text-inherit', icon: 'size-4.5' }"
         />
         <div class="min-w-0 leading-5">
           <p class="font-semibold wrap-anywhere">
             {{ post.author?.name ?? 'Unbekannt' }}
             <span
-              v-if="post.author?.isAdmin"
+              v-if="post.author?.roleLabel"
               class="text-[13px] text-(--accent-text)"
-            >Admin</span>
+            >{{ post.author.roleLabel }}</span>
           </p>
           <p class="text-sm text-muted">
             {{ postTimeLabel(post.createdAt, new Date()) }}{{ post.editedAt ? ' · bearbeitet' : '' }}

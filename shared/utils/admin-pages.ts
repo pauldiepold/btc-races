@@ -1,20 +1,19 @@
 import { pathSegments } from './path-segments'
-import type { UserRole } from './thread-rules'
+import { can, type Access, type Permission } from './permissions'
 
 export interface AdminPage {
   path: string
   label: string
-  /** Kleinste Rolle, die die Seite öffnen darf. */
-  role: 'admin' | 'superuser'
+  permission: Permission
 }
 
 /** Die Seiten der Verwaltung, in der Reihenfolge von Profil und Benutzermenü. */
 export const ADMIN_PAGES = [
-  { path: '/admin/ladv-todos', label: 'LADV-Todos', role: 'admin' },
-  { path: '/admin/orte', label: 'Orte', role: 'admin' },
-  { path: '/admin/mitglieder', label: 'Mitglieder', role: 'superuser' },
-  { path: '/admin/versand', label: 'Versand', role: 'superuser' },
-  { path: '/admin/system', label: 'System', role: 'admin' },
+  { path: '/admin/ladv-todos', label: 'LADV-Todos', permission: 'registrations.manage' },
+  { path: '/admin/orte', label: 'Orte', permission: 'locations.manage' },
+  { path: '/admin/mitglieder', label: 'Mitglieder', permission: 'members.view' },
+  { path: '/admin/versand', label: 'Versand', permission: 'notifications.manage' },
+  { path: '/admin/system', label: 'System', permission: 'system.sync' },
 ] as const satisfies readonly AdminPage[]
 
 /** Die Verwaltungsseite zu einer Adresse, auch für alles unterhalb davon. */
@@ -23,12 +22,17 @@ function adminPageOf(path: string): AdminPage | undefined {
   return ADMIN_PAGES.find(entry => entry.path === `/${area}/${page}`)
 }
 
+/** Verwaltungsseiten, die jemand öffnen darf. */
+export function adminPagesFor(user: Access | null | undefined) {
+  return ADMIN_PAGES.filter(page => can(user, page.permission))
+}
+
 /**
- * Darf jemand mit dieser Rolle die Adresse öffnen? Ohne Rolle: Gast. Außerhalb der Verwaltung
- * immer `true`, den Login verlangt die Middleware. Jeder Endpunkt prüft die Rolle zusätzlich selbst.
+ * Darf jemand die Adresse öffnen? Ohne `user`: Gast. Außerhalb der Verwaltung immer `true`, den
+ * Login verlangt die Middleware. Jeder Endpunkt prüft das Recht zusätzlich selbst.
  */
-export function canOpenPath(path: string, role: UserRole | null | undefined): boolean {
+export function canOpenPath(path: string, user: Access | null | undefined): boolean {
   if (pathSegments(path)[0] !== 'admin') return true
-  if (role === 'superuser') return true
-  return role === 'admin' && adminPageOf(path)?.role !== 'superuser'
+  const page = adminPageOf(path)
+  return page ? can(user, page.permission) : adminPagesFor(user).length > 0
 }

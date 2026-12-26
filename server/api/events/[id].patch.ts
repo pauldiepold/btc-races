@@ -1,10 +1,11 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
-import { requireOwnerOrAdmin } from '~~/server/utils/auth'
+import { requireOwnerOrPermission } from '~~/server/utils/auth'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { actorFromSession, applyEventPatch, withEventErrorMapping } from '~~/server/events'
+import { can } from '~~/shared/utils/permissions'
 
 const patchEventSchema = z.object({
   name: z.string().min(1, 'Name ist erforderlich').optional(),
@@ -26,13 +27,13 @@ const patchEventSchema = z.object({
 export default defineEventHandler(async (event) => {
   const id = requireEventIdParam(event)
   const dbEvent = await loadEventOrThrow(id)
-  const session = await requireOwnerOrAdmin(event, dbEvent.createdBy ?? 0)
+  const session = await requireOwnerOrPermission(event, dbEvent.createdBy, 'events.edit-any')
 
   const data = await parseBody(event, patchEventSchema)
   const { suppressNotification, ...patch } = data
 
   const actor = actorFromSession(session)
-  const silent = session.user.role === 'superuser' && suppressNotification === true
+  const silent = suppressNotification === true && can(session.user, 'events.edit-silently')
 
   await withEventErrorMapping(() => applyEventPatch(id, patch, actor, { db }, { silent }))
 

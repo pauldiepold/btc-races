@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { adminPagesFor } from '~~/shared/utils/admin-pages'
 import { ladvTodosSummary } from '~~/shared/utils/ladv-todos'
 import { notificationFailuresLabel } from '~~/shared/utils/notification-job-list'
+import { can, roleLabel } from '~~/shared/utils/permissions'
 
 definePageMeta({ title: 'Profil', layout: 'subpage' })
 
@@ -9,9 +11,8 @@ useHead({ title: 'Profil | Berlin Track Club' })
 const CAMPAI_ROOM_URL = 'https://app.campai.com/pt/9a0cd/rooms/room/68824da1b5ee20b6a537866d/channel'
 
 const { user } = useUserSession()
-const isSuperuser = computed(() => user.value?.role === 'superuser')
-const isAdmin = computed(() => user.value?.role === 'admin' || isSuperuser.value)
-const roleLabel = computed(() => isSuperuser.value ? 'Superuser' : isAdmin.value ? 'Admin' : null)
+const role = computed(() => user.value ? roleLabel(user.value) : null)
+const adminPaths = computed(() => adminPagesFor(user.value).map(page => page.path))
 
 const fullName = computed(() => [user.value?.firstName, user.value?.lastName].filter(Boolean).join(' '))
 const avatarUrl = computed(() => user.value?.avatarUrl ? `${user.value.avatarUrl}?size=large` : undefined)
@@ -25,14 +26,14 @@ const pushDescription = computed(() => {
   return `Push auf diesem Gerät ist ${isPushOn.value ? 'an' : 'aus'}`
 })
 
-const ladvTodos = isAdmin.value ? useLadvTodos({ extra: true }) : undefined
+const ladvTodos = can(user.value, 'registrations.manage') ? useLadvTodos({ extra: true }) : undefined
 /** Beim ersten Laden und bei Fehlern ohne Zahl. */
 const ladvTodosLine = computed(() => ladvTodos?.todos.value && !ladvTodos.outdated.value
   ? ladvTodosSummary(ladvTodos.todos.value, ladvTodos.today.value)
   : { text: 'Offene An- und Abmeldungen', overdue: false },
 )
 
-const notifications = isSuperuser.value ? useNotificationSummary() : undefined
+const notifications = can(user.value, 'notifications.manage') ? useNotificationSummary() : undefined
 /** Ohne Fehler, beim ersten Laden und wenn das scheitert, bleibt es beim festen Text. */
 const notificationFailures = computed(() => notifications?.summary.value && !notifications.outdated.value
   ? notificationFailuresLabel(notifications.summary.value.recentFailures)
@@ -71,7 +72,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
           :src="avatarUrl"
           :alt="fullName"
           class="size-18 shrink-0 bg-accented text-2xl"
-          :class="{ 'ring-2 ring-primary': isAdmin }"
+          :class="{ 'ring-2 ring-primary': role }"
           :ui="{ fallback: 'font-bold text-default' }"
         />
         <div class="min-w-0 wrap-anywhere text-muted">
@@ -82,13 +83,13 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             {{ user?.email }}
           </p>
           <p
-            v-if="roleLabel || sections"
+            v-if="role || sections"
             class="mt-0.5 text-sm leading-5"
           >
             <span
-              v-if="roleLabel"
+              v-if="role"
               class="font-semibold text-(--accent-text)"
-            >{{ roleLabel }}</span>{{ roleLabel && sections ? ' · ' : '' }}{{ sections }}
+            >{{ role }}</span>{{ role && sections ? ' · ' : '' }}{{ sections }}
           </p>
         </div>
       </section>
@@ -131,7 +132,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
       </section>
 
       <section
-        v-if="isAdmin"
+        v-if="adminPaths.length"
         :aria-labelledby="managementId"
         class="mt-6.5"
       >
@@ -143,6 +144,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
         </h2>
         <div :class="rowsClass">
           <AppListRow
+            v-if="adminPaths.includes('/admin/ladv-todos')"
             icon="i-ph-list-checks"
             title="LADV-Todos"
             :description="ladvTodosLine.overdue ? undefined : ladvTodosLine.text"
@@ -155,6 +157,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             >{{ ladvTodosLine.text }}</span>
           </AppListRow>
           <AppListRow
+            v-if="adminPaths.includes('/admin/orte')"
             icon="i-ph-map-pin"
             title="Orte"
             description="Auswahl beim Erstellen von Events"
@@ -162,7 +165,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             class="min-h-16"
           />
           <AppListRow
-            v-if="isSuperuser"
+            v-if="adminPaths.includes('/admin/mitglieder')"
             icon="i-ph-users"
             title="Mitglieder"
             description="Rollen, Logins und Push"
@@ -170,7 +173,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             class="min-h-16"
           />
           <AppListRow
-            v-if="isSuperuser"
+            v-if="adminPaths.includes('/admin/versand')"
             icon="i-ph-paper-plane-tilt"
             title="Versand"
             :description="notificationFailures ? undefined : 'Push und E-Mails an Mitglieder'"
@@ -183,6 +186,7 @@ const rowsClass = '*:gap-3.5 *:py-2 *:not-first:before:absolute *:not-first:befo
             >{{ notificationFailures }}</span>
           </AppListRow>
           <AppListRow
+            v-if="adminPaths.includes('/admin/system')"
             icon="i-ph-gear"
             title="System"
             description="Campai-Sync, LADV-Sync und Profilbilder"

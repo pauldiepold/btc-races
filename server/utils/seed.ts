@@ -9,6 +9,7 @@ import { normalizeLadvData } from './ladv'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
 import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
+import type { ClubRole } from '~~/shared/utils/permissions'
 import type { EventType } from '~~/shared/utils/registration'
 
 // LADV-Ausschreibungs-IDs — jeden 3. auskommentiert
@@ -107,7 +108,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'paul@diepold.de',
       firstName: 'Paul',
       lastName: 'Diepold',
-      role: 'superuser' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1,
     },
@@ -115,7 +115,7 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testadmin@btc-berlin.de',
       firstName: 'Test',
       lastName: 'Admin',
-      role: 'admin' as const,
+      rolesOverride: ['coach', 'board'] as ClubRole[],
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1,
     },
@@ -123,7 +123,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testmember1@btc-berlin.de',
       firstName: 'Kevin',
       lastName: 'Testmitglied',
-      role: 'member' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 1, // hat Startpass → LADV-Anmeldung möglich
     },
@@ -131,7 +130,6 @@ export async function runSeed(): Promise<{ result: string }> {
       email: 'testmember2@btc-berlin.de',
       firstName: 'Lisa',
       lastName: 'Testmitglied',
-      role: 'member' as const,
       membershipStatus: 'active' as const,
       hasLadvStartpass: 0, // kein Startpass → F-22-Flow testbar
     },

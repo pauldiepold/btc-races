@@ -6,7 +6,7 @@ export const athleteCanceledAfterLadv = defineNotificationType({
   type: 'athlete_canceled_after_ladv',
   actor: 'required',
   meta: {
-    adminOnly: true,
+    coachOnly: true,
   },
   defaults: {
     email: { default: true, mandatory: true },

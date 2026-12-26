@@ -1,8 +1,8 @@
 import { db } from 'hub:db'
 import { getMemberAdminOverview } from '~~/server/members/admin-overview'
-import { requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireSuperuser(event)
+  await requirePermission(event, 'members.view')
   return getMemberAdminOverview(db, new Date())
 })

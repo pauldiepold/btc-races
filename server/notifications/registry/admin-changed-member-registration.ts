@@ -5,7 +5,7 @@ export const adminChangedMemberRegistration = defineNotificationType({
   type: 'admin_changed_member_registration',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

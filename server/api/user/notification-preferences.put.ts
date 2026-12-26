@@ -16,15 +16,14 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event)
   const userId = session.user.id
-  const role = session.user.role
-  const isAdmin = role === 'admin' || role === 'superuser'
+  const isCoach = session.user.roles.includes('coach')
 
   const body = await parseBody(event, bodySchema)
 
   const toUpsert = body.preferences.filter((pref) => {
     const def = getNotificationDefinition(pref.type)
     if (!def) return false
-    if (def.meta.adminOnly && !isAdmin) return false
+    if (def.meta.coachOnly && !isCoach) return false
     if (def.defaults[pref.channel].mandatory) return false
     return true
   })
@@ -47,5 +46,5 @@ export default defineEventHandler(async (event) => {
       })
   }
 
-  return buildPreferencesResponse(userId, isAdmin)
+  return buildPreferencesResponse(userId, isCoach)
 })

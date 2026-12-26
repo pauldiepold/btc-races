@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import type { ClubRole } from '~~/shared/utils/permissions'
 import { getThread, type AppDb } from '~~/server/threads'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
@@ -25,7 +26,7 @@ async function seedThread(over: { createdBy?: number, eventId?: number, deletedA
   return row.id
 }
 
-async function seedUser(over: { firstName?: string, lastName?: string, role?: 'member' | 'admin' | 'superuser', avatarSmall?: string } = {}): Promise<number> {
+async function seedUser(over: { firstName?: string, lastName?: string, email?: string, rolesOverride?: ClubRole[], avatarSmall?: string } = {}): Promise<number> {
   const [row] = await testDb.db.insert(testDb.schema.users).values({
     email: `user-${Math.random()}@example.com`,
     membershipStatus: 'active',
@@ -60,15 +61,16 @@ describe('getThread', () => {
 
     const { author } = await getThread({ threadId }, { db })
 
-    expect(author).toEqual({ name: 'Robin T.', avatarUrl: `/api/avatar/${createdBy}`, isAdmin: false })
+    expect(author).toEqual({ name: 'Robin T.', avatarUrl: `/api/avatar/${createdBy}`, roleLabel: null })
   })
 
-  it('marks admins and superusers as admin', async () => {
-    for (const role of ['admin', 'superuser'] as const) {
-      const threadId = await seedThread({ createdBy: await seedUser({ firstName: 'Kim', role }) })
+  it.each([
+    [{ rolesOverride: ['coach' as const] }, 'Coach'],
+    [{ email: 'paul@diepold.de' }, 'Admin'],
+  ])('labels an author with %o as %s', async (member, roleLabel) => {
+    const threadId = await seedThread({ createdBy: await seedUser({ firstName: 'Kim', ...member }) })
 
-      expect((await getThread({ threadId }, { db })).author).toEqual({ name: 'Kim', avatarUrl: null, isAdmin: true })
-    }
+    expect((await getThread({ threadId }, { db })).author).toEqual({ name: 'Kim', avatarUrl: null, roleLabel })
   })
 
   it('has no author when the member no longer exists', async () => {

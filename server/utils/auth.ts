@@ -1,30 +1,18 @@
-export function isAdminOrSuperuser(role: 'member' | 'admin' | 'superuser'): boolean {
-  return role === 'admin' || role === 'superuser'
-}
+import { can, type Permission } from '~~/shared/utils/permissions'
 
-export async function requireAdmin(event: Parameters<typeof requireUserSession>[0]) {
+type SessionEvent = Parameters<typeof requireUserSession>[0]
+
+const forbidden = () => createError({ statusCode: 403, statusMessage: 'Keine Berechtigung.' })
+
+export async function requirePermission(event: SessionEvent, permission: Permission) {
   const session = await requireUserSession(event)
-  if (!isAdminOrSuperuser(session.user.role)) {
-    throw createError({ statusCode: 403, statusMessage: 'Keine Berechtigung.' })
-  }
+  if (!can(session.user, permission)) throw forbidden()
   return session
 }
 
-export async function requireSuperuser(event: Parameters<typeof requireUserSession>[0]) {
+/** Der Besitzer darf immer, alle anderen brauchen das Recht. */
+export async function requireOwnerOrPermission(event: SessionEvent, ownerId: number | null, permission: Permission) {
   const session = await requireUserSession(event)
-  if (session.user.role !== 'superuser') {
-    throw createError({ statusCode: 403, statusMessage: 'Keine Berechtigung.' })
-  }
-  return session
-}
-
-export async function requireOwnerOrAdmin(
-  event: Parameters<typeof requireUserSession>[0],
-  ownerId: number,
-) {
-  const session = await requireUserSession(event)
-  if (session.user.id !== ownerId && !isAdminOrSuperuser(session.user.role)) {
-    throw createError({ statusCode: 403, statusMessage: 'Keine Berechtigung.' })
-  }
+  if (session.user.id !== ownerId && !can(session.user, permission)) throw forbidden()
   return session
 }

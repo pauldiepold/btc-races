@@ -1,8 +1,9 @@
 import type { RoomSlug } from '../types/threads'
+import type { Access } from './permissions'
 import { isAnnouncementRoom, ROOMS, type Room } from './rooms'
 import { WRITE_THREAD_PATH } from './route-class'
 import { emptyThreadFilter, threadFilterQuery } from './thread-filter'
-import { actorKind, canCreateThread, type UserRole } from './thread-rules'
+import { canCreateThread } from './thread-rules'
 
 /** Dieselben Grenzen prüft der Server. */
 export const THREAD_TITLE_MAX_LENGTH = 200
@@ -45,13 +46,13 @@ export function threadFormAction(
 }
 
 /** Räume, in denen man Beiträge schreiben darf, in Anzeige-Reihenfolge. */
-export function writableRooms(role: UserRole | undefined): Room[] {
-  return role ? ROOMS.filter(room => canCreateThread({ kind: actorKind(role) }, room)) : []
+export function writableRooms(user: Access | null | undefined): Room[] {
+  return user ? ROOMS.filter(room => canCreateThread(user, room)) : []
 }
 
 /** Vorauswahl beim Schreiben: nur der gefilterte Raum der Liste. Sonst ginge ein Versehen womöglich an alle. */
-export function preselectedRoom(filtered: RoomSlug | null, role: UserRole | undefined): RoomSlug | null {
-  return writableRooms(role).some(room => room.slug === filtered) ? filtered : null
+export function preselectedRoom(filtered: RoomSlug | null, user: Access | null | undefined): RoomSlug | null {
+  return writableRooms(user).some(room => room.slug === filtered) ? filtered : null
 }
 
 /** Seite zum Schreiben mit dem gefilterten Raum der Liste. Gelesen wird er mit `parseThreadFilter`. */

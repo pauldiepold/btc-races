@@ -10,7 +10,7 @@ import { getInitialStatus, registrationIssue, type RegistrationStatus } from '~~
 import { REGISTRATION_ACTION_LABELS, REGISTRATION_STATUS_CLASSES } from '~~/shared/utils/registration-ui'
 
 /**
- * „Person anmelden“ für Admins: erst das Mitglied suchen, dann das Formular zum Event-Typ.
+ * „Person anmelden“ für Coaches: erst das Mitglied suchen, dann das Formular zum Event-Typ.
  * „Zurück“ führt vom Formular zur Suche und von dort zur Seite. Scheitert das Speichern,
  * bleibt das Sheet mit den Eingaben offen.
  */

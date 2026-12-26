@@ -79,7 +79,7 @@ export async function dispatchNotifications(
         case 'athlete_canceled_after_ladv':
           await notify({
             type: 'athlete_canceled_after_ladv',
-            recipients: await recipients.allAdmins(ctx.db),
+            recipients: await recipients.coaches(ctx.db),
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
@@ -122,7 +122,7 @@ export async function dispatchNotifications(
         case 'athlete_changed_after_ladv':
           await notify({
             type: 'athlete_changed_after_ladv',
-            recipients: await recipients.allAdmins(ctx.db),
+            recipients: await recipients.coaches(ctx.db),
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
@@ -137,7 +137,7 @@ export async function dispatchNotifications(
           if (!eventTypeCapabilities[ctx.dbEvent.type].hasLadvStandManagement) break
           await notify({
             type: 'admin_late_registration',
-            recipients: await recipients.allAdmins(ctx.db),
+            recipients: await recipients.coaches(ctx.db),
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,

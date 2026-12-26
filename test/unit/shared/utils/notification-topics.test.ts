@@ -18,7 +18,7 @@ describe('notification topics and the registry', () => {
   it('keeps admin types and member types in separate groups', () => {
     for (const group of NOTIFICATION_TOPIC_GROUPS) {
       for (const type of group.topics.flatMap(topic => topic.types)) {
-        expect(getNotificationDefinition(type).meta.adminOnly, type).toBe(group.title === 'Für Admins')
+        expect(getNotificationDefinition(type).meta.coachOnly, type).toBe(group.title === 'Für Coaches')
       }
     }
   })

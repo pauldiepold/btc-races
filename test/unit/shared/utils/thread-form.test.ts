@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { ROOM_SLUGS } from '~~/shared/types/threads'
+import type { Access } from '~~/shared/utils/permissions'
 import { parseThreadFilter } from '~~/shared/utils/thread-filter'
 import { preselectedRoom, threadFormAction, writableRooms, writeThreadPath, type ThreadFormValues } from '~~/shared/utils/thread-form'
+
+const member: Access = { roles: [], isSuperuser: false }
+const board: Access = { roles: ['board'], isSuperuser: false }
+const coach: Access = { roles: ['coach'], isSuperuser: false }
+const superuser: Access = { roles: [], isSuperuser: true }
 
 const complete: ThreadFormValues = { roomSlug: 'races', title: 'Parklauf Nord', body: 'Wer fährt mit?' }
 const action = (values: Partial<ThreadFormValues>, saved?: { title: string, body: string }) =>
@@ -40,15 +46,16 @@ describe('threadFormAction', () => {
 })
 
 describe('writableRooms', () => {
-  const slugs = (role: 'member' | 'admin' | 'superuser' | undefined) => writableRooms(role).map(room => room.slug)
+  const slugs = (user: Access | undefined) => writableRooms(user).map(room => room.slug)
 
-  it('leaves out Ankündigungen for members', () => {
-    expect(slugs('member')).toEqual(['races', 'training', 'social', 'team'])
+  it('leaves out Ankündigungen for members and coaches', () => {
+    expect(slugs(coach)).toEqual(['races', 'training', 'social', 'team'])
+    expect(slugs(member)).toEqual(['races', 'training', 'social', 'team'])
   })
 
-  it('includes Ankündigungen for admins and superusers', () => {
-    expect(slugs('admin')).toEqual(['announcements', 'races', 'training', 'social', 'team'])
-    expect(slugs('superuser')).toEqual(['announcements', 'races', 'training', 'social', 'team'])
+  it('includes Ankündigungen for the board and superusers', () => {
+    expect(slugs(board)).toEqual(['announcements', 'races', 'training', 'social', 'team'])
+    expect(slugs(superuser)).toEqual(['announcements', 'races', 'training', 'social', 'team'])
   })
 
   it('offers nothing without a session', () => {
@@ -58,17 +65,17 @@ describe('writableRooms', () => {
 
 describe('preselectedRoom', () => {
   it('takes the filtered room if the member may write there', () => {
-    expect(preselectedRoom('social', 'member')).toBe('social')
-    expect(preselectedRoom('announcements', 'admin')).toBe('announcements')
+    expect(preselectedRoom('social', member)).toBe('social')
+    expect(preselectedRoom('announcements', board)).toBe('announcements')
   })
 
   it('selects nothing in a room the member may not write in', () => {
-    expect(preselectedRoom('announcements', 'member')).toBeNull()
+    expect(preselectedRoom('announcements', member)).toBeNull()
   })
 
-  it('selects nothing without a filter, not even for admins', () => {
-    expect(preselectedRoom(null, 'member')).toBeNull()
-    expect(preselectedRoom(null, 'admin')).toBeNull()
+  it('selects nothing without a filter, not even for the board', () => {
+    expect(preselectedRoom(null, member)).toBeNull()
+    expect(preselectedRoom(null, board)).toBeNull()
   })
 })
 

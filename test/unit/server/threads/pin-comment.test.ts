@@ -57,11 +57,11 @@ async function seedComment(opts: {
 }
 
 function selfActor(userId: number): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
 function adminActor(userId: number): ThreadActor {
-  return { kind: 'admin', userId }
+  return { roles: ['board'], isSuperuser: false, userId }
 }
 
 async function loadComment(id: number) {

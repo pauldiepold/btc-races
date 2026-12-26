@@ -14,6 +14,10 @@ import {
 } from '~~/shared/utils/thread-draft'
 import type { ThreadFormValues } from '~~/shared/utils/thread-form'
 import { createStorage } from '../../../helpers/storage'
+import type { Access } from '~~/shared/utils/permissions'
+
+const member: Access = { roles: [], isSuperuser: false }
+const board: Access = { roles: ['board'], isSuperuser: false }
 
 const draft: ThreadDraft = {
   savedAt: '2026-05-08T19:14:00.000Z',
@@ -101,32 +105,32 @@ describe('restoreDraft', () => {
   const empty: ThreadFormValues = { roomSlug: null, title: '', body: '' }
 
   it('puts room, title and text back', () => {
-    expect(restoreDraft(draft, empty, 'member')).toEqual({ roomSlug: 'social', title: 'Spieleabend im Juni', body: 'Hat jemand Lust auf' })
+    expect(restoreDraft(draft, empty, member)).toEqual({ roomSlug: 'social', title: 'Spieleabend im Juni', body: 'Hat jemand Lust auf' })
   })
 
   it('prefers the room of the draft to the filtered one', () => {
-    expect(restoreDraft(draft, { ...empty, roomSlug: 'races' }, 'member')?.roomSlug).toBe('social')
+    expect(restoreDraft(draft, { ...empty, roomSlug: 'races' }, member)?.roomSlug).toBe('social')
   })
 
   it('takes the filtered room if the draft has none yet', () => {
-    expect(restoreDraft({ ...draft, roomSlug: null }, { ...empty, roomSlug: 'races' }, 'member')?.roomSlug).toBe('races')
+    expect(restoreDraft({ ...draft, roomSlug: null }, { ...empty, roomSlug: 'races' }, member)?.roomSlug).toBe('races')
   })
 
   it('selects no room if the member may no longer write there, not even the filtered one', () => {
     const announcement: ThreadDraft = { ...draft, roomSlug: 'announcements' }
-    expect(restoreDraft(announcement, { ...empty, roomSlug: 'races' }, 'member')?.roomSlug).toBeNull()
-    expect(restoreDraft(announcement, empty, 'admin')?.roomSlug).toBe('announcements')
+    expect(restoreDraft(announcement, { ...empty, roomSlug: 'races' }, member)?.roomSlug).toBeNull()
+    expect(restoreDraft(announcement, empty, board)?.roomSlug).toBe('announcements')
   })
 
   const saved: ThreadFormValues = { roomSlug: 'announcements', title: 'Sommerfest', body: 'Um 18 Uhr' }
   const edit: ThreadDraft = { ...draft, title: 'Sommerfest', body: 'Um 19 Uhr', base: { title: 'Sommerfest', body: 'Um 18 Uhr' } }
 
   it('leaves the room of an existing Beitrag as it is', () => {
-    expect(restoreDraft(edit, saved, 'member')).toEqual({ roomSlug: 'announcements', title: 'Sommerfest', body: 'Um 19 Uhr' })
+    expect(restoreDraft(edit, saved, member)).toEqual({ roomSlug: 'announcements', title: 'Sommerfest', body: 'Um 19 Uhr' })
   })
 
   it('has nothing to restore once the Beitrag says the same', () => {
-    expect(restoreDraft(edit, { ...saved, body: 'Um 19 Uhr' }, 'admin')).toBeNull()
+    expect(restoreDraft(edit, { ...saved, body: 'Um 19 Uhr' }, board)).toBeNull()
   })
 })
 
@@ -188,7 +192,7 @@ describe('the form while a Beitrag is edited', () => {
 
   it('resumes a draft with its time and the version it started from', () => {
     const edit: ThreadDraft = { ...draft, title: 'Sommerfest', body: 'Um 19 Uhr', base: { title: 'Sommerfest', body: 'Um 18 Uhr' } }
-    expect(resumeDraft(freshForm(newer), edit, newer, 'member')).toEqual({
+    expect(resumeDraft(freshForm(newer), edit, newer, member)).toEqual({
       values: { roomSlug: 'social', title: 'Sommerfest', body: 'Um 19 Uhr' },
       base: { title: 'Sommerfest', body: 'Um 18 Uhr' },
       shownAt: edit.savedAt,
@@ -197,7 +201,7 @@ describe('the form while a Beitrag is edited', () => {
 
   it('stays as it is if the draft says nothing new', () => {
     const edit: ThreadDraft = { ...draft, ...newer, base: { title: 'Sommerfest', body: 'Um 18 Uhr' } }
-    expect(resumeDraft(freshForm(newer), edit, newer, 'member')).toEqual(freshForm(newer))
+    expect(resumeDraft(freshForm(newer), edit, newer, member)).toEqual(freshForm(newer))
   })
 
   it('stores every input together with the version it started from', () => {

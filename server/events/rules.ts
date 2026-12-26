@@ -4,7 +4,7 @@ import type { EventActor } from './actor'
 import type { EventRow } from './persistence'
 
 export function canSetPriority(actor: EventActor, eventType: EventType): boolean {
-  if (actor.kind !== 'admin') return false
+  if (actor.kind !== 'admin' || !actor.canSetPriority) return false
   return eventTypeCapabilities[eventType].hasCompetitionMetadata
 }
 

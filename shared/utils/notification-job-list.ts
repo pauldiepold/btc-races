@@ -14,8 +14,8 @@ export const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>
   thread_announcement: 'Ankündigung',
   thread_new_comment: 'Neuer Kommentar',
   registration_confirmation: 'Anmeldebestätigung',
-  admin_registered_member: 'Anmeldung durch Admin',
-  admin_changed_member_registration: 'Änderung durch Admin',
+  admin_registered_member: 'Anmeldung durch Coach',
+  admin_changed_member_registration: 'Änderung durch Coach',
   ladv_registered: 'In LADV gemeldet',
   ladv_canceled: 'In LADV abgemeldet',
   athlete_changed_after_ladv: 'Disziplinen geändert',
@@ -23,7 +23,7 @@ export const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>
   admin_late_registration: 'Späte Anmeldung',
   reminder_event: 'Erinnerung ans Event',
   reminder_deadline_athlete: 'Meldeschluss, an Mitglieder',
-  reminder_deadline_admin: 'Meldeschluss, an Admins',
+  reminder_deadline_admin: 'Meldeschluss, an Coaches',
 }
 
 export interface NotificationJobDay<T> {

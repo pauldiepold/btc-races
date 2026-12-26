@@ -18,7 +18,7 @@ export interface NotificationTopicGroup {
 
 /**
  * Die Themen in der Reihenfolge der Seite „Benachrichtigungen“, einzige Stelle für ihre Texte.
- * Jede Art gehört zu genau einem Thema, Arten für Admins stehen nur in „Für Admins“.
+ * Jede Art gehört zu genau einem Thema, Arten für Coaches stehen nur in „Für Coaches“.
  */
 export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
   {
@@ -65,8 +65,8 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
         types: ['registration_confirmation'],
       },
       {
-        title: 'Anmeldung durch Admins',
-        description: 'Wenn ein Admin dich für einen Wettkampf anmeldet oder deine Anmeldung ändert.',
+        title: 'Anmeldung durch Coaches',
+        description: 'Wenn ein Coach dich für einen Wettkampf anmeldet oder deine Anmeldung ändert.',
         types: ['admin_registered_member', 'admin_changed_member_registration'],
       },
       {
@@ -77,7 +77,7 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
     ],
   },
   {
-    title: 'Für Admins',
+    title: 'Für Coaches',
     topics: [
       {
         title: 'Ablaufende Meldefristen',
@@ -106,7 +106,7 @@ export interface NotificationTopicGroupState {
   topics: NotificationTopicState[]
 }
 
-/** Themen mit ihren Einstellungen. Was der Server nicht liefert (Admin-Arten für Mitglieder), fehlt samt leerer Gruppe. */
+/** Themen mit ihren Einstellungen. Was der Server nicht liefert (Arten für Coaches bei allen anderen), fehlt samt leerer Gruppe. */
 export function notificationTopicStates(preferences: readonly NotificationPreferenceEntry[]): NotificationTopicGroupState[] {
   return NOTIFICATION_TOPIC_GROUPS
     .map(({ title, topics }) => ({

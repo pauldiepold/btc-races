@@ -1,14 +1,15 @@
-import { actorKind, canDeleteThread, canEditThread, type UserRole } from './thread-rules'
+import type { Access } from './permissions'
+import { canDeleteThread, canEditThread } from './thread-rules'
 
 export type ThreadMenuItem = 'edit' | 'delete'
 
 /** Einträge von „⋯“ am Beitrag in Anzeige-Reihenfolge. Leer heißt: kein „⋯“. */
 export function threadMenuItems(
   thread: Parameters<typeof canDeleteThread>[1],
-  user: { id: number, role: UserRole } | null | undefined,
+  user: { id: number } & Access | null | undefined,
 ): ThreadMenuItem[] {
   if (!user) return []
-  const actor = { kind: actorKind(user.role), userId: user.id }
+  const actor = { userId: user.id, roles: user.roles, isSuperuser: user.isSuperuser }
   const items: ThreadMenuItem[] = []
   if (canEditThread(actor, thread)) items.push('edit')
   if (canDeleteThread(actor, thread)) items.push('delete')

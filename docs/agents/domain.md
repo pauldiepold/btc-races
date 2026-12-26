@@ -29,7 +29,7 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 Examples from this repo's `GLOSSARY.md`:
 
 - Use **Event-Typ-Capabilities** (not "event flags" / "event config").
-- Use **Aktor: Self / Admin** (not "user role" / "permission"). The HTTP-level distinction admin vs. superuser is *not* a domain concept.
+- In event and registration rules use **Aktor: Self / Admin**. **Admin** there is a kind of actor, not a role. The roles are **Coach** and **Vorstand**; code asks for a **Recht** with `can(user, …)`, never for a role.
 - Use **Wunschstand** (`wishDisciplines`) vs. **LADV-Stand** (`ladvDisciplines`): never blur them into one "disciplines" term.
 - Use **Stand-Harmonisierung** for the rule that Coach-Aktionen end in `wishDisciplines := ladvDisciplines`.
 

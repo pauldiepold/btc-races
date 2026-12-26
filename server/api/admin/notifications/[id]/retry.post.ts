@@ -1,6 +1,6 @@
 import { db } from 'hub:db'
 import { retryJob } from '~~/server/notifications/process'
-import { requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
 
 /**
@@ -8,7 +8,7 @@ import { requireNumericIdParam } from '~~/server/utils/route-params'
  * raus, bereits gesendete nie.
  */
 export default defineEventHandler(async (event) => {
-  await requireSuperuser(event)
+  await requirePermission(event, 'notifications.manage')
   const id = requireNumericIdParam(event, 'Job-ID')
 
   const found = await retryJob(db, id)

@@ -3,6 +3,7 @@ import type { CommentWithAuthor, Thread } from '~~/shared/types/threads'
 import { buildCommentActions, type CommentAction } from '~~/shared/utils/comment-actions'
 import { quoteComment } from '~~/shared/utils/comment-quote'
 import { canReact, withReactionChanges } from '~~/shared/utils/comment-reactions'
+import { can } from '~~/shared/utils/permissions'
 import { formatActorName } from '~~/shared/utils/format-actor-name'
 import { createReactionSender, type ReactionChange } from '~~/shared/utils/reaction-sender'
 
@@ -22,8 +23,6 @@ export function useThreadComments(options: {
   const { thread, comments, refresh } = options
   const toast = useToast()
   const { user } = useUserSession()
-
-  const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'superuser')
 
   function errorToast(e: unknown) {
     const msg = fetchErrorMessage(e)
@@ -47,7 +46,8 @@ export function useThreadComments(options: {
     return buildCommentActions({
       comment: c,
       isOwn: isOwn(c),
-      isAdmin: isAdmin.value,
+      canPin: can(user.value, 'comments.pin'),
+      canModerate: can(user.value, 'threads.moderate'),
       isThreadAuthor: !!t && t.createdBy !== null && t.createdBy === user.value?.id,
       threadDeleted: !t || t.deletedAt !== null,
       hasPinned: pinnedComments.value.length > 0,

@@ -26,7 +26,7 @@ describe('fetchErrorMessage', () => {
     expect(fetchErrorMessage({ data: { message: 'invalid_times' } })).toBe('Das Ende muss am selben Tag nach dem Start liegen.')
     expect(fetchErrorMessage({ data: { message: 'invalid_last_day' } })).toBe('Der letzte Tag muss nach dem ersten liegen.')
     expect(fetchErrorMessage({ data: { message: 'last_day_with_times' } })).toBe('Ein mehrtägiges Event hat keine Uhrzeiten.')
-    expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Admins setzen.')
+    expect(fetchErrorMessage({ data: { message: 'priority_not_allowed' } })).toBe('Die Priorität können nur Coaches setzen.')
     expect(fetchErrorMessage({ data: { message: 'event_not_found' } })).toBe('Dieses Event wurde nicht gefunden.')
   })
 

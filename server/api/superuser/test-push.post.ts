@@ -1,8 +1,8 @@
-import { requireSuperuser } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { pushService } from '~~/server/notifications/push'
 
 export default defineEventHandler(async (event) => {
-  await requireSuperuser(event)
+  await requirePermission(event, 'system.maintain')
 
   const stats = await pushService.sendPushToAll({
     title: 'Berlin Track Club — Test',

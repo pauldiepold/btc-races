@@ -6,7 +6,7 @@ export const registrationConfirmation = defineNotificationType({
   type: 'registration_confirmation',
   actor: 'none',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: false },

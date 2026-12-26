@@ -21,7 +21,7 @@ describe('notification job filter', () => {
     expect(activeNotificationJobFilters(emptyNotificationJobFilter)).toEqual([])
     expect(activeNotificationJobFilters({ state: 'failed', type: 'reminder_deadline_admin' })).toEqual([
       { key: 'state', label: 'Fehlgeschlagen' },
-      { key: 'type', label: 'Meldeschluss, an Admins' },
+      { key: 'type', label: 'Meldeschluss, an Coaches' },
     ])
   })
 

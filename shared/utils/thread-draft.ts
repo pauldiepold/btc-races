@@ -1,7 +1,7 @@
+import type { Access } from './permissions'
 import { ROOM_SLUGS } from '../types/threads'
 import { draftStorageKey, readStoredDraft, type DraftState } from './form-draft'
 import { isSameThreadText, preselectedRoom, type ThreadFormValues, type ThreadText } from './thread-form'
-import type { UserRole } from './thread-rules'
 
 /** Entwurf auf dem Gerät (Glossar). */
 export interface ThreadDraft extends ThreadFormValues {
@@ -39,11 +39,11 @@ export function readDraft(storage: Storage, key: string): ThreadDraft | null {
  * beim Bearbeiten der gespeicherte Stand, dessen Raum feststeht. `null`, wenn der Entwurf nichts
  * anderes enthält.
  */
-export function restoreDraft(draft: ThreadDraft, start: ThreadFormValues, role: UserRole | undefined): ThreadFormValues | null {
+export function restoreDraft(draft: ThreadDraft, start: ThreadFormValues, user: Access | null | undefined): ThreadFormValues | null {
   if (isSameThreadText(draft, start)) return null
   const keepsRoom = draft.base || !draft.roomSlug
   return {
-    roomSlug: keepsRoom ? start.roomSlug : preselectedRoom(draft.roomSlug, role),
+    roomSlug: keepsRoom ? start.roomSlug : preselectedRoom(draft.roomSlug, user),
     title: draft.title,
     body: draft.body,
   }
@@ -76,8 +76,8 @@ export function followSaved(form: DraftForm, saved: ThreadFormValues, now: Date)
 }
 
 /** Setzt einen Entwurf vom Gerät ein, sofern er etwas anderes sagt als der gespeicherte Stand. */
-export function resumeDraft(form: DraftForm, draft: ThreadDraft, saved: ThreadFormValues, role: UserRole | undefined): DraftForm {
-  const values = restoreDraft(draft, saved, role)
+export function resumeDraft(form: DraftForm, draft: ThreadDraft, saved: ThreadFormValues, user: Access | null | undefined): DraftForm {
+  const values = restoreDraft(draft, saved, user)
   return values ? { values, base: draft.base ?? form.base, shownAt: draft.savedAt } : form
 }
 

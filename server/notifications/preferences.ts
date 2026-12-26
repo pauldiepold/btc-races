@@ -11,11 +11,11 @@ import { NOTIFICATION_TYPES, getNotificationDefinition } from './registry'
 
 /**
  * Lädt die User-Overrides und merged sie mit den Defaults zu einer fertigen API-Response.
- * Admin-Only-Typen werden für nicht-Admins gefiltert.
+ * Typen nur für Coaches entfallen für alle anderen, auch für Superuser.
  */
 export async function buildPreferencesResponse(
   userId: number,
-  isAdmin: boolean,
+  isCoach: boolean,
 ): Promise<NotificationPreferencesResponse> {
   const { db, schema } = await import('hub:db')
 
@@ -35,7 +35,7 @@ export async function buildPreferencesResponse(
   const preferences: NotificationPreferenceEntry[] = NOTIFICATION_TYPES
     .filter((type) => {
       const def = getNotificationDefinition(type)
-      return isAdmin || !def.meta.adminOnly
+      return isCoach || !def.meta.coachOnly
     })
     .map((type) => {
       const def = getNotificationDefinition(type)

@@ -1,6 +1,6 @@
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { requireNumericIdParam } from '~~/server/utils/route-params'
 import { isRunningDiscipline } from '~~/shared/utils/ladv-labels'
 import type { RegistrationCoachView } from '~~/shared/types/events'
@@ -8,7 +8,7 @@ import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { LadvAusschreibung, LadvWettbewerb } from '~~/shared/types/ladv'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'registrations.manage')
   const id = requireNumericIdParam(event, 'Anmeldungs-ID')
 
   const [row] = await db

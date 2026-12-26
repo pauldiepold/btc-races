@@ -1,3 +1,4 @@
+import type { ClubRole } from '../utils/permissions'
 import type { MemberSyncState } from '../utils/member-sync-state'
 import type { RegistrationStatus } from '../utils/registration'
 
@@ -20,7 +21,13 @@ export type MemberAdminOverviewItem = {
   lastName: string | null
   email: string
   avatarUrl: string | null
-  role: 'member' | 'admin' | 'superuser'
+  /** Geltende Rollen: von Hand festgelegt oder aus Campai. */
+  roles: ClubRole[]
+  isSuperuser: boolean
+  /** Was Campai ergibt, auch wenn etwas anderes gilt. */
+  campaiRoles: ClubRole[]
+  /** `null`: Campai entscheidet. */
+  rolesOverride: ClubRole[] | null
   membershipStatus: 'active' | 'inactive' | null
   membershipNumber: string | null
   sections: string[] | null

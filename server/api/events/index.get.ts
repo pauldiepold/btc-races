@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Ungültige Query-Parameter' })
   }
 
-  const viewer = session.user ? { userId: session.user.id, role: session.user.role } : null
+  const viewer = session.user ? { userId: session.user.id, roles: session.user.roles, isSuperuser: session.user.isSuperuser } : null
 
   return listEvents(db, { viewer, ...params.data })
 })

@@ -16,11 +16,13 @@ const AUTHOR_ID = 1
 const OTHER_ID = 2
 
 function selfActor(userId = AUTHOR_ID): ThreadActor {
-  return { kind: 'self', userId }
+  return { roles: [], isSuperuser: false, userId }
 }
 
-function adminActor(userId = 99): ThreadActor {
-  return { kind: 'admin', userId }
+const coach: ThreadActor = { roles: ['coach'], isSuperuser: false, userId: 98 }
+
+function boardActor(userId = 99): ThreadActor {
+  return { roles: ['board'], isSuperuser: false, userId }
 }
 
 /** Ein Beitrag (Thread ohne Event-Bezug), default vom AUTHOR_ID angelegt. */
@@ -57,12 +59,13 @@ function comment(overrides: Partial<Comment> = {}): Comment {
 }
 
 describe('canCreateThread', () => {
-  it('lets an admin create a thread in the Ankündigungen room', () => {
-    expect(canCreateThread(adminActor(), getRoom('announcements')!)).toBe(true)
+  it('lets the board create a thread in the Ankündigungen room', () => {
+    expect(canCreateThread(boardActor(), getRoom('announcements')!)).toBe(true)
   })
 
   it('forbids a member from creating a thread in the Ankündigungen room', () => {
     expect(canCreateThread(selfActor(), getRoom('announcements')!)).toBe(false)
+    expect(canCreateThread(coach, getRoom('announcements')!)).toBe(false)
   })
 
   it('lets a member create a thread in every open room', () => {
@@ -71,8 +74,8 @@ describe('canCreateThread', () => {
     }
   })
 
-  it('lets an admin create a thread in the open rooms', () => {
-    expect(canCreateThread(adminActor(), getRoom('training')!)).toBe(true)
+  it('lets the board create a thread in the open rooms', () => {
+    expect(canCreateThread(boardActor(), getRoom('training')!)).toBe(true)
   })
 })
 
@@ -81,8 +84,8 @@ describe('canCreateInAnyRoom', () => {
     expect(canCreateInAnyRoom(selfActor())).toBe(true)
   })
 
-  it('is true for an admin', () => {
-    expect(canCreateInAnyRoom(adminActor())).toBe(true)
+  it('is true for the board', () => {
+    expect(canCreateInAnyRoom(boardActor())).toBe(true)
   })
 })
 
@@ -91,17 +94,17 @@ describe('canEditThread', () => {
     expect(canEditThread(selfActor(AUTHOR_ID), thread())).toBe(true)
   })
 
-  it('forbids an admin from editing a foreign Beitrag', () => {
-    expect(canEditThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(false)
+  it('forbids the board from editing a foreign Beitrag', () => {
+    expect(canEditThread(boardActor(), thread({ createdBy: AUTHOR_ID }))).toBe(false)
   })
 
-  it('lets every admin edit an Ankündigung', () => {
-    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(true)
-    expect(canEditThread(adminActor(), thread({ roomSlug: 'announcements', createdBy: null }))).toBe(true)
+  it('lets the whole board edit an Ankündigung', () => {
+    expect(canEditThread(boardActor(), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(true)
+    expect(canEditThread(boardActor(), thread({ roomSlug: 'announcements', createdBy: null }))).toBe(true)
     expect(canEditThread(selfActor(OTHER_ID), thread({ roomSlug: 'announcements', createdBy: AUTHOR_ID }))).toBe(false)
   })
 
-  it('forbids a non-author non-admin from editing', () => {
+  it('forbids a non-author non-board member from editing', () => {
     expect(canEditThread(selfActor(OTHER_ID), thread({ createdBy: AUTHOR_ID }))).toBe(false)
   })
 
@@ -110,7 +113,7 @@ describe('canEditThread', () => {
       canEditThread(selfActor(AUTHOR_ID), thread({ deletedAt: new Date() })),
     ).toBe(false)
     expect(
-      canEditThread(adminActor(), thread({ roomSlug: 'announcements', deletedAt: new Date() })),
+      canEditThread(boardActor(), thread({ roomSlug: 'announcements', deletedAt: new Date() })),
     ).toBe(false)
   })
 
@@ -126,22 +129,23 @@ describe('canDeleteThread', () => {
     expect(canDeleteThread(selfActor(AUTHOR_ID), thread())).toBe(true)
   })
 
-  it('lets an admin delete a foreign Beitrag', () => {
-    expect(canDeleteThread(adminActor(), thread({ createdBy: AUTHOR_ID }))).toBe(true)
+  it('lets the board delete a foreign Beitrag', () => {
+    expect(canDeleteThread(boardActor(), thread({ createdBy: AUTHOR_ID }))).toBe(true)
   })
 
-  it('forbids a non-author non-admin from deleting', () => {
+  it('forbids a non-author outside the board from deleting', () => {
+    expect(canDeleteThread(coach, thread({ createdBy: AUTHOR_ID }))).toBe(false)
     expect(canDeleteThread(selfActor(OTHER_ID), thread({ createdBy: AUTHOR_ID }))).toBe(false)
   })
 
   it('forbids deleting an already-deleted Beitrag', () => {
     expect(
-      canDeleteThread(adminActor(), thread({ deletedAt: new Date() })),
+      canDeleteThread(boardActor(), thread({ deletedAt: new Date() })),
     ).toBe(false)
   })
 
   it('forbids deleting an Event-Thread', () => {
-    expect(canDeleteThread(adminActor(), thread({ eventId: 42 }))).toBe(false)
+    expect(canDeleteThread(boardActor(), thread({ eventId: 42 }))).toBe(false)
   })
 })
 
@@ -150,8 +154,8 @@ describe('canEditComment', () => {
     expect(canEditComment(selfActor(AUTHOR_ID), comment())).toBe(true)
   })
 
-  it('forbids an admin from editing a foreign comment (admins delete but do not rewrite)', () => {
-    expect(canEditComment(adminActor(), comment({ userId: AUTHOR_ID }))).toBe(false)
+  it('forbids the board from editing a foreign comment (it deletes but does not rewrite)', () => {
+    expect(canEditComment(boardActor(), comment({ userId: AUTHOR_ID }))).toBe(false)
   })
 
   it('forbids a different member from editing the comment', () => {
@@ -166,8 +170,9 @@ describe('canEditComment', () => {
 })
 
 describe('canPinComment', () => {
-  it('lets an admin pin any comment in any thread', () => {
-    expect(canPinComment(adminActor(), thread(), comment({ userId: OTHER_ID }))).toBe(true)
+  it('lets coaches and the board pin any comment in any thread', () => {
+    expect(canPinComment(coach, thread(), comment({ userId: OTHER_ID }))).toBe(true)
+    expect(canPinComment(boardActor(), thread(), comment({ userId: OTHER_ID }))).toBe(true)
   })
 
   it('lets the thread author pin a comment in their thread (covers Event-Threads too — thread.createdBy is the event author)', () => {
@@ -176,7 +181,7 @@ describe('canPinComment', () => {
     ).toBe(true)
   })
 
-  it('forbids a non-author non-admin from pinning', () => {
+  it('forbids a non-author non-board member from pinning', () => {
     expect(
       canPinComment(selfActor(OTHER_ID), thread({ createdBy: AUTHOR_ID }), comment()),
     ).toBe(false)
@@ -184,7 +189,7 @@ describe('canPinComment', () => {
 
   it('forbids pinning a soft-deleted comment', () => {
     expect(
-      canPinComment(adminActor(), thread(), comment({ deletedAt: new Date() })),
+      canPinComment(boardActor(), thread(), comment({ deletedAt: new Date() })),
     ).toBe(false)
   })
 })
@@ -194,17 +199,18 @@ describe('canDeleteComment', () => {
     expect(canDeleteComment(selfActor(AUTHOR_ID), comment())).toBe(true)
   })
 
-  it('lets an admin delete a foreign comment', () => {
-    expect(canDeleteComment(adminActor(), comment({ userId: AUTHOR_ID }))).toBe(true)
+  it('lets the board delete a foreign comment', () => {
+    expect(canDeleteComment(boardActor(), comment({ userId: AUTHOR_ID }))).toBe(true)
   })
 
-  it('forbids a different member from deleting the comment', () => {
+  it('forbids a different member and coaches from deleting the comment', () => {
+    expect(canDeleteComment(coach, comment({ userId: AUTHOR_ID }))).toBe(false)
     expect(canDeleteComment(selfActor(OTHER_ID), comment({ userId: AUTHOR_ID }))).toBe(false)
   })
 
   it('forbids deleting an already-deleted comment', () => {
     expect(
-      canDeleteComment(adminActor(), comment({ deletedAt: new Date() })),
+      canDeleteComment(boardActor(), comment({ deletedAt: new Date() })),
     ).toBe(false)
   })
 })

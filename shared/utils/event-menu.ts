@@ -1,4 +1,5 @@
 import { eventTypeCapabilities } from './event-types/capabilities'
+import { can, type Access } from './permissions'
 import type { EventType } from './registration'
 
 export type EventMenuItem
@@ -23,25 +24,25 @@ export function eventMenuItems(
     cancelledAt: Date | string | null
     createdBy: number | null
   },
-  user: { id: number, role: 'member' | 'admin' | 'superuser' } | null | undefined,
+  user: { id: number } & Access | null | undefined,
 ): EventMenuItem[] {
   if (!user) return []
 
-  const isAdmin = user.role === 'admin' || user.role === 'superuser'
-  const canEdit = isAdmin || event.createdBy === user.id
-  const ladvAdmin = isAdmin && eventTypeCapabilities[event.type].hasLadvStandManagement
+  const canRegister = can(user, 'registrations.manage')
+  const canEdit = can(user, 'events.edit-any') || event.createdBy === user.id
+  const hasLadvStand = eventTypeCapabilities[event.type].hasLadvStandManagement
   const cancelled = !!event.cancelledAt
 
   const entries: [EventMenuItem, boolean][] = [
-    ['register-member', isAdmin && !cancelled],
+    ['register-member', canRegister && !cancelled],
     ['edit', canEdit],
-    ['ladv-entry', ladvAdmin && !!event.ladvId],
-    ['ladv-meldeliste', ladvAdmin && !!event.ladvId],
-    ['ladv-sync', ladvAdmin],
+    ['ladv-entry', canRegister && hasLadvStand && !!event.ladvId],
+    ['ladv-meldeliste', canRegister && hasLadvStand && !!event.ladvId],
+    ['ladv-sync', hasLadvStand && can(user, 'system.sync')],
     ['cancel', canEdit && !cancelled],
     ['cancel-reason', canEdit && cancelled],
     ['uncancel', canEdit && cancelled],
-    ['delete', user.role === 'superuser'],
+    ['delete', can(user, 'events.delete')],
   ]
   return entries.filter(([, visible]) => visible).map(([item]) => item)
 }

@@ -1,5 +1,5 @@
 import { db } from 'hub:db'
-import { requireAdmin } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { LadvService } from '~~/server/external-apis/ladv/ladv.service'
@@ -7,7 +7,7 @@ import { applyLadvSync, withEventErrorMapping } from '~~/server/events'
 import { eventTypeCapabilities } from '~~/shared/utils/event-types/capabilities'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'system.sync')
   const id = requireEventIdParam(event)
   const dbEvent = await loadEventOrThrow(id)
 

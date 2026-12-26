@@ -5,7 +5,7 @@ export const threadAnnouncement = defineNotificationType({
   type: 'thread_announcement',
   actor: 'required',
   meta: {
-    adminOnly: false,
+    coachOnly: false,
   },
   defaults: {
     email: { default: true, mandatory: true },

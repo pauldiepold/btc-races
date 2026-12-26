@@ -42,6 +42,15 @@ function toSessionUser(member: Member): User {
   }
 }
 
+/** Die Adresse aus der E-Mail. `redirect` muss durch `safeRedirectPath` gegangen sein. */
+export function loginLinkUrl(origin: string, token: string, { redirect, claimId }: { redirect?: string, claimId?: string }): string {
+  const url = `${origin}/magic-link/${token}`
+  const params = new URLSearchParams()
+  if (redirect) params.set('redirect', redirect)
+  if (claimId) params.set('claim', claimId)
+  return params.size > 0 ? `${url}?${params.toString()}` : url
+}
+
 /**
  * Legt einen Login-Link an, aber nur für aktive Mitglieder. Dass `inactive` verrät, dass es die
  * Adresse gibt, ist gewollt: Die Betroffenen sollen wissen, warum der Login nicht geht.

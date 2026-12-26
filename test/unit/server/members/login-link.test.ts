@@ -1,7 +1,7 @@
 import { inspect } from 'node:util'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { createLoginLink, redeemLoginLink } from '~~/server/members/login-link'
+import { createLoginLink, loginLinkUrl, redeemLoginLink } from '~~/server/members/login-link'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { seedUser, type UserValues } from '../../../helpers/seed-user'
 
@@ -182,5 +182,27 @@ describe('createLoginLink', () => {
 
     expect(await createLoginLink(testDb.db, 'other@example.com')).toEqual({ status: 'unknown' })
     expect(await linkCount()).toBe(0)
+  })
+})
+
+describe('loginLinkUrl', () => {
+  const origin = 'https://races.example.com'
+  const claimId = '3f1c2a9e-8b7d-4c6a-9e5f-1a2b3c4d5e6f'
+
+  it('points to the link without any query when there is nothing to add', () => {
+    expect(loginLinkUrl(origin, 'abc_123-x', {})).toBe('https://races.example.com/magic-link/abc_123-x')
+  })
+
+  it.each([
+    ['a target after login', { redirect: '/events' }, '?redirect=%2Fevents'],
+    ['a claim of the installed app', { claimId }, '?claim=3f1c2a9e-8b7d-4c6a-9e5f-1a2b3c4d5e6f'],
+    ['both', { redirect: '/events', claimId }, '?redirect=%2Fevents&claim=3f1c2a9e-8b7d-4c6a-9e5f-1a2b3c4d5e6f'],
+  ])('carries %s', (_, options, query) => {
+    expect(loginLinkUrl(origin, 'abc', options)).toBe(`https://races.example.com/magic-link/abc${query}`)
+  })
+
+  it('encodes special characters of the target', () => {
+    expect(loginLinkUrl(origin, 'abc', { redirect: '/events?q=10 km&typ=Straße#top' }))
+      .toBe('https://races.example.com/magic-link/abc?redirect=%2Fevents%3Fq%3D10+km%26typ%3DStra%C3%9Fe%23top')
   })
 })

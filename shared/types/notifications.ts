@@ -1,3 +1,6 @@
+/** „Neues Event“, je Event-Art eine eigene Art: `new_${EventCategory}`. */
+export type NewEventNotificationType = 'new_competition' | 'new_training' | 'new_social'
+
 export type NotificationType
   = | 'admin_registered_member'
     | 'admin_changed_member_registration'
@@ -8,7 +11,7 @@ export type NotificationType
     | 'event_canceled'
     | 'event_uncanceled'
     | 'event_changed'
-    | 'new_event'
+    | NewEventNotificationType
     | 'reminder_deadline_athlete'
     | 'reminder_deadline_admin'
     | 'reminder_event'
@@ -21,7 +24,7 @@ export type NotificationType
  * Verwaltung kann sie lesen, verschickt wird nichts mehr (`finishRetiredJobs`). Wer eine Art streicht,
  * verschiebt sie hierher und ihre Bezeichnung nach `RETIRED_NOTIFICATION_TYPE_LABELS`.
  */
-export type RetiredNotificationType = 'registration_confirmation'
+export type RetiredNotificationType = 'registration_confirmation' | 'new_event'
 
 /** Was in der Datenbank stehen kann. */
 export type StoredNotificationType = NotificationType | RetiredNotificationType
@@ -101,7 +104,8 @@ export interface NotificationPreferenceChannelState {
   replacesPush: boolean
 }
 
-export type NotificationChannelStates = Record<NotificationChannel, NotificationPreferenceChannelState>
+/** Ein Kanal, den es für die Art nicht gibt, fehlt. */
+export type NotificationChannelStates = Partial<Record<NotificationChannel, NotificationPreferenceChannelState>>
 
 export interface NotificationPreferenceEntry extends NotificationChannelStates {
   type: NotificationType

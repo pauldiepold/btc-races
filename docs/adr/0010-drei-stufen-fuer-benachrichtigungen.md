@@ -8,7 +8,7 @@ Jede Art von Benachrichtigung gehört zu einer Stufe, und nur die Stufe bestimmt
 | Persönlich | an, solange kein Push-Gerät verbunden ist | an, abschaltbar |
 | Nebenbei | aus, zuschaltbar | an, abschaltbar |
 
-Es gilt der Reihe nach: Pflicht, eigene Wahl des Mitglieds, Standard der Stufe. Die Regel steht einmal, in `channelStates` (`shared/utils/notification/notification-channels.ts`). Versand und Einstellungen fragen beide sie.
+Es gilt der Reihe nach: Pflicht, eigene Wahl des Mitglieds, Standard der Stufe. Die Regel steht einmal, in `channelStates` (`shared/utils/notification/notification-channels.ts`). Versand und Einstellungen fragen beide sie. Eine Art kann einen Kanal weglassen (`channelRules` in der Registry), dann gibt es ihn für sie weder im Versand noch in den Einstellungen: „Neues Event“ kommt nur als Push.
 
 Vorher legte jede Art ihre Standards je Kanal selbst fest, und fast alles kam doppelt. Wer viele Mails bekommt, liest irgendwann keine mehr. Zugleich hatten bei der Einführung nur 5 von 108 aktiven Mitgliedern ein Push-Gerät, also darf ohne Push nichts Persönliches verloren gehen (#498).
 

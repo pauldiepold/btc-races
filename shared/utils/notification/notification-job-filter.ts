@@ -26,7 +26,9 @@ export const NOTIFICATION_JOB_STATES: readonly FilterOption<NotificationJobState
 ]
 
 const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
-  new_event: 'neues-event',
+  new_competition: 'neuer-wettkampf',
+  new_training: 'neues-training',
+  new_social: 'neues-social',
   event_changed: 'event-geaendert',
   event_canceled: 'event-abgesagt',
   event_uncanceled: 'event-findet-statt',
@@ -44,6 +46,7 @@ const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
   reminder_deadline_admin: 'meldeschluss-admins',
   // Entfallen
   registration_confirmation: 'anmeldebestaetigung',
+  new_event: 'neues-event',
 }
 
 /** Alle Filter mit ihren Werten, in der Reihenfolge des Sheets. `param` ist der Query-Parameter. */

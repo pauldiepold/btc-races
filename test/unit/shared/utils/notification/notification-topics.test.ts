@@ -42,9 +42,9 @@ function entry(type: NotificationType, push: boolean, email: boolean, emailMark?
 
 describe('notificationTopicStates', () => {
   it('shows only topics the server sent settings for', () => {
-    const groups = notificationTopicStates([entry('new_event', true, false), entry('event_changed', true, true)])
+    const groups = notificationTopicStates([entry('new_competition', true, false), entry('event_changed', true, true)])
     expect(groups.map(group => [group.title, group.topics.map(topic => topic.title)])).toEqual([
-      ['Aus dem Verein', ['Neue Events']],
+      ['Aus dem Verein', ['Neue Wettkämpfe']],
       ['Zu deinen Anmeldungen', ['Absagen und Terminänderungen']],
     ])
   })
@@ -71,6 +71,18 @@ describe('notificationTopicStates', () => {
     expect(emailOf(entry('ladv_registered', true, true), entry('ladv_canceled', true, true, 'replacesPush')))
       .toEqual({ enabled: true, mandatory: false, replacesPush: false })
   })
+
+  it('leaves out a channel the topic does not have, also with an unsaved switch', () => {
+    const { type, push } = entry('new_training', true, false)
+    const groups = notificationTopicStates([{ type, push }])
+    expect(groups[0]!.topics[0]).toMatchObject({ title: 'Neue Trainings', push: { enabled: true } })
+    expect(groups[0]!.topics[0]!.email).toBeUndefined()
+
+    const [shown] = withUnsavedSwitches(groups, () => false)
+    expect(shown!.topics[0]).toMatchObject({ push: { enabled: false } })
+    expect(shown!.topics[0]!.email).toBeUndefined()
+    expect(activeChannelsLabel(shown!.topics[0]!, true)).toBe('Aus')
+  })
 })
 
 describe('withTopicChannel', () => {
@@ -78,34 +90,34 @@ describe('withTopicChannel', () => {
     const before = [
       entry('ladv_registered', true, true, 'replacesPush'),
       entry('ladv_canceled', true, true, 'replacesPush'),
-      entry('new_event', true, false),
+      entry('thread_new_comment', true, false),
     ]
     const saved = [
       entry('ladv_registered', false, false),
       entry('ladv_canceled', false, false),
-      entry('new_event', false, true),
+      entry('thread_new_comment', false, true),
     ]
     expect(withTopicChannel(before, ['ladv_registered', 'ladv_canceled'], 'email', saved)).toEqual([
       entry('ladv_registered', true, false),
       entry('ladv_canceled', true, false),
-      entry('new_event', true, false),
+      entry('thread_new_comment', true, false),
     ])
-    expect(before[0]!.email.enabled).toBe(true)
+    expect(before[0]!.email?.enabled).toBe(true)
   })
 })
 
 describe('withUnsavedSwitches', () => {
   const groups = notificationTopicStates([
-    entry('new_event', true, false),
+    entry('thread_new_comment', true, false),
     entry('reminder_event', true, true, 'replacesPush'),
   ])
 
   it('shows an unsaved switch in its new position and leaves everything else alone', () => {
     const shown = withUnsavedSwitches(groups, (topic, channel) =>
-      topic.title === 'Neue Events' && channel === 'push' ? false : undefined)
+      topic.title === 'Kommentare' && channel === 'push' ? false : undefined)
     expect(shown[0]!.topics[0]).toMatchObject({ push: { enabled: false }, email: groups[0]!.topics[0]!.email })
     expect(shown[1]).toEqual(groups[1])
-    expect(groups[0]!.topics[0]!.push.enabled).toBe(true)
+    expect(groups[0]!.topics[0]!.push?.enabled).toBe(true)
   })
 
   it('treats a switched email as an own choice, no longer as a replacement for push', () => {
@@ -128,7 +140,7 @@ describe('activeChannelsLabel', () => {
     [true, true, false, 'E-Mail'],
     [true, false, false, 'Aus'],
   ])('push %s, email %s, device %s: %s', (push, email, hasPushDevice, label) => {
-    expect(activeChannelsLabel(entry('new_event', push, email), hasPushDevice)).toBe(label)
+    expect(activeChannelsLabel(entry('thread_new_comment', push, email), hasPushDevice)).toBe(label)
   })
 })
 

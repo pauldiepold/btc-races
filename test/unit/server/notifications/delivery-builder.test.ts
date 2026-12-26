@@ -9,7 +9,7 @@ const noPrefs = new Map()
 describe('buildDeliveryTasks – inaktive Mitglieder', () => {
   it('erstellt keine Tasks für einen inaktiven Recipient', () => {
     const tasks = buildDeliveryTasks(
-      'new_event',
+      'new_competition',
       [recipient(1)],
       noPrefs,
       new Set([1]), // Push-Subscription vorhanden
@@ -20,7 +20,7 @@ describe('buildDeliveryTasks – inaktive Mitglieder', () => {
 
   it('filtert nur inaktive Recipients heraus, aktive bleiben', () => {
     const tasks = buildDeliveryTasks(
-      'new_event',
+      'new_competition',
       [recipient(1), recipient(2)],
       noPrefs,
       new Set([1, 2]),

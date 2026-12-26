@@ -29,7 +29,7 @@ async function loadEvent(id: number) {
 }
 
 describe('createManualEvent — Insert + Notification', () => {
-  it('Owner legt Event an → Insert + new_event-Notification an alle anderen Mitglieder', async () => {
+  it('Owner legt Event an → Insert + new_competition-Notification an alle anderen Mitglieder', async () => {
     const ownerId = await seedUser(testDb)
     const others = [await seedUser(testDb), await seedUser(testDb)]
 
@@ -50,9 +50,22 @@ describe('createManualEvent — Insert + Notification', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: ownerId })
+    expect(jobs[0]).toMatchObject({ type: 'new_competition', actorUserId: ownerId })
     expect(jobs[0]!.payload.eventName).toBe('Mein Wettkampf')
     expect(jobs[0]!.payload._recipients.map(r => r.userId)).toEqual(others)
+  })
+
+  it.each([
+    ['competition', 'new_competition'],
+    ['training', 'new_training'],
+    ['social', 'new_social'],
+  ] as const)('announces a new %s only as %s', async (type, notificationType) => {
+    const ownerId = await seedUser(testDb)
+    await seedUser(testDb)
+
+    await createManualEvent({ type, name: 'Neu', date: FUTURE_DATE }, selfActor(ownerId), { db })
+
+    expect((await loadNotificationJobs(testDb)).map(job => job.type)).toEqual([notificationType])
   })
 })
 

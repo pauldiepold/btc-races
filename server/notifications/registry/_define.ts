@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { NotificationLevel, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationLevel, NotificationType, RetiredNotificationType } from '~~/shared/types/notifications'
 import type { NotificationRecipient } from '../recipients'
 import type { EmailTemplateName, EmailTemplateProps } from './_email-templates'
 
@@ -70,13 +70,16 @@ export interface NotificationDefinition<
   meta: NotificationMeta
   /** Bestimmt die Kanäle (`channelStates`). Alle Arten eines Themas haben dieselbe Stufe. */
   level: NotificationLevel
+  /** Vorgänger, dessen Einstellungen weiter gelten, bis das Mitglied hier selbst wählt (`channelChoices`). */
+  previousType?: RetiredNotificationType
   payload: z.ZodType<TPayload>
-  email: {
+  /** Fehlt `email` oder `push`, gibt es die Art auf diesem Kanal nicht: weder im Versand noch in den Einstellungen. */
+  email?: {
     component: TTemplate
     subject: (payload: TPayload, ctx: NotificationContext<TActor>) => string
     props: (payload: TPayload, ctx: EmailContext<TActor>) => EmailTemplateProps<TTemplate>
   }
-  push: (payload: TPayload, ctx: NotificationContext<TActor>) => PushNotificationPayload
+  push?: (payload: TPayload, ctx: NotificationContext<TActor>) => PushNotificationPayload
 }
 
 export function defineNotificationType<
@@ -98,8 +101,9 @@ export interface AnyNotificationDefinition {
   missingActor?: MissingActor
   meta: NotificationMeta
   level: NotificationLevel
+  previousType?: RetiredNotificationType
   payload: AnyZodType
-  email: {
+  email?: {
     component: EmailTemplateName
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     subject: (payload: any, ctx: any) => string
@@ -107,7 +111,7 @@ export interface AnyNotificationDefinition {
     props: (payload: any, ctx: any) => object
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  push: (payload: any, ctx: any) => PushNotificationPayload
+  push?: (payload: any, ctx: any) => PushNotificationPayload
 }
 
 /**

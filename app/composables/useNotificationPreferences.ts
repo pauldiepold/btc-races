@@ -43,7 +43,7 @@ export function useNotificationPreferences({ onError }: { onError: (topic: Notif
     }
 
     return createAnswerSaver<boolean>({
-      stored: () => storedGroups.value?.flatMap(group => group.topics).find(({ title }) => title === topic.title)?.[channel].enabled ?? null,
+      stored: () => storedGroups.value?.flatMap(group => group.topics).find(({ title }) => title === topic.title)?.[channel]?.enabled ?? null,
       save: async (enabled) => {
         saved = false
         // Nur der umgelegte Kanal: Sonst würde der automatische Stand des anderen zur eigenen Wahl.

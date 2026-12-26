@@ -8,10 +8,9 @@ describe('email texts', () => {
   })
 
   it('puts the matching article before the event type', () => {
-    expect(eventTypeObject('ladv', 'definite')).toBe('den Wettkampf')
-    expect(eventTypeObject('ladv', 'indefinite')).toBe('einen Wettkampf')
-    expect(eventTypeObject('training', 'definite')).toBe('das Training')
-    expect(eventTypeObject('social', 'indefinite')).toBe('ein Event')
+    expect(eventTypeObject('ladv')).toBe('den Wettkampf')
+    expect(eventTypeObject('training')).toBe('das Training')
+    expect(eventTypeObject('social')).toBe('das Event')
   })
 
   it('lists only the changed fields', () => {

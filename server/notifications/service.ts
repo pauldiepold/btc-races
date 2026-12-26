@@ -113,6 +113,7 @@ async function sendEmailDelivery({ type, recipient, payload: stored, actor: trig
 
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
   const { email } = definition
+  if (!email) throw new Error(`${type} has no email`)
   const payload = definition.payload.parse(stored)
   const actor = actorNames(definition, triggeredBy)
   const subject = email.subject(payload, { actor })
@@ -131,6 +132,7 @@ async function sendEmailDelivery({ type, recipient, payload: stored, actor: trig
 
 async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery, db?: NotifyDb): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
+  if (!definition.push) throw new Error(`${type} has no push`)
   await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor: actorNames(definition, actor) }), db)
 }
 

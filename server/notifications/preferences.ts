@@ -1,8 +1,8 @@
 import { eq, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import type { NotificationChannel, NotificationPreferencesResponse, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationChannel, NotificationPreferencesResponse, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
 import { channelStates, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
-import { NOTIFICATION_TYPES, getNotificationDefinition } from './registry'
+import { channelRules, NOTIFICATION_TYPES, getNotificationDefinition } from './registry'
 import type { NotifyDb } from './service'
 
 interface PreferencesMember {
@@ -11,10 +11,30 @@ interface PreferencesMember {
   isCoach: boolean
 }
 
-/** Gespeicherte Zeilen zu einer Art als eigene Wahl je Kanal. */
-export function channelChoices(rows: Iterable<{ channel: NotificationChannel, enabled: number }>): ChannelChoices {
+/** Eine Zeile aus `notificationPreferences`. */
+export interface StoredChoice {
+  notificationType: StoredNotificationType
+  channel: NotificationChannel
+  enabled: number
+}
+
+/** Unter welchen Arten die Einstellungen zu `type` stehen können: beim Vorgänger und bei ihr selbst, in dieser Reihenfolge. */
+export function choiceTypes(type: NotificationType): StoredNotificationType[] {
+  const { previousType } = getNotificationDefinition(type)
+  return previousType ? [previousType, type] : [type]
+}
+
+/**
+ * Eigene Wahl eines Mitglieds je Kanal, aus seinen gespeicherten Zeilen. Zeilen zu anderen Arten
+ * dürfen dabei sein. Was es an der Art selbst gewählt hat, geht dem Vorgänger je Kanal vor.
+ */
+export function channelChoices(type: NotificationType, rows: readonly StoredChoice[]): ChannelChoices {
   const choices: ChannelChoices = {}
-  for (const { channel, enabled } of rows) choices[channel] = enabled === 1
+  for (const source of choiceTypes(type)) {
+    for (const { notificationType, channel, enabled } of rows) {
+      if (notificationType === source) choices[channel] = enabled === 1
+    }
+  }
   return choices
 }
 
@@ -39,11 +59,7 @@ export async function loadPreferences(db: NotifyDb, member: PreferencesMember): 
       .filter(type => isVisible(type, member))
       .map(type => ({
         type,
-        ...channelStates(
-          getNotificationDefinition(type).level,
-          channelChoices(rows.filter(row => row.notificationType === type)),
-          hasPushDevice,
-        ),
+        ...channelStates(channelRules(type), channelChoices(type, rows), hasPushDevice),
       })),
   }
 }
@@ -51,7 +67,8 @@ export async function loadPreferences(db: NotifyDb, member: PreferencesMember): 
 /**
  * Speichert, was das Mitglied umgelegt hat, und nennt den neuen Stand. Nur die genannten Kanäle:
  * Stünde ein automatischer Stand mit in der Datenbank, gälte er fortan als eigene Wahl.
- * Pflicht-Kanäle und Arten, die das Mitglied nicht sieht, bleiben unbeachtet.
+ * Unbeachtet bleiben Pflicht-Kanäle, Kanäle, die es für die Art nicht gibt, und Arten, die das
+ * Mitglied nicht sieht.
  */
 export async function savePreferences(
   db: NotifyDb,
@@ -60,7 +77,7 @@ export async function savePreferences(
 ): Promise<NotificationPreferencesResponse> {
   const { preferences } = await loadPreferences(db, member)
   const accepted = changes.filter(({ type, channel }) =>
-    preferences.some(entry => entry.type === type && !entry[channel].mandatory))
+    preferences.some(entry => entry.type === type && entry[channel]?.mandatory === false))
 
   if (accepted.length > 0) {
     await db.insert(schema.notificationPreferences)

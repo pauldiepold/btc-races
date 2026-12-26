@@ -14,7 +14,7 @@ const NOW = new Date('2026-12-23T23:30:00Z')
 function job(changes: Partial<NotificationJobListItem> = {}): NotificationJobListItem {
   return {
     id: 1,
-    type: 'new_event',
+    type: 'new_training',
     status: 'done',
     createdAt: '2026-12-23T23:10:00Z',
     subject: 'Bahntraining',

@@ -7,7 +7,9 @@ import { berlinDay } from '../event/deadlines'
 
 /** Arten in Alltagssprache, in der Reihenfolge des Filters. */
 const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
-  new_event: 'Neues Event',
+  new_competition: 'Neuer Wettkampf',
+  new_training: 'Neues Training',
+  new_social: 'Neues Social',
   event_changed: 'Event geändert',
   event_canceled: 'Event abgesagt',
   event_uncanceled: 'Event findet doch statt',
@@ -28,6 +30,7 @@ const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
 /** Entfallene Arten, getrennt von den aktiven. Nur für alte Versände. */
 export const RETIRED_NOTIFICATION_TYPE_LABELS: Readonly<Record<RetiredNotificationType, string>> = {
   registration_confirmation: 'Anmeldebestätigung',
+  new_event: 'Neues Event',
 }
 
 export const RETIRED_NOTIFICATION_TYPES = Object.keys(RETIRED_NOTIFICATION_TYPE_LABELS) as RetiredNotificationType[]

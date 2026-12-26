@@ -21,20 +21,16 @@ const descriptions = computed(() => channelDescriptions(topic, {
   thisDevice: isStateKnown.value ? isPushOn.value : undefined,
 }))
 
-const channels = computed(() => [
-  {
-    key: 'push' as const,
-    label: 'Push',
-    icon: 'i-ph-bell',
-    description: descriptions.value.push,
-  },
-  {
-    key: 'email' as const,
-    label: 'E-Mail',
-    icon: 'i-ph-envelope-simple',
-    description: descriptions.value.email,
-  },
-])
+const CHANNELS = [
+  { key: 'push', label: 'Push', icon: 'i-ph-bell' },
+  { key: 'email', label: 'E-Mail', icon: 'i-ph-envelope-simple' },
+] as const
+
+/** Nur die Kanäle, die es für das Thema gibt. */
+const channels = computed(() => CHANNELS.flatMap((channel) => {
+  const state = topic[channel.key]
+  return state ? [{ ...channel, state, description: descriptions.value[channel.key] }] : []
+}))
 </script>
 
 <template>
@@ -60,7 +56,7 @@ const channels = computed(() => [
         :key="channel.key"
       >
         <AppListRow
-          v-if="topic[channel.key].mandatory"
+          v-if="channel.state.mandatory"
           :icon="channel.icon"
           :title="channel.label"
           :description="channel.description"
@@ -78,7 +74,7 @@ const channels = computed(() => [
         </AppListRow>
         <AppSwitchRow
           v-else
-          :model-value="topic[channel.key].enabled"
+          :model-value="channel.state.enabled"
           :icon="channel.icon"
           :label="channel.label"
           :description="channel.description"

@@ -9,10 +9,10 @@ import { RETIRED_NOTIFICATION_TYPES } from '~~/shared/utils/notification/notific
 import { withTimeout } from '~~/shared/utils/with-timeout'
 import type { NotificationDeliveryStatus, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
-import { channelChoices } from './preferences'
+import { channelChoices, choiceTypes } from './preferences'
 import { NoPushDeviceError } from './push'
 import type { NotificationRecipient } from './recipients'
-import { getNotificationDefinition, type NotificationActor } from './registry'
+import { channelRules, type NotificationActor } from './registry'
 import type { NotifyDb, OutgoingDelivery } from './service'
 
 export type { OutgoingDelivery } from './service'
@@ -286,7 +286,7 @@ async function createDeliveries(db: NotifyDb, jobId: number, job: StoredJob): Pr
         .from(schema.notificationPreferences)
         .where(and(
           inArray(schema.notificationPreferences.userId, ids),
-          eq(schema.notificationPreferences.notificationType, job.type),
+          inArray(schema.notificationPreferences.notificationType, choiceTypes(job.type)),
         )),
       db.select({ userId: schema.pushSubscriptions.userId })
         .from(schema.pushSubscriptions)
@@ -477,8 +477,8 @@ async function skipLostPush(db: NotifyDb, delivery: ClaimedDelivery, type: Notif
 
   // Frisch gelesen: Das Mitglied kann seine Wahl seit dem Anlegen geändert haben.
   const rows = await db.select().from(prefs)
-    .where(and(eq(prefs.userId, delivery.recipientId), eq(prefs.notificationType, type)))
-  if (!emailReplacesLostPush(getNotificationDefinition(type).level, channelChoices(rows))) {
+    .where(and(eq(prefs.userId, delivery.recipientId), inArray(prefs.notificationType, choiceTypes(type))))
+  if (!emailReplacesLostPush(channelRules(type), channelChoices(type, rows))) {
     return (await skip).length > 0
   }
 

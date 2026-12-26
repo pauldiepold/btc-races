@@ -1,4 +1,5 @@
-import type { NotificationType } from '~~/shared/types/notifications'
+import type { NotificationChannel, NotificationType } from '~~/shared/types/notifications'
+import type { ChannelRules } from '~~/shared/utils/notification/notification-channels'
 import type { AnyNotificationDefinition } from './_define'
 
 import { adminChangedMemberRegistration } from './admin-changed-member-registration'
@@ -11,7 +12,7 @@ import { eventUncanceled } from './event-uncanceled'
 import { eventChanged } from './event-changed'
 import { ladvCanceled } from './ladv-canceled'
 import { ladvRegistered } from './ladv-registered'
-import { newEvent } from './new-event'
+import { newCompetition, newSocial, newTraining } from './new-event'
 import { reminderDeadlineAdmin } from './reminder-deadline-admin'
 import { reminderDeadlineAthlete } from './reminder-deadline-athlete'
 import { reminderEvent } from './reminder-event'
@@ -35,7 +36,9 @@ export const notificationRegistry = {
   event_canceled: eventCanceled,
   event_uncanceled: eventUncanceled,
   event_changed: eventChanged,
-  new_event: newEvent,
+  new_competition: newCompetition,
+  new_training: newTraining,
+  new_social: newSocial,
   reminder_deadline_athlete: reminderDeadlineAthlete,
   reminder_deadline_admin: reminderDeadlineAdmin,
   reminder_event: reminderEvent,
@@ -54,4 +57,12 @@ export const NOTIFICATION_TYPES = Object.keys(notificationRegistry) as [Notifica
 
 export function getNotificationDefinition<T extends NotificationType>(type: T): NotificationDefinitionFor<T> {
   return notificationRegistry[type]
+}
+
+const CHANNELS: readonly NotificationChannel[] = ['push', 'email']
+
+/** Vorgaben der Art für `channelStates`. Einen Kanal gibt es, wenn die Art beschreibt, was darüber kommt. */
+export function channelRules(type: NotificationType): ChannelRules {
+  const definition: AnyNotificationDefinition = getNotificationDefinition(type)
+  return { level: definition.level, channels: CHANNELS.filter(channel => definition[channel]) }
 }

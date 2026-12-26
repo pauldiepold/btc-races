@@ -11,10 +11,10 @@ import { NOTIFICATION_TOPIC_GROUPS } from '~~/shared/utils/notification/notifica
 
 describe('notification job filter', () => {
   it('sets a value with one tap and removes it with the second', () => {
-    const failed = toggleNotificationJobFilter({ ...emptyNotificationJobFilter, type: 'new_event' }, 'state', 'failed')
-    expect(failed).toEqual({ state: 'failed', type: 'new_event' })
+    const failed = toggleNotificationJobFilter({ ...emptyNotificationJobFilter, type: 'new_competition' }, 'state', 'failed')
+    expect(failed).toEqual({ state: 'failed', type: 'new_competition' })
     expect(toggleNotificationJobFilter(failed, 'state', 'waiting').state).toBe('waiting')
-    expect(toggleNotificationJobFilter(failed, 'state', 'failed')).toEqual({ state: null, type: 'new_event' })
+    expect(toggleNotificationJobFilter(failed, 'state', 'failed')).toEqual({ state: null, type: 'new_competition' })
   })
 
   it('names the active filters', () => {
@@ -41,7 +41,7 @@ describe('notification job filter', () => {
     const active = NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types))
     const values = options.map(({ value }) => value)
     expect(values.slice(0, active.length).sort()).toEqual([...active].sort())
-    expect(values.slice(active.length)).toEqual(['registration_confirmation'])
+    expect(values.slice(active.length)).toEqual(['registration_confirmation', 'new_event'])
     expect(new Set(options.map(({ name }) => name)).size).toBe(values.length)
   })
 
@@ -50,5 +50,7 @@ describe('notification job filter', () => {
     expect(notificationJobFilterQuery(filter)).toEqual({ art: 'anmeldebestaetigung' })
     expect(parseNotificationJobFilter({ art: 'anmeldebestaetigung' })).toEqual(filter)
     expect(activeNotificationJobFilters(filter)).toEqual([{ key: 'type', label: 'Anmeldebestätigung' }])
+    // Alte Adressen zu „Neues Event“ gelten weiter.
+    expect(parseNotificationJobFilter({ art: 'neues-event' }).type).toBe('new_event')
   })
 })

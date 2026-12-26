@@ -188,13 +188,15 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 ## Versand
 
-**Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neues Event“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
+**Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neuer Wettkampf“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
 
 **Eigene Aktion** — niemand wird über etwas benachrichtigt, das er selbst ausgelöst hat. Wer auslöst, fällt für jede Art aus den Empfängern, auch als einer von vielen: Sagt ein Mitglied sein Event ab, erfahren es die anderen Angemeldeten. Bleibt niemand übrig, entsteht kein Versand. Löst ein **System-Aktor** aus, hat es niemand selbst getan, und alle bekommen die Nachricht.
 
 **Meldeschluss-Erinnerung** *(`reminder_deadline_athlete`)* — fragt 7 Tage vor Meldeschluss alle Angemeldeten, ob sie wirklich starten. Nur bei Events mit `hasLadvStandManagement`: Dort meldet der Coach, und der Verein zahlt das Startgeld nach dem Meldeschluss auch ohne Start.
 
 **Start-Erinnerung** *(`reminder_event`)* — geht 2 Tage vor dem ersten Tag eines Wettkampfs an alle mit Status `registered`, nicht an `maybe`. Gilt für alle Event-Typen der Event-Art Wettkampf, nicht für Trainings und Socials.
+
+**Neues Event** *(`new_competition`, `new_training`, `new_social`)* — geht sofort an alle Mitglieder, wenn jemand ein Event anlegt oder aus LADV importiert, nur als Push. Je **Event-Art** eine eigene Art mit eigenem **Thema**. Bis Dezember 2026 war es eine einzige (`new_event`): Was ein Mitglied dort eingestellt hat, gilt für alle drei weiter, je Kanal, bis es dort selbst wählt.
 
 **Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
 
@@ -205,10 +207,10 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 **Thema** — eine oder mehrere Arten von Benachrichtigungen, die ein Mitglied gemeinsam je Kanal (Push, E-Mail) ein- oder ausschaltet, etwa „Absagen und Terminänderungen“. Jede Art gehört zu genau einem Thema. Die Einstellung gilt für das Mitglied, auf allen Geräten.
 _Avoid_: „Kategorie“; „Thema“ user-facing, dort steht nur der Name des Themas.
 
-**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe.
+**Stufe** *(`level`)* — wie wichtig eine Art von Benachrichtigung ist. Aus ihr folgen die Kanäle (ADR-0010). Alle Arten eines Themas haben dieselbe Stufe. Eine Art kann einen Kanal auch ganz weglassen, dann fehlt er in den Einstellungen: Neue Events gibt es nur als Push.
 - **Wichtig** *(`important`)* — E-Mail immer, Push dazu. Etwa Ankündigungen, Absagen, Terminänderungen, Meldeschluss.
 - **Persönlich** *(`personal`)* — Push, ohne Push-Gerät stattdessen E-Mail. Etwa die LADV-Meldung oder die Start-Erinnerung.
-- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare und neue Events.
+- **Nebenbei** *(`casual`)* — nur Push, E-Mail lässt sich zuschalten. Etwa Kommentare.
 _Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönliche Nachrichten“ beim Verbinden eines Geräts, mit Beispiel.
 
 **Eigene Wahl** — ein Kanal eines Themas, den das Mitglied selbst umgelegt hat. Nur sie wird gespeichert, und sie gilt unabhängig davon, welche Geräte verbunden sind. Alles andere folgt der Stufe.

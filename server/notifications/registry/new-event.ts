@@ -1,30 +1,26 @@
-import { defineNotificationType } from './_define'
-import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import type { NewEventNotificationType } from '~~/shared/types/notifications'
 import { getNewEventLabel } from '~~/shared/utils/registration/registration'
+import { defineNotificationType } from './_define'
+import { eventNameWithPeriod, eventPayload } from './_event-payload'
 
-export const newEvent = defineNotificationType({
-  type: 'new_event',
+/** Nur als Push: Einzelmails zu neuen Events gibt es nicht. */
+const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNotificationType({
+  type,
   actor: 'required',
   missingActor: 'coach',
   meta: {
     coachOnly: false,
   },
   level: 'casual',
+  previousType: 'new_event',
   payload: eventPayload,
-  email: {
-    component: 'NewEventEmail',
-    subject: p => `${getNewEventLabel(p.eventType)}: ${p.eventName}`,
-    props: (p, { recipient, actor }) => ({
-      ...emailEventProps(p),
-      firstName: recipient.firstName,
-      adminName: actor.name,
-      eventType: p.eventType,
-      registrationDeadline: p.registrationDeadline,
-    }),
-  },
   push: p => ({
     title: getNewEventLabel(p.eventType),
     body: `${eventNameWithPeriod(p)} wurde veröffentlicht.`,
     url: p.eventLink,
   }),
 })
+
+export const newCompetition = defineNewEvent('new_competition')
+export const newTraining = defineNewEvent('new_training')
+export const newSocial = defineNewEvent('new_social')

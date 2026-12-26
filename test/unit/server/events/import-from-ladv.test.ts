@@ -72,7 +72,7 @@ function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLa
 }
 
 describe('importEventFromLadv — Insert + Notification', () => {
-  it('Insert + new_event-Notification an alle anderen Mitglieder', async () => {
+  it('Insert + new_competition-Notification an alle anderen Mitglieder', async () => {
     const adminId = await seedUser(testDb)
     const others = [await seedUser(testDb), await seedUser(testDb)]
 
@@ -98,7 +98,7 @@ describe('importEventFromLadv — Insert + Notification', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: adminId })
+    expect(jobs[0]).toMatchObject({ type: 'new_competition', actorUserId: adminId })
     expect(jobs[0]!.payload.eventName).toBe('Abendsportfest Berlin-Zehlendorf')
     expect(jobs[0]!.payload._recipients.map(r => r.userId)).toEqual(others)
   })
@@ -157,6 +157,15 @@ describe('importEventFromLadv — Event-Typ-Wahl', () => {
     )
 
     expect((await loadEvent(id))?.type).toBe('ladv_external')
+  })
+
+  it.each(['ladv', 'ladv_external'] as const)('announces an imported event of type "%s" as a new competition', async (eventType) => {
+    const adminId = await seedUser(testDb)
+    await seedUser(testDb)
+
+    await importEventFromLadv({ eventType, ladvId: 3, ladvData: makeLadvData() }, adminActor(adminId), { db, now: NOW })
+
+    expect((await loadNotificationJobs(testDb)).map(job => job.type)).toEqual(['new_competition'])
   })
 })
 

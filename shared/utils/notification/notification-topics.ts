@@ -33,9 +33,19 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
         types: ['thread_announcement'],
       },
       {
-        title: 'Neue Events',
-        description: 'Wenn jemand ein Training, einen Wettkampf oder ein Social-Event anlegt.',
-        types: ['new_event'],
+        title: 'Neue Wettkämpfe',
+        description: 'Wenn jemand einen Wettkampf anlegt.',
+        types: ['new_competition'],
+      },
+      {
+        title: 'Neue Trainings',
+        description: 'Wenn jemand ein Training anlegt.',
+        types: ['new_training'],
+      },
+      {
+        title: 'Neue Socials',
+        description: 'Wenn jemand ein Social-Event anlegt.',
+        types: ['new_social'],
       },
       {
         title: 'Kommentare',
@@ -102,8 +112,11 @@ export interface NotificationTopicGroupState {
 /**
  * Stand eines Kanals für alle Arten eines Themas. Die Arten können sich unterscheiden, wenn jemand
  * sie einzeln eingestellt hat, bevor sie ein Thema wurden. An heißt dann: Mindestens eine kommt.
+ * Hat keine der Arten den Kanal, hat ihn auch das Thema nicht.
  */
-function sharedChannelState(states: readonly NotificationPreferenceChannelState[]): NotificationPreferenceChannelState {
+function sharedChannelState(entries: readonly NotificationPreferenceEntry[], channel: NotificationChannel): NotificationPreferenceChannelState | undefined {
+  const states = entries.flatMap(entry => entry[channel] ?? [])
+  if (!states.length) return undefined
   const enabled = states.filter(state => state.enabled)
   return {
     enabled: enabled.length > 0,
@@ -122,8 +135,8 @@ export function notificationTopicStates(preferences: readonly NotificationPrefer
         if (!entries.length) return []
         return [{
           ...topic,
-          push: sharedChannelState(entries.map(({ push }) => push)),
-          email: sharedChannelState(entries.map(({ email }) => email)),
+          push: sharedChannelState(entries, 'push'),
+          email: sharedChannelState(entries, 'email'),
         }]
       }),
     }))
@@ -148,10 +161,11 @@ export function withUnsavedSwitches(
   groups: readonly NotificationTopicGroupState[],
   unsaved: (topic: NotificationTopic, channel: NotificationChannel) => boolean | undefined,
 ): NotificationTopicGroupState[] {
-  function shown(topic: NotificationTopicState, channel: NotificationChannel): NotificationPreferenceChannelState {
+  function shown(topic: NotificationTopicState, channel: NotificationChannel): NotificationPreferenceChannelState | undefined {
+    const state = topic[channel]
     const enabled = unsaved(topic, channel)
     // Umgelegt heißt selbst gewählt, also kein Ersatz mehr.
-    return enabled === undefined ? topic[channel] : { ...topic[channel], enabled, replacesPush: false }
+    return !state || enabled === undefined ? state : { ...state, enabled, replacesPush: false }
   }
   return groups.map(group => ({
     ...group,
@@ -176,12 +190,12 @@ export function channelDescriptions({ email }: NotificationChannelStates, { hasP
     push: !hasPushDevice
       ? 'Du hast noch kein Gerät mit Push verbunden'
       : thisDevice === false ? 'Auf diesem Gerät ist Push aus' : undefined,
-    email: email.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
+    email: email?.replacesPush ? 'An, solange du kein Gerät mit Push verbunden hast' : undefined,
   }
 }
 
 /** Seit dem ersten verbundenen Gerät kommt etwas als Push, das vorher nur mangels Gerät per E-Mail kam. */
 export function emailsMovedToPush(before: NotificationPreferencesResponse, after: NotificationPreferencesResponse): boolean {
   return !before.hasPushDevice && after.hasPushDevice && after.preferences.some(({ type, push, email }) =>
-    push.enabled && !email.enabled && before.preferences.some(entry => entry.type === type && entry.email.replacesPush))
+    push?.enabled && !email?.enabled && before.preferences.some(entry => entry.type === type && entry.email?.replacesPush))
 }

@@ -68,7 +68,7 @@ const notifyPersonal = async (userIds = [member]) =>
 const notifyImportant = async () =>
   (await notify({ type: 'event_canceled', recipients: [recipient()], payload: event }, db)).jobId!
 const notifyCasual = async () =>
-  (await notify({ type: 'new_event', recipients: [recipient()], actorUserId: await seedUser(testDb), payload: event }, db)).jobId!
+  (await notify({ type: 'new_competition', recipients: [recipient()], actorUserId: await seedUser(testDb), payload: event }, db)).jobId!
 
 const T0 = new Date('2026-12-21T10:00:00Z')
 

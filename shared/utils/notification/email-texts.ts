@@ -11,12 +11,10 @@ export function cancelInTimeText(deadline: string): string {
   return `Wenn du doch nicht startest, melde dich bitte bis zum ${deadline} ab. Danach zahlt der Verein das Startgeld auch ohne deinen Start.`
 }
 
-/** Event-Art als Objekt eines Satzes: „den Wettkampf“, „ein Training“. */
-export function eventTypeObject(type: EventType, article: 'definite' | 'indefinite'): string {
+/** Event-Art als Objekt eines Satzes: „den Wettkampf“, „das Training“. */
+export function eventTypeObject(type: EventType): string {
   const { label, grammaticalGender } = eventTypeCapabilities[type]
-  const masculine = grammaticalGender === 'm'
-  if (article === 'definite') return `${masculine ? 'den' : 'das'} ${label}`
-  return `${masculine ? 'einen' : 'ein'} ${label}`
+  return `${grammaticalGender === 'm' ? 'den' : 'das'} ${label}`
 }
 
 const CHANGED_FIELDS = { date: 'das Datum', startTime: 'die Uhrzeit', location: 'den Ort' }

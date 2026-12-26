@@ -40,7 +40,10 @@ const TRIGGERS = {
     payload: { threadTitle: 'Wichtig', bodyMarkdown: 'Text', bodyHtml: '<p>Text</p>', threadLink: '/beitraege/1' },
   }, db),
   persönlich: () => notify({ type: 'reminder_event', recipients: [{ userId: member }], payload: event }, db),
-  nebenbei: () => notify({ type: 'new_event', recipients: [{ userId: member }], actorUserId: coach, payload: event }, db),
+  nebenbei: () => notify({ type: 'thread_new_comment', recipients: [{ userId: member }], actorUserId: coach, payload: { threadTitle: 'Halle', roomLabel: 'Training', commentBodyMarkdown: 'Super', commentBodyHtml: '<p>Super</p>', threadLink: '/beitraege/1' } }, db),
+  neuerWettkampf: () => notify({ type: 'new_competition', recipients: [{ userId: member }], actorUserId: coach, payload: event }, db),
+  neuesTraining: () => notify({ type: 'new_training', recipients: [{ userId: member }], actorUserId: coach, payload: { ...event, eventType: 'training' } }, db),
+  neuesSocial: () => notify({ type: 'new_social', recipients: [{ userId: member }], actorUserId: coach, payload: { ...event, eventType: 'social' } }, db),
 }
 
 /** Löst eine Nachricht aus, leert die Queue und nennt die Kanäle, über die sie ankam. */
@@ -133,7 +136,9 @@ describe('loadPreferences', () => {
       ladv_canceled: personal,
       reminder_event: personal,
       thread_new_comment: casual,
-      new_event: casual,
+      new_competition: casual,
+      new_training: casual,
+      new_social: casual,
     })
   })
 
@@ -143,6 +148,70 @@ describe('loadPreferences', () => {
 
     expect(types).toContain('thread_announcement')
     expect(types).not.toContain('admin_late_registration')
+  })
+})
+
+describe('new events', () => {
+  const TYPES = ['new_competition', 'new_training', 'new_social'] as const
+
+  /** Was ein Mitglied eingestellt hatte, als es für alle neuen Events nur eine Art gab. */
+  const seedOldChoice = (channel: NotificationChannel, enabled: 0 | 1) =>
+    testDb.db.insert(testDb.schema.notificationPreferences).values({ userId: member, notificationType: 'new_event', channel, enabled })
+
+  async function received() {
+    return [await channelsOf('neuerWettkampf'), await channelsOf('neuesTraining'), await channelsOf('neuesSocial')]
+  }
+  async function shown() {
+    const { preferences } = await loadPreferences(db, { userId: member, isCoach: false })
+    return TYPES.map(wanted => preferences.find(({ type }) => type === wanted)!.push?.enabled)
+  }
+
+  it('arrive by push only, and the settings offer no email', async () => {
+    expect(await received()).toEqual([[], [], []])
+    await connect()
+    expect(await received()).toEqual([['push'], ['push'], ['push']])
+
+    const { preferences } = await loadPreferences(db, { userId: member, isCoach: false })
+    expect(preferences.filter(({ type }) => type.startsWith('new_')).map(entry => Object.keys(entry).sort())).toEqual(TYPES.map(() => ['push', 'type']))
+  })
+
+  it('can be switched off separately', async () => {
+    await connect()
+    await choose('new_training', 'push', false)
+
+    expect(await received()).toEqual([['push'], [], ['push']])
+    expect(await shown()).toEqual([true, false, true])
+  })
+
+  it('stay switched off for members who had switched off all of them', async () => {
+    await connect()
+    await seedOldChoice('push', 0)
+
+    expect(await received()).toEqual([[], [], []])
+    expect(await shown()).toEqual([false, false, false])
+  })
+
+  it('follow the own choice as soon as there is one, the others keep the old setting', async () => {
+    await connect()
+    await seedOldChoice('push', 0)
+    await choose('new_social', 'push', true)
+
+    expect(await received()).toEqual([[], [], ['push']])
+    expect(await shown()).toEqual([false, false, true])
+  })
+
+  it('send no single emails to members who had chosen email', async () => {
+    await connect()
+    await seedOldChoice('email', 1)
+
+    expect(await received()).toEqual([['push'], ['push'], ['push']])
+  })
+
+  it('ignore the old setting of another member', async () => {
+    await connect()
+    await testDb.db.insert(testDb.schema.notificationPreferences).values({ userId: coach, notificationType: 'new_event', channel: 'push', enabled: 0 })
+
+    expect(await received()).toEqual([['push'], ['push'], ['push']])
   })
 })
 
@@ -162,20 +231,21 @@ describe('savePreferences', () => {
   })
 
   it('returns the new state', async () => {
-    const { preferences } = await choose('new_event', 'email', true)
+    const { preferences } = await choose('thread_new_comment', 'email', true)
 
-    expect(preferences.find(({ type }) => type === 'new_event')).toMatchObject({ email: { enabled: true }, push: { enabled: true } })
+    expect(preferences.find(({ type }) => type === 'thread_new_comment')).toMatchObject({ email: { enabled: true }, push: { enabled: true } })
   })
 
   it('overwrites an earlier choice', async () => {
-    await choose('new_event', 'push', false)
-    await choose('new_event', 'push', true)
+    await choose('thread_new_comment', 'push', false)
+    await choose('thread_new_comment', 'push', true)
 
-    expect(await stateOf('new_event')).toMatchObject({ push: { enabled: true } })
+    expect(await stateOf('thread_new_comment')).toMatchObject({ push: { enabled: true } })
   })
 
-  it('ignores mandatory channels and types the member cannot see', async () => {
+  it('ignores mandatory channels, channels a type does not have and types the member cannot see', async () => {
     await choose('thread_announcement', 'email', false)
+    await choose('new_competition', 'email', true)
     await choose('admin_late_registration', 'push', false)
 
     expect(await testDb.db.select().from(testDb.schema.notificationPreferences)).toEqual([])

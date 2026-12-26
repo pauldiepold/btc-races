@@ -291,7 +291,7 @@ describe('createComment — notification for a reply', () => {
         if (opts.failFor?.(d)) throw new Error('provider down')
         const definition: AnyNotificationDefinition = getNotificationDefinition(d.type)
         const ctx = { actor: d.actor }
-        const title = d.channel === 'email' ? definition.email.subject(d.payload, ctx) : definition.push(d.payload, ctx).title
+        const title = d.channel === 'email' ? definition.email!.subject(d.payload, ctx) : definition.push!(d.payload, ctx).title
         read.push({ userId: d.recipient.userId, channel: d.channel, title })
       },
     })

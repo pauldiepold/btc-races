@@ -33,12 +33,14 @@ export async function dispatchEventNotifications(
           break
         }
 
-        case 'new_event': {
+        case 'new_competition':
+        case 'new_training':
+        case 'new_social': {
           if (ctx.actorUserId == null) {
-            throw new Error('new_event notification requires actorUserId')
+            throw new Error(`${decision.type} notification requires actorUserId`)
           }
           await notify({
-            type: 'new_event',
+            type: decision.type,
             recipients: await recipients.allMembers(ctx.db),
             actorUserId: ctx.actorUserId,
             payload: await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db),

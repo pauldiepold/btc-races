@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { NotificationLevel } from '~~/shared/types/notifications'
-import { channelStates, deliveringChannels, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
+import type { NotificationChannel, NotificationLevel } from '~~/shared/types/notifications'
+import { channelStates, deliveringChannels, emailReplacesLostPush, type ChannelChoices } from '~~/shared/utils/notification/notification-channels'
 
 const DEVICE = true
 const NO_DEVICE = false
+const BOTH: NotificationChannel[] = ['push', 'email']
 
 /** Stand als Text: `!` Pflicht, `~` nur als Ersatz für Push. Dahinter, worüber tatsächlich etwas kommt. */
 function describeStates(level: NotificationLevel, choices: ChannelChoices, hasPushDevice: boolean) {
-  const states = channelStates(level, choices, hasPushDevice)
+  const states = channelStates({ level, channels: BOTH }, choices, hasPushDevice)
   const text = (channel: 'email' | 'push') => {
-    const { enabled, mandatory, replacesPush } = states[channel]
+    const { enabled, mandatory, replacesPush } = states[channel]!
     return `${enabled ? 'on' : 'off'}${mandatory ? '!' : ''}${replacesPush ? '~' : ''}`
   }
   return [text('email'), text('push'), deliveringChannels(states, hasPushDevice).join('+') || 'nothing']
@@ -43,5 +44,30 @@ describe('channelStates', () => {
     ['casual', { email: true }, NO_DEVICE, 'on', 'on', 'email'],
   ])('%s, choice %o, device %s: email %s, push %s, arrives by %s', (level, choices, hasPushDevice, email, push, arrives) => {
     expect(describeStates(level, choices, hasPushDevice)).toEqual([email, push, arrives])
+  })
+
+  it.each<NotificationLevel>(['important', 'personal', 'casual'])('%s: knows only the channels the type has', (level) => {
+    const choices = { email: true, push: true }
+
+    const pushOnly = channelStates({ level, channels: ['push'] }, choices, DEVICE)
+    expect(Object.keys(pushOnly)).toEqual(['push'])
+    expect(deliveringChannels(pushOnly, DEVICE)).toEqual(['push'])
+
+    const emailOnly = channelStates({ level, channels: ['email'] }, choices, DEVICE)
+    expect(Object.keys(emailOnly)).toEqual(['email'])
+    expect(deliveringChannels(emailOnly, DEVICE)).toEqual(['email'])
+  })
+})
+
+describe('emailReplacesLostPush', () => {
+  it('replaces only personal messages, unless the member switched email off', () => {
+    expect(emailReplacesLostPush({ level: 'personal', channels: BOTH }, {})).toBe(true)
+    expect(emailReplacesLostPush({ level: 'personal', channels: BOTH }, { email: false })).toBe(false)
+    expect(emailReplacesLostPush({ level: 'important', channels: BOTH }, {})).toBe(false)
+    expect(emailReplacesLostPush({ level: 'casual', channels: BOTH }, { email: true })).toBe(false)
+  })
+
+  it('replaces nothing for a type without email', () => {
+    expect(emailReplacesLostPush({ level: 'personal', channels: ['push'] }, { email: true })).toBe(false)
   })
 })

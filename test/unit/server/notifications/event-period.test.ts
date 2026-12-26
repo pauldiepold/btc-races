@@ -29,7 +29,7 @@ const extras = { athleteName: 'Kim', action: 'registered', disciplines: [], wish
 async function pushText(type: typeof NOTIFICATION_TYPES[number], endDate: string | null) {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
   const payload = definition.payload.parse({ ...await buildEventPayload({ ...event, endDate }, 'http://test.local', testDb.db), ...extras })
-  const { title, body } = definition.push(payload, { actor })
+  const { title, body } = definition.push!(payload, { actor })
   return `${title}\n${body}`
 }
 
@@ -58,7 +58,7 @@ describe('place in event notifications', () => {
     await createFixedLocation(testDb.db, { name: 'Stadion', address: 'Weg 1', mapsUrl: 'https://maps.app.goo.gl/x' })
     const payload = await payloadFor('training', 'stadion ')
 
-    expect(getNotificationDefinition('new_event').payload.parse(payload))
+    expect(getNotificationDefinition('new_training').payload.parse(payload))
       .toMatchObject({ eventLocation: 'stadion ', eventAddress: 'Weg 1', eventMapsUrl: 'https://maps.app.goo.gl/x' })
   })
 

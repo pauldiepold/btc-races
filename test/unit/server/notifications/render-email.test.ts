@@ -3,7 +3,7 @@ import type { EmailMessage } from '~~/server/email/email.types'
 import { emailService } from '~~/server/email/service'
 import { pushService } from '~~/server/notifications/push'
 import type { NotificationRecipient } from '~~/server/notifications/recipients'
-import { NOTIFICATION_TYPES } from '~~/server/notifications/registry'
+import { channelRules, NOTIFICATION_TYPES } from '~~/server/notifications/registry'
 import { sendDelivery, type NotifyOptions, type OutgoingDelivery } from '~~/server/notifications/service'
 import type { NotificationType } from '~~/shared/types/notifications'
 
@@ -27,8 +27,8 @@ const road = { label: '5 km Straße (M30)' }
 interface Example<T extends NotificationType> {
   payload: NotifyOptions<T>['payload']
   recipient?: Partial<NotificationRecipient>
-  /** Muss in HTML und Text stehen */
-  facts: string[]
+  /** Muss in HTML und Text der E-Mail stehen. Fehlt nur bei Arten ohne E-Mail. */
+  facts?: string[]
 }
 
 /** Je Art ein Beispiel mit allen Angaben. */
@@ -69,10 +69,9 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     payload: { ...event, changes: [{ field: 'startTime', label: 'Uhrzeit', before: '18:00:00', after: '18:30' }] },
     facts: [...EVENT_FACTS, 'Lena C. hat die Uhrzeit geändert.', '18:00', '18:30'],
   },
-  new_event: {
-    payload: event,
-    facts: [...EVENT_FACTS, 'Lena C. hat einen Wettkampf eingestellt.', 'Mi, 20. Jan. 2027'],
-  },
+  new_competition: { payload: event },
+  new_training: { payload: { ...event, eventType: 'training' } },
+  new_social: { payload: { ...event, eventType: 'social' } },
   reminder_deadline_athlete: {
     payload: { ...event, registrationDeadline: '20. Januar' },
     recipient: { disciplines: [{ ...sprint, ladvPending: true }] },
@@ -100,6 +99,8 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     facts: ['Es geht um deinen Kommentar in „Neue Halle“.', 'Lena C.', 'Super', 'http://test.local/beitraege/1'],
   },
 }
+
+const EMAIL_TYPES = NOTIFICATION_TYPES.filter(type => channelRules(type).channels.includes('email'))
 
 const recipient: NotificationRecipient = { userId: 1, email: 'kim@example.invalid', firstName: 'Kim' }
 const actor = { userId: 2, name: 'Lena C.', firstName: 'Lena' }
@@ -130,16 +131,17 @@ async function emailFor(delivery: Pick<OutgoingDelivery, 'type' | 'payload'> & P
 }
 
 describe('email of every notification type', () => {
-  it.each(NOTIFICATION_TYPES)('%s: shows all details', async (type) => {
+  it.each(EMAIL_TYPES)('%s: shows all details', async (type) => {
     const { payload, facts, recipient: extra } = EXAMPLES[type]
     const { html, text } = await emailFor({ type, payload, recipient: { ...recipient, ...extra } })
-    for (const fact of facts) {
+    expect(facts, 'EXAMPLES needs facts').toBeDefined()
+    for (const fact of facts!) {
       expect(html).toContain(fact)
       expect(text).toContain(fact)
     }
   })
 
-  it.each(NOTIFICATION_TYPES)('%s: reads well for a member without first name when the details are missing', async (type) => {
+  it.each(EMAIL_TYPES)('%s: reads well for a member without first name when the details are missing', async (type) => {
     const { payload } = EXAMPLES[type]
     const { eventDate, eventStart, eventPeriod, eventLocation, eventAddress, eventMapsUrl, reason, isReply, ...rest } = payload as Record<string, unknown>
     await emailFor({ type, payload: rest, recipient: { userId: 1, email: 'kim@example.invalid' } })
@@ -153,11 +155,20 @@ describe('messages whose triggering person no longer exists', () => {
     return { title: push.title, body: push.body }
   }
 
-  it.each(NOTIFICATION_TYPES)('%s: is sent by email and push', async (type) => {
+  it.each(NOTIFICATION_TYPES)('%s: is sent on every channel it has', async (type) => {
     const { payload } = EXAMPLES[type]
-    const { subject, html, text } = await emailFor({ type, payload, actor: undefined })
-    const { title, body } = await pushFor(type, payload)
-    for (const content of [subject, html, text, title, body]) {
+    const { channels } = channelRules(type)
+    const contents: string[] = []
+    if (channels.includes('email')) {
+      const { subject, html, text } = await emailFor({ type, payload, actor: undefined })
+      contents.push(subject, html, text)
+    }
+    if (channels.includes('push')) {
+      const { title, body } = await pushFor(type, payload)
+      contents.push(title, body)
+    }
+    expect(contents).not.toEqual([])
+    for (const content of contents) {
       expect(content).not.toMatch(/undefined|\bnull\b|Lena|von Ein /)
     }
   })
@@ -170,7 +181,6 @@ describe('messages whose triggering person no longer exists', () => {
     ['athlete_changed_after_ladv', 'Ein Mitglied hat die Disziplinen', 'Ein Mitglied hat seinen Wunschstand für Sportfest (1.–3. Feb. 2027) geändert.'],
     ['athlete_canceled_after_ladv', 'Ein Mitglied hat sich abgemeldet', 'Ein Mitglied hat die Anmeldung für Sportfest (1.–3. Feb. 2027) storniert.'],
     ['event_uncanceled', 'Ein Coach hat die Absage zurückgenommen.', 'Sportfest (1.–3. Feb. 2027) findet doch statt.'],
-    ['new_event', 'Ein Coach hat einen Wettkampf eingestellt.', 'Sportfest (1.–3. Feb. 2027) wurde veröffentlicht.'],
     ['thread_announcement', 'Ankündigung von einem Mitglied', 'Ein Mitglied hat eine neue Ankündigung veröffentlicht.'],
   ] as const)('%s: names a neutral person instead', async (type, email, push) => {
     const { payload } = EXAMPLES[type]
@@ -195,7 +205,7 @@ describe('jobs stored by older versions', () => {
   const oldEvent = { eventName: 'Sportfest', eventLink: 'http://test.local/abc' }
 
   it('are sent although they lack the event type', async () => {
-    for (const type of ['event_canceled', 'event_uncanceled', 'new_event'] as const) {
+    for (const type of ['event_canceled', 'event_uncanceled'] as const) {
       const { subject, text } = await emailFor({ type, payload: oldEvent })
       expect(subject).toContain('Sportfest')
       expect(text).toContain('http://test.local/abc')

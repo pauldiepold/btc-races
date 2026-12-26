@@ -3,7 +3,7 @@ import type { NotificationJobDetails, NotificationJobListItem } from '~~/shared/
 import {
   CHANNEL_LABELS,
   channelResults,
-  DELIVERY_STATUS_LABELS,
+  deliveryStatusLabel,
   groupDeliveryFailures,
   groupRecipients,
   retryLabel,
@@ -206,7 +206,7 @@ watch(open, (isOpen) => {
                 v-for="{ channel, status, error } in recipient.deliveries"
                 :key="channel"
               >
-                <span class="block">{{ CHANNEL_LABELS[channel] }} <span :class="{ 'font-semibold text-(--status-negative)': status === 'failed' }">{{ DELIVERY_STATUS_LABELS[status] }}</span></span>
+                <span class="block">{{ CHANNEL_LABELS[channel] }} <span :class="{ 'font-semibold text-(--status-negative)': status === 'failed' }">{{ deliveryStatusLabel({ status, error }) }}</span></span>
                 <!-- Wartet sie noch, ist es der Fehler des letzten Versuchs. -->
                 <span
                   v-if="error && status !== 'skipped'"

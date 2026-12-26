@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { NotificationDeliveryItem } from '~~/shared/types/notifications'
-import { channelResults, groupDeliveryFailures, groupRecipients, retryLabel } from '~~/shared/utils/notification/notification-job-details'
+import { channelResults, deliveryStatusLabel, groupDeliveryFailures, groupRecipients, retryLabel } from '~~/shared/utils/notification/notification-job-details'
 
 let recipientId = 0
 
@@ -74,6 +74,18 @@ describe('channelResults', () => {
     expect(channelResults([...many(3, {}), ...many(1, { status: 'pending' })])).toMatchObject([{ sent: 3, total: 4, state: 'waiting', notes: ['1 wartet'] }])
     expect(channelResults([...many(2, { status: 'pending' }), ...many(1, { status: 'failed' }), ...many(1, { status: 'skipped' })]))
       .toMatchObject([{ sent: 0, total: 4, state: 'failed', notes: ['2 warten', '1 übersprungen'] }])
+  })
+})
+
+describe('deliveryStatusLabel', () => {
+  it('says why a delivery was skipped', () => {
+    expect(deliveryStatusLabel({ status: 'skipped', error: 'inactive member' })).toBe('übersprungen, weil inaktiv')
+    expect(deliveryStatusLabel({ status: 'skipped', error: 'no push device left' })).toBe('übersprungen, weil kein Gerät mehr erreichbar war')
+  })
+
+  it('names the other states', () => {
+    expect(deliveryStatusLabel({ status: 'sent', error: null })).toBe('verschickt')
+    expect(deliveryStatusLabel({ status: 'pending', error: 'provider down' })).toBe('wartet')
   })
 })
 

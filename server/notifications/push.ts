@@ -1,12 +1,22 @@
 import { eq, inArray } from 'drizzle-orm'
 import { buildPushPayload } from '@block65/webcrypto-web-push'
 import type { PushSubscription, VapidKeys } from '@block65/webcrypto-web-push'
+import * as schema from '~~/server/db/schema'
+import type { NotifyDb } from './service'
 
 export interface PushPayload {
   title: string
   body: string
   url?: string
   icon?: string
+}
+
+/** Das Mitglied hat kein erreichbares Gerät mehr. Ein neuer Versuch hilft nicht, `processQueue` überspringt die Zustellung. */
+export class NoPushDeviceError extends Error {
+  constructor(userId: number) {
+    super(`no push device left for user ${userId}`)
+    this.name = 'NoPushDeviceError'
+  }
 }
 
 function getVapidKeys(): VapidKeys {
@@ -35,12 +45,13 @@ function toWebPushSubscription(row: {
 
 /**
  * Sendet eine Push-Notification an eine einzelne Subscription.
- * Bei HTTP 410 (Gone) wird die Subscription aus der DB gelöscht.
+ * Bei HTTP 404 oder 410 ist sie abgelaufen und wird aus der DB gelöscht. Wirft bei allen anderen Fehlern.
  */
 async function sendPush(
+  db: NotifyDb,
   subscriptionRow: { id: number, endpoint: string, keysAuth: string, keysP256dh: string },
   payload: PushPayload,
-): Promise<void> {
+): Promise<'sent' | 'expired'> {
   const vapid = getVapidKeys()
   const subscription = toWebPushSubscription(subscriptionRow)
 
@@ -57,57 +68,50 @@ async function sendPush(
   })
 
   if (response.status === 410 || response.status === 404) {
-    const { db, schema } = await import('hub:db')
     await db.delete(schema.pushSubscriptions)
       .where(eq(schema.pushSubscriptions.id, subscriptionRow.id))
-    throw new Error('subscription expired')
+    return 'expired'
   }
 
   if (!response.ok) {
     throw new Error(`Push failed: ${response.status} ${response.statusText}`)
   }
+  return 'sent'
 }
 
 /**
- * Sendet eine Push-Notification an alle Geräte eines Users.
+ * Sendet eine Push-Notification an alle Geräte eines Users. Es genügt, wenn sie eines erreicht.
+ * Wirft `NoPushDeviceError`, wenn kein Gerät verbunden ist oder alle abgelaufen sind. Scheitert
+ * auch nur eines aus einem anderen Grund, gilt dessen Fehler: Es kann beim nächsten Versuch erreichbar sein.
  */
-async function sendPushToUser(userId: number, payload: PushPayload): Promise<void> {
-  const { db, schema } = await import('hub:db')
+async function sendPushToUser(userId: number, payload: PushPayload, dbOverride?: NotifyDb): Promise<void> {
+  const db = dbOverride ?? (await import('hub:db')).db
 
   const subscriptions = await db.select()
     .from(schema.pushSubscriptions)
     .where(eq(schema.pushSubscriptions.userId, userId))
 
-  if (subscriptions.length === 0) {
-    console.warn('[push] sendPushToUser: no push_subscriptions row for user', { userId })
-    throw new Error(`sendPushToUser called for userId ${userId} without active subscriptions`)
-  }
-
-  const errors: Error[] = []
+  let reached = false
+  const errors: unknown[] = []
 
   for (const sub of subscriptions) {
     try {
-      await sendPush(sub, payload)
+      if (await sendPush(db, sub, payload) === 'sent') reached = true
     }
     catch (e) {
-      const error = e instanceof Error ? e : new Error(String(e))
-      // "subscription expired" ist kein Fehler, der hochgeworfen werden muss
-      if (error.message !== 'subscription expired') {
-        errors.push(error)
-      }
+      errors.push(e)
     }
   }
 
-  if (errors.length > 0 && errors.length === subscriptions.length) {
-    throw errors[0]!
-  }
+  if (reached) return
+  throw errors[0] ?? new NoPushDeviceError(userId)
 }
 
 /**
  * Sendet eine Push-Notification an mehrere User (Batch).
  */
 async function sendPushToUsers(userIds: number[], payload: PushPayload): Promise<void> {
-  const { db, schema } = await import('hub:db')
+  const { db } = await import('hub:db')
 
   const subscriptions = await db.select()
     .from(schema.pushSubscriptions)
@@ -115,7 +119,7 @@ async function sendPushToUsers(userIds: number[], payload: PushPayload): Promise
 
   for (const sub of subscriptions) {
     try {
-      await sendPush(sub, payload)
+      await sendPush(db, sub, payload)
     }
     catch {
       // Fehler werden pro Delivery im Notification-Service geloggt
@@ -128,7 +132,7 @@ async function sendPushToUsers(userIds: number[], payload: PushPayload): Promise
  * Gibt detaillierte Statistiken zurück. Nur für Admin-/Test-Zwecke gedacht.
  */
 async function sendPushToAll(payload: PushPayload): Promise<PushBroadcastStats> {
-  const { db, schema } = await import('hub:db')
+  const { db } = await import('hub:db')
 
   const subscriptions = await db.select().from(schema.pushSubscriptions)
   const uniqueUsers = new Set(subscriptions.map(s => s.userId))
@@ -139,13 +143,11 @@ async function sendPushToAll(payload: PushPayload): Promise<PushBroadcastStats> 
 
   for (const sub of subscriptions) {
     try {
-      await sendPush(sub, payload)
-      sent++
+      if (await sendPush(db, sub, payload) === 'sent') sent++
+      else expired++
     }
-    catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      if (message === 'subscription expired') expired++
-      else failed++
+    catch {
+      failed++
     }
   }
 

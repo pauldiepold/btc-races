@@ -118,16 +118,16 @@ async function sendEmailDelivery({ type, recipient, payload: stored, actor }: Ou
   })
 }
 
-async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery): Promise<void> {
+async function sendPushDelivery({ type, recipient, payload, actor }: OutgoingDelivery, db?: NotifyDb): Promise<void> {
   const definition: AnyNotificationDefinition = getNotificationDefinition(type)
-  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor }))
+  await pushService.sendPushToUser(recipient.userId, definition.push(definition.payload.parse(payload), { actor }), db)
 }
 
 /**
  * Produktiver Transport: E-Mail über den Email-Service, Push an alle Geräte des Empfängers.
  */
-export function sendDelivery(delivery: OutgoingDelivery): Promise<void> {
-  return delivery.channel === 'email' ? sendEmailDelivery(delivery) : sendPushDelivery(delivery)
+export function sendDelivery(delivery: OutgoingDelivery, dbOverride?: NotifyDb): Promise<void> {
+  return delivery.channel === 'email' ? sendEmailDelivery(delivery) : sendPushDelivery(delivery, dbOverride)
 }
 
 export const notificationService = {

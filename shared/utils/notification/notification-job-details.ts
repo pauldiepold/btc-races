@@ -4,12 +4,23 @@ import type { NotificationChannel, NotificationDeliveryItem, NotificationDeliver
 
 export const CHANNEL_LABELS: Readonly<Record<NotificationChannel, string>> = { push: 'Push', email: 'E-Mail' }
 
-export const DELIVERY_STATUS_LABELS: Readonly<Record<NotificationDeliveryStatus, string>> = {
+/** Warum `processQueue` eine Zustellung übersprungen hat, so steht es in ihrem `error`. */
+export const SKIP_REASONS = {
+  inactive: 'inactive member',
+  noPushDevice: 'no push device left',
+} as const
+
+const STATUS_LABELS: Readonly<Record<NotificationDeliveryStatus, string>> = {
   pending: 'wartet',
   sent: 'verschickt',
   failed: 'fehlgeschlagen',
-  // Übersprungen wird nur, wer inzwischen inaktiv ist (`processQueue`).
   skipped: 'übersprungen, weil inaktiv',
+}
+
+/** „verschickt“, „übersprungen, weil inaktiv“ */
+export function deliveryStatusLabel({ status, error }: Pick<NotificationDeliveryItem, 'status' | 'error'>): string {
+  if (status === 'skipped' && error === SKIP_REASONS.noPushDevice) return 'übersprungen, weil kein Gerät mehr erreichbar war'
+  return STATUS_LABELS[status]
 }
 
 export interface ChannelResult {
@@ -45,7 +56,7 @@ export function channelResults(deliveries: readonly NotificationDeliveryItem[]):
 /** Was sich in Alltagssprache sagen lässt. Alles andere steht nur im Original da. */
 function deliveryFailureReason({ channel, error }: NotificationDeliveryItem): string | null {
   if (channel === 'email' && error?.startsWith('Azure Email API error: 429 ')) return 'Zu viele E-Mails auf einmal, der Anbieter hat abgelehnt'
-  // Ein abgelaufenes Abo löscht `sendPush`, ab dem nächsten Versuch fehlt es dann.
+  // Nur Altbestand: Ohne erreichbares Gerät wird eine Zustellung heute übersprungen (`SKIP_REASONS`).
   if (channel === 'push' && error?.endsWith('without active subscriptions')) return 'Gerät hat Push abgeschaltet'
   return null
 }

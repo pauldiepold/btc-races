@@ -160,7 +160,7 @@ describe('jobs stored by older versions', () => {
       expect(text).toContain('http://test.local/abc')
     }
     await sendDelivery({ type: 'event_canceled', channel: 'push', recipient, actor, payload: oldEvent })
-    expect(sendPush).toHaveBeenCalledWith(recipient.userId, { title: 'Wettkampf abgesagt', body: 'Sportfest wurde abgesagt.', url: 'http://test.local/abc' })
+    expect(sendPush.mock.lastCall!.slice(0, 2)).toEqual([recipient.userId, { title: 'Wettkampf abgesagt', body: 'Sportfest wurde abgesagt.', url: 'http://test.local/abc' }])
   })
 
   it('show disciplines stored as plain labels, without the LADV status', async () => {

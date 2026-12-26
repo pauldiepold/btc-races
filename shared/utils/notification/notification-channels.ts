@@ -17,6 +17,14 @@ export function channelStates(level: NotificationLevel, choices: ChannelChoices,
   }
 }
 
+/**
+ * Kommt eine E-Mail statt eines Push, der kein Gerät mehr erreicht hat? Nur bei Stufe Persönlich:
+ * Bei Wichtig geht die E-Mail ohnehin raus, Beiläufiges darf ausfallen.
+ */
+export function emailReplacesLostPush(level: NotificationLevel, choices: ChannelChoices): boolean {
+  return level === 'personal' && channelStates(level, choices, false).email.enabled
+}
+
 /** Kanäle, über die tatsächlich etwas ankommt: Push braucht außer dem Schalter ein Gerät. */
 export function deliveringChannels({ push, email }: NotificationChannelStates, hasPushDevice: boolean): NotificationChannel[] {
   const channels: NotificationChannel[] = []

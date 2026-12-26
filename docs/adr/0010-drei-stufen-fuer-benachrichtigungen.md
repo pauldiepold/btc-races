@@ -28,3 +28,4 @@ Für den Ersatz bei „Persönlich“:
 - Gespeichert wird nur der Kanal, den das Mitglied umgelegt hat. Ein mitgespeicherter automatischer Stand gälte fortan als eigene Wahl und folgte den Geräten nicht mehr.
 - Push ist nirgends mehr Pflicht, auch nicht bei Ankündigungen (Ergänzung zu ADR-0004). Deren E-Mail bleibt es.
 - Alle Arten eines Themas haben dieselbe Stufe, sonst hätte das Thema keinen gemeinsamen Stand. Ein Test prüft das.
+- Dass ein Gerät abgelaufen ist, zeigt erst der Versuch, es zu erreichen. Die E-Mail als Ersatz entsteht deshalb auch noch beim Senden, nach derselben Regel (`emailReplacesLostPush`).

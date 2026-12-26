@@ -191,7 +191,7 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 **Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neues Event“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
 
-**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen.
+**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist oder kein Push-Gerät mehr erreichbar war. Das ist kein Fehler.
 
 ## Benachrichtigungs-Einstellungen
 
@@ -206,7 +206,7 @@ _Avoid_: „Stufe“ und ihre Namen user-facing. Einzige Ausnahme: „Persönlic
 
 **Eigene Wahl** — ein Kanal eines Themas, den das Mitglied selbst umgelegt hat. Nur sie wird gespeichert, und sie gilt unabhängig davon, welche Geräte verbunden sind. Alles andere folgt der Stufe.
 
-**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist.
+**Ersatz für Push** *(`replacesPush`)* — E-Mail bei Stufe Persönlich, die nur an ist, weil das Mitglied kein Gerät mit Push verbunden hat. Es zählt, ob es ein Gerät gibt, nicht ob Push für das Thema an ist. Stellt sich erst beim Senden heraus, dass keines mehr erreichbar ist, kommt die E-Mail im selben **Versand** nach.
 
 **Pflicht-Kanal** — ein Kanal, der sich für ein Thema nicht abschalten lässt: E-Mail bei Stufe Wichtig. Push ist nie Pflicht.
 

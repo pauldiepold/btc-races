@@ -8,7 +8,7 @@ import {
   replacePinnedComment,
   type AppDb,
 } from './persistence'
-import { canPinComment } from './rules'
+import { canPinComment } from '~~/shared/utils/threads/thread-rules'
 
 export type PinCommentInput = {
   commentId: number

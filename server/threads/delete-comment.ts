@@ -7,7 +7,7 @@ import {
   softDeleteComment,
   type AppDb,
 } from './persistence'
-import { canDeleteComment } from './rules'
+import { canDeleteComment } from '~~/shared/utils/threads/thread-rules'
 
 export type DeleteCommentInput = {
   commentId: number

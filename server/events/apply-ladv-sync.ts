@@ -1,9 +1,9 @@
 import { EventError } from './errors'
 import { mergeLadvSync } from './merge-ladv-sync'
-import { decideCancelNotifications, decideChangeNotifications } from './notifications'
-import { dispatchEventNotifications } from './notifier'
+import { dispatchEventNotification } from './notifier'
 import { loadEventById, updateEvent, type AppDb, type EventInsert, type EventRow } from './persistence'
-import { toEventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
+import { isEventChangeAnnounced } from '~~/shared/utils/event/event-change-announcement'
 import type { NormalizedLadvData } from '~~/shared/types/ladv'
 
 export type ApplyLadvSyncDeps = {
@@ -44,19 +44,12 @@ export async function applyLadvSync(
 
   const eventAfter: EventRow = { ...dbEvent, ...updates }
 
-  const decisions = [
-    ...decideChangeNotifications(
-      toEventCoreSnapshot(dbEvent),
-      toEventCoreSnapshot(eventAfter),
-    ),
-    ...(cancelled ? decideCancelNotifications(eventAfter, now) : []),
-  ]
-
-  await dispatchEventNotifications(decisions, {
-    dbEvent: eventAfter,
-    eventBefore: dbEvent,
-    db,
-  })
+  if (cancelled) {
+    if (!isEventPast(eventAfter, now)) await dispatchEventNotification({ type: 'event_canceled' }, eventAfter, db)
+  }
+  else if (isEventChangeAnnounced(dbEvent, eventAfter, now)) {
+    await dispatchEventNotification({ type: 'event_changed', eventBefore: dbEvent }, eventAfter, db)
+  }
 
   const ladvDataChanged
     = JSON.stringify(ladvData.ladv_data) !== JSON.stringify(dbEvent.ladvData)

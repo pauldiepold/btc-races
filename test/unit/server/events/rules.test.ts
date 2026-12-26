@@ -3,8 +3,8 @@ import {
   canDeleteEvent,
   canModifyEvent,
   canSetPriority,
-  type EventRow,
-} from '~~/server/events'
+} from '~~/server/events/rules'
+import type { EventRow } from '~~/server/events'
 import { adminActor, selfActor } from '../../../helpers/event-actors'
 
 function makeEvent(createdBy: number | null): EventRow {

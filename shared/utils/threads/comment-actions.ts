@@ -1,9 +1,8 @@
+import { canDeleteComment, canEditComment, canPinComment, type CommentThread, type ThreadActor } from './thread-rules'
+
 /**
- * Aktionsliste eines Kommentars (Aktions-Sheet bzw. Dropdown).
- *
- * Reine Funktion; Client-Mirror zu den Server-Regeln in
- * `server/threads/rules.ts` (canEditComment, canDeleteComment, canPinComment).
- * Der Server bleibt die Autorität.
+ * Aktionsliste eines Kommentars (Aktions-Sheet bzw. Dropdown). Die Rechte kommen aus
+ * `thread-rules.ts`, dieselben setzt der Server durch.
  */
 
 export type CommentActionKind = 'reply' | 'pin' | 'unpin' | 'edit' | 'copy' | 'reactions' | 'delete'
@@ -11,28 +10,23 @@ export type CommentActionKind = 'reply' | 'pin' | 'unpin' | 'edit' | 'copy' | 'r
 export type CommentAction = { kind: CommentActionKind, hint?: string }
 
 export type CommentActionsInput = {
-  comment: { deletedAt: Date | string | null, pinnedAt: Date | string | null }
-  isOwn: boolean
-  /** `comments.pin` */
-  canPin: boolean
-  /** `threads.moderate` */
-  canModerate: boolean
-  isThreadAuthor: boolean
-  threadDeleted: boolean
+  actor: ThreadActor
+  /** `null`, solange der Thread nicht geladen ist. */
+  thread: CommentThread | null
+  comment: { userId: number | null, deletedAt: Date | string | null, pinnedAt: Date | string | null }
   /** Ist im Thread schon ein (nicht gelöschter) Kommentar angeheftet? */
   hasPinned: boolean
   /** Hat schon jemand auf den Kommentar reagiert? */
   hasReactions: boolean
 }
 
-export function buildCommentActions(input: CommentActionsInput): CommentAction[] {
-  const { comment, isOwn, canPin, canModerate, isThreadAuthor, threadDeleted, hasPinned, hasReactions } = input
+export function buildCommentActions({ actor, thread, comment, hasPinned, hasReactions }: CommentActionsInput): CommentAction[] {
   if (comment.deletedAt !== null) return []
 
   const actions: CommentAction[] = []
 
-  if (!threadDeleted) actions.push({ kind: 'reply' })
-  if ((canPin || isThreadAuthor) && !threadDeleted) {
+  if (thread && thread.deletedAt === null) actions.push({ kind: 'reply' })
+  if (thread && canPinComment(actor, thread, comment)) {
     if (comment.pinnedAt !== null) {
       actions.push({ kind: 'unpin' })
     }
@@ -43,10 +37,10 @@ export function buildCommentActions(input: CommentActionsInput): CommentAction[]
       actions.push({ kind: 'pin' })
     }
   }
-  if (isOwn) actions.push({ kind: 'edit' })
+  if (thread && canEditComment(actor, thread, comment)) actions.push({ kind: 'edit' })
   actions.push({ kind: 'copy' })
   if (hasReactions) actions.push({ kind: 'reactions' })
-  if (isOwn || canModerate) actions.push({ kind: 'delete' })
+  if (canDeleteComment(actor, comment)) actions.push({ kind: 'delete' })
 
   return actions
 }

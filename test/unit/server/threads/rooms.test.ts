@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getRoom } from '~~/server/threads'
+import { getRoom } from '~~/shared/utils/threads/rooms'
 
 describe('mandatory rooms', () => {
   it('marks the Ankündigungen room mandatory', () => {

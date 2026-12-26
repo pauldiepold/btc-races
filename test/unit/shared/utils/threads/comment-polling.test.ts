@@ -63,6 +63,19 @@ describe('mergeComments', () => {
     expect(mergeComments(existing, incoming).map(c => c.id)).toEqual([1, 2])
   })
 
+  it('never replaces a comment with an older state (a slow poll answering after a refresh)', () => {
+    const createdAt = '2026-05-30T10:00:00Z'
+    const existing = [{ id: 1, createdAt, updatedAt: '2026-05-30T10:20:00Z', body: 'neu' }]
+    const late = [{ id: 1, createdAt, updatedAt: '2026-05-30T10:10:00Z', body: 'alt' }]
+    expect(mergeComments(existing, late).map(c => c.body)).toEqual(['neu'])
+  })
+
+  it('takes the incoming comment when both were updated in the same second', () => {
+    const at = '2026-05-30T10:00:00Z'
+    const merged = mergeComments([{ id: 1, createdAt: at, updatedAt: at, body: 'alt' }], [{ id: 1, createdAt: at, updatedAt: at, body: 'neu' }])
+    expect(merged.map(c => c.body)).toEqual(['neu'])
+  })
+
   it('returns the incoming comments when existing is empty', () => {
     const incoming = [
       { id: 1, createdAt: new Date('2026-05-30T10:00:00Z'), updatedAt: new Date('2026-05-30T10:00:00Z') },

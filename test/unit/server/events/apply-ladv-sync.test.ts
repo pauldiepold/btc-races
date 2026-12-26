@@ -1,10 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import {
-  applyLadvSync,
-  type AppDb,
-  type EventRow,
-} from '~~/server/events'
+import type { AppDb, EventRow } from '~~/server/events'
+import { applyLadvSync } from '~~/server/events/apply-ladv-sync'
 import { updateEvent } from '~~/server/events/persistence'
 import { normalizeLadvData } from '~~/server/utils/ladv'
 import type { LadvAusschreibung, NormalizedLadvData } from '~~/shared/types/ladv'

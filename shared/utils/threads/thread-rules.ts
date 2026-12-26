@@ -2,11 +2,19 @@ import type { RoomSlug } from '../../types/threads'
 import { can, type Access } from '../member/permissions'
 import { isAnnouncementRoom, type Room } from './rooms'
 
-// Rechte an Beiträgen, geteilt von Server (`server/threads/rules.ts`) und Oberfläche
-// (`thread-menu.ts`, `thread-form.ts`). Durchgesetzt werden sie auf dem Server.
+// Rechte an Beiträgen und Kommentaren, geteilt von Server und Oberfläche (`thread-menu.ts`,
+// `thread-form.ts`, `comment-actions.ts`). Durchgesetzt werden sie auf dem Server.
+
+/** Längster Kommentar in Zeichen, ohne Leerraum am Rand. */
+export const COMMENT_MAX_LENGTH = 5000
 
 /** Wer eine Thread-Operation auslöst. */
 export type ThreadActor = { userId: number } & Access
+
+/** Was die Regeln vom Thread eines Kommentars brauchen. Bei Event-Threads ist `createdBy`, wer das Event angelegt hat. */
+export type CommentThread = { createdBy: number | null, deletedAt: Date | string | null }
+
+type OwnedComment = { userId: number | null, deletedAt: Date | string | null }
 
 type Post = { roomSlug: RoomSlug, createdBy: number | null, eventId: number | null, deletedAt: Date | string | null }
 
@@ -34,4 +42,25 @@ export function canDeleteThread(actor: ThreadActor, thread: Post): boolean {
   if (thread.eventId !== null) return false
   if (thread.deletedAt !== null) return false
   return thread.createdBy === actor.userId || can(actor, 'threads.moderate')
+}
+
+/**
+ * Darf der Aktor diesen Kommentar bearbeiten? Nur der Autor: Der Vorstand löscht fremde Kommentare,
+ * legt aber niemandem Worte in den Mund. Nicht, wenn Kommentar oder Thread gelöscht ist.
+ */
+export function canEditComment(actor: ThreadActor, thread: CommentThread, comment: OwnedComment): boolean {
+  if (thread.deletedAt !== null || comment.deletedAt !== null) return false
+  return comment.userId === actor.userId
+}
+
+/** Darf der Aktor diesen Kommentar (soft-)löschen? Autor oder `threads.moderate`, auch in einem gelöschten Thread. */
+export function canDeleteComment(actor: ThreadActor, comment: OwnedComment): boolean {
+  if (comment.deletedAt !== null) return false
+  return comment.userId === actor.userId || can(actor, 'threads.moderate')
+}
+
+/** Darf der Aktor diesen Kommentar anheften und lösen? `comments.pin` oder Thread-Autor, nicht bei Gelöschtem. */
+export function canPinComment(actor: ThreadActor, thread: CommentThread, comment: Pick<OwnedComment, 'deletedAt'>): boolean {
+  if (thread.deletedAt !== null || comment.deletedAt !== null) return false
+  return thread.createdBy === actor.userId || can(actor, 'comments.pin')
 }

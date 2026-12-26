@@ -5,11 +5,16 @@ type CommentLike = { id: number, createdAt: Date | string, updatedAt: Date | str
  * Führt frisch gepollte Kommentare in die vorhandene Liste ein: ersetzt per `id`
  * bereits vorhandene (Edit/Soft-Delete/Pin propagiert in den View), hängt neue an
  * und sortiert nach `createdAt` aufsteigend (Chat-Reihenfolge — Edits/Pins
- * verschieben einen Kommentar nicht).
+ * verschieben einen Kommentar nicht). Ein älterer Stand ersetzt keinen neueren: Eine
+ * langsame Antwort kann nach einer jüngeren ankommen.
  */
 export function mergeComments<T extends CommentLike>(existing: T[], incoming: T[]): T[] {
   const byId = new Map(existing.map(c => [c.id, c]))
-  for (const c of incoming) byId.set(c.id, c)
+  for (const c of incoming) {
+    const known = byId.get(c.id)
+    // Gleich alt zählt als neuer, `updatedAt` ist nur auf die Sekunde genau.
+    if (!known || new Date(c.updatedAt) >= new Date(known.updatedAt)) byId.set(c.id, c)
+  }
   return [...byId.values()].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   )

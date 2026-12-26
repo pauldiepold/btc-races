@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
-import { deleteComment, listComments, pinComment, unpinComment, type AppDb } from '~~/server/threads'
+import { deleteComment, pinComment, unpinComment, type AppDb } from '~~/server/threads'
+import { listComments } from '~~/server/threads/list-comments'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 import { seedUser } from '../../../helpers/seed-user'
 import { boardActor, selfActor } from '../../../helpers/thread-actors'

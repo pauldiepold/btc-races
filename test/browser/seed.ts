@@ -190,6 +190,7 @@ async function fill(db: ReturnType<typeof openDatabase>['db']) {
   ])
 
   // ─── Versand mit Erfolg, Fehler und Wartendem ───────────────────────────────
+  // Nummer 1 ist von einer Art, die es nicht mehr gibt.
   const payload = (key: EventKey) => JSON.stringify({ eventId: EVENTS[key].id, eventName: EVENTS[key].name, eventLink: 'https://example.invalid' })
   await db.insert(schema.notificationJobs).values([
     { id: 1, type: 'registration_confirmation', status: 'done', payload: payload('ladv'), attempts: 1, createdAt: ago(2 * DAY), processedAt: ago(2 * DAY) },

@@ -1,12 +1,13 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, ne, notExists, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import { alias, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import * as schema from '~~/server/db/schema'
 import { chunk, IN_ARRAY_CHUNK_SIZE } from '~~/server/utils/chunk'
 import { formatActorName } from '~~/shared/utils/member/format-actor-name'
 import { emailReplacesLostPush } from '~~/shared/utils/notification/notification-channels'
 import { SKIP_REASONS } from '~~/shared/utils/notification/notification-job-details'
+import { RETIRED_NOTIFICATION_TYPES } from '~~/shared/utils/notification/notification-job-list'
 import { withTimeout } from '~~/shared/utils/with-timeout'
-import type { NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationDeliveryStatus, NotificationType, StoredNotificationType } from '~~/shared/types/notifications'
 import { buildDeliveryTasks } from './delivery-builder'
 import { channelChoices } from './preferences'
 import { NoPushDeviceError } from './push'
@@ -68,11 +69,13 @@ export interface ProcessQueueResult {
  *   `failed`     → nichts mehr offen und keine Zustellung ging raus, oder das Anlegen scheiterte 3×
  *
  * Lebenszyklus einer Zustellung (pro Empfänger + Kanal):
- *   `pending` → `sent` | `failed` | `skipped` (inzwischen inaktives Mitglied, ADR-0003, oder kein Push-Gerät mehr).
+ *   `pending` → `sent` | `failed` | `skipped` (inzwischen inaktives Mitglied, ADR-0003, kein Push-Gerät mehr
+ *   oder entfallene Art).
  *   `failed` wird mit Backoff erneut versucht (max. 3 Versuche); `sent` nie.
  *   Fehlt das Push-Gerät, kommt bei Stufe „Persönlich“ eine Zustellung per E-Mail dazu (`skipLostPush`).
  *
  * Ablauf pro Lauf:
+ *   0. Jobs entfallener Arten abschließen, ohne etwas zu verschicken
  *   1. Neue Jobs: Zustellungen anlegen (Präferenzen, Push-Abos, Aktiv-Status zu diesem Zeitpunkt)
  *   2. Hängengebliebene Zustellungen (Lauf abgebrochen) → `failed`, damit sie per Retry erneut gehen
  *   3. Bis zu `batchSize` offene Zustellungen beanspruchen — neueste Jobs zuerst,
@@ -86,13 +89,14 @@ export async function processQueue(db: NotifyDb, options: ProcessQueueOptions): 
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY
 
+  const retired = await finishRetiredJobs(db, now)
   const { prepared, withoutDeliveries } = await prepareNewJobs(db, now)
   await failStuckDeliveries(db, now)
   const claimed = await claimDeliveries(db, now, batchSize)
   const counts = await sendClaimedDeliveries(db, claimed, options.sendDelivery, concurrency)
-  const completed = withoutDeliveries + await completeFinishedJobs(db, now)
+  const completed = retired.completed + withoutDeliveries + await completeFinishedJobs(db, now)
 
-  return { prepared, ...counts, completed }
+  return { prepared, ...counts, skipped: retired.skipped + counts.skipped, completed }
 }
 
 /**
@@ -139,6 +143,40 @@ export async function retryJob(db: NotifyDb, jobId: number): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
+// 0. Entfallene Arten
+// ---------------------------------------------------------------------------
+
+/**
+ * Schließt laufende Jobs entfallener Arten ab, gleich in welchem Zustand. Was nicht rausging, gilt als
+ * übersprungen, auch wenn es vorher scheiterte. Vorlage und Texte gibt es nicht mehr.
+ *
+ * Startet jemand so einen Job mitten im Lauf erneut, ist der nächste Lauf dran: Die übrigen
+ * Schritte nehmen nur `isActiveType`.
+ */
+async function finishRetiredJobs(db: NotifyDb, now: Date): Promise<{ skipped: number, completed: number }> {
+  const jobs = schema.notificationJobs
+  const deliveries = schema.notificationDeliveries
+  const isRunningRetired = and(inArray(jobs.status, ['pending', 'processing']), inArray(jobs.type, RETIRED_NOTIFICATION_TYPES))
+
+  const [skipped, completed] = await db.batch([
+    db.update(deliveries)
+      .set({ status: 'skipped', error: SKIP_REASONS.retiredType })
+      .where(and(
+        inArray(deliveries.status, ['pending', 'failed']),
+        inArray(deliveries.jobId, db.select({ id: jobs.id }).from(jobs).where(isRunningRetired)),
+      ))
+      .returning({ id: deliveries.id }),
+    db.update(jobs)
+      .set({ status: 'done', error: null, processedAt: now })
+      .where(isRunningRetired)
+      .returning({ id: jobs.id }),
+  ])
+  return { skipped: skipped.length, completed: completed.length }
+}
+
+const isActiveType = notInArray(schema.notificationJobs.type, RETIRED_NOTIFICATION_TYPES)
+
+// ---------------------------------------------------------------------------
 // 1. Zustellungen anlegen
 // ---------------------------------------------------------------------------
 
@@ -148,11 +186,12 @@ interface StoredJob {
   recipients: NotificationRecipient[]
 }
 
-function parseStoredPayload(job: { type: NotificationType, payload: string }): StoredJob {
+function parseStoredPayload(job: { type: StoredNotificationType, payload: string }): StoredJob {
   const stored = JSON.parse(job.payload) as Record<string, unknown>
   const { _recipients, ...payload } = stored
   return {
-    type: job.type,
+    // Beide Aufrufer lesen nur Jobs mit `isActiveType`.
+    type: job.type as NotificationType,
     payload,
     recipients: (_recipients ?? []) as NotificationRecipient[],
   }
@@ -174,6 +213,7 @@ async function prepareNewJobs(db: NotifyDb, now: Date): Promise<{ prepared: numb
     .where(and(
       eq(schema.notificationJobs.status, 'pending'),
       lt(schema.notificationJobs.attempts, MAX_ATTEMPTS),
+      isActiveType,
     ))
     .orderBy(asc(schema.notificationJobs.id))
 
@@ -307,6 +347,7 @@ async function claimDeliveries(db: NotifyDb, now: Date, limit: number): Promise<
     .innerJoin(schema.notificationJobs, eq(schema.notificationJobs.id, d.jobId))
     .where(and(
       eq(schema.notificationJobs.status, 'processing'),
+      isActiveType,
       or(
         and(eq(d.status, 'pending'), isNull(d.lastAttemptAt)),
         // Retry mit Backoff: 2, 4 Minuten nach dem letzten Versuch

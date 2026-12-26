@@ -63,11 +63,6 @@ export const NOTIFICATION_TOPIC_GROUPS: readonly NotificationTopicGroup[] = [
         types: ['reminder_event'],
       },
       {
-        title: 'Anmeldebestätigung',
-        description: 'Wenn du dich für einen LADV-Wettkampf angemeldet hast.',
-        types: ['registration_confirmation'],
-      },
-      {
         title: 'Anmeldung und LADV-Meldung',
         description: 'Wenn ein Coach dich für einen Wettkampf anmeldet, deine Anmeldung ändert oder dich in LADV meldet oder abmeldet.',
         types: ['admin_registered_member', 'admin_changed_member_registration', 'ladv_registered', 'ladv_canceled'],

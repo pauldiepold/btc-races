@@ -49,7 +49,7 @@ export async function applyLadvSync(
       toEventCoreSnapshot(dbEvent),
       toEventCoreSnapshot(eventAfter),
     ),
-    ...(cancelled ? decideCancelNotifications() : []),
+    ...(cancelled ? decideCancelNotifications(eventAfter, now) : []),
   ]
 
   await dispatchEventNotifications(decisions, {

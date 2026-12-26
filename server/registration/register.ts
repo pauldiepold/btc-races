@@ -111,11 +111,9 @@ export async function registerMember(
   // 9. Notifications
   const decisions = decideRegisterNotifications(
     actor,
-    dbEvent.type,
     targetUser.id,
     setLadv,
     wishDisciplines,
-    existing ? existing.ladvDisciplines : null,
   )
 
   const athleteName = `${targetUser.firstName ?? ''} ${targetUser.lastName ?? ''}`.trim() || targetUser.email

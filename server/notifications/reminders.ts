@@ -19,7 +19,10 @@ type EventRow = typeof schema.events.$inferSelect
  */
 const CATCH_UP_DAYS = 1
 
-/** Wann welche Erinnerung rausgeht: `days` Tage vor dem Tag in `column`, beim mehrtägigen Event vor dem ersten. */
+/**
+ * Wann welche Erinnerung rausgeht: `days` Tage vor dem Tag in `column`, beim mehrtägigen Event vor dem ersten.
+ * `enqueue` meldet `false`, wenn es niemanden zu erinnern gibt.
+ */
 const REMINDERS = [
   { type: 'reminder_deadline_athlete', column: schema.events.registrationDeadline, days: 5, enqueue: remindRegistered('reminder_deadline_athlete') },
   { type: 'reminder_deadline_admin', column: schema.events.registrationDeadline, days: 3, enqueue: remindAdmins },
@@ -83,18 +86,20 @@ async function hasExistingJob(db: NotifyDb, type: NotificationType, eventId: num
   return rows.length > 0
 }
 
-/** `false`, wenn niemand angemeldet ist. Dann entsteht kein Job. */
 function remindRegistered(type: 'reminder_deadline_athlete' | 'reminder_event') {
   return async (db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> => {
-    const registered = await recipients.registeredFor(event.id, { withDisciplines: true }, db)
-    if (registered.length === 0) return false
-    await notify({ type, recipients: registered, payload: await buildEventPayload(event, siteUrl, db), eventId: event.id }, db)
-    return true
+    const { jobId } = await notify({
+      type,
+      recipients: await recipients.registeredFor(event.id, { withDisciplines: true }, db),
+      payload: await buildEventPayload(event, siteUrl, db),
+      eventId: event.id,
+    }, db)
+    return jobId !== null
   }
 }
 
 async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Promise<boolean> {
-  await notify({
+  const { jobId } = await notify({
     type: 'reminder_deadline_admin',
     recipients: await recipients.coaches(db),
     payload: {
@@ -106,7 +111,7 @@ async function remindAdmins(db: NotifyDb, event: EventRow, siteUrl: string): Pro
     },
     eventId: event.id,
   }, db)
-  return true
+  return jobId !== null
 }
 
 async function getLadvReportingOverview(db: NotifyDb, eventId: number) {

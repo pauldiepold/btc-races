@@ -98,11 +98,11 @@ const input = computed<CoachSave>(() => isCanceled.value
   : { status: 'registered', disciplines: selection.value },
 )
 
-/** Löst dieses Speichern beim Mitglied eine E-Mail aus? */
-const sendsMail = computed(() => !!user.value
-  && !!registration.value?.isActiveMember
+/** Bekommt das Mitglied zu diesem Speichern eine Nachricht? Zur eigenen Anmeldung kommt keine. */
+const notifiesMember = computed(() => !!registration.value?.isActiveMember
+  && registration.value.userId !== user.value?.id
   && !issue.value
-  && !!coachSaveNotice(registration.value, input.value, user.value.id),
+  && !!coachSaveNotice(registration.value, input.value),
 )
 
 async function save() {
@@ -268,10 +268,10 @@ async function save() {
         {{ problem }}
       </p>
       <p
-        v-if="sendsMail"
+        v-if="notifiesMember"
         class="mb-1 text-sm text-muted"
       >
-        {{ person.firstName || 'Das Mitglied' }} wird über diese Änderung per E-Mail informiert.
+        {{ person.firstName || 'Das Mitglied' }} wird über diese Änderung benachrichtigt.
       </p>
       <UButton
         :label="issue ?? (isCanceled ? 'Die Meldung ist in LADV storniert' : 'Dieser Stand ist in LADV gemeldet')"

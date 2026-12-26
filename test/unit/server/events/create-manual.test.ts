@@ -29,10 +29,9 @@ async function loadEvent(id: number) {
 }
 
 describe('createManualEvent — Insert + Notification', () => {
-  it('Owner legt Event an → Insert + new_event-Notification an alle Mitglieder', async () => {
+  it('Owner legt Event an → Insert + new_event-Notification an alle anderen Mitglieder', async () => {
     const ownerId = await seedUser(testDb)
-    await seedUser(testDb)
-    await seedUser(testDb)
+    const others = [await seedUser(testDb), await seedUser(testDb)]
 
     const { id } = await createManualEvent(
       { type: 'competition', name: 'Mein Wettkampf', date: FUTURE_DATE, location: 'Berlin' },
@@ -53,8 +52,7 @@ describe('createManualEvent — Insert + Notification', () => {
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: ownerId })
     expect(jobs[0]!.payload.eventName).toBe('Mein Wettkampf')
-    const recipientIds = jobs[0]!.payload._recipients.map(r => r.userId).sort()
-    expect(recipientIds).toEqual([ownerId, ownerId + 1, ownerId + 2].sort())
+    expect(jobs[0]!.payload._recipients.map(r => r.userId)).toEqual(others)
   })
 })
 

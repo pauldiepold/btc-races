@@ -131,7 +131,6 @@ describe('loadPreferences', () => {
       admin_changed_member_registration: personal,
       ladv_registered: personal,
       ladv_canceled: personal,
-      registration_confirmation: personal,
       reminder_event: personal,
       thread_new_comment: casual,
       new_event: casual,

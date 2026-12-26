@@ -79,6 +79,7 @@ const LADV = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('changeRegistrationStatus — Self', () => {
   it('LADV registered → canceled mit ladvDisciplines löst athlete_canceled_after_ladv aus', async () => {
+    await seedUser(testDb, { rolesOverride: ['coach'] })
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
     const regId = await seedRegistration({

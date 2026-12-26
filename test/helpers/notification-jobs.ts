@@ -1,9 +1,9 @@
 import type { TestDb } from './test-db'
-import type { NotificationChannel, NotificationDeliveryStatus, NotificationType } from '~~/shared/types/notifications'
+import type { NotificationChannel, NotificationDeliveryStatus, StoredNotificationType } from '~~/shared/types/notifications'
 
 export type NotificationJobRow = {
   id: number
-  type: NotificationType
+  type: StoredNotificationType
   actorUserId: number | null
   payload: Record<string, unknown> & { _recipients: Array<{ userId: number }> }
 }

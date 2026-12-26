@@ -12,7 +12,6 @@ import { eventChanged } from './event-changed'
 import { ladvCanceled } from './ladv-canceled'
 import { ladvRegistered } from './ladv-registered'
 import { newEvent } from './new-event'
-import { registrationConfirmation } from './registration-confirmation'
 import { reminderDeadlineAdmin } from './reminder-deadline-admin'
 import { reminderDeadlineAthlete } from './reminder-deadline-athlete'
 import { reminderEvent } from './reminder-event'
@@ -31,7 +30,6 @@ export const notificationRegistry = {
   admin_changed_member_registration: adminChangedMemberRegistration,
   ladv_registered: ladvRegistered,
   ladv_canceled: ladvCanceled,
-  registration_confirmation: registrationConfirmation,
   athlete_changed_after_ladv: athleteChangedAfterLadv,
   athlete_canceled_after_ladv: athleteCanceledAfterLadv,
   event_canceled: eventCanceled,

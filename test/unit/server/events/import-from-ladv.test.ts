@@ -72,10 +72,9 @@ function makeLadvData(overrides: Partial<NormalizedLadvData> = {}): NormalizedLa
 }
 
 describe('importEventFromLadv — Insert + Notification', () => {
-  it('Insert + new_event-Notification an alle aktiven Mitglieder', async () => {
+  it('Insert + new_event-Notification an alle anderen Mitglieder', async () => {
     const adminId = await seedUser(testDb)
-    await seedUser(testDb)
-    await seedUser(testDb)
+    const others = [await seedUser(testDb), await seedUser(testDb)]
 
     const { id } = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 42008, ladvData: makeLadvData() },
@@ -101,8 +100,7 @@ describe('importEventFromLadv — Insert + Notification', () => {
     expect(jobs).toHaveLength(1)
     expect(jobs[0]).toMatchObject({ type: 'new_event', actorUserId: adminId })
     expect(jobs[0]!.payload.eventName).toBe('Abendsportfest Berlin-Zehlendorf')
-    const recipientIds = jobs[0]!.payload._recipients.map(r => r.userId).sort()
-    expect(recipientIds).toEqual([adminId, adminId + 1, adminId + 2].sort())
+    expect(jobs[0]!.payload._recipients.map(r => r.userId)).toEqual(others)
   })
 })
 
@@ -165,6 +163,7 @@ describe('importEventFromLadv — Event-Typ-Wahl', () => {
 describe('importEventFromLadv — Dedup', () => {
   it('Doppelter Import (gleiche ladvId) wirft ladv_id_already_imported mit existingEventId', async () => {
     const adminId = await seedUser(testDb)
+    await seedUser(testDb)
 
     const first = await importEventFromLadv(
       { eventType: 'ladv', ladvId: 555, ladvData: makeLadvData() },

@@ -40,7 +40,7 @@ async function announce(recipients: NotificationRecipient[], actorUserId: number
     actorUserId,
     payload: { threadTitle: 'Wichtig', bodyMarkdown: 'Body', bodyHtml: '<p>Body</p>', threadLink: '/beitraege/1' },
   }, db)
-  return jobId
+  return jobId!
 }
 
 /** Fake-Transport: protokolliert jede Zustellung als `<kanal>:<userId>`. */
@@ -188,9 +188,9 @@ describe('processQueue — Massenversand in Chunks', () => {
 })
 
 describe('processQueue — Robustheit', () => {
-  it('counts a job without recipients as completed', async () => {
+  it('counts a job that nobody receives as completed', async () => {
     const admin = await seedRecipient({ suffix: 'admin' })
-    const jobId = await announce([], admin.userId)
+    const jobId = await announce([await seedRecipient({ membershipStatus: 'inactive' })], admin.userId)
 
     const result = await processQueue(db, { sendDelivery: recordingSender().sendDelivery, now: () => T0 })
 

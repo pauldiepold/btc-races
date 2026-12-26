@@ -63,7 +63,7 @@ function input(partial: Partial<RegisterMemberInput> & { eventId: number, userId
 }
 
 describe('registerMember — Self-Anmeldung', () => {
-  it('LADV: legt Anmeldung an + sendet registration_confirmation', async () => {
+  it('LADV: legt Anmeldung an, keine Notification', async () => {
     const userId = await seedUser(testDb, { hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
 
@@ -79,11 +79,7 @@ describe('registerMember — Self-Anmeldung', () => {
     expect(reg?.wishDisciplines).toEqual(LADV_DISCIPLINES)
     expect(reg?.ladvDisciplines).toBeNull()
 
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'registration_confirmation' })
-    expect(jobs[0]!.payload._recipients[0]?.userId).toBe(userId)
-    expect(jobs[0]!.payload.eventName).toBe('Test-Event')
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
   it('Competition: Initialstatus registered, keine Notification', async () => {
@@ -201,9 +197,7 @@ describe('registerMember — Reaktivierung', () => {
     expect(reg?.status).toBe('registered')
     expect(reg?.wishDisciplines).toEqual(LADV_DISCIPLINES)
 
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]?.type).toBe('registration_confirmation')
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
   it('Admin reaktiviert canceled-Anmeldung', async () => {

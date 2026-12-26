@@ -9,8 +9,7 @@ import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabil
 export const LATE_REGISTRATION_THRESHOLD_DAYS = 3
 
 export type NotificationDecision
-  = | { type: 'registration_confirmation', userId: number, wishDisciplines: RegistrationDisciplinePair[], ladvDisciplines: RegistrationDisciplinePair[] | null }
-    | { type: 'admin_registered_member', userId: number, disciplines: RegistrationDisciplinePair[] }
+  = | { type: 'admin_registered_member', userId: number, disciplines: RegistrationDisciplinePair[] }
     | { type: 'ladv_registered', userId: number, disciplines: RegistrationDisciplinePair[] }
     | { type: 'ladv_canceled', userId: number, disciplines: RegistrationDisciplinePair[] }
     | { type: 'athlete_canceled_after_ladv', disciplines: RegistrationDisciplinePair[] }
@@ -20,18 +19,11 @@ export type NotificationDecision
 
 export function decideRegisterNotifications(
   actor: Actor,
-  eventType: EventType,
   targetUserId: number,
   setLadvStand: boolean,
   wishDisciplines: RegistrationDisciplinePair[],
-  ladvDisciplines: RegistrationDisciplinePair[] | null,
 ): NotificationDecision[] {
-  if (actor.kind === 'self') {
-    if (eventTypeCapabilities[eventType].hasLadvStandManagement) {
-      return [{ type: 'registration_confirmation', userId: targetUserId, wishDisciplines, ladvDisciplines }]
-    }
-    return []
-  }
+  if (actor.kind === 'self') return []
 
   if (setLadvStand && wishDisciplines.length > 0) {
     return [{ type: 'ladv_registered', userId: targetUserId, disciplines: wishDisciplines }]
@@ -57,10 +49,7 @@ export function decideStatusChangeNotifications(
     decisions.push({ type: 'athlete_canceled_after_ladv', disciplines: registration.ladvDisciplines })
   }
 
-  if (
-    actor.kind === 'admin'
-    && registration.userId !== actor.userId
-  ) {
+  if (actor.kind === 'admin') {
     decisions.push({ type: 'admin_changed_member_registration', userId: registration.userId })
   }
 
@@ -72,11 +61,7 @@ export function decideAdminEditNotifications(
   registration: { userId: number },
   opts: { silent?: boolean } = {},
 ): NotificationDecision[] {
-  if (
-    actor.kind === 'admin'
-    && registration.userId !== actor.userId
-    && !opts.silent
-  ) {
+  if (actor.kind === 'admin' && !opts.silent) {
     return [{ type: 'admin_changed_member_registration', userId: registration.userId }]
   }
   return []
@@ -94,11 +79,10 @@ export function decideWishChangeNotifications(
 }
 
 export function decideCoachSaveNotifications(
-  actor: Actor,
   registration: { userId: number, status: RegistrationStatus, ladvDisciplines: RegistrationDisciplinePair[] | null },
   save: CoachSave,
 ): NotificationDecision[] {
-  const type = coachSaveNotice(registration, save, actor.userId)
+  const type = coachSaveNotice(registration, save)
   if (!type) return []
   const { userId } = registration
   if (type === 'admin_changed_member_registration') return [{ type, userId }]

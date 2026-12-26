@@ -36,10 +36,9 @@ async function cancelEvent(recipients: NotificationRecipient[], eventName = 'Bah
   const { jobId } = await notify({
     type: 'event_canceled',
     recipients,
-    actorUserId: recipients[0]!.userId,
     payload: { eventName, eventType: 'training', eventLink: 'https://example.org/1' },
   }, db)
-  return jobId
+  return jobId!
 }
 
 const T0 = new Date('2026-12-21T10:00:00Z')
@@ -159,7 +158,7 @@ describe('listNotificationJobs', () => {
     const { jobId } = await notify({
       type: 'thread_announcement',
       recipients: [member],
-      actorUserId: member.userId,
+      actorUserId: (await seedRecipient()).userId,
       payload: { threadTitle: 'Trainingslager Ostern', bodyMarkdown: 'Text', bodyHtml: '<p>Text</p>', threadLink: '/beitraege/1' },
     }, db)
 

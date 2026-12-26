@@ -1,5 +1,7 @@
 import type { EventCoreSnapshot } from '~~/shared/utils/event/diff-event-core-fields'
 import { diffEventCoreFields } from '~~/shared/utils/event/diff-event-core-fields'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
+import type { EventDays } from '~~/shared/utils/event/event-days'
 
 export type EventNotificationDecision
   = | { type: 'event_changed' }
@@ -30,20 +32,12 @@ export function decideCreateNotifications(): EventNotificationDecision[] {
   return [{ type: 'new_event' }]
 }
 
-/**
- * Liefert eine `event_canceled`-Decision für einen abgesagten Event.
- * `opts.silent` unterdrückt die Notification (für symmetrische API).
- */
-export function decideCancelNotifications(
-  opts: { silent?: boolean } = {},
-): EventNotificationDecision[] {
-  if (opts.silent) return []
-  return [{ type: 'event_canceled' }]
+/** Absage. Bei einem vergangenen Event erfährt niemand davon, wie bei der Terminänderung (`notifyEventChanged`). */
+export function decideCancelNotifications(event: EventDays, now: Date): EventNotificationDecision[] {
+  return isEventPast(event, now) ? [] : [{ type: 'event_canceled' }]
 }
 
-/**
- * Liefert eine `event_uncanceled`-Decision für einen reaktivierten Event.
- */
-export function decideUncancelNotifications(): EventNotificationDecision[] {
-  return [{ type: 'event_uncanceled' }]
+/** „Findet doch statt“, mit derselben Regel wie die Absage. */
+export function decideUncancelNotifications(event: EventDays, now: Date): EventNotificationDecision[] {
+  return isEventPast(event, now) ? [] : [{ type: 'event_uncanceled' }]
 }

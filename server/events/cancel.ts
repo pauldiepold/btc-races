@@ -40,7 +40,7 @@ export async function cancelEvent(
 
   const eventAfter: EventRow = { ...dbEvent, cancelledAt: now, cancelReason, updatedAt: now }
 
-  const decisions = decideCancelNotifications()
+  const decisions = decideCancelNotifications(eventAfter, now)
   await dispatchEventNotifications(decisions, {
     dbEvent: eventAfter,
     actorUserId: actor.userId,

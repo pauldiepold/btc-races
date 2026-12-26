@@ -38,7 +38,8 @@ export type NotifyOptions<T extends NotificationType> = {
   : { actorUserId?: number })
 
 interface NotifyResult {
-  jobId: number
+  /** `null`, wenn es niemanden zu benachrichtigen gibt. */
+  jobId: number | null
 }
 
 // ---------------------------------------------------------------------------
@@ -51,13 +52,16 @@ interface NotifyResult {
  *
  * Immer mit `await` aufrufen: Cloudflare Workers beenden mit der Antwort auch offene Promises, der
  * Job ginge sonst verloren. Zugestellt wird später aus der Queue, gewartet wird nur auf das INSERT.
+ *
+ * Niemand wird über die eigene Aktion benachrichtigt: Wer sie auslöst, fällt hier heraus, für alle
+ * Arten. Aufrufer filtern nicht selbst. Bleibt niemand übrig, entsteht kein Job.
  */
 export async function notify<T extends NotificationType>(
   options: NotifyOptions<T>,
   dbOverride?: NotifyDb,
 ): Promise<NotifyResult> {
   const db = dbOverride ?? await getDefaultDb()
-  const { type, recipients, payload, eventId } = options
+  const { type, payload, eventId } = options
   const actorUserId = (options as { actorUserId?: number }).actorUserId
 
   const definition = getNotificationDefinition(type)
@@ -68,6 +72,10 @@ export async function notify<T extends NotificationType>(
   if (definition.actor === 'required' && actorUserId == null) {
     throw new Error(`notify(${type}): actorUserId is required`)
   }
+
+  // Ohne Aktor (Erinnerung, LADV-Sync) hat es niemand selbst getan, dann bleiben alle.
+  const recipients = options.recipients.filter(({ userId }) => userId !== actorUserId)
+  if (recipients.length === 0) return { jobId: null }
 
   const storedPayload = JSON.stringify({ ...(payload as object), eventId, _recipients: recipients })
 

@@ -45,18 +45,11 @@ export async function notifyEventChanged(
   const changes = describeChanges(toEventCoreSnapshot(eventBefore), toEventCoreSnapshot(eventAfter))
   if (changes.length === 0) return
 
-  const eventRecipients = await recipients.registeredFor(
-    eventAfter.id,
-    { statuses: NOTIFIED_STATUSES },
-    db,
-  )
-  if (eventRecipients.length === 0) return
-
   const siteUrl = useRuntimeConfig().public.siteUrl
 
   await notify({
     type: 'event_changed',
-    recipients: eventRecipients,
+    recipients: await recipients.registeredFor(eventAfter.id, { statuses: NOTIFIED_STATUSES }, db),
     actorUserId,
     payload: {
       eventName: eventAfter.name,

@@ -3,7 +3,6 @@ export type NotificationType
     | 'admin_changed_member_registration'
     | 'ladv_registered'
     | 'ladv_canceled'
-    | 'registration_confirmation'
     | 'athlete_changed_after_ladv'
     | 'athlete_canceled_after_ladv'
     | 'event_canceled'
@@ -16,6 +15,16 @@ export type NotificationType
     | 'admin_late_registration'
     | 'thread_new_comment'
     | 'thread_announcement'
+
+/**
+ * Arten, die es nicht mehr gibt. Sie stehen nur noch in alten Versänden (und Einstellungen): Die
+ * Verwaltung kann sie lesen, verschickt wird nichts mehr (`finishRetiredJobs`). Wer eine Art streicht,
+ * verschiebt sie hierher und ihre Bezeichnung nach `RETIRED_NOTIFICATION_TYPE_LABELS`.
+ */
+export type RetiredNotificationType = 'registration_confirmation'
+
+/** Was in der Datenbank stehen kann. */
+export type StoredNotificationType = NotificationType | RetiredNotificationType
 
 export type NotificationChannel = 'email' | 'push'
 
@@ -31,7 +40,7 @@ export type NotificationJobStateFilter = 'waiting' | 'failed'
 /** Ein Versand in der Liste der Verwaltung. */
 export interface NotificationJobListItem {
   id: number
-  type: NotificationType
+  type: StoredNotificationType
   status: NotificationJobStatus
   createdAt: string
   /** Name des Events oder Titel des Beitrags */

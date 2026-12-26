@@ -43,7 +43,7 @@ async function seedEvent(opts: { type: EventType, deadline: string, createdBy: n
 const LADV_DISCIPLINES = [{ discipline: '100m', ageClass: 'M30' }]
 
 describe('registerMember — späte LADV-Self-Anmeldung', () => {
-  it('Self-Anmeldung zu LADV innerhalb 3 Tage vor Deadline → admin_late_registration zusätzlich', async () => {
+  it('Self-Anmeldung zu LADV innerhalb 3 Tage vor Deadline → admin_late_registration', async () => {
     const adminId = await seedUser(testDb, { rolesOverride: ['coach'] })
     const userId = await seedUser(testDb, { firstName: 'Max', lastName: 'Mustermann', hasLadvStartpass: 1 })
     const eventId = await seedEvent({ type: 'ladv', deadline: todayPlus(2), createdBy: adminId })
@@ -56,8 +56,6 @@ describe('registerMember — späte LADV-Self-Anmeldung', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     const lateJobs = jobs.filter(j => j.type === 'admin_late_registration')
-    const confirmJobs = jobs.filter(j => j.type === 'registration_confirmation')
-    expect(confirmJobs).toHaveLength(1)
     expect(lateJobs).toHaveLength(1)
     expect(lateJobs[0]!.payload.athleteName).toBe('Max Mustermann')
     expect(lateJobs[0]!.payload.action).toBe('registered')

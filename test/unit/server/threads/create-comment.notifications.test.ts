@@ -128,21 +128,27 @@ describe('createComment — notification trigger', () => {
 
     await createComment({ threadId, body: 'Selbstgespräch' }, selfActor(author), { db })
 
-    const jobs = await loadNotificationJobs(testDb)
-    const newCommentJobs = jobs.filter(j => j.type === 'thread_new_comment')
-    // Entweder kein Job, oder ein Job mit leerer Recipients-Liste — beides ist akzeptabel.
-    const recipients = newCommentJobs.flatMap(j => j.payload._recipients.map(r => r.userId))
-    expect(recipients).not.toContain(author)
+    expect(await loadNotificationJobs(testDb)).toEqual([])
   })
 
-  it('does not enqueue when there are no recipients', async () => {
+  it('does not notify the triggering author who follows the thread', async () => {
+    const [author, follower] = [await seedUser(testDb), await seedUser(testDb)]
+    const threadId = await seedBeitrag({ createdBy: author })
+    await setOverride({ threadId, state: 'following' }, selfActor(follower), { db })
+
+    await createComment({ threadId, body: 'Neues' }, selfActor(follower), { db })
+
+    expect(await newCommentJobRecipientIds()).toEqual([author])
+  })
+
+  it('does not notify members who reply to themselves', async () => {
     const author = await seedUser(testDb)
     const threadId = await seedBeitrag({ createdBy: author })
+    const { id } = await createComment({ threadId, body: 'Wer kommt?' }, selfActor(author), { db })
 
-    await createComment({ threadId, body: 'Selbstgespräch' }, selfActor(author), { db })
+    await createComment({ threadId, body: 'Ich!', replyToId: id }, selfActor(author), { db })
 
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs.filter(j => j.type === 'thread_new_comment')).toHaveLength(0)
+    expect(await loadNotificationJobs(testDb)).toEqual([])
   })
 
   it('includes previous commenters as recipients', async () => {

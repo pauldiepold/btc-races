@@ -14,45 +14,27 @@ const D2: RegistrationDisciplinePair = { discipline: '200', ageClass: 'M' }
 
 describe('decideRegisterNotifications', () => {
   describe('self', () => {
-    it('ladv → registration_confirmation mit Wunsch- und LADV-Stand', () => {
-      expect(decideRegisterNotifications(SELF, 'ladv', 1, false, [D1], null)).toEqual([
-        { type: 'registration_confirmation', userId: 1, wishDisciplines: [D1], ladvDisciplines: null },
-      ])
-    })
-
-    it('ladv → registration_confirmation reicht vorhandenen LADV-Stand durch', () => {
-      expect(decideRegisterNotifications(SELF, 'ladv', 1, false, [D1, D2], [D1])).toEqual([
-        { type: 'registration_confirmation', userId: 1, wishDisciplines: [D1, D2], ladvDisciplines: [D1] },
-      ])
-    })
-
-    it.each(['competition', 'training', 'social'] as const)('%s → []', (type) => {
-      expect(decideRegisterNotifications(SELF, type, 1, false, [], null)).toEqual([])
+    it('→ []', () => {
+      expect(decideRegisterNotifications(SELF, 1, false, [D1])).toEqual([])
     })
   })
 
   describe('admin', () => {
     it('setLadvStand=true mit Disziplinen → ladv_registered', () => {
-      expect(decideRegisterNotifications(ADMIN, 'ladv', 1, true, [D1], null)).toEqual([
+      expect(decideRegisterNotifications(ADMIN, 1, true, [D1])).toEqual([
         { type: 'ladv_registered', userId: 1, disciplines: [D1] },
       ])
     })
 
     it('setLadvStand=true ohne Disziplinen → admin_registered_member', () => {
-      expect(decideRegisterNotifications(ADMIN, 'ladv', 1, true, [], null)).toEqual([
+      expect(decideRegisterNotifications(ADMIN, 1, true, [])).toEqual([
         { type: 'admin_registered_member', userId: 1, disciplines: [] },
       ])
     })
 
     it('setLadvStand=false → admin_registered_member', () => {
-      expect(decideRegisterNotifications(ADMIN, 'ladv', 1, false, [D1], null)).toEqual([
+      expect(decideRegisterNotifications(ADMIN, 1, false, [D1])).toEqual([
         { type: 'admin_registered_member', userId: 1, disciplines: [D1] },
-      ])
-    })
-
-    it.each(['competition', 'training', 'social'] as const)('%s → admin_registered_member', (type) => {
-      expect(decideRegisterNotifications(ADMIN, type, 1, false, [], null)).toEqual([
-        { type: 'admin_registered_member', userId: 1, disciplines: [] },
       ])
     })
   })
@@ -88,11 +70,6 @@ describe('decideStatusChangeNotifications', () => {
     expect(decideStatusChangeNotifications(ADMIN, reg, 'registered', 'maybe')).toEqual([
       { type: 'admin_changed_member_registration', userId: 1 },
     ])
-  })
-
-  it('admin ändert eigene Anmeldung → []', () => {
-    const reg = { userId: 99, ladvDisciplines: null }
-    expect(decideStatusChangeNotifications(ADMIN, reg, 'registered', 'maybe')).toEqual([])
   })
 })
 

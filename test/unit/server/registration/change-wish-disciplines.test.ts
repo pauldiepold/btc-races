@@ -96,6 +96,7 @@ describe('changeWishDisciplines', () => {
   })
 
   it('Self ändert Wunsch + ladvDisciplines weicht ab → athlete_changed_after_ladv', async () => {
+    await seedUser(testDb, { rolesOverride: ['coach'] })
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({ createdBy: userId, type: 'ladv' })
     const regId = await seedRegistration({

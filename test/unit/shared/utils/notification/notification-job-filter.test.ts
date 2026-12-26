@@ -36,10 +36,19 @@ describe('notification job filter', () => {
     expect(parseNotificationJobFilter({ stand: 'failed', art: 'toString' })).toEqual(emptyNotificationJobFilter)
   })
 
-  it('offers every type of notification once, each with its own name in the address', () => {
+  it('offers every type of notification once, retired ones last, each with its own name in the address', () => {
     const { options } = NOTIFICATION_JOB_FILTERS.find(({ key }) => key === 'type')!
-    const types = NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types))
-    expect(options.map(({ value }) => value).sort()).toEqual([...types].sort())
-    expect(new Set(options.map(({ name }) => name)).size).toBe(types.length)
+    const active = NOTIFICATION_TOPIC_GROUPS.flatMap(({ topics }) => topics.flatMap(topic => topic.types))
+    const values = options.map(({ value }) => value)
+    expect(values.slice(0, active.length).sort()).toEqual([...active].sort())
+    expect(values.slice(active.length)).toEqual(['registration_confirmation'])
+    expect(new Set(options.map(({ name }) => name)).size).toBe(values.length)
+  })
+
+  it('still finds old messages of a retired type', () => {
+    const filter = { state: null, type: 'registration_confirmation' } as const
+    expect(notificationJobFilterQuery(filter)).toEqual({ art: 'anmeldebestaetigung' })
+    expect(parseNotificationJobFilter({ art: 'anmeldebestaetigung' })).toEqual(filter)
+    expect(activeNotificationJobFilters(filter)).toEqual([{ key: 'type', label: 'Anmeldebestätigung' }])
   })
 })

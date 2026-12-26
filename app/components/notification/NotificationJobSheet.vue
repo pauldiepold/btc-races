@@ -8,7 +8,7 @@ import {
   groupRecipients,
   retryLabel,
 } from '~~/shared/utils/notification/notification-job-details'
-import { NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
+import { isRetiredNotificationType, STORED_NOTIFICATION_TYPE_LABELS } from '~~/shared/utils/notification/notification-job-list'
 
 /** Was von einem Versand ankam, warum etwas scheiterte, und erneut senden. Je Versand mit `:key` einhängen. */
 const props = defineProps<{
@@ -57,6 +57,8 @@ const STATE_CLASSES = {
 // ─── Erneut senden ────────────────────────────────────────────────────────────
 /** Der Button steht nach dem Stand der Liste schon beim Laden da, damit das Sheet nicht springt. */
 const retryButton = computed(() => {
+  // Es ginge nichts mehr raus.
+  if (isRetiredNotificationType(props.job.type)) return null
   if (details.value) return retryLabel(details.value)
   if (loadFailed.value) return null
   return props.job.failedCount || props.job.status === 'failed' ? 'Erneut senden' : null
@@ -94,7 +96,7 @@ watch(open, (isOpen) => {
 <template>
   <AppSheet
     v-model:open="open"
-    :title="NOTIFICATION_TYPE_LABELS[job.type] ?? job.type"
+    :title="STORED_NOTIFICATION_TYPE_LABELS[job.type] ?? job.type"
     :description="job.subject ?? undefined"
     :return-focus="returnFocus"
   >

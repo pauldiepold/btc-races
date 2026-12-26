@@ -115,11 +115,11 @@ _Avoid_: „Anmeldeliste" — das ist die BTC-app-interne Teilnehmerliste (`Regi
 
 ## Event-Lifecycle
 
-**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben. Eine Absage durch den LADV-Sync kommt immer ohne Grund.
+**Event-Cancel** *(`cancelledAt`)* — Soft-Cancel: das Event bleibt in der Datenbank, aber ist als "abgesagt" markiert. Bestehende Anmeldungen bleiben erhalten (für Audit/Historie). Idempotent: ein bereits gecanceltes Event nochmal canceln ist ein No-Op (kein DB-Write, keine erneute Notification). Löst `event_canceled` an alle `registered`/`yes`/`maybe`-Angemeldeten aus, bei einem **vergangenen Event** an niemanden, wie bei der Terminänderung. Beim Cancel kann ein Admin/Self-Aktor optional einen frei formulierten **Absage-Grund** (`cancelReason`) mitgeben. Eine Absage durch den LADV-Sync kommt immer ohne Grund.
 
 **Absage-Grund** *(`cancelReason`)* — warum ein Event abgesagt ist, als freier Text und für alle sichtbar, die das Event sehen. Solange es abgesagt ist, lässt er sich ergänzen, ändern und entfernen, auch bei Absagen durch den LADV-Sync. Das benachrichtigt niemanden. Mit der Reaktivierung entfällt er.
 
-**Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
+**Event-Reaktivierung** *(`uncancel`)* — Aufhebung des Cancel-Status (`cancelledAt := null`). Idempotent: ein nicht-gecanceltes Event reaktivieren ist ein No-Op. Löst `event_uncanceled`-Notification an alle aktuell `registered`/`yes`/`maybe`-Angemeldeten aus, bei einem **vergangenen Event** an niemanden. Immer menschlich ausgelöst (Self oder Admin) — kein System-Pfad.
 
 **Event-Löschung** *(`delete`)* — Hard-Delete aus der Datenbank, inklusive aller Anmeldungen via FK-Cascade. Im HTTP-Layer auf Superuser beschränkt (Recht `events.delete`). Nicht idempotent: bereits gelöschtes Event → `event_not_found`.
 
@@ -173,9 +173,8 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 ## Notification-Effekte
 
-Operationen am Anmeldungs-Aggregat lösen Notifications aus:
+Operationen am Anmeldungs-Aggregat lösen Notifications aus. Meldet sich ein Mitglied selbst an, bekommt es keine: Das wäre die **eigene Aktion**.
 
-- **`registration_confirmation`** — Self meldet sich für `ladv` an → Bestätigung an Mitglied.
 - **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
 - **`ladv_registered`** — Coach ändert den LADV-Stand, danach ist etwas gemeldet → Mitteilung an Mitglied (beim Admin-Anmelden mit `setLadvStandImmediately` immer).
 - **`ladv_canceled`** — Coach nimmt einen vorhandenen LADV-Stand zurück → Mitteilung an Mitglied.
@@ -191,7 +190,11 @@ Liegt im Anmelde-Modul, nicht in den Handlern.
 
 **Versand** *(`notificationJob`)* — eine ausgelöste Benachrichtigung samt allen Empfängern, etwa „Neues Event“ an 24 Mitglieder. Besteht aus 0..n **Zustellungen**.
 
-**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist oder kein Push-Gerät mehr erreichbar war. Das ist kein Fehler.
+**Eigene Aktion** — niemand wird über etwas benachrichtigt, das er selbst ausgelöst hat. Wer auslöst, fällt für jede Art aus den Empfängern, auch als einer von vielen: Sagt ein Mitglied sein Event ab, erfahren es die anderen Angemeldeten. Bleibt niemand übrig, entsteht kein Versand. Löst ein **System-Aktor** aus, hat es niemand selbst getan, und alle bekommen die Nachricht.
+
+**Entfallene Art** *(`RetiredNotificationType`)* — eine Art von Benachrichtigung, die es nicht mehr gibt, etwa die Anmeldebestätigung. Alte Versände bleiben in der Verwaltung lesbar, verschickt wird nichts mehr: Was noch wartet oder erneut gestartet wird, endet ohne **Zustellung** und ohne Fehler.
+
+**Zustellung** *(`notificationDelivery`)* — ein Versand an genau einen Empfänger auf genau einem Kanal (Push oder E-Mail). Wer beides bekommt, hat zwei Zustellungen; Empfänger zählt man deshalb nach Personen, nicht nach Zustellungen. **Übersprungen** *(`skipped`)* ist sie, wenn das Mitglied inzwischen inaktiv ist, kein Push-Gerät mehr erreichbar war oder die Art **entfallen** ist. Das ist kein Fehler.
 
 ## Benachrichtigungs-Einstellungen
 

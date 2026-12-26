@@ -1,4 +1,4 @@
-import type { NotificationJobListItem, NotificationSummary, NotificationType } from '../../types/notifications'
+import type { NotificationJobListItem, NotificationSummary, NotificationType, RetiredNotificationType, StoredNotificationType } from '../../types/notifications'
 import { daysSince, shortDayMonthLabel, weekdayLabel, withYear } from '../calendar-day'
 import { counted } from '../counted'
 import { berlinDay } from '../event/deadlines'
@@ -6,14 +6,13 @@ import { berlinDay } from '../event/deadlines'
 /** Texte der Seite „Versand“ und ihrer Zeile im Profil. */
 
 /** Arten in Alltagssprache, in der Reihenfolge des Filters. */
-export const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
+const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>> = {
   new_event: 'Neues Event',
   event_changed: 'Event geändert',
   event_canceled: 'Event abgesagt',
   event_uncanceled: 'Event findet doch statt',
   thread_announcement: 'Ankündigung',
   thread_new_comment: 'Neuer Kommentar',
-  registration_confirmation: 'Anmeldebestätigung',
   admin_registered_member: 'Anmeldung durch Coach',
   admin_changed_member_registration: 'Änderung durch Coach',
   ladv_registered: 'In LADV gemeldet',
@@ -24,6 +23,23 @@ export const NOTIFICATION_TYPE_LABELS: Readonly<Record<NotificationType, string>
   reminder_event: 'Erinnerung ans Event',
   reminder_deadline_athlete: 'Meldeschluss, an Mitglieder',
   reminder_deadline_admin: 'Meldeschluss, an Coaches',
+}
+
+/** Entfallene Arten, getrennt von den aktiven. Nur für alte Versände. */
+export const RETIRED_NOTIFICATION_TYPE_LABELS: Readonly<Record<RetiredNotificationType, string>> = {
+  registration_confirmation: 'Anmeldebestätigung',
+}
+
+export const RETIRED_NOTIFICATION_TYPES = Object.keys(RETIRED_NOTIFICATION_TYPE_LABELS) as RetiredNotificationType[]
+
+/** Alles, was in der Liste stehen kann, entfallene Arten zuletzt. */
+export const STORED_NOTIFICATION_TYPE_LABELS: Readonly<Record<StoredNotificationType, string>> = {
+  ...NOTIFICATION_TYPE_LABELS,
+  ...RETIRED_NOTIFICATION_TYPE_LABELS,
+}
+
+export function isRetiredNotificationType(type: StoredNotificationType): type is RetiredNotificationType {
+  return (RETIRED_NOTIFICATION_TYPES as readonly StoredNotificationType[]).includes(type)
 }
 
 export interface NotificationJobDay<T> {

@@ -178,7 +178,7 @@ export const commentReactions = sqliteTable('comment_reactions', {
 // Notification-Jobs (Queue + Log)
 export const notificationJobs = sqliteTable('notification_jobs', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
-  type: text().notNull().$type<import('~~/shared/types/notifications').NotificationType>(),
+  type: text().notNull().$type<import('~~/shared/types/notifications').StoredNotificationType>(),
   status: text().notNull().$type<'pending' | 'processing' | 'done' | 'failed'>().default('pending'),
   payload: text().notNull(), // JSON
   actorUserId: integer({ mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
@@ -213,7 +213,7 @@ export const notificationDeliveries = sqliteTable('notification_deliveries', {
 export const notificationPreferences = sqliteTable('notification_preferences', {
   id: integer({ mode: 'number' }).primaryKey({ autoIncrement: true }),
   userId: integer({ mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
-  notificationType: text().notNull().$type<import('~~/shared/types/notifications').NotificationType>(),
+  notificationType: text().notNull().$type<import('~~/shared/types/notifications').StoredNotificationType>(),
   channel: text().notNull().$type<import('~~/shared/types/notifications').NotificationChannel>(),
   enabled: integer().notNull(),
 }, t => [

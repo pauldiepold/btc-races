@@ -49,10 +49,6 @@ const EXAMPLES: { [T in NotificationType]: Example<T> } = {
     payload: { ...event, disciplines: [sprint] },
     facts: [...EVENT_FACTS, 'Hallo Kim, Lena C. hat deine Meldung zurückgezogen.', '100 m (M30)'],
   },
-  registration_confirmation: {
-    payload: { ...event, disciplines: [{ ...sprint, ladvPending: true }, { ...road, ladvPending: false }] },
-    facts: [...EVENT_FACTS, 'Hallo Kim, die Coaches melden dich noch', '100 m (M30)', 'Noch nicht in LADV gemeldet', '5 km Straße (M30)', 'In LADV gemeldet', 'Mi, 20. Jan. 2027'],
-  },
   athlete_changed_after_ladv: {
     payload: { ...event, wishDisciplines: [sprint], ladvDisciplines: [road] },
     facts: [...EVENT_FACTS, 'Lena C. hat die Disziplinen', 'Gewünscht', '100 m (M30)', 'In LADV', '5 km Straße (M30)'],
@@ -174,7 +170,7 @@ describe('jobs stored by older versions', () => {
   })
 
   it('leave out disciplines they do not have', async () => {
-    for (const type of ['registration_confirmation', 'athlete_changed_after_ladv', 'athlete_canceled_after_ladv', 'ladv_canceled'] as const) {
+    for (const type of ['athlete_changed_after_ladv', 'athlete_canceled_after_ladv', 'ladv_canceled'] as const) {
       expect((await emailFor({ type, payload: oldEvent })).text).toContain('Sportfest')
     }
   })

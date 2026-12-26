@@ -2,7 +2,7 @@ import type { Actor } from './actor'
 import type { NotificationDecision } from './notifications'
 import type { AppDb, EventRow, UserRow } from './persistence'
 import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
-import { buildDisciplineList, buildDisciplineStatusList } from '~~/shared/utils/ladv/ladv-diff'
+import { buildDisciplineList } from '~~/shared/utils/ladv/ladv-diff'
 
 export type DispatchContext = {
   dbEvent: EventRow
@@ -39,18 +39,6 @@ export async function dispatchNotifications(
     try {
       const basePayload = await buildEventPayload(ctx.dbEvent, siteUrl, ctx.db)
       switch (decision.type) {
-        case 'registration_confirmation':
-          await notify({
-            type: 'registration_confirmation',
-            recipients: [targetRecipient],
-            payload: {
-              ...basePayload,
-              disciplines: buildDisciplineStatusList(decision.wishDisciplines, decision.ladvDisciplines),
-            },
-            eventId: ctx.dbEvent.id,
-          }, ctx.db)
-          break
-
         case 'ladv_registered':
           await notify({
             type: 'ladv_registered',
@@ -91,18 +79,15 @@ export async function dispatchNotifications(
           }, ctx.db)
           break
 
-        case 'admin_changed_member_registration': {
-          const memberRecipients = await recipients.user(decision.userId, ctx.db)
-          if (memberRecipients.length === 0) break
+        case 'admin_changed_member_registration':
           await notify({
             type: 'admin_changed_member_registration',
-            recipients: memberRecipients,
+            recipients: await recipients.user(decision.userId, ctx.db),
             actorUserId: ctx.actor.userId,
             payload: basePayload,
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
-        }
 
         case 'ladv_canceled':
           await notify({

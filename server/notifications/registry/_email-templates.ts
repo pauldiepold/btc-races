@@ -10,7 +10,6 @@ import type EventUncanceledEmail from '~~/app/emails/EventUncanceledEmail.vue'
 import type LadvCanceledEmail from '~~/app/emails/LadvCanceledEmail.vue'
 import type LadvRegisteredEmail from '~~/app/emails/LadvRegisteredEmail.vue'
 import type NewEventEmail from '~~/app/emails/NewEventEmail.vue'
-import type RegistrationConfirmationEmail from '~~/app/emails/RegistrationConfirmationEmail.vue'
 import type ReminderDeadlineAdminEmail from '~~/app/emails/ReminderDeadlineAdminEmail.vue'
 import type ReminderDeadlineAthleteEmail from '~~/app/emails/ReminderDeadlineAthleteEmail.vue'
 import type ReminderEventEmail from '~~/app/emails/ReminderEventEmail.vue'
@@ -30,7 +29,6 @@ interface EmailTemplates {
   LadvCanceledEmail: typeof LadvCanceledEmail
   LadvRegisteredEmail: typeof LadvRegisteredEmail
   NewEventEmail: typeof NewEventEmail
-  RegistrationConfirmationEmail: typeof RegistrationConfirmationEmail
   ReminderDeadlineAdminEmail: typeof ReminderDeadlineAdminEmail
   ReminderDeadlineAthleteEmail: typeof ReminderDeadlineAthleteEmail
   ReminderEventEmail: typeof ReminderEventEmail

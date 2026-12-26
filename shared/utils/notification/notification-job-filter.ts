@@ -1,11 +1,11 @@
-import type { NotificationJobStateFilter, NotificationType } from '../../types/notifications'
+import type { NotificationJobStateFilter, StoredNotificationType } from '../../types/notifications'
 import { compactQuery, firstQueryValue, type QueryValue } from '../filter-query'
-import { NOTIFICATION_TYPE_LABELS } from './notification-job-list'
+import { STORED_NOTIFICATION_TYPE_LABELS } from './notification-job-list'
 
 /** Filter der Seite „Versand“, je Filter ein Wert, beide gelten zusammen. Gefiltert wird auf dem Server. */
 export interface NotificationJobFilter {
   state: NotificationJobStateFilter | null
-  type: NotificationType | null
+  type: StoredNotificationType | null
 }
 
 export const emptyNotificationJobFilter: Readonly<NotificationJobFilter> = { state: null, type: null }
@@ -25,14 +25,13 @@ export const NOTIFICATION_JOB_STATES: readonly FilterOption<NotificationJobState
   { value: 'failed', name: 'fehlgeschlagen', label: 'Fehlgeschlagen' },
 ]
 
-const TYPE_NAMES: Readonly<Record<NotificationType, string>> = {
+const TYPE_NAMES: Readonly<Record<StoredNotificationType, string>> = {
   new_event: 'neues-event',
   event_changed: 'event-geaendert',
   event_canceled: 'event-abgesagt',
   event_uncanceled: 'event-findet-statt',
   thread_announcement: 'ankuendigung',
   thread_new_comment: 'neuer-kommentar',
-  registration_confirmation: 'anmeldebestaetigung',
   admin_registered_member: 'anmeldung-durch-admin',
   admin_changed_member_registration: 'aenderung-durch-admin',
   ladv_registered: 'ladv-gemeldet',
@@ -43,6 +42,8 @@ const TYPE_NAMES: Readonly<Record<NotificationType, string>> = {
   reminder_event: 'erinnerung',
   reminder_deadline_athlete: 'meldeschluss-mitglieder',
   reminder_deadline_admin: 'meldeschluss-admins',
+  // Entfallen
+  registration_confirmation: 'anmeldebestaetigung',
 }
 
 /** Alle Filter mit ihren Werten, in der Reihenfolge des Sheets. `param` ist der Query-Parameter. */
@@ -50,11 +51,11 @@ export const NOTIFICATION_JOB_FILTERS: readonly {
   key: NotificationJobFilterKey
   title: string
   param: string
-  options: readonly FilterOption<NotificationJobStateFilter | NotificationType>[]
+  options: readonly FilterOption<NotificationJobStateFilter | StoredNotificationType>[]
 }[] = [
   { key: 'state', title: 'Stand', param: 'stand', options: NOTIFICATION_JOB_STATES },
-  { key: 'type', title: 'Art', param: 'art', options: (Object.keys(NOTIFICATION_TYPE_LABELS) as NotificationType[])
-    .map(type => ({ value: type, name: TYPE_NAMES[type], label: NOTIFICATION_TYPE_LABELS[type] })) },
+  { key: 'type', title: 'Art', param: 'art', options: (Object.keys(STORED_NOTIFICATION_TYPE_LABELS) as StoredNotificationType[])
+    .map(type => ({ value: type, name: TYPE_NAMES[type], label: STORED_NOTIFICATION_TYPE_LABELS[type] })) },
 ]
 
 /** Tipp auf einen Wert: setzt ihn, auf den gesetzten hebt er den Filter auf. */

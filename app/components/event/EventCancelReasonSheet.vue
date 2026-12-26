@@ -19,23 +19,21 @@ const toast = useToast()
 const id = useId()
 
 // Stand beim Öffnen: Lädt das Event währenddessen neu, bleiben Titel und Eingabe stehen.
-const savedReason = ref('')
+const title = ref('')
 const reason = ref('')
 const saving = ref(false)
 const problem = ref('')
 
 watch(open, (isOpen) => {
   if (!isOpen || saving.value) return
-  savedReason.value = props.event.cancelReason ?? ''
-  reason.value = savedReason.value
+  title.value = cancelReasonAction(props.event.cancelReason)
+  reason.value = props.event.cancelReason ?? ''
   problem.value = ''
 }, { immediate: true, flush: 'sync' })
 
-const unchanged = computed(() => reason.value.trim() === savedReason.value)
-
 async function save() {
   // `open`: Tipps während des Schließens zählen nicht mehr.
-  if (saving.value || !open.value || unchanged.value) return
+  if (saving.value || !open.value) return
   saving.value = true
   problem.value = ''
   try {
@@ -43,7 +41,7 @@ async function save() {
     const reloaded = await props.reload()
     open.value = false
     toast.add({
-      title: reason.value.trim() ? 'Absage-Grund gespeichert' : 'Absage-Grund entfernt',
+      title: 'Absage-Grund gespeichert',
       description: reloaded ? undefined : STALE_PAGE_HINT,
       color: 'success',
     })
@@ -52,6 +50,8 @@ async function save() {
     const message = fetchErrorMessage(err, 'Der Grund wurde nicht gespeichert. Versuche es noch einmal.')
     if (open.value) problem.value = message
     else toast.add({ title: 'Absage-Grund nicht gespeichert', description: message, color: 'error' })
+    // Vielleicht ist das Event nicht mehr abgesagt.
+    await props.reload()
   }
   finally {
     saving.value = false
@@ -62,7 +62,7 @@ async function save() {
 <template>
   <AppSheet
     v-model:open="open"
-    :title="cancelReasonAction(savedReason)"
+    :title="title"
     description="Für alle sichtbar. Es wird niemand benachrichtigt."
     :return-focus="returnFocus"
   >
@@ -94,7 +94,7 @@ async function save() {
         type="submit"
         :form="`${id}-form`"
         label="Speichern"
-        :disabled="saving || unchanged"
+        :disabled="saving"
         :loading="saving"
         block
         class="h-12 text-base font-bold"

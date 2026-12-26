@@ -1,15 +1,15 @@
 import { db } from 'hub:db'
 import { z } from 'zod'
 import { requireOwnerOrAdmin } from '~~/server/utils/auth'
+import { cancelReasonField } from '~~/server/utils/cancel-reason-field'
 import { loadEventOrThrow } from '~~/server/utils/load-entity'
 import { parseBody } from '~~/server/utils/parse-body'
 import { requireEventIdParam } from '~~/server/utils/route-params'
 import { actorFromSession, changeCancelReason, withEventErrorMapping } from '~~/server/events'
-import { CANCEL_REASON_MAX_LENGTH } from '~~/shared/utils/cancel-reason'
 
 const cancelReasonSchema = z.object({
   /** Leer entfernt den Grund. */
-  reason: z.string().trim().max(CANCEL_REASON_MAX_LENGTH, `Grund darf höchstens ${CANCEL_REASON_MAX_LENGTH} Zeichen lang sein`),
+  reason: cancelReasonField,
 })
 
 export default defineEventHandler(async (event) => {

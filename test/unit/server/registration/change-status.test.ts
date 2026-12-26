@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { eq } from 'drizzle-orm'
 import {
   changeRegistrationStatus,
+  type Actor,
   type AppDb,
 } from '~~/server/registration'
 import type { EventType, RegistrationStatus } from '~~/shared/utils/registration/registration'
@@ -114,26 +115,6 @@ describe('changeRegistrationStatus — Self', () => {
     expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
-  it('Self + silent + LADV-Cancel: athlete_canceled_after_ladv kommt trotzdem', async () => {
-    const userId = await seedUser(testDb)
-    const eventId = await seedEvent({ type: 'ladv', createdBy: userId })
-    const regId = await seedRegistration({
-      eventId, userId, status: 'registered',
-      wishDisciplines: LADV, ladvDisciplines: LADV,
-    })
-
-    await changeRegistrationStatus(
-      { registrationId: regId, newStatus: 'canceled' },
-      selfActor(userId),
-      { db },
-      { silent: true },
-    )
-
-    const jobs = await loadNotificationJobs(testDb)
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'athlete_canceled_after_ladv', actorUserId: userId })
-  })
-
   it('Competition registered → maybe bei aktiver Frist: OK, keine Decision', async () => {
     const userId = await seedUser(testDb)
     const eventId = await seedEvent({
@@ -238,22 +219,6 @@ describe('changeRegistrationStatus — Admin', () => {
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
   })
 
-  it('Admin auf fremde Reg + silent: keine Decision', async () => {
-    const adminId = await seedUser(testDb)
-    const memberId = await seedUser(testDb)
-    const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
-    const regId = await seedRegistration({ eventId, userId: memberId, status: 'registered' })
-
-    await changeRegistrationStatus(
-      { registrationId: regId, newStatus: 'no' },
-      adminActor(adminId),
-      { db },
-      { silent: true },
-    )
-
-    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
-  })
-
   it('Admin auf eigene Reg: keine Decision', async () => {
     const adminId = await seedUser(testDb)
     const eventId = await seedEvent({ type: 'competition', createdBy: adminId })
@@ -286,8 +251,44 @@ describe('changeRegistrationStatus — Admin', () => {
   })
 })
 
+describe('changeRegistrationStatus — reactivation', () => {
+  async function seedCanceled(member: Parameters<typeof seedUser>[1], registrationDeadline?: string) {
+    const userId = await seedUser(testDb, member)
+    const eventId = await seedEvent({ type: 'ladv', createdBy: userId, registrationDeadline })
+    const regId = await seedRegistration({ eventId, userId, status: 'canceled', wishDisciplines: LADV })
+    return { userId, regId }
+  }
+  const reactivate = (registrationId: number, actor: Actor) =>
+    changeRegistrationStatus({ registrationId, newStatus: 'registered' }, actor, { db })
+
+  it('needs a Startpass, for the member and for an admin', async () => {
+    const adminId = await seedUser(testDb)
+    const { userId, regId } = await seedCanceled({ hasLadvStartpass: 0 })
+
+    await expect(reactivate(regId, selfActor(userId))).rejects.toMatchObject({ code: 'no_ladv_startpass' })
+    await expect(reactivate(regId, adminActor(adminId))).rejects.toMatchObject({ code: 'no_ladv_startpass' })
+    expect((await loadReg(regId))?.status).toBe('canceled')
+  })
+
+  it('is not possible for an inactive member', async () => {
+    const adminId = await seedUser(testDb)
+    const { regId } = await seedCanceled({ hasLadvStartpass: 1, membershipStatus: 'inactive' })
+
+    await expect(reactivate(regId, adminActor(adminId))).rejects.toMatchObject({ code: 'inactive_member' })
+  })
+
+  it('respects the deadline for the member only', async () => {
+    const adminId = await seedUser(testDb)
+    const { userId, regId } = await seedCanceled({ hasLadvStartpass: 1 }, '2000-01-01')
+
+    await expect(reactivate(regId, selfActor(userId))).rejects.toMatchObject({ code: 'deadline_expired' })
+    await reactivate(regId, adminActor(adminId))
+    expect((await loadReg(regId))?.status).toBe('registered')
+  })
+})
+
 describe('changeRegistrationStatus — Mixed-Patch-Sequenz', () => {
-  it('Status-Edit (non-silent) + Notes-Edit (silent) → genau eine admin_changed_member_registration', async () => {
+  it('tells the member once when an admin changes status and note together', async () => {
     const { updateRegistrationNotes } = await import('~~/server/registration')
 
     const adminId = await seedUser(testDb)

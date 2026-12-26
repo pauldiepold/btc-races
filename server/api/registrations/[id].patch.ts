@@ -12,14 +12,13 @@ import { requireNumericIdParam } from '~~/server/utils/route-params'
 const bodySchema = z.object({
   status: z.enum(['registered', 'canceled', 'maybe', 'yes', 'no']).optional(),
   notes: z.string().nullable().optional(),
-  silent: z.boolean().optional(),
 })
 
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event)
   const id = requireNumericIdParam(event, 'Anmeldungs-ID')
 
-  const { status, notes, silent } = await parseBody(event, bodySchema)
+  const { status, notes } = await parseBody(event, bodySchema)
 
   const actor = actorFromSession(session)
 
@@ -33,18 +32,17 @@ export default defineEventHandler(async (event) => {
         { registrationId: id, newStatus: status },
         actor,
         deps,
-        { silent: silent ?? false },
       )
       statusChanged = true
     }
 
     if (notes !== undefined) {
-      const notesSilent = silent === true || statusChanged
       await updateRegistrationNotes(
         { registrationId: id, notes },
         actor,
         deps,
-        { silent: notesSilent },
+        // Den Statuswechsel hat das Mitglied schon mitgeteilt bekommen.
+        { silent: statusChanged },
       )
     }
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { RegistrationCoachView } from '~~/shared/types/events'
-import { disciplineOptions, sameDisciplines, selectionIssue } from '~~/shared/utils/registration/discipline-selection'
+import { coachSaveNotice, type CoachSave } from '~~/shared/utils/registration/coach-save'
+import { disciplineOptions, selectionIssue } from '~~/shared/utils/registration/discipline-selection'
 import { ladvMeldungLinks } from '~~/shared/utils/ladv/ladv'
 import { personName } from '~~/shared/utils/member/person-name'
 import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
@@ -27,6 +28,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const toast = useToast()
+const { user } = useUserSession()
 
 const fullName = computed(() => personName(props.person))
 
@@ -51,7 +53,6 @@ async function load() {
     registration.value = loaded
     selection.value = loaded.wishDisciplines
     status.value = loaded.status
-    storedStand = undefined
   }
   catch {
     if (request === latestLoad) loadFailed.value = true
@@ -92,47 +93,36 @@ const ladvHint = (discipline: string, ageClass: string | null) =>
 // ─── Speichern ────────────────────────────────────────────────────────────────
 const issue = computed(() => isCanceled.value ? null : selectionIssue(selection.value))
 
-/** Schon gespeicherter Stand: Ein zweiter Versuch soll die E-Mail nicht noch einmal auslösen. */
-let storedStand: RegistrationDisciplinePair[] | null | undefined
+const input = computed<CoachSave>(() => isCanceled.value
+  ? { status: 'canceled' }
+  : { status: 'registered', disciplines: selection.value },
+)
 
-function isStored(stand: RegistrationDisciplinePair[] | null) {
-  if (storedStand === undefined) return false
-  return stand && storedStand ? sameDisciplines(stand, storedStand) : stand === storedStand
-}
+/** Löst dieses Speichern beim Mitglied eine E-Mail aus? */
+const sendsMail = computed(() => !!user.value
+  && !!registration.value?.isActiveMember
+  && !issue.value
+  && !!coachSaveNotice(registration.value, input.value, user.value.id),
+)
 
 async function save() {
   // `open`: Tipps während des Schließens zählen nicht mehr.
   if (saving.value || !open.value || !registration.value || issue.value) return
   saving.value = true
   problem.value = ''
-  const url = `/api/registrations/${props.registrationId}`
   try {
-    const disciplines = isCanceled.value ? null : wanted.value
-    if (!isStored(disciplines)) {
-      await $fetch(`${url}/ladv-stand`, { method: 'PUT', body: { disciplines } })
-      storedStand = disciplines
-      registration.value = {
-        ...registration.value,
-        ladvDisciplines: disciplines,
-        wishDisciplines: disciplines ?? registration.value.wishDisciplines,
-      }
-    }
-    if (status.value !== registration.value.status) {
-      await $fetch(url, { method: 'PATCH', body: { status: status.value, silent: true } })
-    }
+    await $fetch(`/api/registrations/${props.registrationId}`, { method: 'PUT', body: input.value })
 
     // Erst neu laden, dann schließen: So zeigt die Seite dahinter schon den neuen Stand.
     const reloaded = await props.reload()
     open.value = false
     toast.add({ title: 'Gespeichert', description: reloaded ? undefined : STALE_PAGE_HINT, color: 'success' })
   }
-  catch {
+  catch (error) {
     await props.reload()
-    const message = storedStand === undefined
-      ? 'Das Speichern hat nicht geklappt. Versuche es noch einmal.'
-      : 'Es wurde nicht alles gespeichert. Versuche es noch einmal.'
+    const message = adminRegistrationErrorMessage(error, fullName.value, 'Das Speichern hat nicht geklappt. Versuche es noch einmal.')
     if (open.value) problem.value = message
-    else toast.add({ title: `${fullName.value}: ${message}`, color: 'error' })
+    else toast.add({ title: `${fullName.value}: nicht gespeichert`, description: message, color: 'error' })
   }
   finally {
     saving.value = false
@@ -277,7 +267,10 @@ async function save() {
       >
         {{ problem }}
       </p>
-      <p class="mb-1 text-sm text-muted">
+      <p
+        v-if="sendsMail"
+        class="mb-1 text-sm text-muted"
+      >
         {{ person.firstName || 'Das Mitglied' }} wird über diese Änderung per E-Mail informiert.
       </p>
       <UButton

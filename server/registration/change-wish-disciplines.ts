@@ -8,7 +8,7 @@ import {
   loadEventById,
   loadRegistrationById,
   loadUserById,
-  updateRegistrationDisciplines,
+  updateRegistrationWish,
   type AppDb,
 } from './persistence'
 import { assertRegistrationNotLocked, isDeadlineEnforcedFor } from './rules'
@@ -66,7 +66,7 @@ export async function changeWishDisciplines(
   const decisions = decideWishChangeNotifications(prevWish, input.disciplines, ladvDisciplines)
 
   const now = new Date()
-  await updateRegistrationDisciplines(db, registration.id, { wishDisciplines: input.disciplines }, now)
+  await updateRegistrationWish(db, registration.id, input.disciplines, now)
 
   if (decisions.length > 0) {
     const targetUser = await loadUserById(db, registration.userId)

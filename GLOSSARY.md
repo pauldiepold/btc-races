@@ -103,7 +103,7 @@ Initialer Status pro Typ (`getInitialStatus`): `ladv`/`competition` → `registe
 
 **LADV-Stand** *(`ladvDisciplines`)* — Liste der Disziplinen, die tatsächlich an LADV gemeldet sind. `null` = nichts gemeldet (oder LADV-Abmeldung erfolgt). **Wird ausschließlich vom Coach gepflegt** — entweder direkt (Coach-Ansicht) oder beim Admin-Anmelden via `setLadvStandImmediately`.
 
-**Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand). Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
+**Stand-Harmonisierung** — wenn der Coach einen `ladvDisciplines`-Stand mit Disziplinen setzt, wird gleichzeitig `wishDisciplines := ladvDisciplines`. Damit endet jede Coach-Aktion in einem konsistenten Zustand (Wunsch = Stand), auch wenn sich der LADV-Stand selbst nicht ändert. Wird der Stand auf `null` gesetzt (LADV-Abmeldung), bleibt `wishDisciplines` unverändert.
 
 **Wunsch-Stand-Diff** — die Differenz zwischen `wishDisciplines` und `ladvDisciplines` (`shared/utils/ladv/ladv-diff.ts:diffLadvRegistration`). Ein Diff-Eintrag plus der Cancel-Fall (storniert, aber `ladvDisciplines` nicht leer) ist ein **LADV-Todo** (`LadvTodo`, ermittelt von `ladvTodo` in derselben Datei) — die Arbeits-Einheit für den Coach. Umgangssprachlich auch „Admin-Todo". Surfaces an mehreren Stellen (LADV-Todos in der Verwaltung, Profil, Coach-Ansicht, Event-Detailseite, Eventliste).
 
@@ -164,12 +164,12 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 **Aktor-spezifische Regeln im Anmelde-Modul:**
 - **Deadline-Bypass** — Admin darf nach abgelaufener Meldefrist anmelden/ändern. Self nicht.
-- **Anmelde-Sperre** — bei einem **vergangenen** oder abgesagten Event kann Self an der eigenen Anmeldung nichts mehr ändern: anmelden, Status (auch abmelden), Wunschstand, Notiz. Admin darf bei einem vergangenen Event weiter anmelden und korrigieren; bei einem abgesagten Event bestehende Anmeldungen korrigieren, aber niemanden neu anmelden. Kommentare sind nicht betroffen.
-- **Startpass-Pflicht** — bei `ladv` ist ein gültiger LADV-Startpass für *jede* Anmeldung erforderlich, egal ob Self oder Admin.
+- **Anmelde-Sperre** — bei einem **vergangenen** oder abgesagten Event kann Self an der eigenen Anmeldung nichts mehr ändern: anmelden, Status (auch abmelden), Wunschstand, Notiz. Admin darf bei einem vergangenen Event weiter anmelden und korrigieren; bei einem abgesagten Event bestehende Anmeldungen korrigieren, aber niemanden neu anmelden und niemanden reaktivieren. Kommentare sind nicht betroffen.
+- **Startpass-Pflicht** — bei `ladv` ist ein gültiger LADV-Startpass für *jede* Anmeldung erforderlich, auch für jede **Reaktivierung**, egal ob Self oder Admin.
 - **Wunschstand pflegen** — nur Self.
 - **LADV-Stand pflegen** — nur Admin.
 - **Status / Notes ändern** — Self nur eigene; Admin auch fremde.
-- **Reaktivierung** — beide Aktoren; eine stornierte Anmeldung wird bei Wieder-Anmeldung wiederbelebt, nicht doppelt angelegt.
+- **Reaktivierung** — beide Aktoren; eine stornierte Anmeldung wird bei Wieder-Anmeldung wiederbelebt, nicht doppelt angelegt. Sie gilt auf jedem Weg als neue Anmeldung: nur mit Startpass (bei `ladv`), durch Admin nur für ein **aktives Mitglied**, nie bei einem abgesagten Event.
 
 ## Notification-Effekte
 
@@ -177,13 +177,15 @@ Operationen am Anmeldungs-Aggregat lösen Notifications aus:
 
 - **`registration_confirmation`** — Self meldet sich für `ladv` an → Bestätigung an Mitglied.
 - **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
-- **`ladv_registered`** — Coach setzt LADV-Stand mit Disziplinen → Mitteilung an Mitglied (auch beim Admin-Anmelden mit `setLadvStandImmediately`).
-- **`ladv_canceled`** — Coach setzt LADV-Stand auf `null` → Mitteilung an Mitglied.
+- **`ladv_registered`** — Coach ändert den LADV-Stand, danach ist etwas gemeldet → Mitteilung an Mitglied (beim Admin-Anmelden mit `setLadvStandImmediately` immer).
+- **`ladv_canceled`** — Coach nimmt einen vorhandenen LADV-Stand zurück → Mitteilung an Mitglied.
 - **`athlete_canceled_after_ladv`** — Self storniert nach erfolgter LADV-Meldung → Coaches.
 - **`athlete_changed_after_ladv`** — Self ändert Wunschstand auf etwas, das vom LADV-Stand abweicht → Coaches.
-- **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds (außer eine spezifischere Notification wurde schon ausgelöst → `silent`-Flag).
+- **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
 
-Liegt im Anmelde-Modul, nicht in den Handlern. Aufrufer kontrollieren über `ChangeOpts.silent`, ob die generische `admin_changed_member_registration` unterdrückt werden soll, falls der Caller bereits eine spezifischere Notification gesendet hat.
+Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
+
+Liegt im Anmelde-Modul, nicht in den Handlern.
 
 ## Versand
 

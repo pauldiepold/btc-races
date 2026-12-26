@@ -1,6 +1,5 @@
 import { defineNotificationType } from './_define'
-import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
+import { emailEventProps, eventDateAndPlace, eventPayload } from './_event-payload'
 
 export const eventUncanceled = defineNotificationType({
   type: 'event_uncanceled',
@@ -22,8 +21,8 @@ export const eventUncanceled = defineNotificationType({
     }),
   },
   push: p => ({
-    title: `${getEventTypeLabel(p.eventType)} reaktiviert`,
-    body: `${eventNameWithPeriod(p)} findet doch statt.`,
+    title: `Findet doch statt: ${p.eventName}`,
+    body: eventDateAndPlace(p) || 'Die Absage wurde zurückgenommen.',
     url: p.eventLink,
   }),
 })

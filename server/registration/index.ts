@@ -34,7 +34,7 @@ export type { NotificationDecision } from './notifications'
 export {
   decideRegisterNotifications,
   decideStatusChangeNotifications,
-  decideAdminEditNotifications,
+  decideNotesNotifications,
   decideCoachSaveNotifications,
   decideUrgentLadvTodo,
 } from './notifications'

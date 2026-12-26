@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
 import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
-import { getEventTypeLabel } from '~~/shared/utils/registration/registration'
+import { eventTypeSubject } from '~~/shared/utils/notification/email-texts'
 
 export const eventCanceled = defineNotificationType({
   type: 'event_canceled',
@@ -25,8 +25,8 @@ export const eventCanceled = defineNotificationType({
     }),
   },
   push: p => ({
-    title: `${getEventTypeLabel(p.eventType)} abgesagt`,
-    body: `${eventNameWithPeriod(p)} wurde abgesagt.`,
+    title: `Abgesagt: ${eventNameWithPeriod(p)}`,
+    body: [`${eventTypeSubject(p.eventType)} findet nicht statt.`, p.reason && `Grund: ${p.reason}`].filter(Boolean).join(' '),
     url: p.eventLink,
   }),
 })

@@ -1,5 +1,7 @@
+import { z } from 'zod'
+import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
-import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import { emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
 export const adminChangedMemberRegistration = defineNotificationType({
   type: 'admin_changed_member_registration',
@@ -9,19 +11,23 @@ export const adminChangedMemberRegistration = defineNotificationType({
     coachOnly: false,
   },
   level: 'personal',
-  payload: eventPayload,
+  payload: eventPayload.extend({
+    /** Fehlt in Aufträgen von vor #512, dann sagt die Nachricht nur, dass sich etwas geändert hat. */
+    coachAction: z.enum(['registered', 'canceled', 'maybe', 'note', 'changed']).default('changed'),
+  }),
   email: {
     component: 'AdminChangedMemberRegistrationEmail',
-    subject: p => `Anmeldung geändert: ${p.eventName}`,
+    subject: p => `${coachActionTitle(p.coachAction)}: ${p.eventName}`,
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
       adminName: actor.name,
+      coachAction: p.coachAction,
     }),
   },
   push: (p, ctx) => ({
-    title: 'Anmeldung geändert',
-    body: `${ctx.actor.name} hat deine Anmeldung für ${eventNameWithPeriod(p)} geändert.`,
+    title: coachActionTitle(p.coachAction),
+    body: coachActionPushBody(p.coachAction, ctx.actor.name, quotedEventName(p)),
     url: p.eventLink,
   }),
 })

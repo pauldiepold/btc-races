@@ -45,7 +45,7 @@ export async function dispatchNotifications(
             type: 'ladv_registered',
             recipients: [targetRecipient],
             actorUserId: ctx.actor.userId,
-            payload: { ...basePayload, disciplines: buildDisciplineList(decision.disciplines) },
+            payload: { ...basePayload, coachAction: decision.coachAction, disciplines: buildDisciplineList(decision.disciplines) },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
@@ -57,6 +57,7 @@ export async function dispatchNotifications(
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
+              coachAction: decision.coachAction,
               ...(decision.disciplines.length > 0
                 ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),
@@ -70,7 +71,7 @@ export async function dispatchNotifications(
             type: 'admin_changed_member_registration',
             recipients: await recipients.user(decision.userId, ctx.db),
             actorUserId: ctx.actor.userId,
-            payload: basePayload,
+            payload: { ...basePayload, coachAction: decision.coachAction },
             eventId: ctx.dbEvent.id,
           }, ctx.db)
           break
@@ -82,6 +83,7 @@ export async function dispatchNotifications(
             actorUserId: ctx.actor.userId,
             payload: {
               ...basePayload,
+              coachAction: decision.coachAction,
               ...(decision.disciplines.length > 0
                 ? { disciplines: buildDisciplineList(decision.disciplines) }
                 : {}),

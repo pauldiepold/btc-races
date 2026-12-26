@@ -9,14 +9,19 @@ const unreported = { status: 'registered', ladvDisciplines: null } as const
 
 describe('coachSaveNotice', () => {
   it('announces a changed LADV entry', () => {
-    expect(coachSaveNotice(unreported, { status: 'registered', disciplines: [D100] })).toBe('ladv_registered')
-    expect(coachSaveNotice(reported, { status: 'registered', disciplines: [D100] })).toBe('ladv_registered')
-    expect(coachSaveNotice(reported, { status: 'registered', disciplines: [D100, { ...D200, ageClass: 'M' }] })).toBe('ladv_registered')
+    expect(coachSaveNotice(unreported, { status: 'registered', disciplines: [D100] })).toEqual({ type: 'ladv_registered', coachAction: 'reported' })
+    expect(coachSaveNotice(reported, { status: 'registered', disciplines: [D100] })).toEqual({ type: 'ladv_registered', coachAction: 'reported' })
+    expect(coachSaveNotice(reported, { status: 'registered', disciplines: [D100, { ...D200, ageClass: 'M' }] })).toEqual({ type: 'ladv_registered', coachAction: 'reported' })
+  })
+
+  it('announces a reactivation together with the LADV entry', () => {
+    expect(coachSaveNotice({ status: 'canceled', ladvDisciplines: null }, { status: 'registered', disciplines: [D100] }))
+      .toEqual({ type: 'ladv_registered', coachAction: 'registered_and_reported' })
   })
 
   it('announces a withdrawn LADV entry, also when the status changes with it', () => {
-    expect(coachSaveNotice(reported, { status: 'canceled' })).toBe('ladv_canceled')
-    expect(coachSaveNotice({ ...reported, status: 'canceled' }, { status: 'canceled' })).toBe('ladv_canceled')
+    expect(coachSaveNotice(reported, { status: 'canceled' })).toEqual({ type: 'ladv_canceled', coachAction: 'canceled_and_withdrawn' })
+    expect(coachSaveNotice({ ...reported, status: 'canceled' }, { status: 'canceled' })).toEqual({ type: 'ladv_canceled', coachAction: 'withdrawn' })
   })
 
   it('says nothing when nothing changes, whatever the order of the disciplines', () => {
@@ -30,8 +35,8 @@ describe('coachSaveNotice', () => {
   })
 
   it('announces a mere status change', () => {
-    expect(coachSaveNotice(unreported, { status: 'canceled' })).toBe('admin_changed_member_registration')
+    expect(coachSaveNotice(unreported, { status: 'canceled' })).toEqual({ type: 'admin_changed_member_registration', coachAction: 'canceled' })
     expect(coachSaveNotice({ ...reported, status: 'canceled' }, { status: 'registered', disciplines: [D100, D200] }))
-      .toBe('admin_changed_member_registration')
+      .toEqual({ type: 'admin_changed_member_registration', coachAction: 'registered' })
   })
 })

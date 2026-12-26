@@ -92,8 +92,19 @@ describe('updateRegistrationNotes', () => {
     expect((await loadReg(regId))?.notes).toBe('admin notiz')
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId })
+    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId, payload: { coachAction: 'note' } })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
+  })
+
+  it('tells nobody when an admin saves the same note again', async () => {
+    const adminId = await seedUser(testDb)
+    const memberId = await seedUser(testDb)
+    const eventId = await seedEvent(adminId)
+    const regId = await seedRegistration(eventId, memberId, 'registered', 'Komme später')
+
+    await updateRegistrationNotes({ registrationId: regId, notes: 'Komme später' }, adminActor(adminId), { db })
+
+    expect(await loadNotificationJobs(testDb)).toHaveLength(0)
   })
 
   it('Admin ändert fremde Notes + silent: keine Decision', async () => {

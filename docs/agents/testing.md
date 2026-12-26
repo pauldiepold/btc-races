@@ -82,7 +82,7 @@ expect(await buildOverview(db)).toEqual(/* … */)
 - `test/setup.ts` stubs Nuxt auto-imports globally — no per-test stubbing needed.
 - Notification emails are rendered in `vitest` with the real templates: `renderEmailComponent` is
   stubbed by `test/helpers/render-email.ts` and rejects props a template does not declare. A new
-  notification type needs an entry in `EXAMPLES` in
+  notification type needs an entry in `EXAMPLES` and `WORDINGS` (subject and push) in
   `test/unit/server/notifications/render-email.test.ts`; the typecheck asks for it.
 - `describe`/`it` names in English, phrased as behaviour ("user can …"), not as
   implementation.

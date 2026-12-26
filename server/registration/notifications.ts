@@ -1,4 +1,4 @@
-import type { RegistrationStatus } from '~~/shared/utils/registration/registration'
+import { isAttending, type RegistrationStatus } from '~~/shared/utils/registration/registration'
 import type { RegistrationDisciplinePair } from '~~/shared/types/db'
 import type { Actor } from './actor'
 import type { EventRow } from './persistence'
@@ -13,10 +13,10 @@ import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabil
 const URGENT_DAYS_BEFORE_DEADLINE = 3
 
 export type NotificationDecision
-  = | { type: 'admin_registered_member', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'ladv_registered', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'ladv_canceled', userId: number, disciplines: RegistrationDisciplinePair[] }
-    | { type: 'admin_changed_member_registration', userId: number }
+  = | { type: 'admin_registered_member', coachAction: 'registered' | 'maybe' | 'no', userId: number, disciplines: RegistrationDisciplinePair[] }
+    | { type: 'ladv_registered', coachAction: 'reported' | 'registered_and_reported', userId: number, disciplines: RegistrationDisciplinePair[] }
+    | { type: 'ladv_canceled', coachAction: 'withdrawn' | 'canceled_and_withdrawn', userId: number, disciplines: RegistrationDisciplinePair[] }
+    | { type: 'admin_changed_member_registration', coachAction: 'registered' | 'canceled' | 'maybe' | 'note', userId: number }
     | { type: 'urgent_ladv_todo', action: UrgentLadvAction, lines: string[], registrationDeadline: string }
 
 export function decideRegisterNotifications(
@@ -24,26 +24,30 @@ export function decideRegisterNotifications(
   targetUserId: number,
   setLadvStand: boolean,
   wishDisciplines: RegistrationDisciplinePair[],
+  status: RegistrationStatus,
 ): NotificationDecision[] {
   if (actor.kind === 'self') return []
 
   if (setLadvStand && wishDisciplines.length > 0) {
-    return [{ type: 'ladv_registered', userId: targetUserId, disciplines: wishDisciplines }]
+    return [{ type: 'ladv_registered', coachAction: 'registered_and_reported', userId: targetUserId, disciplines: wishDisciplines }]
   }
-  return [{ type: 'admin_registered_member', userId: targetUserId, disciplines: wishDisciplines }]
+  const coachAction = status === 'maybe' || status === 'no' ? status : 'registered'
+  return [{ type: 'admin_registered_member', coachAction, userId: targetUserId, disciplines: wishDisciplines }]
 }
 
-export function decideStatusChangeNotifications(actor: Actor, registration: { userId: number }): NotificationDecision[] {
-  return actor.kind === 'admin' ? [{ type: 'admin_changed_member_registration', userId: registration.userId }] : []
+export function decideStatusChangeNotifications(actor: Actor, registration: { userId: number }, newStatus: RegistrationStatus): NotificationDecision[] {
+  if (actor.kind !== 'admin') return []
+  const coachAction = isAttending(newStatus) ? 'registered' : newStatus === 'maybe' ? 'maybe' : 'canceled'
+  return [{ type: 'admin_changed_member_registration', coachAction, userId: registration.userId }]
 }
 
-export function decideAdminEditNotifications(
+export function decideNotesNotifications(
   actor: Actor,
   registration: { userId: number },
   opts: { silent?: boolean } = {},
 ): NotificationDecision[] {
   if (actor.kind === 'admin' && !opts.silent) {
-    return [{ type: 'admin_changed_member_registration', userId: registration.userId }]
+    return [{ type: 'admin_changed_member_registration', coachAction: 'note', userId: registration.userId }]
   }
   return []
 }
@@ -52,12 +56,12 @@ export function decideCoachSaveNotifications(
   registration: { userId: number, status: RegistrationStatus, ladvDisciplines: RegistrationDisciplinePair[] | null },
   save: CoachSave,
 ): NotificationDecision[] {
-  const type = coachSaveNotice(registration, save)
-  if (!type) return []
+  const notice = coachSaveNotice(registration, save)
+  if (!notice) return []
   const { userId } = registration
-  if (type === 'admin_changed_member_registration') return [{ type, userId }]
+  if (notice.type === 'admin_changed_member_registration') return [{ ...notice, userId }]
   const disciplines = save.status === 'registered' ? save.disciplines : registration.ladvDisciplines ?? []
-  return [{ type, userId, disciplines }]
+  return [{ ...notice, userId, disciplines }]
 }
 
 /**

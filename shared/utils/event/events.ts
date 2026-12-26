@@ -34,7 +34,7 @@ export function eventPeriodSuffix(eventPeriod: string | undefined): string {
   return eventPeriod ? ` (${eventPeriod})` : ''
 }
 
-/** Tag oder Zeitraum für Nachrichten und Vorschautexte: „16.05.2026“, „1.–5. Mai 2026“. */
+/** Tag oder Zeitraum für Vorschautexte: „16.05.2026“, „1.–5. Mai 2026“. */
 export function formatEventDays(event: EventDays): string | null {
   return formatEventPeriod(event) ?? formatEventDate(event.date)
 }

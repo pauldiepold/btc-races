@@ -114,6 +114,7 @@ export async function registerMember(
     targetUser.id,
     setLadv,
     wishDisciplines,
+    status,
   )
 
   // Wer als Coach jemanden anmeldet, auch sich selbst, löst nichts aus.

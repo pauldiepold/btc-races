@@ -214,7 +214,7 @@ describe('changeRegistrationStatus — Admin', () => {
 
     const jobs = await loadNotificationJobs(testDb)
     expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId })
+    expect(jobs[0]).toMatchObject({ type: 'admin_changed_member_registration', actorUserId: adminId, payload: { coachAction: 'canceled' } })
     expect(jobs[0]!.payload._recipients[0]?.userId).toBe(memberId)
   })
 

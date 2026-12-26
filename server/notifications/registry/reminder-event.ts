@@ -1,5 +1,5 @@
 import { defineNotificationType } from './_define'
-import { emailEventProps, eventPayload } from './_event-payload'
+import { emailEventProps, eventDateAndPlace, eventPayload } from './_event-payload'
 
 export const reminderEvent = defineNotificationType({
   type: 'reminder_event',
@@ -11,7 +11,7 @@ export const reminderEvent = defineNotificationType({
   payload: eventPayload,
   email: {
     component: 'ReminderEventEmail',
-    subject: p => `Erinnerung: ${p.eventName}`,
+    subject: p => `Bald geht’s los: ${p.eventName}${p.eventDate ? ` (${p.eventDate})` : ''}`,
     props: (p, { recipient }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
@@ -20,7 +20,7 @@ export const reminderEvent = defineNotificationType({
   },
   push: p => ({
     title: `Bald geht’s los: ${p.eventName}`,
-    body: [p.eventDate, p.eventLocation].filter(Boolean).join(' · '),
+    body: eventDateAndPlace(p) || 'Hier sind die Infos zu deinem Wettkampf.',
     url: p.eventLink,
   }),
 })

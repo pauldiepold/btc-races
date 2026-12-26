@@ -1,7 +1,7 @@
 import type { NewEventNotificationType } from '~~/shared/types/notifications'
 import { getNewEventLabel } from '~~/shared/utils/registration/registration'
 import { defineNotificationType } from './_define'
-import { eventNameWithPeriod, eventPayload } from './_event-payload'
+import { eventDateAndPlace, eventPayload } from './_event-payload'
 
 /** Nur als Push: Einzelmails zu neuen Events gibt es nicht, per E-Mail kommen sie in der Wochenübersicht. */
 const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNotificationType({
@@ -16,8 +16,8 @@ const defineNewEvent = <T extends NewEventNotificationType>(type: T) => defineNo
   weeklyEmail: true,
   payload: eventPayload,
   push: p => ({
-    title: getNewEventLabel(p.eventType),
-    body: `${eventNameWithPeriod(p)} wurde veröffentlicht.`,
+    title: `${getNewEventLabel(p.eventType)}: ${p.eventName}`,
+    body: [eventDateAndPlace(p), p.registrationDeadline && `Meldeschluss: ${p.registrationDeadline}`].filter(Boolean).join('\n') || 'Noch ohne Termin.',
     url: p.eventLink,
   }),
 })

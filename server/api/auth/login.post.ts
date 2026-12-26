@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
 
   const emailMessage: EmailMessage = {
     to: [{ address: user.email, displayName: `${user.firstName} ${user.lastName}` }],
-    subject: 'Anmeldelink - Berlin Track Club',
+    subject: 'Dein Login-Link',
     html,
     text,
     bypassTestMode: true,
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
 
   if (import.meta.dev) {
     console.log('---------------------------------------')
-    console.log(`Anmeldelink für ${email}:`)
+    console.log(`Login-Link für ${email}:`)
     console.log(magicLink)
     console.log('---------------------------------------')
   }

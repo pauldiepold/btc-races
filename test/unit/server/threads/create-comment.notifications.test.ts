@@ -302,7 +302,7 @@ describe('createComment — notification for a reply', () => {
   const REPLY = 'Robin T. hat dir geantwortet: Parklauf Nord'
   const general = (userId: number) => [
     { userId, channel: 'email', title: 'Neuer Kommentar von Robin T.: Parklauf Nord' },
-    { userId, channel: 'push', title: 'Robin T. in „Parklauf Nord"' },
+    { userId, channel: 'push', title: 'Robin T. in „Parklauf Nord“' },
   ]
   const reply = (userId: number) => [
     { userId, channel: 'email', title: REPLY },

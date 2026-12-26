@@ -139,7 +139,7 @@ export const eventTypeCapabilities: Record<EventType, EventTypeCapabilities> = {
     requiresExternalRegistration: false,
     grammaticalGender: 'n',
     label: 'Event',
-    newLabel: 'Neues Event',
+    newLabel: 'Neues Social',
   },
 }
 

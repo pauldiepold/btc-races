@@ -1,5 +1,7 @@
+import { z } from 'zod'
+import { coachActionPushBody, coachActionTitle } from '~~/shared/utils/notification/coach-action'
 import { defineNotificationType } from './_define'
-import { disciplinesPayload, emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
+import { disciplinesPayload, emailEventProps, eventPayload, quotedEventName } from './_event-payload'
 
 export const ladvCanceled = defineNotificationType({
   type: 'ladv_canceled',
@@ -10,21 +12,24 @@ export const ladvCanceled = defineNotificationType({
   },
   level: 'personal',
   payload: eventPayload.extend({
+    /** Hat der Coach in einem Zug auch abgemeldet? Fehlt in Aufträgen von vor #512. */
+    coachAction: z.enum(['withdrawn', 'canceled_and_withdrawn']).default('withdrawn'),
     disciplines: disciplinesPayload.optional(),
   }),
   email: {
     component: 'LadvCanceledEmail',
-    subject: p => `LADV-Abmeldung: ${p.eventName}`,
+    subject: p => `${coachActionTitle(p.coachAction)}: ${p.eventName}`,
     props: (p, { recipient, actor }) => ({
       ...emailEventProps(p),
       firstName: recipient.firstName,
       adminName: actor.name,
+      coachAction: p.coachAction,
       disciplines: p.disciplines,
     }),
   },
   push: (p, ctx) => ({
-    title: 'LADV-Abmeldung',
-    body: `${ctx.actor.name} hat deine Meldung für ${eventNameWithPeriod(p)} zurückgezogen.`,
+    title: coachActionTitle(p.coachAction),
+    body: coachActionPushBody(p.coachAction, ctx.actor.name, quotedEventName(p)),
     url: p.eventLink,
   }),
 })

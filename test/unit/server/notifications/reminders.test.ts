@@ -203,7 +203,7 @@ describe('what a reminded member reads', () => {
 
     expect(sendPush.mock.lastCall![1]).toMatchObject({
       title: 'Läufst du wirklich? Hallenmeisterschaft',
-      body: 'Wenn du doch nicht startest, melde dich bitte bis zum 12. März ab. Danach zahlt der Verein das Startgeld auch ohne deinen Start.',
+      body: 'Wenn du doch nicht startest, melde dich bitte bis zum 12. März ab. Danach zahlt der Verein das Startgeld auch ohne deinen Start. Du startest? Dann musst du nichts tun.',
     })
   })
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pushExcerpt } from '~~/shared/utils/notification/push-excerpt'
 import { actorAfterVon, defineNotificationType } from './_define'
 
 export const threadNewComment = defineNotificationType({
@@ -34,8 +35,8 @@ export const threadNewComment = defineNotificationType({
     }),
   },
   push: (p, ctx) => ({
-    title: p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `${ctx.actor.name} in „${p.threadTitle}"`,
-    body: stripMarkdown(p.commentBodyMarkdown).slice(0, 140),
+    title: p.isReply ? replyTitle(p.threadTitle, ctx.actor.name) : `${ctx.actor.name} in „${p.threadTitle}“`,
+    body: pushExcerpt(p.commentBodyMarkdown) || 'Neuer Kommentar',
     url: p.threadLink,
     ...replacement(p),
   }),
@@ -49,16 +50,4 @@ function replacement({ threadId, commentId, isReply }: { threadId?: number, comm
 
 function replyTitle(threadTitle: string, actorName: string): string {
   return `${actorName} hat dir geantwortet: ${threadTitle}`
-}
-
-/** Kürzt Markdown auf Klartext für die Push-Vorschau (heuristisch, kein Renderer). */
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`[^`]*`/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[*_~>#-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 }

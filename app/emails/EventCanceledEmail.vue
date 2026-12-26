@@ -2,7 +2,7 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailRow from './components/EmailRow.vue'
-import { emailGreeting, eventTypeObject } from '~~/shared/utils/notification/email-texts'
+import { emailGreeting, eventCanceledText } from '~~/shared/utils/notification/email-texts'
 import { getEventTypeLabel, type EventType } from '~~/shared/utils/registration/registration'
 
 const { firstName, adminName, eventType } = defineProps<{
@@ -19,9 +19,7 @@ const { firstName, adminName, eventType } = defineProps<{
   eventLink: string
 }>()
 
-// Ohne Person kommt die Absage aus dem LADV-Abgleich, dort gibt es nur Wettkämpfe.
-const what = adminName ? `${adminName} hat ${eventTypeObject(eventType)} abgesagt.` : 'laut LADV wurde der Wettkampf abgesagt.'
-const intro = `${emailGreeting(firstName)} ${what}`
+const intro = `${emailGreeting(firstName)} ${eventCanceledText(eventType, adminName)}`
 </script>
 
 <template>

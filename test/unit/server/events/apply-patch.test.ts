@@ -387,7 +387,7 @@ describe('applyEventPatch — notifications for several days', () => {
     const single = { date: '2026-05-20', startTime: '18:30' }
     const [job] = await notified(single, { endDate: '2026-05-24', startTime: null })
     expect(job!.payload.changes).toEqual([
-      { field: 'date', label: 'Datum', before: '20.05.2026', after: '20.–24. Mai 2026' },
+      { field: 'date', label: 'Datum', before: 'Mi, 20. Mai 2026', after: '20.–24. Mai 2026' },
       { field: 'startTime', label: 'Uhrzeit', before: '18:30', after: null },
     ])
   })

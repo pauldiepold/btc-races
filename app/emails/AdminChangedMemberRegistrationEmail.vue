@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
+import { coachActionSentence, coachActionTitle, type CoachAction } from '~~/shared/utils/notification/coach-action'
 import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 
-const { firstName, adminName } = defineProps<{
+const { firstName, adminName, coachAction } = defineProps<{
   firstName?: string
   adminName: string
+  coachAction: CoachAction
   eventName: string
   eventDate?: string
   eventStart?: string
@@ -15,13 +17,13 @@ const { firstName, adminName } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName} hat deine Anmeldung geändert. Schau bitte kurz drüber.`
+const intro = `${emailGreeting(firstName)} ${coachActionSentence(coachAction, adminName)}`
 </script>
 
 <template>
   <EmailLayout
     image="aenderung"
-    title="Anmeldung geändert"
+    :title="coachActionTitle(coachAction)"
     :intro="intro"
     button-text="Anmeldung ansehen"
     :button-href="eventLink"

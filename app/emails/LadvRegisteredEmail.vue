@@ -2,12 +2,14 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
+import { coachActionSentence, coachActionTitle, type CoachAction } from '~~/shared/utils/notification/coach-action'
 import { emailGreeting } from '~~/shared/utils/notification/email-texts'
 import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
-const { firstName, adminName } = defineProps<{
+const { firstName, adminName, coachAction } = defineProps<{
   firstName?: string
   adminName: string
+  coachAction: CoachAction
   disciplines: DisciplineItem[]
   eventName: string
   eventDate?: string
@@ -18,13 +20,13 @@ const { firstName, adminName } = defineProps<{
   eventLink: string
 }>()
 
-const intro = `${emailGreeting(firstName)} ${adminName} hat dich gemeldet. Du bist damit offiziell dabei.`
+const intro = `${emailGreeting(firstName)} ${coachActionSentence(coachAction, adminName)} Du bist damit offiziell dabei.`
 </script>
 
 <template>
   <EmailLayout
     image="haken"
-    title="In LADV gemeldet"
+    :title="coachActionTitle(coachAction)"
     :intro="intro"
     button-text="Event ansehen"
     :button-href="eventLink"

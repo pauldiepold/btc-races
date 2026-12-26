@@ -175,13 +175,15 @@ Das Anmelde-Modul kennt nur diese zwei Arten — kein **System**-Aktor: Anmeldun
 
 Operationen am Anmeldungs-Aggregat lösen Notifications aus. Meldet sich ein Mitglied selbst an, bekommt es keine: Das wäre die **eigene Aktion**.
 
-- **`admin_registered_member`** — Admin meldet Mitglied an → Mitteilung an Mitglied (mit Admin-Name).
+- **`admin_registered_member`** — Admin trägt ein Mitglied ein → Mitteilung an Mitglied: angemeldet, „Vielleicht“ oder „Nein“.
 - **`ladv_registered`** — Coach ändert den LADV-Stand, danach ist etwas gemeldet → Mitteilung an Mitglied (beim Admin-Anmelden mit `setLadvStandImmediately` immer).
 - **`ladv_canceled`** — Coach nimmt einen vorhandenen LADV-Stand zurück → Mitteilung an Mitglied.
 - **`urgent_ladv_todo`** — ein Mitglied ändert die eigene Anmeldung und dadurch entsteht ein **eiliges LADV-Todo** → Coaches.
-- **`admin_changed_member_registration`** — Admin ändert Status/Notes eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
+- **`admin_changed_member_registration`** — Admin ändert Status oder Notiz eines fremden Mitglieds, der LADV-Stand bleibt dabei gleich.
 
-Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
+Speichert der Coach die Coach-Ansicht, geht höchstens eine Mitteilung an das Mitglied: die zum LADV-Stand, sonst die zum Status, ohne Änderung keine. Ändert sich beides, nennt die eine Mitteilung beides, etwa „abgemeldet und LADV-Meldung zurückgezogen“. Die Reihenfolge der Disziplinen zählt nicht als Änderung, und „nichts gemeldet“ bleibt „nichts gemeldet“.
+
+Jede dieser Mitteilungen sagt, wer was getan hat (`coachAction`). Aufträge von vor #512 kennen das nicht, dort steht nur „Anmeldung geändert“.
 
 Liegt im Anmelde-Modul, nicht in den Handlern.
 

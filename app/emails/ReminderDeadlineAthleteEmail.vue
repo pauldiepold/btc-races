@@ -2,7 +2,7 @@
 import EmailLayout from './components/EmailLayout.vue'
 import EmailEvent from './components/EmailEvent.vue'
 import EmailDisciplines from './components/EmailDisciplines.vue'
-import { cancelInTimeText, emailGreeting } from '~~/shared/utils/notification/email-texts'
+import { cancelInTimeText, emailGreeting, NOTHING_TO_DO_TEXT } from '~~/shared/utils/notification/email-texts'
 import type { DisciplineItem } from '~~/shared/utils/ladv/ladv-diff'
 
 const { firstName, registrationDeadline } = defineProps<{
@@ -28,7 +28,7 @@ const intro = `${emailGreeting(firstName)} du bist angemeldet. ${cancelInTimeTex
     :intro="intro"
     button-text="Anmeldung prüfen"
     :button-href="eventLink"
-    button-note="Du startest? Dann musst du nichts tun."
+    :button-note="NOTHING_TO_DO_TEXT"
   >
     <EmailEvent
       :event-name="eventName"

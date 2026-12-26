@@ -4,7 +4,6 @@ import { notify, type NotifyDb } from './service'
 import { eventDateFields, eventLocationFields } from './payload-helpers'
 import { recipients } from './recipients'
 import { isEventPast } from '~~/shared/utils/event/deadlines'
-import { formatEventDays } from '~~/shared/utils/event/events'
 import { NOTIFIED_STATUSES } from '~~/shared/utils/registration/registration'
 
 type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
@@ -16,7 +15,7 @@ function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
   const location = changes.get('location')
   return [
     ...(changes.has('date') || changes.has('endDate')
-      ? [{ field: 'date' as const, label: 'Datum', before: formatEventDays(before), after: formatEventDays(after) }]
+      ? [{ field: 'date' as const, label: 'Datum', before: eventDateFields(before).eventDate ?? null, after: eventDateFields(after).eventDate ?? null }]
       : []),
     ...(startTime ? [{ ...startTime, field: 'startTime' as const, label: 'Uhrzeit' }] : []),
     ...(location ? [{ ...location, field: 'location' as const, label: 'Ort' }] : []),

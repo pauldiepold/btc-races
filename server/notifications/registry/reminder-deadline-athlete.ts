@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineNotificationType } from './_define'
 import { emailEventProps, eventNameWithPeriod, eventPayload } from './_event-payload'
-import { cancelInTimeText } from '~~/shared/utils/notification/email-texts'
+import { cancelInTimeText, NOTHING_TO_DO_TEXT } from '~~/shared/utils/notification/email-texts'
 
 export const reminderDeadlineAthlete = defineNotificationType({
   type: 'reminder_deadline_athlete',
@@ -26,7 +26,7 @@ export const reminderDeadlineAthlete = defineNotificationType({
   },
   push: p => ({
     title: `Läufst du wirklich? ${eventNameWithPeriod(p)}`,
-    body: cancelInTimeText(p.registrationDeadline),
+    body: `${cancelInTimeText(p.registrationDeadline)} ${NOTHING_TO_DO_TEXT}`,
     url: p.eventLink,
   }),
 })

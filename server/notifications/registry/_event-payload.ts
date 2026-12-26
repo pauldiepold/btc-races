@@ -48,3 +48,13 @@ export function emailEventProps(payload: z.output<typeof eventPayload>) {
 export function eventNameWithPeriod({ eventName, eventPeriod }: { eventName: string, eventPeriod?: string }): string {
   return `${eventName}${eventPeriodSuffix(eventPeriod)}`
 }
+
+/** Wie `eventNameWithPeriod`, für die Mitte eines Satzes: „Trainingslager“ in Anführungszeichen, danach der Zeitraum. */
+export function quotedEventName({ eventName, eventPeriod }: { eventName: string, eventPeriod?: string }): string {
+  return `„${eventName}“${eventPeriodSuffix(eventPeriod)}`
+}
+
+/** Tag oder Zeitraum und Ort als Text eines Pushs: „Fr, 1. Mai 2026 · Stadion“. Leer, wenn beides fehlt. */
+export function eventDateAndPlace({ eventDate, eventLocation }: { eventDate?: string, eventLocation?: string }): string {
+  return [eventDate, eventLocation].filter(Boolean).join(' · ')
+}

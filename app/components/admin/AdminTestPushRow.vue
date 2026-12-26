@@ -13,7 +13,7 @@ const toast = useToast()
 const { open, loading, problem, confirm } = useConfirmedAction({
   failedTitle: 'Test-Push hat nicht geklappt',
   run: async () => {
-    const { stats } = await $fetch<{ stats: PushBroadcastStats }>('/api/superuser/test-push', { method: 'POST' })
+    const { stats } = await $fetch<{ stats: PushBroadcastStats }>('/api/admin/test-push', { method: 'POST' })
     toast.add({ title: testPushResultLabel(stats), color: stats.failed ? 'warning' : 'success' })
     // Abgelaufene Geräte sind jetzt weg.
     props.reload()

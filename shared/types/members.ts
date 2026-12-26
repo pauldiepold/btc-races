@@ -14,7 +14,7 @@ export type AdminMemberListItem = {
   hasLadvStartpass: boolean
 }
 
-/** Mitglied in der Verwaltung (`/api/superuser/members`). */
+/** Mitglied in der Verwaltung (`/api/admin/members/overview`). */
 export type MemberAdminOverviewItem = {
   id: number
   firstName: string | null
@@ -41,7 +41,7 @@ export type MemberAdminOverviewItem = {
   registrationCount: number
 }
 
-/** Anmeldung eines Mitglieds in der Verwaltung (`/api/superuser/members/:id/registrations`). */
+/** Anmeldung eines Mitglieds in der Verwaltung (`/api/admin/members/:id/registrations`). */
 export type MemberRegistrationItem = {
   eventId: number
   eventSlug: string

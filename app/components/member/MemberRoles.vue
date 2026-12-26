@@ -31,7 +31,7 @@ function save(roles: ClubRole[] | null) {
   saveFailed.value = false
   queue = queue.then(async () => {
     try {
-      await $fetch(`/api/superuser/members/${props.member.id}/roles`, { method: 'PUT', body: { roles } })
+      await $fetch(`/api/admin/members/${props.member.id}/roles`, { method: 'PUT', body: { roles } })
       saved = roles
       emit('changed')
       if (props.member.id === user.value?.id) await fetchSession()

@@ -7,7 +7,7 @@ import type { MemberAdminOverviewItem } from '~~/shared/types/members'
 export function useMemberList() {
   const { data: members, ...list } = useCachedList<MemberAdminOverviewItem[]>({
     key: 'member-list',
-    url: '/api/superuser/members',
+    url: '/api/admin/members/overview',
     staleTitle: 'Mitglieder konnten nicht aktualisiert werden',
   })
   return { ...list, members, today: useToday() }

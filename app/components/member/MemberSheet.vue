@@ -23,7 +23,7 @@ async function load() {
   registrations.value = null
   loadFailed.value = false
   try {
-    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/superuser/members/${props.member.id}/registrations`)
+    const loaded = await $fetch<MemberRegistrationItem[]>(`/api/admin/members/${props.member.id}/registrations`)
     if (request === latestLoad) registrations.value = loaded
   }
   catch {

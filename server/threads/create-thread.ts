@@ -3,8 +3,8 @@ import type { ThreadActor } from './actor'
 import { dispatchAnnouncementNotification } from './announcement-notifier'
 import { ThreadError } from './errors'
 import { insertThread, type AppDb } from './persistence'
-import { getRoom } from './rooms'
-import { canCreateThread } from './rules'
+import { getRoom } from '~~/shared/utils/threads/rooms'
+import { canCreateThread } from '~~/shared/utils/threads/thread-rules'
 
 export type CreateThreadInput = {
   roomSlug: string

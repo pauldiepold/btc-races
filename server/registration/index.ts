@@ -3,7 +3,6 @@ import { RegistrationError } from './errors'
 import { errorToHttpStatus } from './http-error'
 
 export { RegistrationError } from './errors'
-export type { RegistrationErrorCode } from './errors'
 
 export const withRegistrationErrorMapping = makeDomainErrorMapping(
   RegistrationError,
@@ -11,69 +10,15 @@ export const withRegistrationErrorMapping = makeDomainErrorMapping(
 )
 
 export type { Actor } from './actor'
-export {
-  assertSelfOwnsRegistration,
-  assertAdmin,
-  selfActor,
-  adminActor,
-  actorFromSession,
-} from './actor'
-
-export { getInitialStatus, getValidNextStatuses } from './state'
-
-export {
-  assertMayRegister,
-  assertRegistrationNotLocked,
-  validateInitialStatus,
-  requiresWishDisciplinesForLadvMeldung,
-  isDeadlineEnforcedFor,
-} from './rules'
-export type { DeadlineAction } from './rules'
-
-export type { NotificationDecision } from './notifications'
-export {
-  decideRegisterNotifications,
-  decideStatusChangeNotifications,
-  decideNotesNotifications,
-  decideCoachSaveNotifications,
-  decideUrgentLadvTodo,
-} from './notifications'
+export { selfActor, adminActor, actorFromSession } from './actor'
 
 export { registerMember } from './register'
-export type { RegisterMemberInput, RegisterMemberDeps, RegisterMemberResult } from './register'
+export type { RegisterMemberInput } from './register'
 
 export { changeRegistrationStatus } from './change-status'
-export type {
-  ChangeRegistrationStatusInput,
-  ChangeRegistrationStatusDeps,
-  ChangeRegistrationStatusResult,
-} from './change-status'
-
 export { updateRegistrationNotes } from './update-notes'
-export type {
-  UpdateRegistrationNotesInput,
-  UpdateRegistrationNotesDeps,
-  UpdateRegistrationNotesOpts,
-  UpdateRegistrationNotesResult,
-} from './update-notes'
-
 export { changeWishDisciplines } from './change-wish-disciplines'
-export type {
-  ChangeWishDisciplinesInput,
-  ChangeWishDisciplinesDeps,
-  ChangeWishDisciplinesResult,
-} from './change-wish-disciplines'
-
 export { saveCoachView } from './save-coach-view'
-export type {
-  SaveCoachViewInput,
-  SaveCoachViewDeps,
-  SaveCoachViewResult,
-} from './save-coach-view'
-
 export { listCommitments } from './list-commitments'
-export type { ListCommitmentsInput, ListCommitmentsDeps } from './list-commitments'
 
-export { errorToHttpStatus } from './http-error'
-
-export type { AppDb, EventRow, UserRow, RegistrationRow } from './persistence'
+export type { AppDb, EventRow } from './persistence'

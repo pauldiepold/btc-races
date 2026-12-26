@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { buildPushPayload } from '@block65/webcrypto-web-push'
 import type { PushSubscription, VapidKeys } from '@block65/webcrypto-web-push'
 import * as schema from '~~/server/db/schema'
@@ -106,26 +106,6 @@ async function sendPushToUser(userId: number, payload: PushPayload, dbOverride?:
 }
 
 /**
- * Sendet eine Push-Notification an mehrere User (Batch).
- */
-async function sendPushToUsers(userIds: number[], payload: PushPayload): Promise<void> {
-  const { db } = await import('hub:db')
-
-  const subscriptions = await db.select()
-    .from(schema.pushSubscriptions)
-    .where(inArray(schema.pushSubscriptions.userId, userIds))
-
-  for (const sub of subscriptions) {
-    try {
-      await sendPush(db, sub, payload)
-    }
-    catch {
-      // Fehler werden pro Delivery im Notification-Service geloggt
-    }
-  }
-}
-
-/**
  * Sendet eine Push-Notification an ALLE registrierten Subscriptions im System.
  * Gibt detaillierte Statistiken zurück. Nur für Admin-/Test-Zwecke gedacht.
  */
@@ -161,6 +141,5 @@ async function sendPushToAll(payload: PushPayload): Promise<PushBroadcastStats> 
 export const pushService = {
   sendPush,
   sendPushToUser,
-  sendPushToUsers,
   sendPushToAll,
 }

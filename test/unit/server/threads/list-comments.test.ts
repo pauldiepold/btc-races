@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { listComments, type AppDb } from '~~/server/threads'
+import type { AppDb } from '~~/server/threads'
+import { listComments } from '~~/server/threads/list-comments'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb

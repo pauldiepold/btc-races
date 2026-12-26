@@ -1,7 +1,7 @@
 import type { ThreadActor } from './actor'
 import { ThreadError } from './errors'
 import { findThreadById, softDeleteThread, type AppDb } from './persistence'
-import { canDeleteThread } from './rules'
+import { canDeleteThread } from '~~/shared/utils/threads/thread-rules'
 
 export type DeleteThreadInput = {
   threadId: number

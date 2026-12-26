@@ -1,6 +1,7 @@
 import type { EventDetail, RegistrationDetail } from '../../types/events'
-import { isDayPast, isEventPast } from './deadlines'
-import { diffEventCoreFields, toEventCoreSnapshot } from './diff-event-core-fields'
+import { isDayPast } from './deadlines'
+import { toEventCoreSnapshot } from './diff-event-core-fields'
+import { isEventChangeAnnounced } from './event-change-announcement'
 import { isLastDayAfterFirst, moveFirstDay, type EventDayInputs } from './event-days'
 import { durationBetween, endFromDuration, type EventTimes } from './event-times'
 import { eventTypeCapabilities } from './event-types/capabilities'
@@ -316,16 +317,15 @@ export function followEvent(values: EventFormValues, before: EventFormValues, af
   })
 }
 
-/** Wie viele andere Angemeldete das Speichern benachrichtigt. 0, wenn der Server nichts verschickt: `notifyEventChanged` und `notify` entscheiden getrennt, immer alle ändern. */
+/** Wie viele andere Angemeldete das Speichern benachrichtigt. Wer es auslöst, erfährt nichts davon, das setzt auf dem Server `notify` durch. */
 export function notifiedCount(
   values: EventFormValues,
   event: EditableEvent & { registrations: Pick<RegistrationDetail, 'status' | 'userId'>[] },
   editorId: number | undefined,
   now: Date,
 ): number {
-  // Dieselbe Entscheidung trifft der Server in `notifyEventChanged`.
-  if (event.cancelledAt || isEventPast({ date: values.date, endDate: values.endDate || null }, now)) return 0
-  if (!diffEventCoreFields(toEventCoreSnapshot(event), toEventCoreSnapshot(values)).length) return 0
+  const after = { ...toEventCoreSnapshot(values), endDate: values.endDate || null, cancelledAt: event.cancelledAt }
+  if (!isEventChangeAnnounced(event, after, now)) return 0
   return event.registrations.filter(({ status, userId }) => NOTIFIED_STATUSES.includes(status) && userId !== editorId).length
 }
 

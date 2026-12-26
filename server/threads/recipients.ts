@@ -20,12 +20,6 @@ export type ResolveRecipientsInput = {
    * (`registered`/`yes`/`maybe`). Bei Beiträgen leer.
    */
   eventParticipantIds: number[]
-  /**
-   * Mandatory-Bucket — Empfänger, die unabhängig von `muted`-Overrides
-   * zugestellt werden (Mandatory-Räume wie Ankündigungen). Bei
-   * nicht-mandatory Versand leer.
-   */
-  mandatoryRecipientIds: number[]
   /** Explizite Overrides aus `thread_overrides`. */
   overrides: ThreadOverrideEntry[]
 }
@@ -37,9 +31,6 @@ export type ResolveRecipientsInput = {
  * (bei Event-Threads) Event-Teilnehmer mit aktivem Anmelde-Status.
  * Plus explizit `following`-Overrides, minus `muted`-Overrides.
  * Bei widersprüchlichen Overrides (mute + follow) gewinnt `muted`.
- *
- * Zusätzlich `mandatoryRecipientIds` (z. B. alle aktiven Mitglieder bei
- * Ankündigungen): werden hinzugefügt und sind mute-immun.
  *
  * Wer den Kommentar schrieb, kann dabei sein. Aus den Empfängern nimmt ihn erst `notify`.
  */
@@ -58,9 +49,6 @@ export function resolveRecipients(input: ResolveRecipientsInput): number[] {
   for (const id of following) recipients.add(id)
 
   for (const id of muted) recipients.delete(id)
-
-  // Mandatory-Bucket wird nach dem Mute-Abzug einsortiert → mute-immun.
-  for (const id of input.mandatoryRecipientIds) recipients.add(id)
 
   return [...recipients]
 }
@@ -125,7 +113,6 @@ export async function loadRecipientInputs(
     threadAuthorId: threadRow?.createdBy ?? null,
     commenterIds,
     eventParticipantIds,
-    mandatoryRecipientIds: [],
     overrides: overrideRows.map(r => ({ userId: r.userId, state: r.state })),
   }
 }

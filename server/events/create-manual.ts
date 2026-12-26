@@ -2,11 +2,12 @@ import { isDayPast } from '~~/shared/utils/event/deadlines'
 import { isLastDayAfterFirst } from '~~/shared/utils/event/event-days'
 import { isSameDaySchedule } from '~~/shared/utils/event/event-times'
 import type { EventType } from '~~/shared/utils/registration/registration'
+import { eventTypeCapabilities } from '~~/shared/utils/event/event-types/capabilities'
+import { newEventTypeOf } from '~~/shared/utils/notification/new-event-type'
 import { ensureEventThread } from '~~/server/threads'
 import type { EventActor } from './actor'
 import { EventError } from './errors'
-import { decideCreateNotifications } from './notifications'
-import { dispatchEventNotifications } from './notifier'
+import { dispatchEventNotification } from './notifier'
 import { insertEvent, type AppDb, type EventInsert } from './persistence'
 import { canSetPriority } from './rules'
 
@@ -77,13 +78,8 @@ export async function createManualEvent(
 
   await ensureEventThread({ eventId: dbEvent.id }, { db })
 
-  const decisions = decideCreateNotifications(dbEvent.type)
-
-  await dispatchEventNotifications(decisions, {
-    dbEvent,
-    actorUserId: actor.userId,
-    db,
-  })
+  const type = newEventTypeOf(eventTypeCapabilities[dbEvent.type].category)
+  await dispatchEventNotification({ type, actorUserId: actor.userId }, dbEvent, db)
 
   return { id: dbEvent.id }
 }

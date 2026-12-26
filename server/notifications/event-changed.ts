@@ -3,10 +3,9 @@ import { diffEventCoreFields, toEventCoreSnapshot, type EventCoreSnapshot } from
 import { notify, type NotifyDb } from './service'
 import { eventDateFields, eventLocationFields } from './payload-helpers'
 import { recipients } from './recipients'
-import { isEventPast } from '~~/shared/utils/event/deadlines'
 import { NOTIFIED_STATUSES } from '~~/shared/utils/registration/registration'
 
-type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type' | 'cancelledAt'>
+type EventAfter = EventCoreSnapshot & Pick<typeof schema.events.$inferSelect, 'id' | 'name' | 'type'>
 
 /** Erster und letzter Tag stehen in der Nachricht zusammen, auch wenn sich beide ändern. */
 function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
@@ -23,27 +22,17 @@ function describeChanges(before: EventCoreSnapshot, after: EventCoreSnapshot) {
 }
 
 /**
- * Vergleicht Event-Kernfelder, prüft Guards (cancelled, past) und feuert
- * `event_changed`-Notifications an die angemeldeten Mitglieder. Inaktive
- * Mitglieder werden zentral im Worker ausgeschlossen (ADR-0003).
- *
- * Das Formular kündigt die Nachricht mit `notifiedCount` an; beide müssen gleich entscheiden.
- *
- * Wird vom `server/events/`-Modul (Patch, Sync) gerufen.
+ * Schickt `event_changed` mit den Änderungen an die angemeldeten Mitglieder. Ob es die Nachricht
+ * gibt, entscheidet vorher `isEventChangeAnnounced`. Inaktive Mitglieder schließt erst der Worker
+ * aus (ADR-0003).
  */
 export async function notifyEventChanged(
   eventBefore: EventCoreSnapshot,
   eventAfter: EventAfter,
   actorUserId: number | undefined,
   db: NotifyDb,
-  now?: Date,
 ): Promise<void> {
-  if (eventAfter.cancelledAt != null) return
-  if (isEventPast(eventAfter, now)) return
-
   const changes = describeChanges(toEventCoreSnapshot(eventBefore), toEventCoreSnapshot(eventAfter))
-  if (changes.length === 0) return
-
   const siteUrl = useRuntimeConfig().public.siteUrl
 
   await notify({

@@ -1,9 +1,9 @@
 import type { EventActor } from './actor'
 import { EventError } from './errors'
-import { decideUncancelNotifications } from './notifications'
-import { dispatchEventNotifications } from './notifier'
+import { dispatchEventNotification } from './notifier'
 import { loadEventById, updateEvent, type AppDb } from './persistence'
 import { canModifyEvent } from './rules'
+import { isEventPast } from '~~/shared/utils/event/deadlines'
 
 export type UncancelEventDeps = {
   db: AppDb
@@ -37,12 +37,10 @@ export async function uncancelEvent(
 
   const eventAfter = { ...dbEvent, cancelledAt: null, cancelReason: null, updatedAt: now }
 
-  const decisions = decideUncancelNotifications(eventAfter, now)
-  await dispatchEventNotifications(decisions, {
-    dbEvent: eventAfter,
-    actorUserId: actor.userId,
-    db,
-  })
+  // Von einem vergangenen Event erfährt niemand mehr etwas, wie bei `isEventChangeAnnounced`.
+  if (!isEventPast(eventAfter, now)) {
+    await dispatchEventNotification({ type: 'event_uncanceled', actorUserId: actor.userId }, eventAfter, db)
+  }
 
   return { id: eventId, uncancelled: true }
 }

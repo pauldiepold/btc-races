@@ -6,7 +6,6 @@ function baseInput(overrides: Partial<ResolveRecipientsInput> = {}): ResolveReci
     threadAuthorId: null,
     commenterIds: [],
     eventParticipantIds: [],
-    mandatoryRecipientIds: [],
     overrides: [],
     ...overrides,
   }
@@ -76,45 +75,5 @@ describe('resolveRecipients', () => {
 
   it('returns an empty list when nobody qualifies', () => {
     expect(resolveRecipients(baseInput())).toEqual([])
-  })
-
-  describe('mandatory recipients (Ankündigungen)', () => {
-    it('includes all mandatory recipient ids', () => {
-      const result = resolveRecipients(baseInput({
-        mandatoryRecipientIds: [1, 2, 3],
-      }))
-      expect(result.sort()).toEqual([1, 2, 3])
-    })
-
-    it('ignores muted overrides for mandatory recipients', () => {
-      const result = resolveRecipients(baseInput({
-        mandatoryRecipientIds: [1, 2, 3],
-        overrides: [{ userId: 2, state: 'muted' }],
-      }))
-      expect(result.sort()).toEqual([1, 2, 3])
-    })
-
-    it('still applies mute to non-mandatory automatic recipients', () => {
-      // mandatory bucket protects ids 1-3 from mute; commenter 5 is not mandatory
-      // and remains subject to mute.
-      const result = resolveRecipients(baseInput({
-        mandatoryRecipientIds: [1, 2, 3],
-        commenterIds: [5],
-        overrides: [
-          { userId: 2, state: 'muted' },
-          { userId: 5, state: 'muted' },
-        ],
-      }))
-      expect(result.sort()).toEqual([1, 2, 3])
-    })
-
-    it('deduplicates mandatory ids that also appear in automatic buckets', () => {
-      const result = resolveRecipients(baseInput({
-        threadAuthorId: 1,
-        commenterIds: [2],
-        mandatoryRecipientIds: [1, 2, 3],
-      }))
-      expect(result.sort()).toEqual([1, 2, 3])
-    })
   })
 })

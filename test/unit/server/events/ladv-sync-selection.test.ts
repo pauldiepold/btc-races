@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { loadEventsForLadvSync, type AppDb, type EventInsert } from '~~/server/events'
+import type { AppDb, EventInsert } from '~~/server/events'
+import { loadEventsForLadvSync } from '~~/server/events/persistence'
 import { createTestDb, type TestDb } from '../../../helpers/test-db'
 
 let testDb: TestDb
